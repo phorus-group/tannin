@@ -240,3 +240,46 @@ every update.
 After the first release, a friend with a Mac and without Terminal knowledge installs Tannin with
 `brew install --cask tannin` or from the disk image, signs in to Steam and joins a session with the
 owner on Windows. Write down each step that needed help.
+
+## Milestone 5
+
+### Workflows
+
+The branch `tannin-mac-workflows` of `tannin-forks/phorus-workflows` also has `mac.e2e.wine.yml`,
+`upstream-watch.yml` and the `runs-on` input of `ci-assistant.yml`. The push and pull request of
+milestone 3 carry them.
+
+### Daily run on a test Mac
+
+On the test Mac, with a test account of
+[tests/docs/conventions/02-test-accounts.md](../tests/docs/conventions/02-test-accounts.md):
+
+```bash
+git clone https://github.com/tannin-app/tannin.git ~/tannin-daily
+gh auth login --with-token < <fine-grained token file>
+gh label create daily-failure --repo tannin-app/tannin
+cp ~/tannin-daily/tests/app.tannin.daily.plist ~/Library/LaunchAgents/
+launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/app.tannin.daily.plist
+```
+
+The token can write contents, pull requests and issues of `tannin-app/tannin` only. The job needs a
+published release with an engine archive.
+
+### First merge of a Wine release
+
+```bash
+cd /Users/irios/Documents/projects/tannin-forks/wine
+git fetch winehq tag <newest wine tag>
+git switch -c merge/<newest wine tag> main
+git merge --no-ff <newest wine tag>
+git push origin merge/<newest wine tag>
+gh pr create --repo tannin-app/wine --base main --head merge/<newest wine tag> --title "Merge <newest wine tag>"
+```
+
+The merge commit lists its conflicts and fixes.
+
+### Checks after a week
+
+- The Monday job of `upstream-watch.yml` opened one issue per upstream, and a second run opened none.
+- The daily job wrote a pull request with records in `compat-data/records/daily/`.
+- An installed older release of Tannin updated itself through Sparkle.
