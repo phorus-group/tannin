@@ -45,15 +45,19 @@ impl Arch {
         }
     }
 
-    /// The `<arch>-windows` builtin directory name. The builtins of an
-    /// `x86_64` process load from `aarch64-windows`, as upstream Wine does on
-    /// an arm64 host: they are ARM64X modules that serve the process's
-    /// ARM64EC side.
+    /// The `<arch>-windows` builtin directory name. In the arm64 engine the
+    /// builtins of an `x86_64` process load from `aarch64-windows`, as upstream
+    /// Wine does on an arm64 host, ARM64X modules for the ARM64EC side. In the
+    /// x86_64 engine they load from `x86_64-windows`.
     #[must_use]
     pub const fn pe_dir(self) -> &'static str {
         match self {
             Self::I386 => "i386-windows",
-            Self::X86_64 | Self::Aarch64 => "aarch64-windows",
+            #[cfg(target_arch = "x86_64")]
+            Self::X86_64 => "x86_64-windows",
+            #[cfg(not(target_arch = "x86_64"))]
+            Self::X86_64 => "aarch64-windows",
+            Self::Aarch64 => "aarch64-windows",
         }
     }
 

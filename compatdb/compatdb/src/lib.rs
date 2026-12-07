@@ -484,10 +484,13 @@ fn log_lines(lines: &[String]) {
     }
 }
 
-/// The arch of a process as the log prints it. An `x86_64` program runs in an
-/// ARM64EC process, which the label says.
+/// The arch of a process as the log prints it. In the arm64 engine an `x86_64`
+/// program runs in an ARM64EC process, which the label says.
 const fn arch_name(arch: Arch) -> &'static str {
     match arch {
+        #[cfg(target_arch = "x86_64")]
+        Arch::X86_64 => "x86_64",
+        #[cfg(not(target_arch = "x86_64"))]
         Arch::X86_64 => "x86_64 (arm64ec)",
         Arch::I386 => "i386",
         Arch::Aarch64 => "aarch64",

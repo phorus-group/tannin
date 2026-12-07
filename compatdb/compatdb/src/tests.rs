@@ -467,7 +467,10 @@ fn an_ignored_arguments_override_says_so_in_the_log() {
 
 #[test]
 fn the_log_labels_each_arch() {
+    #[cfg(target_arch = "aarch64")]
     assert_eq!(arch_name(Arch::X86_64), "x86_64 (arm64ec)");
+    #[cfg(target_arch = "x86_64")]
+    assert_eq!(arch_name(Arch::X86_64), "x86_64");
     assert_eq!(arch_name(Arch::I386), "i386");
     assert_eq!(arch_name(Arch::Aarch64), "aarch64");
 }

@@ -279,9 +279,17 @@ fn basename_handles_both_separators_and_none() {
 }
 
 #[test]
+#[cfg(target_arch = "aarch64")]
 fn a_64_bit_process_loads_aarch64_builtins() {
     assert_eq!(Arch::X86_64.pe_dir(), "aarch64-windows");
     assert_eq!(Arch::Aarch64.pe_dir(), "aarch64-windows");
+    assert_eq!(Arch::I386.pe_dir(), "i386-windows");
+}
+
+#[test]
+#[cfg(target_arch = "x86_64")]
+fn a_64_bit_process_of_the_x86_64_engine_loads_x86_64_builtins() {
+    assert_eq!(Arch::X86_64.pe_dir(), "x86_64-windows");
     assert_eq!(Arch::I386.pe_dir(), "i386-windows");
 }
 
