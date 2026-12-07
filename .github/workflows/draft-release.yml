@@ -1,0 +1,13 @@
+name: "Draft Release"
+
+on:
+  workflow_dispatch:
+
+jobs:
+  draft-release:
+    uses: phorus-group/workflows/.github/workflows/draft-release.yml@main
+    with:
+      versioning: calver
+      slack-releases-channel: ${{ vars.SLACK_RELEASES_CHANNEL }}
+    secrets:
+      slack-bot-token: ${{ secrets.SLACK_BOT_TOKEN }}

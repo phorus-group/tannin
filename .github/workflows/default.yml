@@ -72,9 +72,28 @@ jobs:
 
           echo "Changed folders:$changed" >> "$GITHUB_STEP_SUMMARY"
 
+  engine-build:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.engine-build == 'true' }}
+    permissions:
+      contents: write
+      checks: read
+    uses: phorus-group/workflows/.github/workflows/mac.engine.make.yml@main
+    with:
+      runs-on: macos-26-intel
+      working-directory: engine-build
+      package-target: deps package
+      disable-enforce-all-checks: true
+      disable-publish: ${{ github.event_name != 'release' }}
+      publish-environment: production
+      publish-environment-url: ${{ github.event.release.html_url }}
+    secrets:
+      signing-certificate: ${{ secrets.MAC_SIGNING_CERTIFICATE }}
+      signing-password: ${{ secrets.MAC_SIGNING_PASSWORD }}
+
   enforce-all-checks:
     name: Enforce all checks
-    needs: [changes]
+    needs: [changes, engine-build]
     if: ${{ !failure() && !cancelled() && github.ref_name != github.event.repository.default_branch && github.event_name != 'release' }}
     runs-on: ubuntu-latest
     permissions:
@@ -88,7 +107,7 @@ jobs:
 
   notify-end:
     name: Notify pipeline finished
-    needs: [changes, enforce-all-checks]
+    needs: [changes, engine-build, enforce-all-checks]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     outputs:
@@ -102,7 +121,7 @@ jobs:
           status: ${{ contains(needs.*.result, 'failure') && 'failure' || 'success' }}
 
   ci-assistant:
-    needs: [changes, notify-start, notify-end]
+    needs: [changes, engine-build, notify-start, notify-end]
     if: ${{ failure() }}
     uses: phorus-group/workflows/.github/workflows/ci-assistant.yml@main
     with:
