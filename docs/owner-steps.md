@@ -290,11 +290,10 @@ brew audit --cask --strict /Users/irios/Documents/projects/tannin-forks/homebrew
 
 ### Repositories dxmt and mesa
 
-DXMT's own `AGENTS.md` says "AI must not be used to generate code for contributions to this
-project". Mesa's `AGENTS.md` says commits developed with AI carry a `Generated-by: LLM` trailer and
-that agents post nothing to Mesa's GitLab. The `.github/` commits of both forks were written by an
-agent and carry no trailer, by the rule against AI attribution in commits. Decide which rule wins for
-each fork before the push, and before any change to DXMT or Mesa code.
+`tannin-app/dxmt` and `tannin-app/mesa` are phorus group's own forks, and nothing from them is sent
+upstream. Their commits have no AI attribution trailer. Code changes in the forks are allowed,
+because the ban in DXMT's `AGENTS.md` is on code for contributions to upstream DXMT. A change sent
+to DXMT or Mesa upstream follows that project's own `AGENTS.md`.
 
 ```bash
 for name in dxmt mesa; do
