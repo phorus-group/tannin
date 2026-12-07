@@ -1,0 +1,82 @@
+import XCTest
+@testable import TanninKit
+
+final class SteamPlayTests: XCTestCase {
+    private var root: URL!
+
+    override func setUpWithError() throws {
+        root = FileManager.default.temporaryDirectory.appending(path: "tannin-steamplay-\(UUID().uuidString)")
+        for name in ["dxmt", "dxvk"] {
+            try FileManager.default.createDirectory(at: root.appending(path: "frameworks/renderer/\(name)/wine"), withIntermediateDirectories: true)
+        }
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: root)
+    }
+
+    private func engine() throws -> InstalledEngine {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Tests/Fixtures/highball-engines/engine-manifest.json")
+        return InstalledEngine(manifest: try EngineManifest.load(from: url), root: root)
+    }
+
+    private let entry = try! JSONDecoder().decode(GameDBEntry.self, from: Data("""
+        {"id": "testgame", "title": "testgame", "steam_appid": 10, "status": "verified-local", "renderer": "dxvk"}
+        """.utf8))
+
+    private let recipe = try! JSONDecoder().decode(Recipe.self, from: Data("""
+        {"id": "testgame", "kind": "game", "title": "testgame",
+         "steps": [{"type": "environment", "name": "TEST_VAR", "value": "1"}]}
+        """.utf8))
+
+    private func settings(applied: Bool) -> BottleSettings {
+        var s = BottleSettings(name: "Steam", engineID: "e")
+        s.renderer = .dxmt
+        s.pins = [Pin(name: "Steam", path: "Program Files (x86)/Steam/steam.exe",
+                      environment: ["WINEMSYNC": "0", "WINEESYNC": "0"])]
+        if applied {
+            s.recipes = ["steam", "testgame"]
+            s.gameEnvironment["testgame"] = ["TEST_VAR": "1"]
+        }
+        return s
+    }
+
+    func testPlayAppliesTheGameRecipeFirst() throws {
+        let plan = SteamPlay.plan(appid: 10, entry: entry, recipe: recipe, settings: settings(applied: false),
+                                  engine: try engine(), withFriends: false, osMajor: 27)
+        XCTAssertEqual(plan.recipeToApply, "testgame")
+    }
+
+    func testPlayDoesNotApplyAnAppliedRecipeAgain() throws {
+        let plan = SteamPlay.plan(appid: 10, entry: entry, recipe: recipe, settings: settings(applied: true),
+                                  engine: try engine(), withFriends: false, osMajor: 27)
+        XCTAssertNil(plan.recipeToApply)
+    }
+
+    func testPlayStartsSteamWithTheGameStack() throws {
+        let plan = SteamPlay.plan(appid: 10, entry: entry, recipe: recipe, settings: settings(applied: true),
+                                  engine: try engine(), withFriends: false, osMajor: 27)
+        XCTAssertTrue(plan.stopsClient)
+        XCTAssertEqual(plan.renderer, .dxvk)
+        XCTAssertEqual(plan.environment, ["TEST_VAR": "1"])
+        XCTAssertEqual(plan.arguments, ["-silent", "-applaunch", "10"])
+    }
+
+    func testPlayKeepsTheBottleModeWhenTheEngineLacksTheRowMode() throws {
+        try FileManager.default.removeItem(at: root.appending(path: "frameworks/renderer/dxvk"))
+        let plan = SteamPlay.plan(appid: 10, entry: entry, recipe: recipe, settings: settings(applied: true),
+                                  engine: try engine(), withFriends: false, osMajor: 27)
+        XCTAssertNil(plan.renderer)
+    }
+
+    func testPlayWithFriendsUsesTheSteamWindowSettings() throws {
+        let plan = SteamPlay.plan(appid: 10, entry: entry, recipe: recipe, settings: settings(applied: true),
+                                  engine: try engine(), withFriends: true, osMajor: 27)
+        XCTAssertFalse(plan.stopsClient)
+        XCTAssertNil(plan.renderer)
+        XCTAssertEqual(plan.environment, ["WINEMSYNC": "0", "WINEESYNC": "0", "TEST_VAR": "1"])
+        XCTAssertEqual(plan.arguments, ["-applaunch", "10"])
+    }
+}
