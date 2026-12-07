@@ -115,7 +115,7 @@ final class RecipeDBTests: XCTestCase {
         XCTAssertEqual(r.blocked?.reason, "engine cannot run it")
         let manifestURL = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "spike/engine-manifest.json")
+            .appending(path: "Tests/Fixtures/highball-engines/engine-manifest.json")
         let engine = InstalledEngine(manifest: try EngineManifest.load(from: manifestURL),
                                      root: FileManager.default.temporaryDirectory.appending(path: "hb-blocked-\(UUID().uuidString)"))
         let bottle = Bottle(url: URL(fileURLWithPath: "/tmp/hb-blocked-bottle"),

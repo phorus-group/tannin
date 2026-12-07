@@ -226,6 +226,14 @@ Keep the private key file offline with two people, then delete it from the Mac. 
 `SPARKLE_PUBLIC_KEY` in the application, `generate_appcast` writes no signature and Sparkle refuses
 every update.
 
+### Engine manifest of the application
+
+`app/spike/engine-manifest.json`, which `make-app.sh` copies into `Tannin.app`, points at
+`tannin-engine-x86_64-2026.12.1.tar.xz` of the release `v2026.12.1-0000000`, with zeros as its
+SHA-256, as the cask does. After the first release, put in the tag, the version, the
+`shasum -a 256` of the engine archive on the release page, and the `minos` that
+`otool -l lib/wine/x86_64-unix/ntdll.so` of that archive shows as `minMacOS`.
+
 ### Check with a friend
 
 After the first release, a friend with a Mac and without Terminal knowledge installs Tannin with

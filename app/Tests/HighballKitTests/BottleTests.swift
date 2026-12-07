@@ -59,7 +59,7 @@ final class BottleTests: XCTestCase {
     }
 
     func testManifestDecodes() throws {
-        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appending(path: "spike/engine-manifest.json")
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appending(path: "Tests/Fixtures/highball-engines/engine-manifest.json")
         let m = try EngineManifest.load(from: url)
         XCTAssertEqual(m.arch, "x86_64")
         XCTAssertNotNil(m.licenses?["apple-gptk-license-2023-08-17"])

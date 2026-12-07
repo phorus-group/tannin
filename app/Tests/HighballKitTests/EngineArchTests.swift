@@ -121,7 +121,7 @@ final class EngineArchTests: XCTestCase {
         // Every Intel engine shipped must keep saying so, or the app would stop installing Rosetta
         // for it; the native arm64 line (arm64-wine11.18-r1 since 2026-10-15) runs x86-64 code
         // through FEX inside Wine and must not ask for Rosetta.
-        let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appending(path: "spike")
+        let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appending(path: "Tests/Fixtures/highball-engines")
         var files = try FileManager.default.contentsOfDirectory(at: dir.appending(path: "engines"), includingPropertiesForKeys: nil).filter { $0.pathExtension == "json" }
         files.append(dir.appending(path: "engine-manifest.json"))
         var intel = 0, arm = 0

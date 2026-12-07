@@ -153,7 +153,7 @@ final class RecipeGameFolderTests: XCTestCase {
         try install(620, "Portal 2", dir: "Portal 2", in: env.external)
         let manifestURL = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "spike/engine-manifest.json")
+            .appending(path: "Tests/Fixtures/highball-engines/engine-manifest.json")
         let engineManifest = try EngineManifest.load(from: manifestURL)
         let engine = InstalledEngine(manifest: engineManifest, root: tmp.appending(path: "engine"))
         let bottle = Bottle(url: env.bottle, settings: BottleSettings(name: "t", engineID: engineManifest.id))

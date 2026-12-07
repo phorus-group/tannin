@@ -8,7 +8,7 @@ final class EnvironmentTests: XCTestCase {
     private func fixtures() throws -> (engine: InstalledEngine, bottle: Bottle) {
         let manifestURL = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "spike/engine-manifest.json")
+            .appending(path: "Tests/Fixtures/highball-engines/engine-manifest.json")
         let manifest = try EngineManifest.load(from: manifestURL)
         let root = FileManager.default.temporaryDirectory.appending(path: "hb-test-engine-\(UUID().uuidString)")
         let engine = InstalledEngine(manifest: manifest, root: root)

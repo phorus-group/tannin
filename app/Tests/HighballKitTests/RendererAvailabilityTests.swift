@@ -21,7 +21,7 @@ final class RendererAvailabilityTests: EnglishCopyTestCase {
     private func manifest() throws -> EngineManifest {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "spike/engine-manifest.json")
+            .appending(path: "Tests/Fixtures/highball-engines/engine-manifest.json")
         return try EngineManifest.load(from: url)
     }
 

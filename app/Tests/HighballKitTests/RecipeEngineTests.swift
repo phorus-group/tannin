@@ -131,10 +131,10 @@ final class RecipeEngineTests: XCTestCase {
     /// later revision of the pinned line is never offered an earlier one.
     func testNoShippedEngineIsOfferedAnEarlierRevisionOfItsOwnLine() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let dir = root.appending(path: "spike/engines")
+        let dir = root.appending(path: "Tests/Fixtures/highball-engines/engines")
         var known = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
             .filter { $0.pathExtension == "json" }.map { try EngineManifest.load(from: $0) }
-        known.append(try EngineManifest.load(from: root.appending(path: "spike/engine-manifest.json")))
+        known.append(try EngineManifest.load(from: root.appending(path: "Tests/Fixtures/highball-engines/engine-manifest.json")))
         for current in known {
             for wanted in known where wanted.id != current.id {
                 guard let offered = try recipe(engine: wanted.id).engineToOffer(current: current, known: known),
@@ -163,8 +163,8 @@ final class RecipeEngineTests: XCTestCase {
 
     func testTheShippedWine11ManifestIsOfferedByTheEARecipeOnTheDefaultEngine() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let def = try EngineManifest.load(from: root.appending(path: "spike/engine-manifest.json"))
-        let wine11 = try EngineManifest.load(from: root.appending(path: "spike/engines/x64-crossover26.3-r4.json"))
+        let def = try EngineManifest.load(from: root.appending(path: "Tests/Fixtures/highball-engines/engine-manifest.json"))
+        let wine11 = try EngineManifest.load(from: root.appending(path: "Tests/Fixtures/highball-engines/engines/x64-crossover26.3-r4.json"))
         XCTAssertNil(wine11.acceptedLicenses, "a shipped manifest records no acceptance")
         XCTAssertTrue(EngineManifest.needsPrefixRefresh(from: def, to: wine11), "different Wine builds")
         let r = try recipe(engine: wine11.id)
@@ -180,13 +180,13 @@ final class RecipeEngineTests: XCTestCase {
         let recipeURL = root.deletingLastPathComponent().appending(path: "compat-data/recipes/launchers/ea-app.json")
         guard FileManager.default.fileExists(atPath: recipeURL.path) else { throw XCTSkip("no compat-data beside app") }
         let ea = try Recipe.load(from: recipeURL)
-        let def = try EngineManifest.load(from: root.appending(path: "spike/engine-manifest.json"))
+        let def = try EngineManifest.load(from: root.appending(path: "Tests/Fixtures/highball-engines/engine-manifest.json"))
         // Whichever revision the recipe asks for (r4 at first, r15 since 2026-10-05, when the
         // installer's directory link was found to need the Wine 11 tree), it must be a bundled
         // Wine 11 engine, so the app can offer it.
         let named = try XCTUnwrap(ea.engine, "the EA recipe names no engine at the top level")
         XCTAssertTrue(named.hasPrefix("x64-crossover26.3-"), "the EA app needs the Wine 11 engine, not \(named)")
-        let wine11 = try EngineManifest.load(from: root.appending(path: "spike/engines/\(named).json"))
+        let wine11 = try EngineManifest.load(from: root.appending(path: "Tests/Fixtures/highball-engines/engines/\(named).json"))
         XCTAssertEqual(ea.engineToOffer(current: def, known: [def, wine11])?.id, wine11.id, "installing the EA app on the default engine offers Wine 11")
         XCTAssertNil(ea.engineToOffer(current: wine11, known: [def, wine11]))
     }
@@ -200,11 +200,11 @@ final class RecipeEngineTests: XCTestCase {
         guard FileManager.default.fileExists(atPath: recipeURL.path) else { throw XCTSkip("no forza-horizon-6 recipe in the highball-db checkout") }
         let fh6 = try Recipe.load(from: recipeURL)
         let named = try XCTUnwrap(fh6.engine, "the Forza Horizon 6 recipe names no engine")
-        let pinned = try EngineManifest.load(from: root.appending(path: "spike/engines/\(named).json"))
+        let pinned = try EngineManifest.load(from: root.appending(path: "Tests/Fixtures/highball-engines/engines/\(named).json"))
         XCTAssertNotNil(pinned.components["d3dmetal"], "\(named) must carry D3DMetal 4")
         XCTAssertEqual(pinned.minMacOS, "27.0")
-        let def = try EngineManifest.load(from: root.appending(path: "spike/engine-manifest.json"))
-        let r19 = try EngineManifest.load(from: root.appending(path: "spike/engines/x64-crossover26.3-r19.json"))
+        let def = try EngineManifest.load(from: root.appending(path: "Tests/Fixtures/highball-engines/engine-manifest.json"))
+        let r19 = try EngineManifest.load(from: root.appending(path: "Tests/Fixtures/highball-engines/engines/x64-crossover26.3-r19.json"))
         XCTAssertEqual(fh6.engineToOffer(current: def, known: [def, r19, pinned], macOS: "27.0")?.id, named)
         XCTAssertEqual(fh6.engineToOffer(current: r19, known: [def, r19, pinned], macOS: "27.0")?.id, named, "r19 lacks D3DMetal 4")
         XCTAssertNil(fh6.engineToOffer(current: pinned, known: [def, r19, pinned], macOS: "27.0"))

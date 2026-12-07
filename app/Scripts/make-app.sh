@@ -96,8 +96,6 @@ cat > dist/wineloader.entitlements <<'ENTITLEMENTS'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>com.apple.developer.cross-architecture-support</key><true/>
-  <key>com.apple.application-identifier</key><string>B95M7DARU4.app.tannin.WineLoader</string>
-  <key>com.apple.developer.team-identifier</key><string>B95M7DARU4</string>
   <key>com.apple.security.cs.allow-jit</key><true/>
   <key>com.apple.security.cs.disable-library-validation</key><true/>
   <key>com.apple.security.cs.allow-dyld-environment-variables</key><true/>
@@ -105,11 +103,10 @@ cat > dist/wineloader.entitlements <<'ENTITLEMENTS'
 </dict></plist>
 ENTITLEMENTS
 
-# Resources: engine manifest, GPTK license, recipes and DB entries (from highball-db).
+# Resources: engine manifest, recipes and DB entries (from highball-db).
 cp spike/engine-manifest.json "$APP/Contents/Resources/engine-manifest.json"
 # Other engines the app can offer (previous ones for rollback, candidates for Advanced).
 if ls spike/engines/*.json >/dev/null 2>&1; then mkdir -p "$APP/Contents/Resources/engines"; cp spike/engines/*.json "$APP/Contents/Resources/engines/"; fi
-cp spike/d3dmetal-license.txt "$APP/Contents/Resources/d3dmetal-license.txt"
 # cabextract for winetricks (the core fonts tweak needs it and macOS has none, highball#96), built
 # from its pinned source by spike/tools/build-cabextract.sh, GPL-3.0-or-later, licence shipped beside it.
 spike/tools/build-cabextract.sh >/dev/null 2>&1 || { echo "error: could not build cabextract (spike/tools/build-cabextract.sh)" >&2; exit 1; }

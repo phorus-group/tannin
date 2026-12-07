@@ -484,7 +484,7 @@ extension RegressionTests {
     func testDxvkConfigAndLogPathReachEveryNonWineD3DRenderer() throws {
         var manifest = try EngineManifest.load(from: URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "spike/engine-manifest.json"))
+            .appending(path: "Tests/Fixtures/highball-engines/engine-manifest.json"))
         manifest.acceptedLicenses = Array(EngineManifest.gatedRenderers.values)
         let root = FileManager.default.temporaryDirectory.appending(path: "hb-cfg-\(UUID().uuidString)")
         for r in ["dxmt", "d3dmetal", "dxvk", "d9vk"] {
@@ -560,7 +560,7 @@ extension RegressionTests {
     func testEveryRendererReachesDXVKsD3D9() throws {
         let manifestURL = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "spike/engine-manifest.json")
+            .appending(path: "Tests/Fixtures/highball-engines/engine-manifest.json")
         var manifest = try EngineManifest.load(from: manifestURL)
         // d3dmetal is licence-gated (Apple GPTK); accept it so the gate isn't what's under test.
         manifest.acceptedLicenses = Array(EngineManifest.gatedRenderers.values)
@@ -598,7 +598,7 @@ extension RegressionTests {
     func testWinebootSetsAsideForeignMscoreeAndRestoresIt() throws {
         let manifest = try EngineManifest.load(from: URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "spike/engine-manifest.json"))
+            .appending(path: "Tests/Fixtures/highball-engines/engine-manifest.json"))
         let root = FileManager.default.temporaryDirectory.appending(path: "hb-boot-\(UUID().uuidString)")
         let bottleURL = FileManager.default.temporaryDirectory.appending(path: "hb-boot-bottle-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root); try? FileManager.default.removeItem(at: bottleURL) }
@@ -842,7 +842,7 @@ extension RegressionTests {
     func testStalePinFailsClearly() async throws {
         let manifestURL = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "spike/engine-manifest.json")
+            .appending(path: "Tests/Fixtures/highball-engines/engine-manifest.json")
         let engine = InstalledEngine(manifest: try EngineManifest.load(from: manifestURL),
                                      root: FileManager.default.temporaryDirectory.appending(path: "hb-stale-\(UUID().uuidString)"))
         let bottleURL = FileManager.default.temporaryDirectory.appending(path: "hb-stale-bottle-\(UUID().uuidString)")
@@ -908,7 +908,7 @@ extension RegressionTests {
     func testManifestURLsAreImmutablyPinned() throws {
         let manifestURL = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "spike/engine-manifest.json")
+            .appending(path: "Tests/Fixtures/highball-engines/engine-manifest.json")
         let json = try String(contentsOf: manifestURL, encoding: .utf8)
         for bad in ["/master/", "/main/", "/refs/heads/", "/HEAD/", "/releases/latest/"] {
             XCTAssertFalse(json.contains(bad), "engine-manifest.json contains mutable ref '\(bad)' — pin a commit SHA or a release asset")
@@ -942,7 +942,7 @@ extension RegressionTests {
     func testShippedMoltenVKComponentLandsAfterRuntime() throws {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "spike/engine-manifest.json")
+            .appending(path: "Tests/Fixtures/highball-engines/engine-manifest.json")
         let m = try EngineManifest.load(from: url)
         let names = m.orderedComponents.map(\.name)
         guard let r = names.firstIndex(of: "runtime"), let v = names.firstIndex(of: "moltenvk") else {

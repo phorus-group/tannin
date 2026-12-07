@@ -39,7 +39,7 @@ final class MacVariablesTests: XCTestCase {
     private func engine() throws -> InstalledEngine {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "spike/engine-manifest.json")
+            .appending(path: "Tests/Fixtures/highball-engines/engine-manifest.json")
         let engineRoot = root.appending(path: "engine")
         for name in ["dxmt", "dxvk", "d9vk"] {
             try FileManager.default.createDirectory(at: engineRoot.appending(path: "frameworks/renderer/\(name)/wine"), withIntermediateDirectories: true)

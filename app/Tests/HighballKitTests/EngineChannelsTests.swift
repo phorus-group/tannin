@@ -156,9 +156,9 @@ final class EngineChannelsTests: XCTestCase {
     }
 
     func testEveryEngineThePlayersHaveTodayHasNoChannel() throws {
-        let dir = repo.appending(path: "spike/engines")
+        let dir = repo.appending(path: "Tests/Fixtures/highball-engines/engines")
         let files = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
-            .filter { $0.pathExtension == "json" } + [repo.appending(path: "spike/engine-manifest.json")]
+            .filter { $0.pathExtension == "json" } + [repo.appending(path: "Tests/Fixtures/highball-engines/engine-manifest.json")]
         for file in files {
             let m = try EngineManifest.load(from: file)
             if m.isNativeARM64 { continue }

@@ -9,7 +9,7 @@ final class EngineDirect3D9RuleTests: XCTestCase {
     private func engine(direct3D9: String?) throws -> InstalledEngine {
         let manifestURL = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "spike/engine-manifest.json")
+            .appending(path: "Tests/Fixtures/highball-engines/engine-manifest.json")
         var manifest = try EngineManifest.load(from: manifestURL)
         manifest.direct3D9 = direct3D9
         let root = FileManager.default.temporaryDirectory.appending(path: "hb-d3d9-engine-\(UUID().uuidString)")
@@ -48,7 +48,7 @@ final class EngineDirect3D9RuleTests: XCTestCase {
         // Two installed engines: r11 without the flag (installed before the rule), r9 unaffected.
         let manifestURL = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "spike/engine-manifest.json")
+            .appending(path: "Tests/Fixtures/highball-engines/engine-manifest.json")
         var base = try EngineManifest.load(from: manifestURL)
         base.direct3D9 = nil
         for id in ["x64-crossover26.3-r11", "x64-sikarugir10.0_6-r9"] {
@@ -67,7 +67,7 @@ final class EngineDirect3D9RuleTests: XCTestCase {
     func testShippedWine11ManifestsCarryTheRule() throws {
         let dir = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "spike/engines")
+            .appending(path: "Tests/Fixtures/highball-engines/engines")
         for id in ["x64-crossover26.3-r11", "x64-crossover26.3-r12"] {
             let m = try EngineManifest.load(from: dir.appending(path: "\(id).json"))
             XCTAssertEqual(m.direct3D9, "wined3d", id)

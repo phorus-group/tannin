@@ -18,7 +18,7 @@ final class EngineAppDefaultsTests: XCTestCase {
     func testManifestRoundTripsTheDefaults() throws {
         let manifestURL = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "spike/engine-manifest.json")
+            .appending(path: "Tests/Fixtures/highball-engines/engine-manifest.json")
         var m = try EngineManifest.load(from: manifestURL)
         XCTAssertNil(m.appDefaults)
         m.appDefaults = ["steamwebhelper.exe": ["CommandLineAppend": "--disable-gpu"]]
@@ -36,7 +36,7 @@ final class EngineAppDefaultsTests: XCTestCase {
         let store = EngineStore(paths: paths)
         let manifestURL = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "spike/engine-manifest.json")
+            .appending(path: "Tests/Fixtures/highball-engines/engine-manifest.json")
         var base = try EngineManifest.load(from: manifestURL)
         base.appDefaults = nil
         for id in ["x64-crossover26.3-r12", "x64-sikarugir10.0_6-r7"] {
@@ -55,7 +55,7 @@ final class EngineAppDefaultsTests: XCTestCase {
     func testAModesDefaultsReplaceTheEnginesOfTheSameName() throws {
         let manifestURL = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "spike/engine-manifest.json")
+            .appending(path: "Tests/Fixtures/highball-engines/engine-manifest.json")
         var m = try EngineManifest.load(from: manifestURL)
         m.appDefaults = ["steamwebhelper.exe": ["CommandLineAppend": "--a", "Other": "x"]]
         m.rendererAppDefaults = ["d3dmetal": ["steamwebhelper.exe": ["CommandLineAppend": "--a --b"]]]
@@ -71,7 +71,7 @@ final class EngineAppDefaultsTests: XCTestCase {
         let paths = HighballPaths(home: home), store = EngineStore(paths: paths)
         let manifestURL = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "spike/engine-manifest.json")
+            .appending(path: "Tests/Fixtures/highball-engines/engine-manifest.json")
         var installed = try EngineManifest.load(from: manifestURL)
         installed.id = "x64-crossover26.3-r35"; installed.appDefaults = nil; installed.rendererAppDefaults = nil
         try FileManager.default.createDirectory(at: paths.engine(installed.id), withIntermediateDirectories: true)

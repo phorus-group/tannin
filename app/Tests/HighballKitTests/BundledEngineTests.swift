@@ -8,13 +8,13 @@ import XCTest
 final class BundledEngineTests: XCTestCase {
     private var engines: URL {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "spike/engines")
+            .appending(path: "Tests/Fixtures/highball-engines/engines")
     }
 
     private func manifests() throws -> [EngineManifest] {
         let files = try FileManager.default.contentsOfDirectory(at: engines, includingPropertiesForKeys: nil)
             .filter { $0.pathExtension == "json" }
-        XCTAssertFalse(files.isEmpty, "no bundled manifests under spike/engines")
+        XCTAssertFalse(files.isEmpty, "no bundled manifests under Tests/Fixtures/highball-engines/engines")
         return try files.map { try EngineManifest.load(from: $0) }
     }
 
