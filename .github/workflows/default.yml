@@ -91,9 +91,66 @@ jobs:
       signing-certificate: ${{ secrets.MAC_SIGNING_CERTIFICATE }}
       signing-password: ${{ secrets.MAC_SIGNING_PASSWORD }}
 
+  compatdb:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.compatdb == 'true' }}
+    permissions:
+      contents: read
+      checks: read
+    uses: phorus-group/workflows/.github/workflows/mac.lib.cargo.yml@main
+    with:
+      working-directory: compatdb
+      coverage: true
+      disable-enforce-all-checks: true
+    secrets:
+      codecov-token: ${{ secrets.CODECOV_TOKEN }}
+
+  compat-data:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.compat-data == 'true' }}
+    permissions:
+      contents: write
+      checks: read
+    uses: phorus-group/workflows/.github/workflows/mac.data.swift.yml@main
+    with:
+      working-directory: compat-data
+      check-command: app/CompatCheck/Tests/run.sh && swift run --package-path app/CompatCheck compat-check compat-data
+      archive-name: compat-data
+      disable-enforce-all-checks: true
+      disable-publish: ${{ github.event_name != 'release' }}
+      publish-environment: production
+      publish-environment-url: ${{ github.event.release.html_url }}
+
+  app:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.app == 'true' }}
+    permissions:
+      contents: write
+      checks: read
+    uses: phorus-group/workflows/.github/workflows/mac.app.swift.yml@main
+    with:
+      working-directory: app
+      products: HighballApp highball
+      test-packages: . CompatCheck
+      app-path: dist/Tannin.app
+      app-name: Tannin
+      sparkle-public-key: ${{ vars.SPARKLE_PUBLIC_KEY }}
+      tap-repository: tannin-app/homebrew-tap
+      cask: tannin
+      disable-enforce-all-checks: true
+      disable-publish: ${{ github.event_name != 'release' }}
+      publish-environment: production
+      publish-environment-url: ${{ github.event.release.html_url }}
+    secrets:
+      codecov-token: ${{ secrets.CODECOV_TOKEN }}
+      signing-certificate: ${{ secrets.MAC_SIGNING_CERTIFICATE }}
+      signing-certificate-password: ${{ secrets.MAC_SIGNING_PASSWORD }}
+      sparkle-private-key: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+      tap-token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+
   enforce-all-checks:
     name: Enforce all checks
-    needs: [changes, engine-build]
+    needs: [changes, engine-build, compatdb, compat-data, app]
     if: ${{ !failure() && !cancelled() && github.ref_name != github.event.repository.default_branch && github.event_name != 'release' }}
     runs-on: ubuntu-latest
     permissions:
@@ -107,7 +164,7 @@ jobs:
 
   notify-end:
     name: Notify pipeline finished
-    needs: [changes, engine-build, enforce-all-checks]
+    needs: [changes, engine-build, compatdb, compat-data, app, enforce-all-checks]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     outputs:
@@ -121,7 +178,7 @@ jobs:
           status: ${{ contains(needs.*.result, 'failure') && 'failure' || 'success' }}
 
   ci-assistant:
-    needs: [changes, engine-build, notify-start, notify-end]
+    needs: [changes, engine-build, compatdb, compat-data, app, notify-start, notify-end]
     if: ${{ failure() }}
     uses: phorus-group/workflows/.github/workflows/ci-assistant.yml@main
     with:
