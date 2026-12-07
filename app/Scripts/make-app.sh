@@ -103,16 +103,26 @@ cat > dist/wineloader.entitlements <<'ENTITLEMENTS'
 </dict></plist>
 ENTITLEMENTS
 
-if [ -n "${ENGINE_ARCHIVE:-}" ]; then
-  archive="$(cd "$(dirname "$ENGINE_ARCHIVE")" && pwd)/$(basename "$ENGINE_ARCHIVE")"
-  sha="$(shasum -a 256 "$archive" | cut -d' ' -f1)"
-  name="$(basename "$archive" .tar.xz)"
-  jq -n --arg url "file://$archive" --arg sha "$sha" --arg id "x64-${name#tannin-engine-x86_64-}" --arg version "tannin engine ${name#tannin-engine-x86_64-}" \
+write_engine_manifest() {
+  jq -n --arg url "$1" --arg sha "$2" --arg id "x64-$3" --arg version "tannin engine $3" \
     '{id: $id, displayName: $version, arch: "x86_64", minMacOS: "27.0", requires: ["rosetta2"],
       components: {wine: {kind: "engine", url: $url, sha256: $sha, license: "LGPL-2.1-or-later", extract: {into: "engine"}, version: $version}}}' \
     > "$APP/Contents/Resources/engine-manifest.json"
+}
+if [ -n "${ENGINE_URL:-}" ]; then
+  name="$(basename "$ENGINE_URL" .tar.xz)"
+  write_engine_manifest "$ENGINE_URL" "${ENGINE_SHA256:-}" "${name#tannin-engine-x86_64-}"
+elif [ -n "${ENGINE_ARCHIVE:-}" ]; then
+  archive="$(cd "$(dirname "$ENGINE_ARCHIVE")" && pwd)/$(basename "$ENGINE_ARCHIVE")"
+  sha="$(shasum -a 256 "$archive" | cut -d' ' -f1)"
+  name="$(basename "$archive" .tar.xz)"
+  write_engine_manifest "file://$archive" "$sha" "${name#tannin-engine-x86_64-}"
 else
   cp spike/engine-manifest.json "$APP/Contents/Resources/engine-manifest.json"
+fi
+engine_sha="$(jq -r '.components.wine.sha256' "$APP/Contents/Resources/engine-manifest.json")"
+if [ "${GITHUB_EVENT_NAME:-}" = release ] && ! [[ "$engine_sha" =~ ^[0-9a-f]{64}$ && "$engine_sha" =~ [1-9a-f] ]]; then
+  echo "error: the engine manifest has the SHA-256 '$engine_sha'; a release needs ENGINE_URL and ENGINE_SHA256 of the released engine" >&2; exit 1
 fi
 # cabextract for winetricks, which the core fonts tweak needs, built from its pinned source by spike/tools/build-cabextract.sh, GPL-3.0-or-later, licence shipped beside it.
 spike/tools/build-cabextract.sh >/dev/null 2>&1 || { echo "error: could not build cabextract (spike/tools/build-cabextract.sh)" >&2; exit 1; }

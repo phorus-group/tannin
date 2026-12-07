@@ -228,11 +228,10 @@ every update.
 
 ### Engine manifest of the application
 
-`app/spike/engine-manifest.json`, which `make-app.sh` copies into `Tannin.app`, points at
-`tannin-engine-x86_64-2026.12.1.tar.xz` of the release `v2026.12.1-0000000`, with zeros as its
-SHA-256, as the cask does. After the first release, put in the tag, the version, the
-`shasum -a 256` of the engine archive on the release page, and the `minos` that
-`otool -l lib/wine/x86_64-unix/ntdll.so` of that archive shows as `minMacOS`.
+On a release, the `app` job of `default.yml` waits for `engine-build` and writes the engine manifest
+of `Tannin.app` from the engine archive of the release and its line in `SHA256SUMS`.
+`app/spike/engine-manifest.json`, with zeros as its SHA-256, is only for builds outside a release,
+and `make-app.sh` refuses it on a release.
 
 ### Check with a friend
 

@@ -187,7 +187,10 @@ Scripts/make-app.sh release <version>
 
 `make-app.sh` writes `dist/Tannin.app`. With `ENGINE_ARCHIVE`, the bundle's engine manifest points
 at that archive, built with `engine-build`, and the application checks it by its SHA-256 when it
-installs it. `release` needs the `actool` of full Xcode for the icon, and reads the public key of
+installs it. With `ENGINE_URL` and `ENGINE_SHA256`, it points at a published engine archive. On a
+GitHub release the `app` job of `default.yml` waits for `engine-build` and sets both from the
+release's `SHA256SUMS`, and `make-app.sh` refuses a manifest whose SHA-256 is missing or all zeros.
+`release` needs the `actool` of full Xcode for the icon, and reads the public key of
 the update feed from `SPARKLE_PUBLIC_KEY`. The `app` job of `default.yml` runs both on GitHub's
 macOS runner.
 
