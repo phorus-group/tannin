@@ -327,11 +327,13 @@ D3DMetal on a test Mac.
 
 ## Milestone 7
 
-### Disk space for the arm64 engine
+### Game check in the arm64 engine
 
-The arm64 Wine build, FEX and the arm64 engine were not started, because this Mac had 13 GB free
-and the builds stop at 20 GB. Free disk space, then run the arm64 build of the `arm64` branch of
-`tannin-forks/wine`, which is in the worktree `tannin-forks/wine-arm64`.
+The milestone check needs a 64-bit game of the list in the arm64 engine, and the games need a
+store account. Install a 64-bit game of the list with a test account, start it in the arm64
+engine, and check that `ps -o flags= -p <pid>` of its Wine process does not have `0x20000`
+set. The Windows Steam installer, `SteamSetup.exe`, is 32-bit and does not start in the arm64
+engine, so Steam itself needs the decision below.
 
 ### Repository wine, arm64 branch
 
