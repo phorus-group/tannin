@@ -11,7 +11,7 @@ const COMMANDS = {
     ["bash", "-c", "shellcheck -x -P engine-build/scripts engine-build/scripts/*.sh"],
     ["jq", "-e", ".", "engine-build/pins.json"],
   ],
-  compatdb: [],
+  compatdb: [["cargo", "test", "--locked", "--manifest-path", "compatdb/Cargo.toml"]],
   "compat-data": [],
   tests: [],
 }
