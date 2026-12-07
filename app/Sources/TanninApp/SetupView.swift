@@ -283,7 +283,8 @@ private struct SteamSteps: View {
     }
 
     private func failedMessage(_ step: SteamStep) -> String {
-        let reason = step == .firstStart ? T("setup.steam.failed.update") : T("setup.steam.failed.other")
+        let reason = step == .firstStart ? T("setup.steam.failed.update")
+            : model.steamDownloadDamaged ? T("setup.engine.check.body") : T("setup.steam.failed.other")
         return [T("setup.steam.failed.body", step.doing), reason].filter { !$0.isEmpty }.joined(separator: " ")
     }
 

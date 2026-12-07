@@ -73,7 +73,9 @@ Errors during steps 3 and 4.
 7. `setup.done`. Open the library goes to `library.loading`, then `library.loaded`.
 
 Errors. Any step that fails shows `setup.steam.failed` with the step name, Show Log, Try Again
-and Skip Steam. Show Log opens `log.sheet` for the Steam bottle.
+and Skip Steam. Show Log opens `log.sheet` for the Steam bottle. A Steam installer whose SHA-256
+differs from the one in the Steam recipe fails the download step, and the reason is
+`setup.engine.check.body`.
 
 ## Adding and starting a game
 

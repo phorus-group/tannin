@@ -75,6 +75,7 @@ final class AppModel {
 
     var steamStep: SteamStep = .bottle
     var steamFailedStep: SteamStep?
+    var steamDownloadDamaged = false
     var steamStarted: Date?
     var steamRestarted = false
     private var steamTask: Task<Void, Never>?
@@ -242,6 +243,7 @@ final class AppModel {
         UserDefaults.standard.set(true, forKey: "steamOfferDone")
         setupPage = .steamInstalling
         steamFailedStep = nil
+        steamDownloadDamaged = false
         steamRestarted = false
         steamStarted = nil
         steamTask?.cancel()
@@ -288,7 +290,12 @@ final class AppModel {
         } catch is CancellationError {
         } catch {
             appendLog("error: \(error.localizedDescription)")
-            steamFailedStep = steamStep
+            if case TanninError.checksumMismatch = error {
+                steamDownloadDamaged = true
+                steamFailedStep = .download
+            } else {
+                steamFailedStep = steamStep
+            }
             setupPage = .steamFailed
         }
     }
