@@ -36,7 +36,8 @@ swift test
 
 `swift test` needs the XCTest module of full Xcode. `Scripts/make-app.sh release <version>` makes
 `dist/Tannin.app` and needs the `actool` of full Xcode for the icon. It reads the public key of the
-update feed from `SPARKLE_PUBLIC_KEY`.
+update feed from `SPARKLE_PUBLIC_KEY`. The `app` job of `default.yml` runs both on GitHub's `macos-26`
+runner, which has full Xcode.
 
 ## Building and contributing
 

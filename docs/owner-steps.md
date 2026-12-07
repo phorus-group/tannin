@@ -1,6 +1,6 @@
 # Owner steps
 
-Steps that need a person with owner rights, an account, a password or full Xcode. Each one has the
+Steps that need a person with owner rights, an account or a password. Each one has the
 exact command where a command exists. They are in the order of the milestones of the
 implementation plan.
 
@@ -225,15 +225,6 @@ gh variable set SPARKLE_PUBLIC_KEY --repo tannin-app/tannin --body "<public key 
 Keep the private key file offline with two people, then delete it from the Mac. Without
 `SPARKLE_PUBLIC_KEY` in the application, `generate_appcast` writes no signature and Sparkle refuses
 every update.
-
-### Steps that need full Xcode
-
-- The Swift tests of `app` and the green run of `swift-test-action/tests/run.sh` need XCTest, which
-  the Command Line Tools on this Mac do not have.
-- `app/Scripts/make-app.sh release` needs `actool` of Xcode 26 or later for the icon, and Xcode
-  26.4 or later for the Wine loader helper.
-- `brew audit --cask` on this Mac refuses to run until the Command Line Tools for Xcode 27.0 are
-  installed: `sudo rm -rf /Library/Developer/CommandLineTools && sudo xcode-select --install`.
 
 ### Check with a friend
 
