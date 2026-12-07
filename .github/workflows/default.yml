@@ -1,0 +1,117 @@
+name: "Default Workflow"
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    types: [opened, edited, synchronize]
+  push:
+    branches:
+      - main
+  release:
+    types: [published]
+
+jobs:
+  notify-start:
+    name: Notify pipeline started
+    runs-on: ubuntu-latest
+    outputs:
+      thread-ts: ${{ steps.slack.outputs.notifications-thread-ts }}
+    steps:
+      - uses: phorus-group/slack-pipeline-notify-action@main
+        id: slack
+        with:
+          slack-token: ${{ secrets.SLACK_BOT_TOKEN }}
+          notifications-channel: ${{ vars.SLACK_FAILURE_CHANNEL }}
+          status: running
+
+  changes:
+    name: Changed folders
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.folders.outputs.app }}
+      engine-build: ${{ steps.folders.outputs.engine-build }}
+      compatdb: ${{ steps.folders.outputs.compatdb }}
+      compat-data: ${{ steps.folders.outputs.compat-data }}
+      tests: ${{ steps.folders.outputs.tests }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: List changed folders
+        id: folders
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          all="app engine-build compatdb compat-data tests"
+          base=""
+          if [ "$EVENT" = pull_request ]; then base="$PR_BASE"; fi
+          if [ "$EVENT" = push ]; then base="$PUSH_BEFORE"; fi
+
+          if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+            changed=" $(git diff --name-only "$base" HEAD | cut -d/ -f1 | sort -u | tr '\n' ' ') "
+            if [ "${changed#* .github }" != "$changed" ]; then changed=" $all "; fi
+          else
+            changed=" $all "
+          fi
+
+          has() { if [ "${changed#* "$1" }" != "$changed" ]; then echo true; else echo false; fi; }
+          either() { if [ "$1" = true ] || [ "$2" = true ]; then echo true; else echo false; fi; }
+
+          {
+            echo "app=$(either "$(has app)" "$(has compat-data)")"
+            echo "engine-build=$(either "$(has engine-build)" "$(has compatdb)")"
+            echo "compatdb=$(has compatdb)"
+            echo "compat-data=$(either "$(has compat-data)" "$(has app)")"
+            echo "tests=$(has tests)"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Changed folders:$changed" >> "$GITHUB_STEP_SUMMARY"
+
+  enforce-all-checks:
+    name: Enforce all checks
+    needs: [changes]
+    if: ${{ !failure() && !cancelled() && github.ref_name != github.event.repository.default_branch && github.event_name != 'release' }}
+    runs-on: ubuntu-latest
+    permissions:
+      checks: read
+    steps:
+      - name: Enforce all checks
+        uses: poseidon/wait-for-status-checks@main
+        with:
+          token: ${{ github.token }}
+          ignore_pattern: ".*Enforce all checks"
+
+  notify-end:
+    name: Notify pipeline finished
+    needs: [changes, enforce-all-checks]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    outputs:
+      thread-ts: ${{ steps.slack.outputs.notifications-thread-ts }}
+    steps:
+      - uses: phorus-group/slack-pipeline-notify-action@main
+        id: slack
+        with:
+          slack-token: ${{ secrets.SLACK_BOT_TOKEN }}
+          notifications-channel: ${{ vars.SLACK_FAILURE_CHANNEL }}
+          status: ${{ contains(needs.*.result, 'failure') && 'failure' || 'success' }}
+
+  ci-assistant:
+    needs: [changes, notify-start, notify-end]
+    if: ${{ needs.changes.result == 'failure' }}
+    uses: phorus-group/workflows/.github/workflows/ci-assistant.yml@main
+    with:
+      slack-failure-channel: ${{ vars.SLACK_FAILURE_CHANNEL }}
+      slack-thread-ts: ${{ needs.notify-end.outputs.thread-ts || needs.notify-start.outputs.thread-ts }}
+      admin-users: ${{ vars.CI_ASSISTANT_ADMIN_USERS }}
+      banned-users: ${{ vars.CI_ASSISTANT_BANNED_USERS }}
+      github-app-id: "3210197"
+    secrets:
+      claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      slack-bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
+      github-app-private-key: ${{ secrets.CI_ASSISTANT_PRIVATE_KEY }}
