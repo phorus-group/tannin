@@ -1,0 +1,5 @@
+--build=x86_64-apple-darwin
+--enable-archs=i386,x86_64
+--without-x
+--without-wayland
+--disable-tests
