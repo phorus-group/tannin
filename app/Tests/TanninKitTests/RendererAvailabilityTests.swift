@@ -72,6 +72,39 @@ final class RendererAvailabilityTests: EnglishCopyTestCase {
         XCTAssertEqual(Renderer.dxmt.availability(in: try engine(ships: ["dxvk"], accepted: false), macOSMajor: 14), .notShipped)
     }
 
+    func testDXMTNeedsAnAppleGPU() throws {
+        let e = try engine(accepted: false)
+        XCTAssertEqual(Renderer.dxmt.availability(in: e, appleGPU: false), .needsAppleGPU)
+        XCTAssertEqual(Renderer.dxmt.availability(in: e, appleGPU: true), .available)
+        XCTAssertEqual(Renderer.dxvk.availability(in: e, appleGPU: false), .available)
+        XCTAssertEqual(Renderer.defaultMode(for: e, appleGPU: false), .dxvk)
+        XCTAssertEqual(Renderer.defaultMode(for: e, appleGPU: true), .dxmt)
+        XCTAssertEqual(Renderer.fallback(for: .dxmt, in: e, appleGPU: false), .dxvk)
+        let why = try XCTUnwrap(Renderer.dxmt.unavailableReason(in: e, appleGPU: false))
+        XCTAssertTrue(why.contains("Apple silicon GPU"), why)
+    }
+
+    func testTheSteamBottleGetsDXVKWithoutAnAppleGPU() async throws {
+        let recipeURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().appending(path: "compat-data/recipes/launchers/steam.json")
+        XCTAssertEqual(try Recipe.load(from: recipeURL).renderer, .dxmt)
+        let steam = try JSONDecoder.tannin.decode(Recipe.self, from: Data("""
+        {"id": "steam", "kind": "launcher", "title": "Steam", "requires": [], "renderer": "dxmt", "steps": [],
+         "knownIssues": [], "lastVerified": null}
+        """.utf8))
+        let e = try engine(accepted: false)
+        let dir = root.appending(path: "steam-bottle")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        for (appleGPU, expected) in [(false, Renderer.dxvk), (true, Renderer.dxmt)] {
+            var settings = BottleSettings(name: "Steam", engineID: e.id)
+            settings.renderer = Renderer.defaultMode(for: e, appleGPU: appleGPU)
+            var runner = RecipeRunner(engine: e, bottle: Bottle(url: dir, settings: settings))
+            runner.appleGPU = appleGPU
+            _ = try await runner.apply(steam)
+            XCTAssertEqual(runner.bottle.settings.renderer, expected)
+        }
+    }
+
     // MARK: Direct3D 12-only programs (highball#139)
 
     func testADirect3D12OnlyProgramGetsAModeThatHasIt() throws {

@@ -47,6 +47,7 @@ struct Engine: AsyncParsableCommand {
                     case .available: return r.rawValue
                     case .needsLicence: return "\(r.rawValue) (licence not accepted)"
                     case let .needsMacOS(v): return "\(r.rawValue) (needs macOS \(v))"
+                    case .needsAppleGPU: return "\(r.rawValue) (needs an Apple silicon GPU)"
                     case .notShipped: return nil
                     }
                 }.joined(separator: ",")

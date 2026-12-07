@@ -474,6 +474,7 @@ public struct RecipeRunner: Sendable {
     public let engine: InstalledEngine
     public var bottle: Bottle
     public let store: EngineStore
+    public var appleGPU = Renderer.hostHasAppleGPU
 
     public init(paths: TanninPaths = TanninPaths(), engine: InstalledEngine, bottle: Bottle) {
         self.paths = paths; self.engine = engine; self.bottle = bottle; self.store = EngineStore(paths: paths)
@@ -572,10 +573,10 @@ public struct RecipeRunner: Sendable {
         // A recipe's renderer is a default, never an override: an explicit user choice wins
         // (issue #29 — the Steam recipe silently reset a d3dmetal bottle to dxmt).
         if let r = recipe.renderer {
-            let why = r.unavailableReason(in: engine)
+            let why = r.unavailableReason(in: engine, appleGPU: appleGPU)
             if let applied = Self.rendererToApply(recipeRenderer: r, settings: bottle.settings, available: why == nil) {
                 bottle.settings.renderer = applied
-            } else if r.availability(in: engine) == .notShipped {
+            } else if r.availability(in: engine, appleGPU: appleGPU) == .notShipped {
                 // A recipe written for every engine (Steam's suggests DXMT) on an engine that has
                 // no such mode at all (the arm64 line): nothing to fix, so no advice to switch engines.
                 notes.append("Kept this bottle's renderer (\(bottle.settings.renderer.rawValue)); the recipe suggests \(r.rawValue), which engine \(engine.id) does not have.")

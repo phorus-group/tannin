@@ -1,5 +1,6 @@
 import Foundation
 import CoreGraphics
+import Metal
 
 /// Graphics backend applied to a bottle (or overridden per program).
 public enum Renderer: String, Codable, CaseIterable, Sendable {
@@ -185,6 +186,7 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
         case notShipped
         /// The engine has it, but this Mac's macOS is older than the mode needs.
         case needsMacOS(Int)
+        case needsAppleGPU
     }
 
     /// The macOS major version a mode needs, where it needs more than Tannin itself (macOS 14).
@@ -199,10 +201,15 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
     /// This Mac's macOS major version.
     public static var hostMacOSMajor: Int { ProcessInfo.processInfo.operatingSystemVersion.majorVersion }
 
-    public func availability(in engine: InstalledEngine, macOSMajor: Int = Renderer.hostMacOSMajor) -> Availability {
+    public static let needsAppleGPU: Set<Renderer> = [.dxmt]
+
+    public static let hostHasAppleGPU: Bool = MTLCreateSystemDefaultDevice()?.supportsFamily(.apple7) ?? false
+
+    public func availability(in engine: InstalledEngine, macOSMajor: Int = Renderer.hostMacOSMajor, appleGPU: Bool = Renderer.hostHasAppleGPU) -> Availability {
         if self == .wined3d { return .available }
         if engine.rendererDir(rawValue) != nil {
             if let floor = Self.minimumMacOS[self], macOSMajor < floor { return .needsMacOS(floor) }
+            if Self.needsAppleGPU.contains(self), !appleGPU { return .needsAppleGPU }
             return .available
         }
         if let gate = EngineManifest.gatedRenderers[rawValue], engine.ships(rawValue) { return .needsLicence(gate) }
@@ -210,10 +217,12 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
     }
 
     /// One sentence for a person: what stops this renderer in `engine` and what to do. Nil when it runs.
-    public func unavailableReason(in engine: InstalledEngine, macOSMajor: Int = Renderer.hostMacOSMajor) -> String? {
+    public func unavailableReason(in engine: InstalledEngine, macOSMajor: Int = Renderer.hostMacOSMajor, appleGPU: Bool = Renderer.hostHasAppleGPU) -> String? {
         let name = Self.displayName(self)
-        switch availability(in: engine, macOSMajor: macOSMajor) {
+        switch availability(in: engine, macOSMajor: macOSMajor, appleGPU: appleGPU) {
         case .available: return nil
+        case .needsAppleGPU:
+            return "\(name) needs an Apple silicon GPU, and this Mac has a different one. Choose another graphics mode."
         case let .needsMacOS(floor):
             return "\(name) needs macOS \(floor) or later, and this Mac runs macOS \(macOSMajor). Update macOS, or choose another graphics mode."
         case .needsLicence:
@@ -228,15 +237,15 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
     public static let fallbackOrder: [Renderer] = [.dxmt, .dxvk, .wined3d]
 
     /// The best renderer `engine` can run in place of `wanted`. Never `wanted` itself.
-    public static func fallback(for wanted: Renderer, in engine: InstalledEngine, macOSMajor: Int = Renderer.hostMacOSMajor) -> Renderer {
-        fallbackOrder.first { $0 != wanted && $0.availability(in: engine, macOSMajor: macOSMajor) == .available } ?? .wined3d
+    public static func fallback(for wanted: Renderer, in engine: InstalledEngine, macOSMajor: Int = Renderer.hostMacOSMajor, appleGPU: Bool = Renderer.hostHasAppleGPU) -> Renderer {
+        fallbackOrder.first { $0 != wanted && $0.availability(in: engine, macOSMajor: macOSMajor, appleGPU: appleGPU) == .available } ?? .wined3d
     }
 
     /// The mode a new environment starts on: the first in `fallbackOrder` this engine can run.
     /// DXMT on every Intel engine, as before; DXVK on an engine without DXMT (the arm64 line),
     /// rather than a DXMT setting that would degrade at every launch.
-    public static func defaultMode(for engine: InstalledEngine, macOSMajor: Int = Renderer.hostMacOSMajor) -> Renderer {
-        fallbackOrder.first { $0.availability(in: engine, macOSMajor: macOSMajor) == .available } ?? .wined3d
+    public static func defaultMode(for engine: InstalledEngine, macOSMajor: Int = Renderer.hostMacOSMajor, appleGPU: Bool = Renderer.hostHasAppleGPU) -> Renderer {
+        fallbackOrder.first { $0.availability(in: engine, macOSMajor: macOSMajor, appleGPU: appleGPU) == .available } ?? .wined3d
     }
 
     public static func displayName(_ r: Renderer) -> String {
