@@ -294,6 +294,8 @@ let copyCatalog: [String: String] = [
     "ax.stepNext": "%@, not started",
     "menu.checkUpdates": "Check for updates",
     "menu.game": "Game",
+    "settings.general.iconFrame": "Show a tannin frame around the icons of Windows programs",
+    "settings.general.iconFrame.hint": "The frame shows in the Dock and the app switcher, so you can tell a Windows program from a Mac app. It applies the next time a program starts.",
 ]
 
 func T(_ key: String, _ args: CVarArg...) -> String {

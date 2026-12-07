@@ -19,6 +19,8 @@ for line in source.read_text().splitlines():
 entries += [
     ("menu.checkUpdates", "Menu bar", "Check for updates"),
     ("menu.game", "Menu bar", "Game"),
+    ("settings.general.iconFrame", "Settings, General", "Show a tannin frame around the icons of Windows programs"),
+    ("settings.general.iconFrame.hint", "Settings, General", "The frame shows in the Dock and the app switcher, so you can tell a Windows program from a Mac app. It applies the next time a program starts."),
 ]
 
 if not entries:

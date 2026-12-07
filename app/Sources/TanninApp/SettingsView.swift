@@ -9,6 +9,7 @@ struct SettingsView: View {
     @AppStorage("checkUpdates") private var checkUpdates = true
     @AppStorage("updateGameList") private var updateGameList = true
     @AppStorage("detailedLogs") private var detailedLogs = false
+    @AppStorage(IconFrame.key) private var iconFrame = true
 
     var body: some View {
         TabView {
@@ -16,6 +17,13 @@ struct SettingsView: View {
                 Toggle(T("settings.general.showUnsupported"), isOn: $showUnsupported)
                 Toggle(T("settings.general.startSteam"), isOn: $startSteam)
                 Toggle(T("settings.general.quitSteam"), isOn: $quitSteam)
+                Toggle(isOn: $iconFrame) {
+                    VStack(alignment: .leading, spacing: Space.xs) {
+                        Text(T("settings.general.iconFrame"))
+                        Text(T("settings.general.iconFrame.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                    }
+                }
+                .onChange(of: iconFrame) { _, _ in IconFrame.apply() }
             }
             .tabItem { Label(T("settings.general"), systemImage: "gearshape") }
 

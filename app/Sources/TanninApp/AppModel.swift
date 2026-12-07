@@ -101,6 +101,7 @@ final class AppModel {
         }
         refreshProcesses()
         reloadLibrary()
+        IconFrame.apply()
         AcceptanceDriver.start(self)
     }
 
