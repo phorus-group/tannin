@@ -20,7 +20,7 @@ done
 [ "$ok" = 1 ] || { echo "cabextract $VERSION: no source matching $SHA from ${URLS[*]}" >&2; exit 1; }
 tar -xzf "$WORK/src.tar.gz" -C "$WORK"
 cd "$WORK/cabextract-$VERSION"
-./configure --prefix="$WORK/out" >/dev/null
+CFLAGS="-O2 -arch arm64 -arch x86_64" ./configure --prefix="$WORK/out" >/dev/null
 make -j4 >/dev/null
 cp cabextract "$OLDPWD/cabextract"
 cd "$OLDPWD"

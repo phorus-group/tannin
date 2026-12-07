@@ -23,12 +23,14 @@ if grep -rq "Bundle\.module" Sources/TanninApp; then echo "error: Sources/Tannin
 # records its deployment target as its SDK, and macOS 26 and later then draw the app in their
 # compatibility look with a separate solid toolbar.
 SDK_VERSION=$(xcrun --show-sdk-version)
-swift build -c "$CONFIG" --product TanninApp \
+ARCHS=(--arch arm64 --arch x86_64)
+swift build -c "$CONFIG" "${ARCHS[@]}" --product TanninApp \
   -Xlinker -platform_version -Xlinker macos -Xlinker 14.0 -Xlinker "$SDK_VERSION"
 APP=dist/Tannin.app
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
-BIN_DIR=$(swift build -c "$CONFIG" --show-bin-path)
+BIN_DIR=$(swift build -c "$CONFIG" "${ARCHS[@]}" --show-bin-path)
 cp "$BIN_DIR/TanninApp" "$APP/Contents/MacOS/Tannin"
+[ "$(lipo -archs "$APP/Contents/MacOS/Tannin")" = "x86_64 arm64" ] || { echo "error: Tannin is not universal: $(lipo -archs "$APP/Contents/MacOS/Tannin")" >&2; exit 1; }
 # A release that records an SDK older than 26 looks like a different app on macOS 26 and later.
 LINKED_SDK=$(otool -l "$APP/Contents/MacOS/Tannin" | awk '/LC_BUILD_VERSION/{f=1} f && $1=="sdk"{print $2; exit}')
 echo "linked SDK: ${LINKED_SDK:-none} (Xcode SDK $SDK_VERSION)"
