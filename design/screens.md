@@ -1,0 +1,285 @@
+# Screens
+
+Every window, screen and state of tannin. Each state has an id. The prototype shows the state
+under that id, and `screenshots/<id>-light.png` and `screenshots/<id>-dark.png` show it in both
+appearances. The words are in `copy.md` under the key named here. Sizes, colours and type are the
+tokens of `tokens.md`.
+
+The games, results, dates and sizes in the prototype are sample data. Lantern Rift, Harbor
+Kitchen, Tidepool Tactics, Night Courier, Moss and Iron and Quiet Peaks are invented. Rust,
+HELLDIVERS 2 and Counter-Strike 2 are shown with the anti-cheat facts of `docs/anti-cheat.md`
+and with no test result.
+
+## Information architecture
+
+```
+Disk image window
+First open guide                    release page and README
+Setup window                        first start, and Run setup again
+  Welcome, Checks, Engine, Steam offer, Steam install, Steam sign-in, Done
+Main window
+  Sidebar
+    Library   Games, Installed
+    Stores    Steam
+    Manage    Bottles
+  Toolbar     Add game, Search games
+  Pages       Games, Installed, Game page, Steam, Bottles, Bottle page
+  Sheets      Add game, How joining works, Log, New bottle
+  Alert       Delete bottle
+Update window
+Settings window   General, Engine, Updates, Advanced
+Menu bar          tannin, File, Edit, View, Game, Window, Help
+```
+
+The sidebar has one level. The HIG sidebar page says to show no more than two levels
+(`research/hig/sidebars.txt`), and that people often hide the bottom of a window, so nothing is at
+the bottom of the sidebar. tannin keeps the last page and the window frame between starts.
+
+Steam is the one store in this version, from milestone 4 of `docs/implementation-plan.md`. A new
+store client gets a row under Stores with the same page shape.
+
+## Window sizes
+
+| Window | Size | Resizable |
+|---|---|---|
+| Main window | 1100 x 720 at first start, at least 900 x 600 | Yes. Below 1000 pt wide the sidebar hides, as the HIG sidebar page suggests, and View, Show sidebar brings it back |
+| Setup window | 640 x 520 | No |
+| Settings window | 560 wide, height of the pane | No, minimise and zoom dimmed, per `research/hig/settings.txt` |
+| Update window | 560 wide | No |
+| Sheets | 560 wide, Add game 600, Log 720, New bottle 420 | No |
+
+## Disk image window
+
+`install.diskImage`. The background of the disk image. The app icon on the left, an arrow, the
+Applications folder on the right, and a card with `dmg.step1`, `dmg.step2`, `dmg.step3`. The
+card is part of the background picture, made from the prototype view. Finder draws the window, so
+the picture is the only part tannin controls, in light appearance only. ASSUMPTION: Finder shows
+a disk image background the same in dark mode, which was not checked.
+
+## First open guide
+
+`install.openAnyway`. The same steps as a page of the release notes and of the README section
+"Installing" of `docs/implementation-plan.md`. Keys `openAnyway.*`. The steps are numbered
+because their order matters. The last line, `openAnyway.managed`, is the warning banner for work
+Macs.
+
+## Setup window
+
+One window with one page at a time. The app icon at the top left, the page title in
+`TypeStyle.largeTitle`, the content, and the buttons at the bottom. Back and Cancel are on the
+left, the forward button on the right. Return presses the forward button, Escape presses Cancel or
+Back. Pages slide in from the right with `Motion.standard`, and with Reduce Motion they appear
+without movement.
+
+The setup window opens on the first start, and again from Run setup again. tannin stores the step
+reached, so a setup that is quit continues at that step.
+
+| State | Shows | Buttons | Next |
+|---|---|---|---|
+| `setup.welcome` | `setup.welcome.title`, `.body`, `.time`, `.footnote` | Start setup | `setup.checks.ok` |
+| `setup.checks.ok` | A card with three rows, each a check symbol and a line. macOS version, Rosetta, free space | Back, Continue | `setup.engine.downloading` |
+| `setup.checks.rosetta` | The Rosetta row with a cross, Install Rosetta and `setup.checks.rosetta.hint` | Back, Continue disabled | macOS Rosetta window, then `setup.checks.ok` |
+| `setup.checks.disk` | The space row with a cross and the amounts | Back, Continue disabled | `setup.checks.ok` when space is free |
+| `setup.engine.downloading` | `setup.engine.body`, a progress bar, `setup.engine.progress` with size and time left | Cancel, Pause | `setup.engine.verifying` |
+| `setup.engine.paused` | The bar stopped | Cancel, Resume | `setup.engine.downloading` |
+| `setup.engine.verifying` | Full bar, a small spinner and `setup.engine.verifying`, then `setup.engine.unpacking` | None | `setup.engine.done` |
+| `setup.engine.done` | Check symbol and `setup.engine.done` | Continue | `setup.steam.offer` |
+| `setup.engine.network` | Error banner `setup.engine.network.*`, the bar in grey at the point it stopped | Cancel, Try again | Resumes the download |
+| `setup.engine.disk` | Error banner `setup.engine.disk.*` with Open Storage settings | Cancel, Try again | Restarts the download |
+| `setup.engine.checksum` | Error banner `setup.engine.check.*` | Cancel, Download again | Starts the download over |
+| `setup.engine.blocked` | Warning banner `setup.engine.blocked.*` with the file name and Open Privacy & Security | Check again | `setup.engine.done` when the file opens |
+| `setup.steam.offer` | `setup.steam.offer.*` | Not now, Install Steam | `setup.done` or `setup.steam.installing` |
+| `setup.steam.installing` | Five steps, done ones with a green check, the running one in bold with the first start note and the run time, a progress bar | Cancel | `setup.steam.signIn` |
+| `setup.steam.restarted` | As above with the info banner `setup.steam.restarted` | Cancel | `setup.steam.signIn` |
+| `setup.steam.failed` | The failed step with a red cross and an error banner with Show log | Skip Steam for now, Try again | `log.sheet`, `setup.done`, or the failed step |
+| `setup.steam.signIn` | `setup.steam.signIn.body` and a spinner with `setup.steam.signIn.waiting` | Sign in later, Show the Steam window | `setup.done` when Steam reports the account |
+| `setup.steam.signIn.macSteam` | As above with the warning banner `macSteam.warning` and Quit the Mac Steam app | Same | Same |
+| `setup.done` | `setup.done.*` | Open the library | `library.loading` |
+
+The engine download bar is determinate, from the HTTP length. Steam's first start bar is
+ASSUMPTION: an estimate from the size of the files in Steam's `package` folder against 235 MB.
+When tannin cannot read that size, the bar is an indeterminate bar and the run time stays.
+
+Show the Steam window brings the Steam window to the front and does not skip the sign-in.
+
+## Main window
+
+The sidebar is `Size.sidebarWidth` on `Palette.sidebar`. A row has a symbol, a title, and for
+Steam a second line with a dot, green for running and grey otherwise. The selected row has an
+`accent` tinted fill and an `accent` symbol. The toolbar has Add game and the search field on the
+right. Command-F puts the cursor in the search field, Command-N opens Add game.
+
+Banners sit under the toolbar above the page and stay until their cause is gone.
+
+### Library pages
+
+| State | Shows |
+|---|---|
+| `library.loaded` | Title Games with `library.count`, then a grid of covers. Each cover is `Size.coverWidth` x `Size.coverHeight` with the store art, the name, the status badge and the install line. Games that cannot run have a grey cover and sort last |
+| `library.installed` | The same grid with installed games only, title Installed |
+| `library.loading` | The title with a small spinner and `library.loading`, and eight grey cover placeholders |
+| `library.empty` | Empty state `library.empty.*` with Add a Windows program and Install Steam. Steam's sidebar row says Not installed |
+| `library.error` | The last known grid with the error banner `library.error.*` and Open Steam |
+| `library.noResults` | Empty state `library.search.none` with Search in Add game |
+
+The cover art comes from Steam's library art of the installed client. ASSUMPTION: the Windows
+Steam client keeps it in `appcache/librarycache`. When no art exists, tannin draws the name on a
+gradient from the game's id, as the prototype does for every game.
+
+A click or Return on a cover opens the game page. Arrow keys move between covers. The status
+badge is a symbol and a word, so it does not depend on colour.
+
+| Status | Symbol | Colour token | Source in the game list |
+|---|---|---|---|
+| Runs | `checkmark.circle.fill` | `statusWorks` | Last test passed every check |
+| Runs with problems | `exclamationmark.circle.fill` | `statusIssues` | Last test passed with notes |
+| Does not run | `xmark.circle.fill` | `statusFails` | Last test failed |
+| Not tested | `questionmark.circle.fill` | `statusUntested` | No test record |
+| Not supported | `nosign` | `statusFails` | Steam label "Uses Kernel Level Anti-Cheat" |
+
+### Game page
+
+A back link to Games, then the cover at `Size.heroCover` with the status badge, the name in
+`TypeStyle.largeTitle` and the actions. Under it, Does it run with the anti-cheat line and Play
+with friends on the left, Details on the right.
+
+| State | Actions | Cards |
+|---|---|---|
+| `game.notInstalled` | Install in Steam, More, and `game.install.hint` | Does it run with `game.compat.works`, Play with friends, Details |
+| `game.installing` | Progress bar with `game.installing`, Show in Steam | Same |
+| `game.ready` | Play, More | Same |
+| `game.starting` | Spinner with `game.starting` and `game.starting.detail` | Same |
+| `game.running` | Stop, `game.running`, More, and `game.stop.hint` | Play with friends shows `game.online.solo` and no buttons |
+| `game.withFriends` | Stop, `game.running.friends`, More, and `game.stop.hint` | Play with friends shows `game.online.running`, Open Steam friends and `game.online.stuck` |
+| `game.crashed` | Play, More, and the error banner `game.crashed.*` with Show log and Play again above the cards | Same |
+| `game.issues` | Install in Steam, More | `game.compat.issues` and one line per known problem |
+| `game.untested` | Install in Steam, More | `game.compat.untested` with Report a result |
+| `game.fails` | Install anyway, More | `game.compat.fails` and the error text of the test |
+| `game.notSupported.other` | None | `game.notSupported.title` with `.body`, and Other ways to play with the Mac version and GeForce NOW lines |
+| `game.notSupported.none` | None | The same with `game.notSupported.none` |
+| `game.online` | As `game.ready` | The Play with friends card with `game.online.body`, Play with friends, Open Steam friends and How joining works |
+| `addGame.game` | Show in Steam and `game.store.hint`. The back link says Add game | Does it run with the anti-cheat line, and Details with the store only. No Play with friends card |
+
+More is a menu with `game.menu.*`. Report a problem opens the issue page in the browser as in
+`log.sheet`. Uninstall in Steam opens Steam's uninstall dialog with
+`steam.exe steam://uninstall/<appid>`.
+
+Return presses Play when the page shows it. Command-period presses Stop. Play and Play with
+friends start the game with different Steam settings, as the flow "Joining a friend" in
+`flows.md` explains.
+
+The last test line is `game.compat.lastTest` with the date, the Mac and the tannin version from
+the record in `compat-data`. The graphics line reads the layer and the Direct3D version from the
+per-game file.
+
+### Add game sheet
+
+| State | Shows |
+|---|---|
+| `addGame.list` | Segmented control From the game list and Windows program, a search field, `addGame.search.hint`, and a list of rows with a small cover, name, status badge, the anti-cheat line `addGame.row.anticheat.*`, `addGame.row.owned` or Show in Steam, and a chevron. Not supported rows have no Show in Steam. A click or Return on a row opens `addGame.game`, or `game.notSupported.*` for a Not supported game |
+| `addGame.program` | `addGame.program.body`, a dashed drop area with Choose file and `addGame.program.drop`, and the bottle menu with New bottle first. Add stays disabled until a file is chosen |
+
+Escape closes the sheet.
+
+### How joining works sheet
+
+`friends.sheet`. Five numbered steps `friends.s1` to `friends.s5` and Done. The first three
+explain Open Steam friends, Play with friends and the slower sync setting, from the flow
+"Joining a friend" in `flows.md`.
+
+### Steam page
+
+A header with the Steam symbol, the title, the state line and the buttons on the right, then
+cards for the version and for Repair Steam.
+
+| State | Header buttons | Content |
+|---|---|---|
+| `steam.running` | Quit Steam, Open Steam | Version with `steam.info.tested`, bottle, games installed, the Repair card |
+| `steam.off` | Open Steam | Same |
+| `steam.missing` | Install Steam | `steam.missing.body` |
+| `steam.broken` | Open Steam | Error banner `steam.broken.*` with Repair Steam |
+| `steam.repairing` | None | A card with the repair steps and a bar, Repair disabled |
+| `steam.untestedVersion` | Quit Steam, Open Steam | Warning banner `steam.info.untested`, no tested date |
+| `steam.macSteam` | Quit Steam, Open Steam | Warning banner `macSteam.warning` with Quit the Mac Steam app |
+
+tannin detects a black Steam window from the web helper log line "killing unresponsive browser"
+that `docs/steam.md` names. ASSUMPTION: that line is enough. Repair Steam is always on the page,
+for the cases tannin does not detect.
+
+### Bottles
+
+| State | Shows |
+|---|---|
+| `bottles.list` | Title with New bottle, `bottles.intro`, and a list of rows with the bottle symbol, name and `bottles.row` |
+| `bottles.empty` | `bottles.intro` and the empty state `bottles.empty.*` |
+| `bottle.detail` | Back link, name, Show in Finder and Run a program, a Programs card, a Settings card with Windows version, Graphics, High resolution, engine, size and location, and Delete bottle at the bottom right |
+| `bottle.new` | Sheet with Name and Windows version, Cancel and Create |
+| `bottle.creating` | The same sheet with a spinner and `bottle.new.creating`, Create disabled |
+| `bottle.deleteConfirm` | Alert with the app icon, `bottle.delete.title` and `.body`, Delete bottle in the red text style and Cancel. Neither button is the default, so Return does nothing. The HIG alerts page advises this for an alert people should read |
+
+Run a program opens a file panel for `.exe`, `.msi` and `.bat`. The Windows version menu lists
+Windows 10, Windows 11 and Windows 7.
+
+### Log sheet
+
+`log.sheet`. Title `log.title` with the game name, the log in `TypeStyle.mono` with text
+selection, `log.report.hint`, and Copy log, Save as file, Report a problem and Close. The log is
+tannin's lines and the engine output of the last run of that game or bottle, newest at the bottom,
+scrolled to the end when the sheet opens.
+
+## Update window
+
+| State | Shows |
+|---|---|
+| `update.app` | App icon, `update.app.title`, `update.app.body`, What is new with the release notes, Install updates automatically, and Skip this version, Later, Install and restart |
+| `update.app.wait` | The same with the info banner `update.app.wait`, Install and restart disabled |
+| `update.app.failed` | `update.failed.*` with Close and Download from the website |
+| `update.engine` | Info banner on the library, `update.engine.banner` with Install now |
+| `update.engine.installing` | The banner with `update.engine.installing` and a bar |
+
+## Settings window
+
+Toolbar panes with a symbol and a word. The window title is the pane name.
+
+| State | Content |
+|---|---|
+| `settings.general` | Show games that cannot run in tannin, on. Start Steam when tannin opens, on. Quit Steam when tannin quits, off |
+| `settings.engine` | Installed engine with its version and contents, Download the engine again, Source code of this engine |
+| `settings.updates` | Check for tannin updates automatically, on. Update the game list every day, on. Check now with the last check time. The date of the game list |
+| `settings.advanced` | Write detailed engine logs with its hint, off. Show logs in Finder. Run setup again |
+
+Source code of this engine opens the release page of the engine version, where the LGPL source
+pack of `docs/implementation-plan.md` is.
+
+## Menu bar
+
+| Menu | Items |
+|---|---|
+| tannin | About tannin, Check for updates, Settings with Command-Comma, Hide tannin, Quit tannin with Command-Q |
+| File | Add game with Command-N, Run a Windows program with Command-O, Close window with Command-W |
+| Edit | The standard items |
+| View | Show sidebar with Control-Command-S, Games with Command-1, Installed with Command-2, Steam with Command-3, Bottles with Command-4 |
+| Game | Play with Command-Return, Stop with Command-period, Show log with Command-L, Open Steam friends |
+| Window | The standard items |
+| Help | tannin help, Opening tannin the first time, Report a problem |
+
+The menu items use sentence case, as recorded in `log.md`. Game menu items are disabled when no
+game page is open.
+
+## Accessibility
+
+- Every control has a VoiceOver label from `copy.md`. A cover reads `ax.cover`, the name, status
+  and install line in one element. A status badge reads `ax.badge`. A step of setup reads
+  `ax.stepDone`, `ax.stepNow` or `ax.stepNext`. Progress reads `ax.progress`. The app icon reads
+  `ax.appIcon`.
+- Page titles and card titles carry the header trait, so the VoiceOver rotor jumps between them.
+- Status never depends on colour alone. Each badge has a symbol and a word, and grey covers also
+  say Not supported.
+- Every action has a keyboard path. Tab moves through the controls of a page, arrows move in the
+  grid and the sidebar, Return and Escape act as in the setup window and sheets.
+- Text uses the system text styles, so it grows with the system text size.
+- With Reduce Motion, pages and banners appear without movement, and `Motion.animation` returns
+  no animation.
+- With Increase Contrast, card borders use `textSecondary` in place of `separator`. Missing info:
+  separate increased contrast colour values for the status tokens were not made.
+- The contrast of every text and background pair is in `tokens.md`.
