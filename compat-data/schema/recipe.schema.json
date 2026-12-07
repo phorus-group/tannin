@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tannin-app/tannin/compat-data/schema/recipe.schema.json",
+  "title": "Install recipe",
+  "type": "object",
+  "required": ["id", "kind", "title", "steps"],
+  "properties": {
+    "id": { "type": "string", "description": "The file name without .json" },
+    "kind": { "enum": ["launcher", "game", "tweak"] },
+    "title": { "type": "string" },
+    "renderer": { "type": ["string", "null"] },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type"],
+        "properties": {
+          "type": {
+            "enum": ["installer", "registry", "winetricks", "environment", "renderer", "sync", "winver", "file", "copy", "pin", "note", "dlloverride", "framecap", "dxvkconfig"]
+          }
+        }
+      }
+    },
+    "knownIssues": { "type": ["array", "null"], "items": { "$ref": "#/$defs/knownIssue" } },
+    "lastVerified": {
+      "type": ["object", "null"],
+      "required": ["date"],
+      "properties": {
+        "date": { "type": "string" },
+        "engine": { "type": "string" },
+        "macos": { "type": "string" },
+        "chip": { "type": "string" },
+        "result": { "type": "string" }
+      }
+    },
+    "provenance": { "type": "string", "description": "Where the recipe comes from, needed when lastVerified is null" }
+  },
+  "anyOf": [
+    { "required": ["lastVerified"], "properties": { "lastVerified": { "type": "object" } } },
+    { "required": ["provenance"], "properties": { "provenance": { "minLength": 1 } } }
+  ],
+  "$defs": {
+    "knownIssue": {
+      "type": "object",
+      "required": ["symptom"],
+      "properties": {
+        "symptom": { "type": "string" },
+        "cause": { "type": "string" },
+        "fix": { "type": "string" }
+      }
+    }
+  }
+}
