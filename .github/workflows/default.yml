@@ -103,7 +103,7 @@ jobs:
 
   ci-assistant:
     needs: [changes, notify-start, notify-end]
-    if: ${{ needs.changes.result == 'failure' }}
+    if: ${{ failure() }}
     uses: phorus-group/workflows/.github/workflows/ci-assistant.yml@main
     with:
       slack-failure-channel: ${{ vars.SLACK_FAILURE_CHANNEL }}

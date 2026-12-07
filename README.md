@@ -12,10 +12,10 @@ friends on Windows.
 
 ### Notes
 
-> The project runs a vulnerability analysis pipeline regularly,
+> The project will run a vulnerability analysis pipeline regularly,
 > any found vulnerabilities will be fixed as soon as possible.
 
-> The project dependencies are being regularly updated by [Renovate](https://github.com/phorus-group/renovate).
+> The project dependencies will be regularly updated by [Renovate](https://github.com/phorus-group/renovate).
 
 ---
 
@@ -43,41 +43,41 @@ code goes where.
 
 ## app
 
-The Mac application the player opens. It installs the engine, the Windows store clients and the
-games, and starts them. GPL 3.0. The application base has not been copied into the folder yet.
+The Mac application the player will open. It will install the engine, the Windows store clients
+and the games, and start them. GPL 3.0. The application base has not been copied into the folder yet.
 
 ## engine-build
 
 The build scripts of the engine, Wine with its graphics layers, and the pins of every component
-with SHA-256. LGPL 2.1 or later. The build entry point will be `make package`.
+with SHA-256, once they are added. LGPL 2.1 or later. The build entry point will be `make package`.
 
 ## compatdb
 
-The per-process rule library that Wine's `ntdll` loads in every process. zlib. It will build with
+The per-process rule library that Wine's `ntdll` will load in every process. zlib. It will build with
 `cargo build --release`.
 
 ## compat-data
 
-Install recipes, per-game files and test records, as JSON with a schema. CC0 1.0. It will be
+Install recipes, per-game files and test records, as JSON with a schema, once they are added. CC0 1.0. It will be
 checked with `swift run --package-path app/CompatCheck compat-check compat-data`.
 
 ## tests
 
-Scripts that run the store clients and games on phorus group's own test Macs and write each result
-as a record into `compat-data`. GPL 3.0.
+Scripts that will run the store clients and games on phorus group's own test Macs and write each
+result as a record into `compat-data`. GPL 3.0.
 
 ## Installing
 
-tannin is not signed with an Apple Developer ID, so macOS refuses it on the first start. These are
-the steps of Apple's page [Safely open apps on your Mac](https://support.apple.com/en-us/102445).
+tannin will not be signed with an Apple Developer ID, and macOS will refuse it on the first start.
+These are the steps of Apple's page [Safely open apps on your Mac](https://support.apple.com/en-us/102445).
 
 1. Download the application and open it once. macOS refuses it.
 2. Open System Settings, then Privacy & Security, and scroll to Security.
 3. Click Open Anyway. The button is there for about an hour after the first try.
 4. Enter your login password. The warning appears again. Click Open.
 
-macOS then keeps the application as an exception and it opens with a double-click. A Mac that an
-employer set to allow App Store apps only cannot run tannin.
+macOS then keeps the application as an exception, and it opens with a double-click. A Mac that an
+employer set to allow App Store apps only will not run tannin.
 
 The releases will be signed with one self-signed certificate. Its SHA-1 will be published here, so
 that a download can be checked against it.
