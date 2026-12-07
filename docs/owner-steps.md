@@ -97,3 +97,81 @@ and the anti-cheat system of each game, and writes both lists into `compat-data/
 
 Stopped by the owner on 2026-12-07: "srop trying to run crossover, i dont have a license". The
 CrossOver 26.3 record per game is not made.
+
+## Milestone 2
+
+### Steam client runs that need a person
+
+The frankea Whisky fork and Highball bring no Wine inside the application, and hadron runs games
+through the Mac Steam client. For each, open the application from `~/Applications/tannin-tests/`,
+let it set up its engine, install the Windows Steam client through it, and write down whether the
+sign-in window appears. hadron needs a Steam sign-in with an account the tester accepts to risk.
+Add each result to `compat-data/records/free-products/steam-2026-12-07.json`.
+
+The game list runs of each product wait for the game list of milestone 1.
+
+## Milestone 3
+
+### Repository wine
+
+Create the public repository `tannin-app/wine` on GitHub, empty, then push every branch from this
+Mac:
+
+```bash
+cd /Users/irios/Documents/projects/tannin-forks/wine
+git remote add origin git@github.com:tannin-app/wine.git
+git push origin main upstream codeweavers/26.3.0
+gh repo edit tannin-app/wine --default-branch main
+```
+
+Set the Slack and CI assistant variables and secrets of milestone 1 on `wine` as well, or as
+organisation values.
+
+### Workflows of phorus group
+
+Push the branch with `mac.c.make.yml` and `mac.engine.make.yml` and open its pull request:
+
+```bash
+cd /Users/irios/Documents/projects/tannin-forks/phorus-workflows
+git push -u origin tannin-mac-workflows
+gh pr create --repo phorus-group/workflows --base main --head tannin-mac-workflows --title "Add macOS workflows for C builds and the Wine engine" --body ""
+```
+
+The callers use `@main`. The tannin and wine workflows run only after this pull request is merged.
+
+### Action repositories
+
+```bash
+for name in make-build-action mac-sign-action; do
+  cd /Users/irios/Documents/projects/tannin-forks/$name
+  gh repo create phorus-group/$name --public --source=. --remote=origin --push
+done
+```
+
+### Signing certificate
+
+Make the self-signed certificate as Corkscrew's `scripts/make-signing-cert.sh` describes, export it
+with its private key as a `.p12`, and set it:
+
+```bash
+base64 -i tannin-signing.p12 | gh secret set MAC_SIGNING_CERTIFICATE --repo tannin-app/tannin --env production
+gh secret set MAC_SIGNING_PASSWORD --repo tannin-app/tannin --env production
+```
+
+Publish its SHA-1 in the "Installing" section of `README.md`:
+
+```bash
+openssl pkcs12 -in tannin-signing.p12 -nokeys -legacy | openssl x509 -noout -fingerprint -sha1
+```
+
+### First release
+
+Run "Draft Release" in the Actions tab of `tannin`, check the draft, and publish it. Publishing runs
+the `engine-build` job with its publish step. The run settles whether one Intel runner builds the
+engine in its disk and time limits, and whether `wineboot` runs on a hosted runner.
+
+### Second Mac account check
+
+On a second macOS account of a Mac with macOS 27, download the engine of the release, open it once,
+allow it with Open Anyway, and write down each prompt. Then install the Windows Steam client in it
+by the steps of `tests/products.md` and sign in with a test account.
