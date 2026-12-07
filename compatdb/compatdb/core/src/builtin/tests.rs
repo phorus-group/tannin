@@ -1,0 +1,1906 @@
+use super::*;
+use crate::{
+    ArgumentsDropped, DllOverrideReset, EnvName, Origin, Resolution, Scalar, ScalarValue, Source,
+    Table, VersionInfo, Wined3d,
+};
+
+/// What a test returns, so a missing value fails it through `?` rather
+/// than a panic in the test body.
+type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+/// [`Table::parse_lenient`], with the diagnostics as `compatdb.so` logs
+/// them.
+fn parse(text: &str) -> (Table, Vec<String>) {
+    let (table, diagnostics) = Table::parse_lenient(text);
+    (table, diagnostics.iter().map(ToString::to_string).collect())
+}
+
+/// Record in `resolution` that the rule `origin` names set `scalar` to
+/// `value`, as resolving a more specific rule does.
+fn set_by(resolution: &mut Resolution, scalar: Scalar, value: ScalarValue, origin: &Origin) {
+    resolution.fold_scalar(scalar, Setting::Set(value), origin);
+}
+
+/// The env entries a process gets applied when it already has the
+/// variables in `has`, as `NAME=value`, and the names of those left
+/// alone.
+fn applied(resolution: &Resolution, has: &[&str]) -> (Vec<String>, Vec<String>) {
+    let steps = resolution.env_steps(|name| has.contains(&name));
+    let (set, kept): (Vec<_>, Vec<_>) = steps.into_iter().partition(|s| s.applied);
+    (
+        set.into_iter().map(|s| s.entry.to_string()).collect(),
+        kept.into_iter()
+            .map(|s| s.entry.name().to_string())
+            .collect(),
+    )
+}
+
+/// The env entry that sets `name` to `value`, or removes it when `value`
+/// is empty.
+fn env(name: &str, value: &str) -> EnvEntry {
+    EnvEntry::literal(name, value)
+}
+
+/// The env of the FEX rule. The variable is spelled out here to guard
+/// against a typo: FEX matches the name exactly and parses the value as
+/// an integer.
+fn fex_env() -> Vec<EnvEntry> {
+    vec![env("FEX_X87REDUCEDPRECISION", "1")]
+}
+
+/// The env every process gets from the built-in rules.
+fn wildcard_env() -> Vec<EnvEntry> {
+    fex_env()
+}
+
+/// The DLL overrides every process gets from the built-in rules: Gecko is
+/// disabled, and the D3DX and D3DCompiler DLLs load native, then builtin.
+/// Mono is not: only `rundll32.exe` gets `mscoree=`.
+fn wildcard_overrides() -> Vec<DllOverride> {
+    vec![DllOverride::literal("mshtml="), d3dx_override()]
+}
+
+/// `wildcard_overrides()` followed by `more`.
+fn wildcard_overrides_and(more: &[&str]) -> Vec<DllOverride> {
+    let mut overrides = wildcard_overrides();
+    overrides.extend(more.iter().map(|entry| DllOverride::literal(entry)));
+    overrides
+}
+
+/// Every D3DX and D3DCompiler DLL Wine builds, the directories of its
+/// `dlls/`. Spelled out to guard the ranges the rule builds its entry
+/// from.
+const D3DX_AND_D3DCOMPILER: [&str; 46] = [
+    "d3dx9_24",
+    "d3dx9_25",
+    "d3dx9_26",
+    "d3dx9_27",
+    "d3dx9_28",
+    "d3dx9_29",
+    "d3dx9_30",
+    "d3dx9_31",
+    "d3dx9_32",
+    "d3dx9_33",
+    "d3dx9_34",
+    "d3dx9_35",
+    "d3dx9_36",
+    "d3dx9_37",
+    "d3dx9_38",
+    "d3dx9_39",
+    "d3dx9_40",
+    "d3dx9_41",
+    "d3dx9_42",
+    "d3dx9_43",
+    "d3dx10_33",
+    "d3dx10_34",
+    "d3dx10_35",
+    "d3dx10_36",
+    "d3dx10_37",
+    "d3dx10_38",
+    "d3dx10_39",
+    "d3dx10_40",
+    "d3dx10_41",
+    "d3dx10_42",
+    "d3dx10_43",
+    "d3dx11_42",
+    "d3dx11_43",
+    "d3dcompiler_33",
+    "d3dcompiler_34",
+    "d3dcompiler_35",
+    "d3dcompiler_36",
+    "d3dcompiler_37",
+    "d3dcompiler_38",
+    "d3dcompiler_39",
+    "d3dcompiler_40",
+    "d3dcompiler_41",
+    "d3dcompiler_42",
+    "d3dcompiler_43",
+    "d3dcompiler_46",
+    "d3dcompiler_47",
+];
+
+/// The entry of the D3DX and D3DCompiler rule, `D3DX_AND_D3DCOMPILER`
+/// without the modules in `without`, native then builtin.
+fn d3dx_override_without(without: &[&str]) -> DllOverride {
+    let modules: Vec<&str> = D3DX_AND_D3DCOMPILER
+        .into_iter()
+        .filter(|module| !without.contains(module))
+        .collect();
+    DllOverride::literal(&format!("{}=n,b", modules.join(",")))
+}
+
+/// The entry of the D3DX and D3DCompiler rule.
+fn d3dx_override() -> DllOverride {
+    d3dx_override_without(&[])
+}
+
+/// The load order ntdll ends up with for `module` after `compatdb.so`
+/// adds the entries of `resolution` in order: ntdll keeps the last entry
+/// for a module, so the last entry that names it decides. Names match as
+/// ntdll matches them: ASCII-case-insensitively, without `.dll`.
+fn final_order<'a>(resolution: &'a Resolution, module: &str) -> Option<&'a str> {
+    let stem = |name: &str| {
+        let lower = name.to_ascii_lowercase();
+        lower.strip_suffix(".dll").unwrap_or(&lower).to_owned()
+    };
+    let module = stem(module);
+    resolution
+        .dll_overrides
+        .iter()
+        .rev()
+        .find(|entry| entry.modules().any(|m| stem(m) == module))
+        .map(DllOverride::order)
+}
+
+/// `wildcard_env()` followed by `more`.
+fn wildcard_env_and(more: &[EnvEntry]) -> Vec<EnvEntry> {
+    let mut env = wildcard_env();
+    env.extend_from_slice(more);
+    env
+}
+
+/// The built-in table with the lines of `text` appended, as compatdb.so
+/// builds it from `WINE_COMPATDB`; `text` must parse cleanly.
+fn with_lines(text: &str) -> Table {
+    let mut table = Table::builtin();
+    let (rules, diagnostics) = parse(text);
+    assert!(diagnostics.is_empty(), "{diagnostics:?}");
+    table.append(rules);
+    table
+}
+
+/// What a process without a rule of its own gets: the `*` rules alone.
+fn plain() -> Resolution {
+    Table::builtin().resolve("game.exe", &VersionInfo::default(), None)
+}
+
+/// The built-in rule for the executable `exe`.
+fn rule<'a>(table: &'a Table, exe: &str) -> Result<&'a Rule, String> {
+    table
+        .rules
+        .iter()
+        .find(|r| r.exe == exe)
+        .ok_or_else(|| format!("no rule for {exe}"))
+}
+
+/// The version resource and arch that the built-in `rule` pins, filled in
+/// with its own fingerprint values and arch.
+fn version_of(rule: &Rule) -> VersionInfo {
+    let text = |pin: Option<&Fingerprint>| pin.map_or_default(|p| p.as_str().to_owned());
+    VersionInfo {
+        company: text(rule.company()),
+        product: text(rule.product()),
+        original_filename: text(rule.original_filename()),
+        arch: rule.arch(),
+    }
+}
+
+#[test]
+fn a_variable_the_caller_set_wins_over_a_builtin_default() {
+    let game = plain();
+    // Unset, the defaults apply.
+    let (set, kept) = applied(&game, &[]);
+    assert_eq!(set, ["FEX_X87REDUCEDPRECISION=1"]);
+    assert_eq!(kept, [] as [&str; 0]);
+    // Exported by the caller, the default leaves it alone.
+    let (set, kept) = applied(&game, &["FEX_X87REDUCEDPRECISION"]);
+    assert_eq!(set, [] as [&str; 0]);
+    assert_eq!(kept, ["FEX_X87REDUCEDPRECISION"]);
+    // The steps say where each entry came from.
+    let steps = game.env_steps(|_| false);
+    assert_eq!(steps.first().map(|s| &s.origin), Some(&Origin::BuiltIn));
+}
+
+#[test]
+fn a_rule_for_one_game_or_from_the_launcher_replaces_what_the_caller_set() {
+    // A rule for one game and a launcher's own `*` rule both replace the
+    // caller's value, since whoever wrote them chose it for that
+    // process.
+    for text in [
+        "exe=game.exe;env=FEX_X87REDUCEDPRECISION=0",
+        "exe=*;env=FEX_X87REDUCEDPRECISION=0",
+    ] {
+        let table = with_lines(text);
+        let game = table.resolve("game.exe", &VersionInfo::default(), None);
+        let (set, kept) = applied(&game, &["FEX_X87REDUCEDPRECISION"]);
+        assert_eq!(kept, ["FEX_X87REDUCEDPRECISION"], "{text}");
+        assert_eq!(set, ["FEX_X87REDUCEDPRECISION=0"], "{text}");
+    }
+    // Only the built-in `*` rules' own entries are defaults.
+    let table = with_lines("exe=*;env=A=1");
+    for (source, r) in table.entries() {
+        let builtin_star = source == Source::BuiltIn && r.exe.is_any();
+        assert_eq!(
+            Origin::of(source, r).env_is_default(),
+            builtin_star,
+            "{}",
+            r.matchers()
+        );
+    }
+}
+
+#[test]
+fn the_table_asks_fex_for_reduced_x87_precision() {
+    let table = Table::builtin();
+    let fex: Vec<&Rule> = table.rules.iter().filter(|r| !r.env.is_empty()).collect();
+    // One `*` rule sets it; the other env rules are the CEF helpers'.
+    let star: Vec<&&Rule> = fex.iter().filter(|r| r.exe.is_any()).collect();
+    assert_eq!(star.len(), 1);
+    assert_eq!(star.first().map(|r| r.env.clone()), Some(fex_env()));
+    // Every process gets it: x86_64, i386 and native ARM64 alike, since
+    // rules do not match on the arch.
+    assert_eq!(plain().env, wildcard_env());
+}
+
+#[test]
+fn no_env_default_names_a_variable_wine_keeps_out_of_the_block() {
+    // The prefixes of `is_ignored_env_var` and `is_special_env_var` in
+    // Wine's dlls/ntdll/unix/env.c, compared case-sensitively as there. A
+    // value only the unix environment has goes into the block for a default
+    // (runtime::env_to_apply), which these variables must not reach.
+    let kept_out = [
+        "NIXPKGS_",
+        "QT_",
+        "SDL_AUDIODRIVER=",
+        "SDL_AUDIO_DRIVER=",
+        "SDL_VIDEODRIVER=",
+        "SDL_VIDEO_DRIVER=",
+        "WAYLAND_DISPLAY=",
+        "VK_",
+        "PATH=",
+        "PWD=",
+        "HOME=",
+        "TEMP=",
+        "TMP=",
+        "TMPDIR=",
+        "XDG_",
+    ];
+    for rule in defaults() {
+        for entry in &rule.env {
+            // Wine imports `WINE<name>` as `<name>` for these too.
+            let named = format!("{}=", entry.name());
+            let imported = named.strip_prefix("WINE").unwrap_or(&named);
+            assert!(
+                !kept_out
+                    .iter()
+                    .any(|prefix| named.starts_with(prefix) || imported.starts_with(prefix)),
+                "{named}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_rule_turns_reduced_x87_precision_off_for_one_game_or_every_process() -> TestResult {
+    // For one game: an empty value, which removes the variable, folds
+    // after the default.
+    let table = with_lines("exe=old.exe;env=FEX_X87REDUCEDPRECISION=");
+    let old = table.resolve("Old.exe", &VersionInfo::default(), None);
+    let removed = env("FEX_X87REDUCEDPRECISION", "");
+    assert_eq!(old.env, wildcard_env_and(std::slice::from_ref(&removed)));
+    let block: Vec<u16> = "FEX_X87REDUCEDPRECISION=1\0OTHER=x\0\0"
+        .encode_utf16()
+        .collect();
+    let merged = crate::runtime::merge_env(&block, &old.env).ok_or("unchanged")?;
+    assert_eq!(String::from_utf16_lossy(&merged), "OTHER=x\0\0");
+    // Another process keeps it.
+    let other = table.resolve("other.exe", &VersionInfo::default(), None);
+    assert_eq!(other.env, wildcard_env());
+    // For every process: a `*` rule removes it, even where the caller
+    // exported it, since it is not a default.
+    let table = with_lines("exe=*;env=FEX_X87REDUCEDPRECISION=");
+    let game = table.resolve("game.exe", &VersionInfo::default(), None);
+    assert_eq!(game.env, wildcard_env_and(&[removed]));
+    let (set, _) = applied(&game, &["FEX_X87REDUCEDPRECISION"]);
+    assert_eq!(set, ["FEX_X87REDUCEDPRECISION="]);
+    Ok(())
+}
+
+#[test]
+fn the_table_asks_the_mac_driver_for_mesas_egl_unless_a_rule_opts_out() {
+    // It is a setting, not an env entry, so nothing a process starts
+    // inherits it.
+    let game = plain();
+    assert_eq!(game.opengl(), Some(OpenGl::Egl));
+    assert_eq!(
+        game.scalar(Scalar::OpenGl).set_by.as_ref(),
+        Some(&Origin::BuiltIn)
+    );
+    assert_eq!(game.env, wildcard_env());
+    // A rule for one game gives it Apple's OpenGL and changes nothing else
+    // for it; another process keeps the default.
+    let table = with_lines("exe=game.exe;opengl=cgl");
+    let game = table.resolve("Game.exe", &VersionInfo::default(), None);
+    let mut expected = table.resolve("other.exe", &VersionInfo::default(), None);
+    assert_eq!(expected.opengl(), Some(OpenGl::Egl));
+    set_by(
+        &mut expected,
+        Scalar::OpenGl,
+        ScalarValue::OpenGl(OpenGl::Cgl),
+        &Origin::Line(1),
+    );
+    assert_eq!(game, expected);
+    // A `*` rule gives every process Apple's OpenGL.
+    let table = with_lines("exe=*;opengl=cgl");
+    let game = table.resolve("game.exe", &VersionInfo::default(), None);
+    assert_eq!(game.opengl(), Some(OpenGl::Cgl));
+    assert_eq!(game.env, wildcard_env());
+}
+
+#[test]
+fn the_table_keeps_no_execute_on_unless_a_rule_opts_out() {
+    // Any process gets it, whatever its name or version resource. It is
+    // a setting, not an env entry, so nothing a process starts inherits
+    // it.
+    let game = Table::builtin().resolve("Some Game.exe", &VersionInfo::default(), None);
+    assert_eq!(game.force_nx(), Some(true));
+    assert_eq!(
+        game.scalar(Scalar::ForceNx).set_by.as_ref(),
+        Some(&Origin::BuiltIn)
+    );
+    assert_eq!(game.env, wildcard_env());
+    // A rule for one game opts that game out and nothing else changes for
+    // it; another process keeps the default.
+    let table = with_lines("exe=game.exe;force_nx=false");
+    let game = table.resolve("Game.exe", &VersionInfo::default(), None);
+    let mut expected = table.resolve("other.exe", &VersionInfo::default(), None);
+    assert_eq!(expected.force_nx(), Some(true));
+    set_by(
+        &mut expected,
+        Scalar::ForceNx,
+        ScalarValue::Bool(false),
+        &Origin::Line(1),
+    );
+    assert_eq!(game, expected);
+    // A `*` rule gives every process Wine's behaviour.
+    let table = with_lines("exe=*;force_nx=false");
+    let game = table.resolve("game.exe", &VersionInfo::default(), None);
+    assert_eq!(game.force_nx(), Some(false));
+}
+
+#[test]
+fn wined3d_on_vulkan_is_a_setting_for_one_game_and_never_a_default() {
+    // wined3d on KosmicKrisp still crashes in too many places to be every
+    // process's renderer, so no built-in rule sets the wined3d setting or
+    // WINE_D3D_CONFIG. A game rule opts in, and only that game gets it.
+    assert!(
+        !Table::builtin()
+            .rules
+            .iter()
+            .any(|r| !r.wined3d.is_unset() || r.env.iter().any(|e| *e.name() == "WINE_D3D_CONFIG"))
+    );
+    let mut game = plain();
+    game.fold_derived_env();
+    assert_eq!(game.wined3d(), None);
+    assert_eq!(game.env, wildcard_env());
+    let table = with_lines("exe=game.exe;wined3d=vulkan");
+    let mut game = table.resolve("Game.exe", &VersionInfo::default(), None);
+    game.fold_derived_env();
+    assert_eq!(game.wined3d(), Some(Wined3d::Vulkan));
+    let vulkan = env("WINE_D3D_CONFIG", "renderer=vulkan");
+    assert_eq!(game.env, wildcard_env_and(&[vulkan]));
+    assert_eq!(
+        game.env_from.last().map(|f| &f.origin),
+        Some(&Origin::Line(1))
+    );
+    let mut other = table.resolve("other.exe", &VersionInfo::default(), None);
+    other.fold_derived_env();
+    assert_eq!(other.wined3d(), None);
+    assert_eq!(other.env, wildcard_env());
+}
+
+#[test]
+fn the_table_leaves_vulkan_1_alone() {
+    // The bundle ships Wine's Vulkan, so no built-in rule disables the
+    // loader.
+    assert!(!Table::builtin().rules.iter().any(|r| {
+        r.dll_overrides
+            .iter()
+            .any(|o| o.as_str().contains("vulkan"))
+    }));
+    assert_eq!(plain().dll_overrides, wildcard_overrides());
+}
+
+#[test]
+fn the_builtin_table_pins_the_launcher_and_round_trips() -> TestResult {
+    let table = Table::builtin();
+    let launcher = rule(&table, "Launcher.exe")?;
+    assert_eq!(launcher.dxgi, Setting::Set(Dxgi::Wined3d));
+    assert_eq!(
+        launcher.company().map(Fingerprint::as_str),
+        Some("Rockstar Games")
+    );
+    let gta = rule(&table, "GTAIV.exe")?;
+    assert!(
+        gta.arguments
+            .first()
+            .is_some_and(|a| a.as_str().starts_with("-availablevidmem"))
+    );
+    // The D3D9 quirks are mtld3d's, not ours.
+    assert_eq!(gta.env, []);
+
+    // Every rule could travel as a rule of WINE_COMPATDB: everything but
+    // the source does, and the parser gives each rule its line.
+    let mut sent = Table::new();
+    for rule in table.rules() {
+        sent.push(rule.clone());
+    }
+    assert_eq!(Table::parse_strict(&sent.to_string()), Ok(sent));
+    // The built-in rules themselves never travel.
+    assert_eq!(table.to_string(), "");
+    Ok(())
+}
+
+#[test]
+fn the_builtin_table_pins_the_cef_helpers_to_dxmt() -> TestResult {
+    let table = Table::builtin();
+    for exe in ["steamwebhelper.exe", "SocialClubHelper.exe"] {
+        let helper = rule(&table, exe)?;
+        assert_eq!(helper.dxgi, Setting::Set(Dxgi::Dxmt), "{exe}");
+        assert_eq!(helper.arguments, ["--in-process-gpu"]);
+    }
+    Ok(())
+}
+
+#[test]
+fn only_the_cef_helpers_set_env_and_it_turns_the_metal_hud_off() -> TestResult {
+    // Every rule that matches a launcher or a game must leave the
+    // environment alone, or the games started from it would inherit the
+    // entries. The `*` env rule is the exception: it is meant for every
+    // process, so a child that inherits it gets what it would get
+    // anyway.
+    let hud_off = vec![env("MTL_HUD_ENABLED", "0")];
+    let helpers = ["steamwebhelper.exe", "SocialClubHelper.exe"];
+    let table = Table::builtin();
+    for rule in &table.rules {
+        if helpers.contains(&rule.exe.as_str()) {
+            assert_eq!(rule.env, hud_off, "{}", rule.matchers());
+        } else if rule.exe.is_any() && !rule.env.is_empty() {
+            assert_eq!(rule.env, fex_env(), "{}", rule.matchers());
+        } else {
+            assert_eq!(rule.env, [], "{}", rule.matchers());
+        }
+    }
+    let hud_off = wildcard_env_and(&hud_off);
+    assert_eq!(rule(&table, "Launcher.exe")?.env, []);
+    // The resolved environment of a helper is that entry after the
+    // wildcard ones.
+    let steam = VersionInfo {
+        company: "Valve Corporation".into(),
+        product: "Steam Client WebHelper".into(),
+        original_filename: "steamwebhelper.exe".into(),
+        arch: None,
+    };
+    assert_eq!(
+        table.resolve("steamwebhelper.exe", &steam, None).env,
+        hud_off
+    );
+    let social = VersionInfo {
+        company: "Take-Two Interactive Software, Inc.".into(),
+        product: "Social Club UI".into(),
+        original_filename: "SocialClubHelper.exe".into(),
+        arch: None,
+    };
+    assert_eq!(
+        table.resolve("SocialClubHelper.exe", &social, None).env,
+        hud_off
+    );
+    let launcher_version = VersionInfo {
+        company: "Rockstar Games".into(),
+        product: "Rockstar Games Launcher".into(),
+        original_filename: "Launcher.exe".into(),
+        arch: None,
+    };
+    let resolution = table.resolve("Launcher.exe", &launcher_version, None);
+    assert_eq!(
+        resolution.scalar(Scalar::Dxgi).set_by.as_ref(),
+        Some(&Origin::BuiltInFor(
+            "Launcher.exe (Rockstar Games, Rockstar Games Launcher)".into()
+        ))
+    );
+    assert_eq!(resolution.env, wildcard_env());
+    Ok(())
+}
+
+#[test]
+fn every_builtin_rule_has_an_exe_and_none_matches_a_bare_basename() -> TestResult {
+    // A rule naming an executable must also pin its version resource, or
+    // it would catch every program of that name; a rule for a Steam app id
+    // names no file and counts as pinned. The exception is a rule for one
+    // of Wine's own programs, which have no version resource to pin
+    // (`WINE_PROGRAMS`); it must name the executable alone. The `*` rules
+    // are a different case: they are meant for every process, and several
+    // of them are not duplicates of each other.
+    let table = Table::builtin();
+    for rule in &table.rules {
+        // Its parts are literals, which must be what the checked
+        // constructors make of their text.
+        assert_eq!(Exe::new(rule.exe.as_str()).as_ref(), Ok(&rule.exe));
+        for pin in [&rule.company, &rule.product, &rule.original_filename]
+            .into_iter()
+            .flatten()
+        {
+            assert_eq!(Fingerprint::new(pin.as_str()).as_ref(), Ok(pin));
+        }
+        for entry in &rule.dll_overrides {
+            assert_eq!(DllOverride::new(entry.as_str()).as_ref(), Ok(entry));
+        }
+        for argument in &rule.arguments {
+            assert_eq!(Argument::new(argument.as_str()).as_ref(), Ok(argument));
+        }
+        for entry in &rule.env {
+            let name = EnvName::new(entry.name().as_str())?;
+            let checked = EnvEntry::new(name, entry.value().unwrap_or_default())?;
+            assert_eq!(&checked, entry);
+        }
+        assert_eq!(
+            rule.is_unfingerprinted(),
+            is_wine_program(rule.exe.as_str()),
+            "{} matches on its executable alone, or is a Wine program with a pin",
+            rule.matchers()
+        );
+    }
+    // Each Wine program is a lowercase basename that a built-in rule names.
+    for program in WINE_PROGRAMS {
+        assert_eq!(program.to_ascii_lowercase(), *program);
+        assert!(rule(&table, program).is_ok(), "{program}");
+        assert!(is_wine_program(&program.to_ascii_uppercase()), "{program}");
+    }
+    assert!(!is_wine_program("wineboot.exe"));
+    assert!(table.sources().iter().all(|s| *s == Source::BuiltIn));
+    assert_eq!(table.duplicate_matchers(), []);
+    Ok(())
+}
+
+#[test]
+fn every_process_gets_the_wildcard_defaults() {
+    let resolution = plain();
+    assert_eq!(resolution.dll_overrides, wildcard_overrides());
+    assert_eq!(resolution.dpi_aware(), Some(true));
+    // No `*` rule forces large address awareness: the executable's flag
+    // decides, as in upstream Wine.
+    assert_eq!(resolution.large_address_aware(), None);
+    assert_eq!(
+        resolution.scalar(Scalar::LargeAddressAware).set_by.as_ref(),
+        None
+    );
+    assert_eq!(resolution.gcmouse(), Some(true));
+    assert_eq!(resolution.force_nx(), Some(true));
+    assert_eq!(resolution.opengl(), Some(OpenGl::Egl));
+    assert_eq!(resolution.env, wildcard_env());
+    assert_eq!(resolution.dxgi(), Some(Dxgi::Dxmt));
+    assert_eq!(resolution.d3d9(), Some(D3d9::Mtld3d));
+    // D3D8 stays Wine's until a game is measured on mtld3d's: no built-in
+    // rule, for every process or for one program, sets it.
+    assert_eq!(resolution.d3d8(), None);
+    assert!(
+        Table::builtin()
+            .rules()
+            .iter()
+            .all(|rule| rule.d3d8().is_unset())
+    );
+    assert_eq!(resolution.arguments, [] as [&str; 0]);
+    // Every value comes from a built-in `*` rule.
+    let set: Vec<Scalar> = Scalar::ALL
+        .iter()
+        .copied()
+        .filter(|&scalar| resolution.scalar(scalar).value.is_some())
+        .collect();
+    assert_eq!(set.len(), 6);
+    for scalar in set {
+        assert_eq!(
+            resolution.scalar(scalar).set_by,
+            Some(Origin::BuiltIn),
+            "{scalar}"
+        );
+    }
+    assert!(
+        resolution
+            .dll_overrides_from
+            .iter()
+            .chain(resolution.env_from.iter().map(|f| &f.origin))
+            .all(|origin| *origin == Origin::BuiltIn)
+    );
+}
+
+#[test]
+fn the_pins_for_one_program_beat_the_builtin_direct3d_rules() -> TestResult {
+    // Every built-in rule for one program that names a tree keeps it
+    // over the built-in `*` rules.
+    let table = Table::builtin();
+    let pins: Vec<&Rule> = table
+        .rules
+        .iter()
+        .filter(|r| !r.exe.is_any() && (!r.dxgi.is_unset() || !r.d3d9.is_unset()))
+        .collect();
+    assert_ne!(pins.len(), 0);
+    for pin in &pins {
+        let resolution = table.resolve(pin.exe.as_str(), &version_of(pin), None);
+        let from = Origin::BuiltInFor(pin.matchers());
+        if let Setting::Set(dxgi) = pin.dxgi {
+            assert_eq!(resolution.dxgi(), Some(dxgi), "{}", pin.matchers());
+            assert_eq!(resolution.scalar(Scalar::Dxgi).set_by.as_ref(), Some(&from));
+        }
+        if let Setting::Set(d3d9) = pin.d3d9 {
+            assert_eq!(resolution.d3d9(), Some(d3d9), "{}", pin.matchers());
+            assert_eq!(resolution.scalar(Scalar::D3d9).set_by.as_ref(), Some(&from));
+        }
+    }
+    // A `*` rule from WINE_COMPATDB is less specific than a built-in rule
+    // for one program, so the pinned programs keep their tree, while a
+    // setting they do not pin moves.
+    let star = with_lines("exe=*;dxgi=dxmt;d3d9=wined3d\nexe=*;dxgi=wined3d");
+    for pin in &pins {
+        let resolution = star.resolve(pin.exe.as_str(), &version_of(pin), None);
+        let Setting::Set(dxgi) = pin.dxgi else {
+            continue;
+        };
+        assert_eq!(resolution.dxgi(), Some(dxgi), "{}", pin.matchers());
+        assert_eq!(
+            resolution.scalar(Scalar::Dxgi).set_by.as_ref(),
+            Some(&Origin::BuiltInFor(pin.matchers()))
+        );
+        assert_eq!(resolution.d3d9(), Some(D3d9::Wined3d), "{}", pin.matchers());
+    }
+    // Every other program gets the `*` rules' tree.
+    let game = star.resolve("game.exe", &VersionInfo::default(), None);
+    assert_eq!(game.dxgi(), Some(Dxgi::Wined3d));
+    assert_eq!(
+        game.scalar(Scalar::Dxgi).set_by.as_ref(),
+        Some(&Origin::Line(2))
+    );
+    assert_eq!(
+        rule(&table, "Launcher.exe")?.dxgi,
+        Setting::Set(Dxgi::Wined3d)
+    );
+    Ok(())
+}
+
+#[test]
+fn a_launcher_rule_for_one_program_beats_the_fingerprinted_builtin_one() -> TestResult {
+    let launcher = rule(&Table::builtin(), "Launcher.exe")?.clone();
+    let version = version_of(&launcher);
+    // A rule naming the executable folds after the built-in rules naming
+    // one, with its fingerprint or without one.
+    for text in [
+        "exe=Launcher.exe;dxgi=dxmt",
+        "exe=Launcher.exe;company=Rockstar Games;dxgi=dxmt",
+    ] {
+        let resolution = with_lines(text).resolve("Launcher.exe", &version, None);
+        assert_eq!(resolution.dxgi(), Some(Dxgi::Dxmt), "{text}");
+        assert_eq!(
+            resolution.scalar(Scalar::Dxgi).set_by.as_ref(),
+            Some(&Origin::Line(1)),
+            "{text}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn a_launcher_star_rule_beats_a_fingerprinted_builtin_star_rule() -> TestResult {
+    // Of the `*` rules, a built-in one with a fingerprint still folds
+    // before every one from WINE_COMPATDB.
+    let mut table = Table::of_builtin(vec![
+        Rule::new(Exe::Any)
+            .with_company(Fingerprint::new("Acme")?)
+            .with_dpi_aware(false),
+    ]);
+    let (lines, diagnostics) = parse("exe=*;dpi_aware=true");
+    assert!(diagnostics.is_empty(), "{diagnostics:?}");
+    table.append(lines);
+    let acme = VersionInfo {
+        company: "Acme".into(),
+        ..VersionInfo::default()
+    };
+    let game = table.resolve("game.exe", &acme, None);
+    assert_eq!(game.dpi_aware(), Some(true));
+    assert_eq!(
+        game.scalar(Scalar::DpiAware).set_by.as_ref(),
+        Some(&Origin::Line(1))
+    );
+    Ok(())
+}
+
+#[test]
+fn a_star_rule_of_the_launcher_beats_a_builtin_star_rule() {
+    let table = with_lines("exe=*;opengl=cgl;dll_overrides=mscoree=n,b");
+    let game = table.resolve("game.exe", &VersionInfo::default(), None);
+    assert_eq!(game.opengl(), Some(OpenGl::Cgl));
+    assert_eq!(
+        game.scalar(Scalar::OpenGl).set_by.as_ref(),
+        Some(&Origin::Line(1))
+    );
+    // Its list entries come after the built-in `*` rules' ones.
+    assert_eq!(game.dll_overrides, wildcard_overrides_and(&["mscoree=n,b"]));
+}
+
+#[test]
+fn the_cef_helpers_keep_the_metal_hud_off_under_a_launcher_star_metal_hud() -> TestResult {
+    let table = with_lines("exe=*;metal_hud=true");
+    let helper = rule(&table, "steamwebhelper.exe")?.clone();
+    let mut resolution = table.resolve("steamwebhelper.exe", &version_of(&helper), None);
+    resolution.fold_derived_env();
+    assert_eq!(resolution.metal_hud(), Some(false));
+    assert_eq!(
+        resolution.scalar(Scalar::MetalHud).set_by,
+        Some(Origin::BuiltInFor(helper.matchers()))
+    );
+    // The helper's `metal_hud=false` is the last setter, so its removals
+    // take the place of the `*` rule's entries, and its own
+    // MTL_HUD_ENABLED=0 after them is the value the process gets.
+    let mut want = wildcard_env();
+    want.extend(crate::metal_hud_env(false));
+    want.push(env("MTL_HUD_ENABLED", "0"));
+    assert_eq!(resolution.env, want);
+    let steps = resolution.env_steps(|_| false);
+    let enabled: Vec<(String, Option<Origin>)> = steps
+        .iter()
+        .filter(|step| step.entry.name().as_str() == "MTL_HUD_ENABLED")
+        .map(|step| (step.entry.to_string(), step.replaced_by.clone()))
+        .collect();
+    assert_eq!(
+        enabled,
+        [
+            (
+                String::from("MTL_HUD_ENABLED="),
+                Some(Origin::BuiltInFor(helper.matchers()))
+            ),
+            (String::from("MTL_HUD_ENABLED=0"), None),
+        ]
+    );
+    // A game keeps the HUD.
+    let mut game = table.resolve("game.exe", &VersionInfo::default(), None);
+    game.fold_derived_env();
+    let mut want = wildcard_env();
+    want.extend(crate::metal_hud_env(true));
+    assert_eq!(game.env, want);
+    Ok(())
+}
+
+/// The value each `MTL_HUD_` variable ends up with after the env entries
+/// of `resolution` apply in a process that has none of them, as
+/// `NAME=value`, `NAME=` for one that is removed, sorted by name.
+fn final_hud_env(resolution: &Resolution) -> Vec<String> {
+    let mut last = std::collections::BTreeMap::new();
+    for step in resolution.env_steps(|_| false) {
+        let name = step.entry.name().as_str().to_owned();
+        if step.applied && name.starts_with("MTL_HUD_") {
+            last.insert(name, step.entry.to_string());
+        }
+    }
+    last.into_values().collect()
+}
+
+#[test]
+fn the_preview_of_a_cef_helper_reports_the_metal_hud_its_env_gives() -> TestResult {
+    let builtin = Table::builtin();
+    let mut star = Table::new();
+    star.push(Rule::new(Exe::Any).with_metal_hud(true));
+    let off = [
+        "MTL_HUD_ALIGNMENT=",
+        "MTL_HUD_ELEMENTS=",
+        "MTL_HUD_ENABLED=0",
+    ];
+    for exe in ["steamwebhelper.exe", "SocialClubHelper.exe"] {
+        let version = version_of(rule(&builtin, exe)?);
+        // With or without a launcher `*` rule that shows the HUD, the
+        // helper's preview says the HUD is off, and so does its env.
+        for table in [Table::new(), star.clone()] {
+            let preview = table.preview(exe, &version);
+            assert_eq!(preview.metal_hud(), Some(false), "{exe}");
+            assert_eq!(final_hud_env(&preview), off, "{exe}");
+        }
+    }
+    // A game under the same `*` rule shows it, and its env agrees.
+    let game = star.preview("game.exe", &VersionInfo::default());
+    assert_eq!(game.metal_hud(), Some(true));
+    let mut on: Vec<String> = crate::metal_hud_env(true)
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    on.sort();
+    assert_eq!(final_hud_env(&game), on);
+    Ok(())
+}
+
+#[test]
+fn a_star_rule_gives_every_process_wined3d() {
+    // For each family on its own.
+    let table = with_lines("exe=*;dxgi=wined3d");
+    let game = table.resolve("game.exe", &VersionInfo::default(), None);
+    assert_eq!(game.dxgi(), Some(Dxgi::Wined3d));
+    assert_eq!(
+        game.scalar(Scalar::Dxgi).set_by.as_ref(),
+        Some(&Origin::Line(1))
+    );
+    assert_eq!(game.d3d9(), Some(D3d9::Mtld3d));
+    let table = with_lines("exe=*;d3d9=wined3d");
+    let game = table.resolve("game.exe", &VersionInfo::default(), None);
+    assert_eq!(game.dxgi(), Some(Dxgi::Dxmt));
+    assert_eq!(game.d3d9(), Some(D3d9::Wined3d));
+    // A rule for one game gives it wined3d and leaves the others alone.
+    let table = with_lines("exe=game.exe;dxgi=wined3d;d3d9=wined3d");
+    let game = table.resolve("Game.exe", &VersionInfo::default(), None);
+    assert_eq!(game.dxgi(), Some(Dxgi::Wined3d));
+    assert_eq!(game.d3d9(), Some(D3d9::Wined3d));
+    let other = table.resolve("other.exe", &VersionInfo::default(), None);
+    assert_eq!(other.dxgi(), Some(Dxgi::Dxmt));
+}
+
+#[test]
+fn a_game_rule_turns_gcmouse_off() {
+    let table = with_lines("exe=Game.exe;gcmouse=false");
+    let game = table.resolve("game.exe", &VersionInfo::default(), None);
+    assert_eq!(game.gcmouse(), Some(false));
+    // Nothing else changes for that game.
+    let mut expected = table.resolve("other.exe", &VersionInfo::default(), None);
+    assert_eq!(expected.gcmouse(), Some(true));
+    set_by(
+        &mut expected,
+        Scalar::Gcmouse,
+        ScalarValue::Bool(false),
+        &Origin::Line(1),
+    );
+    assert_eq!(game, expected);
+}
+
+#[test]
+fn a_launch_wide_rule_turns_gcmouse_off_and_a_game_rule_back_on() {
+    // Off for every process is what upstream Wine does without a value.
+    let table = with_lines("exe=*;gcmouse=false\nexe=Game.exe;gcmouse=true");
+    let other = table.resolve("other.exe", &VersionInfo::default(), None);
+    assert_eq!(other.gcmouse(), Some(false));
+    assert_eq!(
+        other.scalar(Scalar::Gcmouse).set_by.as_ref(),
+        Some(&Origin::Line(1))
+    );
+    assert_eq!(other.force_nx(), Some(true));
+    assert_eq!(other.dpi_aware(), Some(true));
+    let game = table.resolve("Game.exe", &VersionInfo::default(), None);
+    assert_eq!(game.gcmouse(), Some(true));
+    assert_eq!(
+        game.scalar(Scalar::Gcmouse).set_by.as_ref(),
+        Some(&Origin::Line(2))
+    );
+}
+
+#[test]
+fn a_game_rule_gives_one_game_4_gb() {
+    let table = with_lines("exe=old.exe;large_address_aware=true");
+    let old = table.resolve("Old.exe", &VersionInfo::default(), None);
+    assert_eq!(old.large_address_aware(), Some(true));
+    assert_eq!(
+        old.scalar(Scalar::LargeAddressAware).set_by.as_ref(),
+        Some(&Origin::Line(1))
+    );
+    // Nothing else changes for that game.
+    let mut expected = table.resolve("other.exe", &VersionInfo::default(), None);
+    set_by(
+        &mut expected,
+        Scalar::LargeAddressAware,
+        ScalarValue::Bool(true),
+        &Origin::Line(1),
+    );
+    assert_eq!(old, expected);
+    // Another process keeps the executable's flag.
+    let other = table.resolve("other.exe", &VersionInfo::default(), None);
+    assert_eq!(other.large_address_aware(), None);
+    // A launch-wide rule gives every process 4 GB, and a rule for one
+    // game takes it back to the executable's flag.
+    let table = with_lines(
+        "exe=*;large_address_aware=true\n\
+         exe=old.exe;large_address_aware=false",
+    );
+    let other = table.resolve("other.exe", &VersionInfo::default(), None);
+    assert_eq!(other.large_address_aware(), Some(true));
+    let old = table.resolve("Old.exe", &VersionInfo::default(), None);
+    assert_eq!(old.large_address_aware(), Some(false));
+}
+
+#[test]
+fn a_line_of_the_old_format_changes_nothing() {
+    // A launcher that still drops or changes a built-in rule by name
+    // sends lines without an exe. Each is ignored with a warning for its
+    // old keys and one for the line, and the table stays the built-in
+    // one: dropping no longer turns a default off.
+    for text in [
+        "name=dpi-aware;enabled=false",
+        "name=large-address-aware;large_address_aware=false",
+        "name=world-of-warcraft;large_address_aware=false",
+    ] {
+        let mut table = Table::builtin();
+        let (rules, diagnostics) = parse(text);
+        assert!(
+            diagnostics
+                .last()
+                .is_some_and(|d| d == "WINE_COMPATDB line 1: ignoring the line, it has no exe"),
+            "{text}: {diagnostics:?}"
+        );
+        assert!(
+            diagnostics
+                .first()
+                .is_some_and(|d| d == "WINE_COMPATDB line 1: ignoring unknown key \"name\""),
+            "{text}: {diagnostics:?}"
+        );
+        table.append(rules);
+        assert_eq!(table, Table::builtin(), "{text}");
+    }
+    // With an exe, the rest of the line applies as a rule of its own.
+    let (rules, diagnostics) = parse("name=my-game;exe=game.exe;dpi_aware=false");
+    assert_eq!(
+        diagnostics,
+        ["WINE_COMPATDB line 1: ignoring unknown key \"name\""]
+    );
+    let mut table = Table::builtin();
+    table.append(rules);
+    let game = table.resolve("game.exe", &VersionInfo::default(), None);
+    assert_eq!(game.dpi_aware(), Some(false));
+}
+
+/// The version resource of World of Warcraft's `WoW.exe`, as compatdb.so
+/// reads it from the shipped 1.12.1 and 3.3.5a clients, the patched
+/// 1.12.1 client of the Turtle server included: the three strings are the
+/// same in all of them.
+fn wow_version() -> VersionInfo {
+    VersionInfo {
+        company: "Blizzard Entertainment".into(),
+        product: "World of Warcraft".into(),
+        original_filename: "WoW.exe".into(),
+        arch: None,
+    }
+}
+
+/// Where the built-in rule for World of Warcraft says its values come
+/// from.
+fn wow() -> Origin {
+    Origin::BuiltInFor("WoW.exe (Blizzard Entertainment, World of Warcraft, WoW.exe)".into())
+}
+
+#[test]
+fn world_of_warcraft_gets_4_gb_and_nothing_else_changes() {
+    let table = Table::builtin();
+    let mut expected = plain();
+    set_by(
+        &mut expected,
+        Scalar::LargeAddressAware,
+        ScalarValue::Bool(true),
+        &wow(),
+    );
+    assert_eq!(table.resolve("WoW.exe", &wow_version(), None), expected);
+    // The 3.3.5a client spells its file Wow.exe; the basename matches
+    // case-insensitively.
+    assert_eq!(table.resolve("Wow.exe", &wow_version(), None), expected);
+    // A WoW.exe without that resource or from another company, and an
+    // executable of another name with it, keep the executable's flag.
+    let other = VersionInfo {
+        company: "Some Vendor".into(),
+        ..wow_version()
+    };
+    for (exe, version) in [
+        ("WoW.exe", VersionInfo::default()),
+        ("WoW.exe", other),
+        ("WowError.exe", wow_version()),
+    ] {
+        assert_eq!(table.resolve(exe, &version, None), plain(), "{exe}");
+    }
+}
+
+#[test]
+fn a_rule_from_wine_compatdb_leaves_world_of_warcraft_to_its_flag() {
+    // A rule of WINE_COMPATDB naming the executable folds after the
+    // fingerprinted built-in one, with or without a fingerprint, so it
+    // wins; a `*` rule folds before it.
+    let wow =
+        Origin::BuiltInFor("WoW.exe (Blizzard Entertainment, World of Warcraft, WoW.exe)".into());
+    for (text, wins) in [
+        (
+            "exe=WoW.exe;company=Blizzard;large_address_aware=false",
+            true,
+        ),
+        ("exe=WoW.exe;large_address_aware=false", true),
+        ("exe=*;large_address_aware=false", false),
+    ] {
+        let table = with_lines(text);
+        let client = table.resolve("WoW.exe", &wow_version(), None);
+        let (value, from) = if wins {
+            (false, Origin::Line(1))
+        } else {
+            (true, wow.clone())
+        };
+        assert_eq!(client.large_address_aware(), Some(value), "{text}");
+        assert_eq!(
+            client.scalar(Scalar::LargeAddressAware).set_by.as_ref(),
+            Some(&from),
+            "{text}"
+        );
+    }
+    // `default` hands it back to the executable's flag, as unset.
+    let table = with_lines("exe=WoW.exe;large_address_aware=default");
+    let client = table.resolve("WoW.exe", &wow_version(), None);
+    assert_eq!(client.large_address_aware(), None);
+    assert_eq!(
+        client.scalar(Scalar::LargeAddressAware).set_by.as_ref(),
+        None
+    );
+    assert_eq!(
+        client.scalar(Scalar::LargeAddressAware).reset_by.as_ref(),
+        Some(&Origin::Line(1))
+    );
+}
+
+#[test]
+fn within_wine_compatdb_a_more_specific_rule_still_wins() {
+    // Whatever the line order, the rule of WINE_COMPATDB for the game
+    // folds after its `*` rule and beats it.
+    for text in [
+        "exe=*;dpi_aware=false\nexe=game.exe;dpi_aware=true",
+        "exe=game.exe;dpi_aware=true\nexe=*;dpi_aware=false",
+    ] {
+        let table = with_lines(text);
+        let game = table.resolve("game.exe", &VersionInfo::default(), None);
+        assert_eq!(game.dpi_aware(), Some(true), "{text}");
+        let other = table.resolve("other.exe", &VersionInfo::default(), None);
+        assert_eq!(other.dpi_aware(), Some(false), "{text}");
+    }
+}
+
+#[test]
+fn default_hands_a_setting_back_to_upstream_wine() {
+    // For every process: each built-in `*` value becomes unset.
+    let table = with_lines(
+        "exe=*;dxgi=default;d3d9=default;opengl=default;dpi_aware=default;gcmouse=default;\
+         force_nx=default",
+    );
+    let game = table.resolve("game.exe", &VersionInfo::default(), None);
+    assert_eq!(game.dxgi(), None);
+    assert_eq!(game.d3d9(), None);
+    assert_eq!(game.opengl(), None);
+    assert_eq!(game.dpi_aware(), None);
+    assert_eq!(game.gcmouse(), None);
+    assert_eq!(game.force_nx(), None);
+    // Each says which rule reset it; d3d8, wined3d, large_address_aware,
+    // metal_hud and vulkan_capture, which no built-in `*` rule sets, the line
+    // leaves alone.
+    for &scalar in Scalar::ALL {
+        let state = game.scalar(scalar);
+        assert_eq!(state.set_by, None, "{scalar}");
+        let reset = !matches!(
+            scalar,
+            Scalar::D3d8
+                | Scalar::Wined3d
+                | Scalar::LargeAddressAware
+                | Scalar::MetalHud
+                | Scalar::VulkanCapture
+                | Scalar::MetalCapture
+        );
+        assert_eq!(state.reset_by, reset.then_some(Origin::Line(1)), "{scalar}");
+    }
+    // Then the trees are upstream Wine's.
+    assert_eq!(
+        crate::runtime::effective_dxgi(game.dxgi(), crate::runtime::Arch::X86_64),
+        Dxgi::Wined3d
+    );
+    // A rule folded later sets it again, and the reset is gone.
+    let table = with_lines("exe=*;dpi_aware=default\nexe=game.exe;dpi_aware=false");
+    let game = table.resolve("game.exe", &VersionInfo::default(), None);
+    assert_eq!(game.dpi_aware(), Some(false));
+    assert_eq!(game.scalar(Scalar::DpiAware).reset_by.as_ref(), None);
+    assert_eq!(
+        game.scalar(Scalar::DpiAware).set_by.as_ref(),
+        Some(&Origin::Line(2))
+    );
+    let other = table.resolve("other.exe", &VersionInfo::default(), None);
+    assert_eq!(other.dpi_aware(), None);
+    assert_eq!(
+        other.scalar(Scalar::DpiAware).reset_by.as_ref(),
+        Some(&Origin::Line(1))
+    );
+}
+
+#[test]
+fn a_default_dll_override_hands_gecko_back_to_the_registry() -> TestResult {
+    // The built-in entry for mshtml comes out, whatever the spelling.
+    for text in [
+        "exe=*;dll_overrides=mshtml=default",
+        "exe=*;dll_overrides=MSHTML.dll=default",
+    ] {
+        let table = with_lines(text);
+        let game = table.resolve("game.exe", &VersionInfo::default(), None);
+        assert_eq!(game.dll_overrides, [d3dx_override()], "{text}");
+        assert_eq!(game.dll_overrides_from, [Origin::BuiltIn], "{text}");
+        assert_eq!(game.dll_overrides_reset.len(), 1, "{text}");
+        assert_eq!(
+            game.dll_overrides_reset.first().map(|r| &r.removed),
+            Some(&vec![Origin::BuiltIn]),
+            "{text}"
+        );
+    }
+    // Only rundll32.exe has a built-in entry for mscoree, and a `*` rule
+    // folds before the rule for it, so this resets nothing there.
+    let table = with_lines("exe=*;dll_overrides=mscoree=default");
+    let game = table.resolve("game.exe", &VersionInfo::default(), None);
+    assert_eq!(game.dll_overrides, wildcard_overrides());
+    assert_eq!(
+        game.dll_overrides_reset,
+        [DllOverrideReset {
+            module: "mscoree".into(),
+            by: Origin::Line(1),
+            removed: Vec::new(),
+        }]
+    );
+    let pin = rule(&table, "rundll32.exe")?;
+    let rundll32 = table.resolve("rundll32.exe", &VersionInfo::default(), None);
+    assert_eq!(final_order(&rundll32, "mscoree"), Some(""));
+    assert_eq!(
+        rundll32.dll_overrides_from.last(),
+        Some(&Origin::BuiltInFor(pin.matchers()))
+    );
+    // A module no entry names is reported with nothing removed, and a
+    // later entry gives a reset module a load order again.
+    let table = with_lines("exe=*;dll_overrides=d3d12=default;dll_overrides=mscoree=b");
+    let game = table.resolve("game.exe", &VersionInfo::default(), None);
+    assert_eq!(game.dll_overrides, wildcard_overrides_and(&["mscoree=b"]));
+    assert_eq!(
+        game.dll_overrides_reset,
+        [DllOverrideReset {
+            module: "d3d12".into(),
+            by: Origin::Line(1),
+            removed: Vec::new(),
+        }]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_launch_wide_rule_beats_the_builtin_dpi_default() {
+    // Both are plain `*` rules, so specificity does not separate them.
+    // The launcher's rule comes after the built-ins in the table, and
+    // the stable sort in `resolve` keeps that order.
+    let table = with_lines("exe=*;dpi_aware=false");
+    let resolution = table.resolve("game.exe", &VersionInfo::default(), None);
+    assert_eq!(resolution.dpi_aware(), Some(false));
+    assert_eq!(
+        resolution.scalar(Scalar::DpiAware).set_by.as_ref(),
+        Some(&Origin::Line(1))
+    );
+}
+
+#[test]
+fn a_rule_for_one_program_makes_it_unaware() {
+    let table = with_lines("exe=old.exe;dpi_aware=false");
+    assert_eq!(
+        table
+            .resolve("Old.exe", &VersionInfo::default(), None)
+            .dpi_aware(),
+        Some(false)
+    );
+    assert_eq!(
+        table
+            .resolve("other.exe", &VersionInfo::default(), None)
+            .dpi_aware(),
+        Some(true)
+    );
+}
+
+#[test]
+fn a_launch_wide_rule_re_enables_gecko_after_the_builtins() {
+    // What a launcher sends for a top-level `dll_overrides`: its own `*`
+    // rule. Within the wildcard tier the rules fold in table order, which
+    // puts the built-ins first, and ntdll keeps the last entry for a
+    // module, so `mshtml=b` wins over the built-in `mshtml=`.
+    let table = with_lines("exe=*;dll_overrides=mshtml=b");
+    let resolution = table.resolve("game.exe", &VersionInfo::default(), None);
+    assert_eq!(
+        resolution.dll_overrides,
+        wildcard_overrides_and(&["mshtml=b"])
+    );
+    assert_eq!(final_order(&resolution, "mshtml"), Some("b"));
+    assert_eq!(
+        resolution.dll_overrides_from,
+        [Origin::BuiltIn, Origin::BuiltIn, Origin::Line(1)]
+    );
+    assert_eq!(table.duplicate_matchers(), []);
+}
+
+#[test]
+fn every_process_disables_gecko_and_leaves_mono_alone() {
+    // ntdll loads mscoree for every IL-only image, so a .NET 5+ program
+    // needs it; mshtml prompts for Gecko from any process.
+    let game = plain();
+    assert_eq!(final_order(&game, "mshtml"), Some(""));
+    assert_eq!(final_order(&game, "mscoree"), None);
+    let dotnet = Table::builtin().resolve("DotNetApp.exe", &VersionInfo::default(), None);
+    assert_eq!(dotnet, game);
+}
+
+#[test]
+fn rundll32_disables_mono_where_wineboot_registers_it() -> TestResult {
+    // wineboot runs wine.inf's RegisterDlls in rundll32.exe, whose
+    // DllRegisterServer of mscoree opens the Mono installer. Wine's
+    // rundll32 has no version resource.
+    let table = Table::builtin();
+    let pin = rule(&table, "rundll32.exe")?;
+    assert_eq!(pin.dll_overrides, [DllOverride::literal("mscoree=")]);
+    for exe in ["rundll32.exe", "RUNDLL32.EXE"] {
+        let rundll32 = table.resolve(exe, &VersionInfo::default(), None);
+        assert_eq!(final_order(&rundll32, "mscoree"), Some(""), "{exe}");
+        assert_eq!(final_order(&rundll32, "mshtml"), Some(""), "{exe}");
+        assert_eq!(
+            rundll32.dll_overrides_from.last(),
+            Some(&Origin::BuiltInFor(pin.matchers())),
+            "{exe}"
+        );
+    }
+    assert!(rule(&table, "wineboot.exe").is_err());
+    // A launcher's `*` rule does not reach it; a launcher rule for
+    // rundll32.exe does.
+    let table = with_lines("exe=*;dll_overrides=mscoree=n,b");
+    let rundll32 = table.resolve("rundll32.exe", &VersionInfo::default(), None);
+    assert_eq!(final_order(&rundll32, "mscoree"), Some(""));
+    let game = table.resolve("game.exe", &VersionInfo::default(), None);
+    assert_eq!(final_order(&game, "mscoree"), Some("n,b"));
+    let table = with_lines("exe=rundll32.exe;dll_overrides=mscoree=default");
+    let rundll32 = table.resolve("rundll32.exe", &VersionInfo::default(), None);
+    assert_eq!(final_order(&rundll32, "mscoree"), None);
+    Ok(())
+}
+
+#[test]
+fn every_process_loads_d3dx_and_d3dcompiler_native_then_builtin() {
+    // One `*` rule without a fingerprint, with one entry that names every
+    // D3DX and D3DCompiler DLL Wine builds. The order is `n,b`: plain `n`
+    // would fail to load a DLL that has only Wine's placeholder in the
+    // prefix.
+    let rule = native_d3dx_and_d3dcompiler();
+    assert!(defaults().contains(&rule));
+    assert!(rule.exe.is_any());
+    assert_eq!(
+        (rule.company(), rule.product(), rule.original_filename()),
+        (None, None, None)
+    );
+    assert_eq!(rule.dll_overrides, [d3dx_override()]);
+    let modules: Vec<&str> = rule
+        .dll_overrides
+        .iter()
+        .flat_map(DllOverride::modules)
+        .collect();
+    assert_eq!(modules, D3DX_AND_D3DCOMPILER);
+    assert!(
+        rule.dll_overrides
+            .iter()
+            .all(|entry| entry.order() == "n,b")
+    );
+    // Every process gets it from the built-in rule, whatever its name or
+    // version resource, the programs with a built-in rule of their own
+    // included.
+    let steam = version_of(&steam_web_helper());
+    let nfs = VersionInfo {
+        company: "Electronic Arts".into(),
+        product: "Need for Speed ProStreet".into(),
+        original_filename: "nfs.exe".into(),
+        arch: None,
+    };
+    let table = Table::builtin();
+    for (exe, version) in [
+        ("game.exe", VersionInfo::default()),
+        ("nfs.exe", nfs),
+        ("WoW.exe", wow_version()),
+        ("steamwebhelper.exe", steam),
+    ] {
+        let resolution = table.resolve(exe, &version, None);
+        let at = resolution
+            .dll_overrides
+            .iter()
+            .position(|entry| *entry == d3dx_override());
+        assert_eq!(
+            at.and_then(|at| resolution.dll_overrides_from.get(at)),
+            Some(&Origin::BuiltIn),
+            "{exe}"
+        );
+        for module in D3DX_AND_D3DCOMPILER {
+            assert_eq!(
+                final_order(&resolution, module),
+                Some("n,b"),
+                "{exe} {module}"
+            );
+        }
+    }
+    // Steam's web helper ships `D3DCompiler_47.dll` in its own folder and
+    // loads it native too.
+    let helper = table.resolve("steamwebhelper.exe", &version_of(&steam_web_helper()), None);
+    assert_eq!(final_order(&helper, "D3DCompiler_47.dll"), Some("n,b"));
+    // No other built-in rule gives one of these DLLs a load order.
+    for other in table.rules.iter().filter(|r| **r != rule) {
+        for entry in &other.dll_overrides {
+            assert!(
+                !entry.modules().any(|m| D3DX_AND_D3DCOMPILER
+                    .iter()
+                    .any(|d| d.eq_ignore_ascii_case(m))),
+                "{}",
+                other.matchers()
+            );
+        }
+    }
+}
+
+#[test]
+fn a_later_rule_changes_the_order_of_one_d3dx_or_d3dcompiler_dll() {
+    // A launcher's `*` rule and its rule for one game both fold after the
+    // built-in `*` rule, and ntdll keeps the last entry for a module, so
+    // each wins for the DLL it names and the other DLLs keep `n,b`.
+    let table =
+        with_lines("exe=game.exe;dll_overrides=d3dcompiler_43=n\nexe=*;dll_overrides=d3dx9_34=b");
+    let game = table.resolve("Game.exe", &VersionInfo::default(), None);
+    assert_eq!(
+        game.dll_overrides,
+        wildcard_overrides_and(&["d3dx9_34=b", "d3dcompiler_43=n"])
+    );
+    assert_eq!(final_order(&game, "d3dcompiler_43"), Some("n"));
+    assert_eq!(final_order(&game, "D3DX9_34.dll"), Some("b"));
+    assert_eq!(final_order(&game, "d3dx9_43"), Some("n,b"));
+    let other = table.resolve("other.exe", &VersionInfo::default(), None);
+    assert_eq!(final_order(&other, "d3dcompiler_43"), Some("n,b"));
+    assert_eq!(final_order(&other, "d3dx9_34"), Some("b"));
+    // `default` takes one DLL out of the built-in entry, so the registry
+    // and WINEDLLOVERRIDES decide for it again; the others keep `n,b`.
+    let table = with_lines("exe=game.exe;dll_overrides=D3DX9_34.dll=default");
+    let game = table.resolve("Game.exe", &VersionInfo::default(), None);
+    assert_eq!(
+        game.dll_overrides,
+        [
+            DllOverride::literal("mshtml="),
+            d3dx_override_without(&["d3dx9_34"])
+        ]
+    );
+    assert_eq!(final_order(&game, "d3dx9_34"), None);
+    assert_eq!(final_order(&game, "d3dx9_33"), Some("n,b"));
+    assert_eq!(
+        game.dll_overrides_reset,
+        [DllOverrideReset {
+            module: "D3DX9_34.dll".into(),
+            by: Origin::Line(1),
+            removed: vec![Origin::BuiltIn],
+        }]
+    );
+}
+
+#[test]
+fn an_arguments_override_drops_a_builtin_helpers_switch() -> TestResult {
+    let table = Table::builtin();
+    let steam = rule(&table, "steamwebhelper.exe")?;
+    let version = version_of(steam);
+    let from = Origin::BuiltInFor(steam.matchers());
+    // A rule from WINE_COMPATDB for the helper folds after the helper's,
+    // with or without a fingerprint, and replaces its switch.
+    for (text, want) in [
+        (
+            "exe=steamwebhelper.exe;company=Valve;arguments_override=",
+            vec![],
+        ),
+        ("exe=steamwebhelper.exe;arguments_override=-x", vec!["-x"]),
+    ] {
+        let table = with_lines(text);
+        let helper = table.resolve("steamwebhelper.exe", &version, None);
+        assert_eq!(helper.arguments, want, "{text}");
+        assert_eq!(
+            helper.arguments_dropped,
+            [ArgumentsDropped {
+                by: Origin::Line(1),
+                entries: vec![(Argument::new("--in-process-gpu")?, from.clone())],
+            }],
+            "{text}"
+        );
+    }
+    // A `*` override folds before it: the switch is appended after it.
+    let table = with_lines("exe=*;arguments_override=-x");
+    let helper = table.resolve("steamwebhelper.exe", &version, None);
+    assert_eq!(helper.arguments, ["-x", "--in-process-gpu"]);
+    assert_eq!(helper.arguments_dropped, []);
+    Ok(())
+}
+
+#[test]
+fn a_steam_rule_keeps_the_switches_of_the_builtin_rules_for_a_program() -> TestResult {
+    for (exe, switch) in [
+        ("GTAIV.exe", "-availablevidmem 2048.0"),
+        ("SocialClubHelper.exe", "--in-process-gpu"),
+    ] {
+        // The field stays in the rule and its text, and the fold ignores it,
+        // with or without entries. The rule's own `arguments` still append.
+        for (text, want) in [
+            ("exe=steam:12210;arguments_override=-x", vec![switch]),
+            ("exe=steam:12210;arguments_override=", vec![switch]),
+            (
+                "exe=steam:12210;arguments_override=-x;arguments=-own",
+                vec![switch, "-own"],
+            ),
+        ] {
+            let table = with_lines(text);
+            assert_eq!(table.to_string(), text);
+            let version = version_of(rule(&table, exe)?);
+            let program = table.resolve(exe, &version, Some(12210));
+            assert_eq!(program.arguments, want, "{exe} {text}");
+            assert_eq!(program.arguments_dropped, [], "{exe} {text}");
+            assert_eq!(
+                program.arguments_override_ignored,
+                [Origin::Line(1)],
+                "{exe} {text}"
+            );
+            // Without the id the rule does not match, so nothing is ignored.
+            let other = table.resolve(exe, &version, None);
+            assert_eq!(other.arguments_override_ignored, [], "{exe} {text}");
+        }
+        // A rule for the program itself still replaces the switch.
+        let text = format!("exe={exe};arguments_override=-x");
+        let table = with_lines(&text);
+        let version = version_of(rule(&table, exe)?);
+        let program = table.resolve(exe, &version, Some(12210));
+        assert_eq!(program.arguments, ["-x"], "{exe}");
+        assert_eq!(program.arguments_override_ignored, [], "{exe}");
+        assert_eq!(program.arguments_dropped.len(), 1, "{exe}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_steam_rule_beats_the_builtin_pins_of_every_program_that_holds_the_id() -> TestResult {
+    let id = Some(12210);
+    let table = with_lines("exe=steam:12210;dxgi=dxmt");
+    let launcher = version_of(rule(&table, "Launcher.exe")?);
+    assert_eq!(
+        table.resolve("Launcher.exe", &launcher, id).dxgi(),
+        Some(crate::Dxgi::Dxmt)
+    );
+    assert_eq!(
+        table.resolve("Launcher.exe", &launcher, None).dxgi(),
+        Some(crate::Dxgi::Wined3d)
+    );
+
+    let helper = version_of(rule(&table, "SocialClubHelper.exe")?);
+    let hud = |text: &str, version: &VersionInfo, exe: &str| {
+        let mut resolution = with_lines(text).resolve(exe, version, id);
+        resolution.fold_derived_env();
+        (resolution.metal_hud(), final_hud_env(&resolution))
+    };
+    let on: Vec<String> = crate::metal_hud_env(true)
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    let (shown, env) = hud(
+        "exe=steam:12210;metal_hud=true",
+        &helper,
+        "SocialClubHelper.exe",
+    );
+    assert_eq!(shown, Some(true));
+    assert!(env.iter().all(|entry| on.contains(entry)), "{env:?}");
+
+    // A fingerprint narrows it to the game: the helper keeps its pin.
+    let narrow = "exe=steam:12210;product=Grand Theft Auto IV;metal_hud=true";
+    let (shown, env) = hud(narrow, &helper, "SocialClubHelper.exe");
+    assert_eq!(shown, Some(false));
+    assert!(env.contains(&String::from("MTL_HUD_ENABLED=0")), "{env:?}");
+    let game = version_of(rule(&table, "GTAIV.exe")?);
+    assert_eq!(hud(narrow, &game, "GTAIV.exe").0, Some(true));
+    Ok(())
+}
+
+#[test]
+fn the_rules_for_one_program_match_the_real_binaries_resources() {
+    // Guards the fingerprints against a typo: these are the strings read
+    // out of the shipped exes. Each program gets its rule's value from
+    // that rule.
+    let steam = VersionInfo {
+        company: "Valve Corporation".into(),
+        product: "Steam Client WebHelper".into(),
+        original_filename: "steamwebhelper.exe".into(),
+        arch: None,
+    };
+    let social = VersionInfo {
+        company: "Take-Two Interactive Software, Inc.".into(),
+        product: "Social Club UI".into(),
+        original_filename: "SocialClubHelper.exe".into(),
+        arch: None,
+    };
+    let gta = VersionInfo {
+        company: "Rockstar Games".into(),
+        product: "Grand Theft Auto IV".into(),
+        original_filename: "GTAIV.exe".into(),
+        arch: None,
+    };
+    // NosTale's client names its company and nothing else.
+    let nostale = VersionInfo {
+        company: "Entwell".into(),
+        ..VersionInfo::default()
+    };
+    let table = Table::builtin();
+    let builtin = |m: &str| Origin::BuiltInFor(m.into());
+    let r = table.resolve("steamwebhelper.exe", &steam, None);
+    assert_eq!(
+        r.arguments_from,
+        [builtin(
+            "steamwebhelper.exe (Valve Corporation, Steam Client WebHelper)"
+        )]
+    );
+    let r = table.resolve("SocialClubHelper.exe", &social, None);
+    assert_eq!(
+        r.arguments_from,
+        [builtin(
+            "SocialClubHelper.exe (Take-Two Interactive Software, Social Club UI)"
+        )]
+    );
+    let r = table.resolve("GTAIV.exe", &gta, None);
+    assert_eq!(
+        r.arguments_from,
+        [builtin("GTAIV.exe (Rockstar Games, Grand Theft Auto IV)")]
+    );
+    let r = table.resolve("NostaleClientX.exe", &nostale, None);
+    assert_eq!(
+        r.scalar(Scalar::DpiAware).set_by.as_ref(),
+        Some(&builtin("NostaleClientX.exe (Entwell)"))
+    );
+    let r = table.resolve("AoK HD.exe", &aoe2_hd_version(), None);
+    assert_eq!(
+        r.scalar(Scalar::DpiAware).set_by.as_ref(),
+        Some(&builtin("AoK HD.exe (Microsoft Corporation)"))
+    );
+    let r = table.resolve("WoW.exe", &wow_version(), None);
+    assert_eq!(
+        r.scalar(Scalar::LargeAddressAware).set_by.as_ref(),
+        Some(&wow())
+    );
+    // An unrelated program of the same name gets only the `*` rules.
+    for exe in [
+        "steamwebhelper.exe",
+        "SocialClubHelper.exe",
+        "Launcher.exe",
+        "GTAIV.exe",
+        "NostaleClientX.exe",
+        "AoK HD.exe",
+        "WoW.exe",
+        "Bitwarden.exe",
+    ] {
+        assert_eq!(
+            table.resolve(exe, &VersionInfo::default(), None),
+            plain(),
+            "{exe}"
+        );
+    }
+}
+
+#[test]
+fn the_nostale_client_is_dpi_unaware_and_nothing_else_changes() {
+    // The fingerprinted rule beats the DPI default for the client alone;
+    // every other setting stays the wildcards'.
+    let nostale = VersionInfo {
+        company: "Entwell".into(),
+        ..VersionInfo::default()
+    };
+    let table = Table::builtin();
+    let mut expected = plain();
+    set_by(
+        &mut expected,
+        Scalar::DpiAware,
+        ScalarValue::Bool(false),
+        &Origin::BuiltInFor("NostaleClientX.exe (Entwell)".into()),
+    );
+    assert_eq!(
+        table.resolve("NostaleClientX.exe", &nostale, None),
+        expected
+    );
+    assert_eq!(
+        table
+            .resolve("NostaleClientX.exe", &VersionInfo::default(), None)
+            .dpi_aware(),
+        Some(true)
+    );
+}
+
+/// The version resource of Bitwarden desktop's `Bitwarden.exe` 2026.11.0, as
+/// compatdb.so reads it from the shipped exe, in a process of `arch`. The
+/// ARM64 and the x64 build have the same strings.
+fn bitwarden_version(arch: Arch) -> VersionInfo {
+    VersionInfo {
+        company: "Bitwarden Inc.".into(),
+        product: "Bitwarden".into(),
+        original_filename: String::new(),
+        arch: Some(arch),
+    }
+}
+
+#[test]
+fn only_the_arm64_build_of_bitwarden_runs_without_the_sandbox() {
+    let table = Table::builtin();
+    let from = Origin::BuiltInFor("Bitwarden.exe [aarch64] (Bitwarden Inc., Bitwarden)".into());
+    let mut expected = plain();
+    expected.arguments = vec![
+        Argument::literal("--no-sandbox"),
+        Argument::literal("--in-process-gpu"),
+    ];
+    expected.arguments_from = vec![from.clone(), from];
+    assert_eq!(
+        table.resolve("Bitwarden.exe", &bitwarden_version(Arch::Aarch64), None),
+        expected
+    );
+    // The x64 build keeps its sandbox, which works there, and so does a
+    // 32-bit one or a process whose arch is not known.
+    for arch in [Arch::X86_64, Arch::I386] {
+        assert_eq!(
+            table.resolve("Bitwarden.exe", &bitwarden_version(arch), None),
+            plain(),
+            "{arch}"
+        );
+    }
+    let unknown = VersionInfo {
+        arch: None,
+        ..bitwarden_version(Arch::Aarch64)
+    };
+    assert_eq!(table.resolve("Bitwarden.exe", &unknown, None), plain());
+    // Another ARM64 program of the same name gets only the `*` rules.
+    let other = VersionInfo {
+        arch: Some(Arch::Aarch64),
+        ..VersionInfo::default()
+    };
+    assert_eq!(table.resolve("Bitwarden.exe", &other, None), plain());
+}
+
+#[test]
+fn the_arguments_of_the_arm64_bitwarden_rule_reach_the_command_line_once() {
+    let table = Table::builtin();
+    let resolution = table.resolve("Bitwarden.exe", &bitwarden_version(Arch::Aarch64), None);
+    let exe = "\"C:\\Program Files\\Bitwarden\\Bitwarden.exe\"";
+    let (cmdline, appended) =
+        crate::runtime::append_cmdline_each(&utf16(exe), &resolution.arguments);
+    assert_eq!(appended, [true, true]);
+    assert_eq!(
+        cmdline.map(|c| String::from_utf16_lossy(&c)),
+        Some(format!("{exe} --no-sandbox --in-process-gpu"))
+    );
+    // A Chromium child inherits both switches and gets neither again.
+    let child = "Bitwarden.exe --type=renderer --no-sandbox --in-process-gpu";
+    let (cmdline, appended) =
+        crate::runtime::append_cmdline_each(&utf16(child), &resolution.arguments);
+    assert_eq!(appended, [false, false]);
+    assert_eq!(cmdline, None);
+}
+
+/// The version resource of Age of Empires II HD's `AoK HD.exe`, as
+/// compatdb.so reads it from the shipped exe.
+fn aoe2_hd_version() -> VersionInfo {
+    VersionInfo {
+        company: "Microsoft Corporation".into(),
+        product: "age2_x1".into(),
+        original_filename: "age2_x1.exe".into(),
+        arch: None,
+    }
+}
+
+#[test]
+fn age_of_empires_ii_hd_is_dpi_unaware_and_nothing_else_changes() {
+    // The fingerprinted rule beats the DPI default for the game alone;
+    // every other setting stays the wildcards'.
+    let table = Table::builtin();
+    let mut expected = plain();
+    set_by(
+        &mut expected,
+        Scalar::DpiAware,
+        ScalarValue::Bool(false),
+        &Origin::BuiltInFor("AoK HD.exe (Microsoft Corporation)".into()),
+    );
+    assert_eq!(
+        table.resolve("AoK HD.exe", &aoe2_hd_version(), None),
+        expected
+    );
+    // Only the company is pinned, so a build with another product name
+    // still matches.
+    let newer = VersionInfo {
+        product: "Age of Empires II HD".into(),
+        ..aoe2_hd_version()
+    };
+    assert_eq!(
+        table.resolve("AoK HD.exe", &newer, None).dpi_aware(),
+        Some(false)
+    );
+    // An executable of another name with the same version resource keeps
+    // the default, and so does one of the same name from another company.
+    assert_eq!(
+        table
+            .resolve("age2_x1.exe", &aoe2_hd_version(), None)
+            .dpi_aware(),
+        Some(true)
+    );
+    let other = VersionInfo {
+        company: "Some Vendor".into(),
+        ..aoe2_hd_version()
+    };
+    assert_eq!(table.resolve("AoK HD.exe", &other, None), plain());
+}
+
+/// `text` in UTF-16, as a process's command line or environment block holds
+/// it.
+fn utf16(text: &str) -> Vec<u16> {
+    text.encode_utf16().collect()
+}
+
+#[test]
+fn half_life_2_and_team_fortress_2_get_noassert_by_their_steam_app_id() -> TestResult {
+    let table = Table::builtin();
+    // Their launchers have no version resource, so the processes have an
+    // empty one; the app id alone matches, whatever the image name.
+    for (app, exe) in [(220, "hl2.exe"), (440, "tf_win64.exe"), (440, "tf.exe")] {
+        let pin = rule(&table, &format!("steam:{app}"))?;
+        assert!(!pin.is_unfingerprinted(), "{exe}");
+        let mut game = table.resolve(exe, &VersionInfo::default(), Some(app));
+        assert_eq!(game.arguments, ["-noassert"], "{exe}");
+        assert_eq!(
+            game.arguments_from,
+            [Origin::BuiltInFor(pin.matchers())],
+            "{exe}"
+        );
+        // Nothing else changes for the game.
+        game.arguments.clear();
+        game.arguments_from.clear();
+        assert_eq!(game, plain(), "{exe}");
+    }
+    // Another app id, no app id, and a Steam process, whose SteamAppId is
+    // empty, get only the `*` rules.
+    assert_eq!(crate::runtime::steam_app(&utf16("SteamAppId=\0\0")), None);
+    assert_eq!(
+        crate::runtime::steam_app(&utf16("SteamAppId=440\0\0")),
+        Some(440)
+    );
+    for (exe, app) in [
+        ("hl2.exe", Some(380)),
+        ("hl2.exe", None),
+        ("tf_win64.exe", None),
+        ("steam.exe", None),
+    ] {
+        assert_eq!(
+            table.resolve(exe, &VersionInfo::default(), app),
+            plain(),
+            "{exe} {app:?}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn noassert_is_appended_after_steams_arguments_and_never_twice() {
+    let game = Table::builtin().resolve("hl2.exe", &VersionInfo::default(), Some(220));
+    let steam = "\"C:\\hl2.exe\" -steam -game hl2 -novid";
+    let (cmdline, appended) = crate::runtime::append_cmdline_each(&utf16(steam), &game.arguments);
+    assert_eq!(appended, [true]);
+    assert_eq!(
+        cmdline.map(|c| String::from_utf16_lossy(&c)),
+        Some(format!("{steam} -noassert"))
+    );
+    // A command line that already holds it, from the user's launch options,
+    // stays as it is.
+    let (cmdline, appended) =
+        crate::runtime::append_cmdline_each(&utf16(&format!("{steam} -noassert")), &game.arguments);
+    assert_eq!(appended, [false]);
+    assert_eq!(cmdline, None);
+}
+
+#[test]
+fn every_former_name_of_a_builtin_rule_says_what_does_it_now() -> TestResult {
+    let names = [
+        "dxmt",
+        "mtld3d",
+        "dpi-aware",
+        "force-nx",
+        "gcmouse",
+        "opengl-egl",
+        "no-mono-gecko",
+        "fex-x87-reduced-precision",
+        "vkd3d-proton-min-latency",
+        "large-address-aware",
+        "rockstar-launcher",
+        "rockstar-social-club-ui",
+        "steam-web-helper",
+        "gta-iv",
+        "nostale",
+        "aoe2-hd",
+    ];
+    assert_eq!(former_names().collect::<Vec<_>>(), names);
+    for name in names {
+        let rule = former(name).ok_or(name)?;
+        assert_eq!(rule.name(), name);
+        assert_eq!(former(&name.to_ascii_uppercase()), Some(rule));
+        assert!(!rule.instead_of_extending().is_empty(), "{name}");
+        assert!(!rule.instead_of_turning_off().is_empty(), "{name}");
+    }
+    for other in ["world-of-warcraft", "", "dxmt "] {
+        assert_eq!(former(other), None, "{other:?}");
+    }
+    let dxmt = former("DXMT").ok_or("dxmt")?;
+    assert_eq!(
+        dxmt.to_string(),
+        "\"dxmt\" was the name of a built-in rule, and built-in rules can no longer be extended \
+         or turned off by name"
+    );
+    assert_eq!(
+        dxmt.instead_of_extending(),
+        "Set `dxgi` in a rule for every process or for one program instead"
+    );
+    assert_eq!(
+        dxmt.instead_of_turning_off(),
+        "Set `dxgi` to `default` in a rule for every process to get upstream Wine's behaviour, \
+         except where a built-in rule for one program sets it"
+    );
+    // A former rule for one program: a block that extended it gets an
+    // `exe` with a fingerprint, and what turned it off is a rule for the
+    // program that resets its keys.
+    let nostale = former("nostale").ok_or("nostale")?;
+    assert_eq!(
+        nostale.instead_of_extending(),
+        "Add an `exe` with a `company`, `product` or `original_filename` to make it a rule for \
+         that program, or remove it"
+    );
+    assert_eq!(
+        nostale.instead_of_turning_off(),
+        "To undo what it set, give the program's `exe` a rule that sets those keys to `default`"
+    );
+    let gecko = former("no-mono-gecko").ok_or("no-mono-gecko")?;
+    assert!(
+        gecko
+            .instead_of_extending()
+            .starts_with("Set `dll_overrides`")
+    );
+    assert!(
+        gecko
+            .instead_of_turning_off()
+            .contains("`mshtml=default` in a rule for every process")
+    );
+    assert!(
+        gecko
+            .instead_of_turning_off()
+            .contains("`mscoree=default` in a rule for `rundll32.exe`")
+    );
+    let fex = former("fex-x87-reduced-precision").ok_or("fex-x87-reduced-precision")?;
+    assert!(
+        fex.instead_of_extending()
+            .starts_with("Set `FEX_X87REDUCEDPRECISION` in the `env`")
+    );
+    assert!(
+        fex.instead_of_turning_off()
+            .contains("`FEX_X87REDUCEDPRECISION=0`")
+    );
+    let laa = former("large-address-aware").ok_or("large-address-aware")?;
+    assert!(
+        laa.instead_of_turning_off()
+            .contains("set `large_address_aware` to `true` for 4 GB")
+    );
+    // Each is a sentence a launcher prints after its own: it starts with a
+    // capital and leaves the final period to the launcher.
+    for name in names {
+        let rule = former(name).ok_or(name)?;
+        for sentence in [rule.instead_of_extending(), rule.instead_of_turning_off()] {
+            assert!(
+                sentence.starts_with(|c: char| c.is_ascii_uppercase()) && !sentence.ends_with('.'),
+                "{name}: {sentence}"
+            );
+        }
+    }
+    Ok(())
+}

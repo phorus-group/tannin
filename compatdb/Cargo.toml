@@ -1,0 +1,27 @@
+[workspace]
+resolver = "3"
+members = [
+    "compatdb",
+    "compatdb/core",
+]
+
+[workspace.package]
+version = "0.6.0"
+edition = "2024"
+publish = false
+license = "Zlib"
+
+[workspace.dependencies]
+compatdb-core = { path = "compatdb/core" }
+libc = "0.2"
+mach2 = "0.7"
+
+[workspace.lints.clippy]
+nursery = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+
+[profile.release]
+lto = "thin"
+strip = true
+panic = "abort"
+codegen-units = 1

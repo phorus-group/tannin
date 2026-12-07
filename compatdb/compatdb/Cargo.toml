@@ -1,0 +1,18 @@
+[package]
+name = "compatdb"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "The per-process compat library wine's ntdll loads as compatdb.so"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+compatdb-core = { workspace = true }
+libc = { workspace = true }
+mach2 = { workspace = true }
+
+[lints]
+workspace = true
