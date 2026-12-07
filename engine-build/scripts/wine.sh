@@ -3,8 +3,14 @@ source "$(dirname "$0")/lib.sh"
 
 src="$BUILD/src/wine"
 obj="$BUILD/obj/wine-$ARCH"
-commit="$(pin wine commit)"
-source_url="${WINE_SOURCE:-$(pin wine url)}"
+pin_name=wine
+options_file="$ENGINE_DIR/config/wine-configure-options"
+if [ "$ARCH" = arm64 ]; then
+  pin_name=wine-arm64
+  options_file="$ENGINE_DIR/config/wine-configure-options-arm64"
+fi
+commit="$(pin "$pin_name" commit)"
+source_url="${WINE_SOURCE:-$(pin "$pin_name" url)}"
 
 if [ ! -d "$src/.git" ]; then
   mkdir -p "$src"
@@ -16,7 +22,7 @@ git -C "$src" checkout -q --force "$commit"
 options=()
 while IFS= read -r option; do
   [ -n "$option" ] && options+=("$option")
-done < "$ENGINE_DIR/config/wine-configure-options"
+done < "$options_file"
 read -r -a extra <<< "${WINE_CONFIGURE_EXTRA:-}"
 
 moltenvk="$BUILD/moltenvk"
@@ -29,6 +35,12 @@ export LDFLAGS="-L$moltenvk/MoltenVK/MoltenVK/dynamic/dylib/macOS ${LDFLAGS:-}"
 bison_dir="$(brew --prefix bison 2>/dev/null)/bin"
 export PATH="$bison_dir:$PATH"
 
+if [ "$ARCH" = arm64 ]; then
+  options+=("--with-mingw=$(llvm_mingw)/bin/clang")
+  export CPPFLAGS="-DWINE_HIGH_USER_SHARED_DATA $CPPFLAGS"
+  export CROSSCFLAGS="-O2 -DWINE_HIGH_USER_SHARED_DATA"
+fi
+
 mkdir -p "$obj"
 cd "$obj"
 if [ ! -f Makefile ]; then
@@ -38,3 +50,7 @@ fi
 make -j"$(sysctl -n hw.ncpu)"
 rm -rf "$STAGE"
 make install DESTDIR="$STAGE"
+if [ "$ARCH" = arm64 ]; then
+  codesign -f -s - --entitlements "$ENGINE_DIR/config/arm64-entitlements.plist" \
+    "$STAGE/lib/wine/aarch64-unix/wine.app"
+fi

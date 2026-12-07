@@ -1,7 +1,7 @@
 SCRIPTS := $(CURDIR)/scripts
 DESTDIR ?= $(CURDIR)/build/out
 
-.PHONY: deps wine graphics compatdb package sources install install-sources clean
+.PHONY: deps wine graphics fex compatdb package package-arm64 sources install install-sources clean
 
 deps:
 	$(SCRIPTS)/deps.sh
@@ -16,6 +16,12 @@ compatdb: wine
 	$(SCRIPTS)/compatdb.sh
 
 package: graphics compatdb
+	$(SCRIPTS)/package.sh
+
+fex: wine
+	$(SCRIPTS)/fex.sh
+
+package-arm64: fex compatdb
 	$(SCRIPTS)/package.sh
 
 sources:

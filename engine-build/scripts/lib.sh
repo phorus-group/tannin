@@ -42,3 +42,12 @@ fetch() {
   fi
   echo "$file"
 }
+
+llvm_mingw() {
+  local dir="${LLVM_MINGW_PATH:-$BUILD/llvm-mingw}"
+  if [ ! -x "$dir/bin/clang" ]; then
+    mkdir -p "$dir"
+    tar -xJf "$(fetch llvm-mingw)" -C "$dir" --strip-components 1
+  fi
+  echo "$dir"
+}

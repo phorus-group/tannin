@@ -1,0 +1,7 @@
+--enable-archs=arm64ec,aarch64
+--without-x
+--without-wayland
+--disable-tests
+--with-vulkan
+CODESIGN_IDENTITY=-
+PROVISIONING_PROFILE=

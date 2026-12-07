@@ -39,8 +39,11 @@ download whose SHA-256 differs stops the build.
 | Component | Pin | Licence | In the engine |
 |---|---|---|---|
 | `wine` | Commit of the `wine` fork | LGPL 2.1 or later | Yes |
+| `wine-arm64` | Commit of the `arm64` branch of the `wine` fork | LGPL 2.1 or later | Yes, arm64 |
 | `dxmt` | Commit of the `dxmt` fork | LGPL 2.1 or later | Yes |
 | `llvm` | `llvmorg-15.0.7`, built without targets and linked into `winemetal.so` | Apache 2.0 with LLVM exception | Yes |
+| `llvm-mingw` | `20260908` macOS release, the PE compiler of the arm64 Wine and of FEX | Apache 2.0 with LLVM exception | No |
+| `fex` | Commit of the `macos-patched` branch of `athei/FEX` | MIT | Yes, arm64 |
 | `dxvk` | `v3.2` release | zlib | Yes |
 | `moltenvk` | `v1.4.2` macOS release | Apache 2.0 | Yes |
 | `wine-mono` | `11.3.0` | GPL, LGPL and MIT X11 per file | No |
@@ -64,8 +67,22 @@ make -C engine-build deps package
 | `graphics` | Builds LLVM 15 once, builds DXMT from the pinned commit with Meson for x86_64 and i386, downloads DXVK and MoltenVK, checks their SHA-256 and copies all of them into `build/stage` |
 | `compatdb` | Builds `../compatdb` with Cargo for the deployment target of the built `ntdll.so` and installs it as `lib/wine/x86_64-unix/cxcompatdb.so` |
 | `package` | Writes `build/dist/tannin-engine-x86_64-<version>.tar.xz` |
+| `fex` | Builds FEX's `libwow64fex.dll` and `libarm64ecfex.dll` with llvm-mingw and their unix libraries, and copies `libarm64ecfex.dll` as `xtajit64.dll` |
+| `package-arm64` | Runs `wine`, `fex` and `compatdb` for arm64 and writes `build/dist/tannin-engine-arm64-<version>.tar.xz` |
 | `sources` | Writes the source pack into `build/sources` |
 | `install`, `install-sources` | Copy the engine or the source pack to `DESTDIR` |
+
+The arm64 engine builds on an Apple silicon Mac with macOS 27:
+
+```bash
+ARCH=arm64 BUILD="$PWD/engine-build/build/arm64" make -C engine-build package-arm64
+```
+
+It runs 64-bit programs only. Wine is configured with `config/wine-configure-options-arm64` and
+`WINE_HIGH_USER_SHARED_DATA`, so it needs no cross-architecture entitlement, and the loader is
+signed ad hoc with `config/arm64-entitlements.plist`. x86_64 programs run through FEX. compatdb is
+installed as `lib/wine/aarch64-unix/compatdb.so`. `LLVM_MINGW_PATH` points at an unpacked
+llvm-mingw in place of the pinned download.
 
 `WINE_SOURCE` points the build at a local clone of the fork, and `WINE_CONFIGURE_EXTRA` adds
 `configure` options, such as `--without-freetype` on a Mac without x86_64 libraries.

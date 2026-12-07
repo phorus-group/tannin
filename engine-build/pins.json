@@ -8,6 +8,15 @@
     "in_engine": true,
     "tag_match": "wine-*"
   },
+  "wine-arm64": {
+    "kind": "git",
+    "url": "https://github.com/tannin-app/wine.git",
+    "ref": "arm64",
+    "commit": "d0e725433e48b849c8b9f9c62dfb58148c0f4022",
+    "licence": "LGPL-2.1-or-later",
+    "in_engine": true,
+    "tag_match": "wine-*"
+  },
   "dxmt": {
     "kind": "git",
     "url": "https://github.com/tannin-app/dxmt.git",
@@ -17,6 +26,14 @@
     "in_engine": true,
     "tag_match": "v*"
   },
+  "fex": {
+    "kind": "git",
+    "url": "https://github.com/athei/FEX.git",
+    "ref": "macos-patched",
+    "commit": "7cfbcc683c86a9f239e076437afb44e89a1e3903",
+    "licence": "MIT",
+    "in_engine": true
+  },
   "llvm": {
     "kind": "git",
     "url": "https://github.com/llvm/llvm-project.git",
@@ -25,6 +42,14 @@
     "licence": "Apache-2.0 WITH LLVM-exception",
     "in_engine": true,
     "licence_url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-15.0.7/llvm/LICENSE.TXT"
+  },
+  "llvm-mingw": {
+    "kind": "archive",
+    "version": "20260908",
+    "url": "https://github.com/mstorsjo/llvm-mingw/releases/download/20260908/llvm-mingw-20260908-ucrt-macos-universal.tar.xz",
+    "sha256": "d1dc5d1ecf3a3ced5ed5544c72f1acd0c8e84eb3024d520ecc6b143eec62a149",
+    "licence": "Apache-2.0 WITH LLVM-exception",
+    "in_engine": false
   },
   "dxvk": {
     "kind": "archive",
