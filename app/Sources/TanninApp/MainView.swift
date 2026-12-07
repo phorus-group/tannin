@@ -21,6 +21,9 @@ struct MainView: View {
             }
             .background(Palette.surface.color)
             .toolbar {
+                if #available(macOS 26.0, *) {
+                    ToolbarSpacer(.flexible)
+                }
                 ToolbarItem(placement: .primaryAction) {
                     Button { model.addGameOpen = true } label: { Label(T("toolbar.addGame"), systemImage: "plus").labelStyle(.titleAndIcon) }
                         .keyboardShortcut("n")

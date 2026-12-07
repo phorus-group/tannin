@@ -45,7 +45,11 @@ struct TanninApp: App {
 
         Window(T("setup.window.title"), id: "setup") {
             SetupView().environment(model)
+                .toolbar {
+                    ToolbarItem(placement: .principal) { Text(T("setup.window.title")).font(TypeStyle.headline) }
+                }
         }
+        .windowToolbarStyle(.unifiedCompact(showsTitle: false))
         .windowResizability(.contentSize)
         .defaultPosition(.center)
 

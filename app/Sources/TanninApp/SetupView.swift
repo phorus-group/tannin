@@ -8,12 +8,12 @@ struct SetupView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            AppIcon(size: Size.appIconSetup).padding(.top, Space.xxl)
+            AppIcon(size: Size.iconLarge + Space.l).padding(.top, Space.xxl)
             Text(title).font(TypeStyle.largeTitle).foregroundStyle(Palette.textPrimary.color)
                 .accessibilityAddTraits(.isHeader)
-                .padding(.top, Space.xl)
+                .padding(.top, Space.l)
             ScrollView {
-                content.frame(maxWidth: .infinity, alignment: .leading).padding(.top, Space.xl)
+                content.frame(maxWidth: .infinity, alignment: .leading).padding(.top, Space.l)
             }
             Spacer(minLength: Space.l)
             buttons
@@ -62,14 +62,14 @@ struct SetupView: View {
         case .signIn:
             VStack(alignment: .leading, spacing: Space.l) {
                 Text(T("setup.steam.signIn.body")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: Space.s) {
+                    ProgressView().controlSize(.small)
+                    Text(T("setup.steam.signIn.waiting")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                }
                 if model.macSteamOpen {
                     Banner(.warning, title: T("macSteam.warning")) {
                         Button(T("macSteam.quit")) { model.quitMacSteam() }.buttonStyle(SecondaryButtonStyle())
                     }
-                }
-                HStack(spacing: Space.s) {
-                    ProgressView().controlSize(.small)
-                    Text(T("setup.steam.signIn.waiting")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
                 }
             }
         case .done:
