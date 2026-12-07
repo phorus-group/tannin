@@ -10,12 +10,13 @@ enum AcceptanceDriver {
         try? "started\n".write(to: state, atomically: true, encoding: .utf8)
         activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "acceptance test")
         Task { @MainActor in
-            var shown: (page: SetupPage, since: Date)?
+            var shown: (line: String, since: Date)?
             while true {
                 try? await Task.sleep(for: .seconds(1))
                 let page = model.setupPage
-                try? "\(page) \(model.enginePhase) \(model.steamStep)\n".write(to: state, atomically: true, encoding: .utf8)
-                if shown?.page != page { shown = (page, Date()) }
+                let line = "\(page) \(model.enginePhase) \(model.steamStep)\n"
+                try? line.write(to: state, atomically: true, encoding: .utf8)
+                if shown?.line != line { shown = (line, Date()) }
                 guard let since = shown?.since, Date().timeIntervalSince(since) >= 10 else { continue }
                 switch page {
                 case .welcome: model.setupPage = .checks
