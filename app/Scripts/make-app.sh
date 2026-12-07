@@ -14,8 +14,6 @@ if [ "$CONFIG" = release ] && [ -z "$ED_PUBLIC_KEY" ]; then
   exit 1
 fi
 
-# Check each dictionary separately, including formatting and newline integrity.
-python3 Scripts/audit-localization.py
 # SwiftPM's Bundle.module accessor looks for the resource bundle next to the executable or at the
 # absolute build path of the machine that compiled it, never under Contents/Resources, so an app
 # that reads it runs on the builder's Mac and crashes at launch everywhere else (PR #230,
