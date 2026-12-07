@@ -148,9 +148,22 @@ jobs:
       sparkle-private-key: ${{ secrets.SPARKLE_PRIVATE_KEY }}
       tap-token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
 
+  tests:
+    needs: [changes]
+    if: ${{ needs.changes.outputs.tests == 'true' }}
+    permissions:
+      contents: read
+      checks: read
+    uses: phorus-group/workflows/.github/workflows/mac.e2e.wine.yml@main
+    with:
+      runs-on: macos-26
+      working-directory: tests
+      scripts: daily.sh --release v0.0.0
+      disable-enforce-all-checks: true
+
   enforce-all-checks:
     name: Enforce all checks
-    needs: [changes, engine-build, compatdb, compat-data, app]
+    needs: [changes, engine-build, compatdb, compat-data, app, tests]
     if: ${{ !failure() && !cancelled() && github.ref_name != github.event.repository.default_branch && github.event_name != 'release' }}
     runs-on: ubuntu-latest
     permissions:
@@ -164,7 +177,7 @@ jobs:
 
   notify-end:
     name: Notify pipeline finished
-    needs: [changes, engine-build, compatdb, compat-data, app, enforce-all-checks]
+    needs: [changes, engine-build, compatdb, compat-data, app, tests, enforce-all-checks]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     outputs:
@@ -178,7 +191,7 @@ jobs:
           status: ${{ contains(needs.*.result, 'failure') && 'failure' || 'success' }}
 
   ci-assistant:
-    needs: [changes, engine-build, compatdb, compat-data, app, notify-start, notify-end]
+    needs: [changes, engine-build, compatdb, compat-data, app, tests, notify-start, notify-end]
     if: ${{ failure() }}
     uses: phorus-group/workflows/.github/workflows/ci-assistant.yml@main
     with:
