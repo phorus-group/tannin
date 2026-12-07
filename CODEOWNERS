@@ -1,0 +1,8 @@
+* @irios.phorus
+/app/ @irios.phorus
+/engine-build/ @irios.phorus
+/compatdb/ @irios.phorus
+/compat-data/ @irios.phorus
+/tests/ @irios.phorus
+/.github/ @irios.phorus
+/CODEOWNERS @irios.phorus
