@@ -139,10 +139,14 @@ layer for one program with `tannin pin set`, or for one start with `tannin run -
 
 ### Settings for one game
 
-`compatdb` is a library that Wine's `ntdll` loads in every process before any Windows code runs.
-It applies rules that match the process, such as the Direct3D layer, the DPI awareness or the large
-address awareness, from the variable `WINE_COMPATDB`. [compatdb/README.md](compatdb/README.md) has
-the rule format.
+The settings of a game are its recipe in `compat-data`. `tannin recipe apply` applies a game's
+recipe to a bottle, which keeps the recipe's variables for that game, and `tannin run` starts the
+game's Steam app id with them. The Play button of the application does not apply them yet.
+
+The engine also has `compatdb`, a library that Wine's `ntdll` loads in every process before any
+Windows code runs. It applies the rules built into it, such as DXMT for every program and fixes for
+known programs. A launcher could add its own rules in the variable `WINE_COMPATDB`, which tannin
+does not do today. [compatdb/README.md](compatdb/README.md) has the rule format.
 
 ### Which games run
 

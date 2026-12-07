@@ -3,7 +3,7 @@
     "kind": "git",
     "url": "https://github.com/tannin-app/wine.git",
     "ref": "main",
-    "commit": "1625bf4d104dd2680a1040bbec093cf5ef46e001",
+    "commit": "7bd640fd3f6642701f2fbe85662ce7d7035eac46",
     "licence": "LGPL-2.1-or-later",
     "in_engine": true,
     "tag_match": "wine-*"
