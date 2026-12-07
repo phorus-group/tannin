@@ -168,12 +168,14 @@ private struct ChecksCard: View {
             Card {
                 row(true, T("setup.checks.macos.ok", c.macOS))
                 Divider().overlay(Palette.separator.color)
-                row(c.rosetta, c.rosetta ? T("setup.checks.rosetta.ok") : T("setup.checks.rosetta.missing"))
-                Divider().overlay(Palette.separator.color)
+                if c.needsRosetta {
+                    row(c.rosetta, c.rosetta ? T("setup.checks.rosetta.ok") : T("setup.checks.rosetta.missing"))
+                    Divider().overlay(Palette.separator.color)
+                }
                 let free = AppModel.bytes(c.freeBytes), need = AppModel.bytes(c.neededBytes)
                 row(c.freeBytes >= c.neededBytes, c.freeBytes >= c.neededBytes ? T("setup.checks.disk.ok", free, need) : T("setup.checks.disk.low", free, need))
             }
-            if !c.rosetta {
+            if c.needsRosetta && !c.rosetta {
                 Button(T("setup.checks.rosetta.button")) { model.installRosetta() }.buttonStyle(SecondaryButtonStyle())
                 Text(T("setup.checks.rosetta.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
             }

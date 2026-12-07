@@ -12,6 +12,17 @@ public enum Machine {
     }
     /// This Mac's memory in MB, which Apple silicon shares between the CPU and the GPU.
     public static var memoryMB: Int { Int(ProcessInfo.processInfo.physicalMemory / 1_048_576) }
+    public static let isAppleSilicon: Bool = {
+        var value: Int32 = 0
+        var size = MemoryLayout<Int32>.size
+        return sysctlbyname("hw.optional.arm64", &value, &size, nil, 0) == 0 && value == 1
+    }()
+    public static var rosettaInstalled: Bool {
+        FileManager.default.fileExists(atPath: "/Library/Apple/usr/libexec/oah/libRosettaRuntime")
+    }
+    public static func rosettaMissing(appleSilicon: Bool = isAppleSilicon, installed: Bool = rosettaInstalled) -> Bool {
+        appleSilicon && !installed
+    }
 }
 
 /// A compatibility report for highball-db, prefilled from a finished session so "how did it go"

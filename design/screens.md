@@ -77,7 +77,7 @@ reached, so a setup that is quit continues at that step.
 | State | Shows | Buttons | Next |
 |---|---|---|---|
 | `setup.welcome` | `setup.welcome.title`, `.body`, `.time`, `.footnote` | Start Setup | `setup.checks.ok` |
-| `setup.checks.ok` | A card with three rows, each a check symbol and a line. macOS version, Rosetta, free space | Back, Download Engine | `setup.engine.downloading` |
+| `setup.checks.ok` | A card with three rows, each a check symbol and a line. macOS version, Rosetta, free space. An Intel Mac has no Rosetta row | Back, Download Engine | `setup.engine.downloading` |
 | `setup.checks.rosetta` | The Rosetta row with a cross, Install Rosetta and `setup.checks.rosetta.hint` | Back, Download Engine disabled | macOS Rosetta window, then `setup.checks.ok` |
 | `setup.checks.disk` | The space row with a cross and the amounts | Back, Download Engine disabled | `setup.checks.ok` when space is free |
 | `setup.engine.downloading` | A progress bar, `setup.engine.progress` with the size and `setup.engine.remaining` with the time left | Cancel, Pause | `setup.engine.verifying` |

@@ -160,17 +160,19 @@ final class AppModel {
 
     struct Checks {
         let macOS: String
+        let needsRosetta: Bool
         let rosetta: Bool
         let freeBytes: Int64
         let neededBytes: Int64
-        var ok: Bool { rosetta && freeBytes >= neededBytes }
+        var ok: Bool { (!needsRosetta || rosetta) && freeBytes >= neededBytes }
     }
 
     func checks() -> Checks {
         let v = ProcessInfo.processInfo.operatingSystemVersion
         let values = try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
         return Checks(macOS: "\(v.majorVersion).\(v.minorVersion)",
-                      rosetta: FileManager.default.fileExists(atPath: "/Library/Apple/usr/libexec/oah/libRosettaRuntime"),
+                      needsRosetta: Machine.isAppleSilicon,
+                      rosetta: !Machine.rosettaMissing(),
                       freeBytes: values?.volumeAvailableCapacityForImportantUsage ?? 0, neededBytes: 8_000_000_000)
     }
 

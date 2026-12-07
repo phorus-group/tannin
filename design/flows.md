@@ -29,7 +29,8 @@ opened an unnotarised tannin on this Mac. `docs/without-apple-program.md` says t
 ## First start and engine download
 
 1. `setup.welcome`. The player clicks Start Setup.
-2. `setup.checks.ok`. tannin checks the macOS version, Rosetta and free space.
+2. `setup.checks.ok`. tannin checks the macOS version, Rosetta and free space. An Intel Mac runs
+   the engine without Rosetta, so the page has no Rosetta row there.
    - Rosetta missing: `setup.checks.rosetta`. The player clicks Install Rosetta. macOS shows its
      own Rosetta window, and the player chooses Install there. The row turns to installed and
      Download Engine is enabled.
