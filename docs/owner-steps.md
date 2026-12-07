@@ -273,6 +273,7 @@ The merge commit lists its conflicts and fixes.
 
 - The Monday job of `upstream-watch.yml` opened one issue per upstream, and a second run opened none.
 - The daily job wrote a pull request with records in `compat-data/records/daily/`.
+- An installed older release of Tannin updated itself through Sparkle.
 
 ## Milestone 6
 
@@ -323,4 +324,25 @@ which the `dxmt` and `mesa` forks call. The push and pull request of milestone 3
 
 `tests/layers.sh` measures wined3d and DXMT. The D3DMetal row needs the owner's own copy of
 D3DMetal on a test Mac.
-- An installed older release of Tannin updated itself through Sparkle.
+
+## Milestone 7
+
+### Disk space for the arm64 engine
+
+The arm64 Wine build, FEX and the arm64 engine were not started, because this Mac had 13 GB free
+and the builds stop at 20 GB. Free disk space, then run the arm64 build of the `arm64` branch of
+`tannin-forks/wine`, which is in the worktree `tannin-forks/wine-arm64`.
+
+### Repository wine, arm64 branch
+
+```bash
+cd /Users/irios/Documents/projects/tannin-forks/wine
+git push origin arm64
+```
+
+### Decision on the arm64 entitlement
+
+Write down one of the options of
+`/Users/irios/Documents/projects/macos-wine-gaming/docs/without-apple-program.md`. They are the
+64-bit-only engine, friends staying on macOS 27, and a paid membership used only to sign the arm64
+loader.
