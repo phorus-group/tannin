@@ -43,23 +43,27 @@ code goes where.
 
 ## app
 
-The Mac application the player will open. It will install the engine, the Windows store clients
-and the games, and start them. GPL 3.0. The application base has not been copied into the folder yet.
+The Mac application the player opens, a copy of Highball renamed to Tannin. It installs the
+engine, the Windows store clients and the games, and starts them. GPL 3.0. It builds with
+`swift build -c release` in `app`, see [app/README.md](app/README.md).
 
 ## engine-build
 
-The build scripts of the engine, Wine with its graphics layers, and the pins of every component
-with SHA-256, once they are added. LGPL 2.1 or later. The build entry point will be `make package`.
+The build scripts of the engine, Wine with its graphics layers and `compatdb`, and the pins of
+every component with SHA-256. LGPL 2.1 or later. The build entry point is `make deps package`, see
+[engine-build/README.md](engine-build/README.md).
 
 ## compatdb
 
-The per-process rule library that Wine's `ntdll` will load in every process. zlib. It will build with
-`cargo build --release`.
+The per-process rule library that Wine's `ntdll` loads in every process, Mach9's `compatdb`.
+zlib. It builds with `cargo build --release`, see [compatdb/README.md](compatdb/README.md).
 
 ## compat-data
 
-Install recipes, per-game files and test records, as JSON with a schema, once they are added. CC0 1.0. It will be
-checked with `swift run --package-path app/CompatCheck compat-check compat-data`.
+Install recipes, per-game files, reports and test records, as JSON with a schema. CC0 1.0, and MIT
+for `anticheat/`. It is checked with
+`swift run --package-path app/CompatCheck compat-check compat-data`, see
+[compat-data/README.md](compat-data/README.md).
 
 ## tests
 
