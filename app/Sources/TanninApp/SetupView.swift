@@ -30,7 +30,7 @@ struct SetupView: View {
         switch model.setupPage {
         case .welcome: T("setup.welcome.title")
         case .checks: T("setup.checks.title")
-        case .engine: T("setup.engine.title")
+        case .engine: model.enginePhase == .done ? T("setup.engine.done") : T("setup.engine.title")
         case .steamOffer: T("setup.steam.offer.title")
         case .steamInstalling: T("setup.steam.installing.title")
         case .steamFailed: T("setup.steam.failed.title")
@@ -145,7 +145,7 @@ struct SetupView: View {
             Spacer()
         case .done:
             Spacer()
-            Button(T("setup.checks.continue")) { model.setupPage = .steamOffer }
+            Button(T("setup.engine.done.continue")) { model.setupPage = .steamOffer }
                 .buttonStyle(PrimaryButtonStyle(large: true)).keyboardShortcut(.defaultAction)
         case .network, .disk:
             Button(T("setup.engine.cancel")) { model.cancelSetup() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
@@ -217,12 +217,12 @@ private struct EngineProgress: View {
                         .font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
                 }
             case .done:
-                HStack(spacing: Space.s) {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.statusWorks.color).accessibilityHidden(true)
-                    Text(T("setup.engine.done")).font(TypeStyle.headline)
-                }
-                if !T("setup.engine.done.next").isEmpty {
-                    Text(T("setup.engine.done.next")).font(TypeStyle.body).foregroundStyle(Palette.textSecondary.color)
+                HStack(spacing: Space.m) {
+                    Image(systemName: "checkmark.circle.fill").font(.system(size: Size.iconMedium)).foregroundStyle(Palette.statusWorks.color)
+                        .accessibilityHidden(true)
+                    if !T("setup.engine.done.next").isEmpty {
+                        Text(T("setup.engine.done.next")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             case .network:
                 ProgressBar(value: fraction, tint: Palette.statusUntested.color)

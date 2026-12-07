@@ -163,7 +163,7 @@ struct SetupEngine: View {
                 Spacer()
             case .done:
                 Spacer()
-                Button(T("setup.checks.continue")) { nav.go("setup.steam.offer") }.buttonStyle(PrimaryButtonStyle(large: true))
+                Button(T("setup.engine.done.continue")) { nav.go("setup.steam.offer") }.buttonStyle(PrimaryButtonStyle(large: true))
             case .network, .disk:
                 Button(T("setup.engine.cancel")) { nav.go("setup.welcome") }.buttonStyle(SecondaryButtonStyle(large: true))
                 Spacer()
