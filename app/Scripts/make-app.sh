@@ -129,6 +129,11 @@ for f in "$RECIPES"/launchers/*.json "$RECIPES"/games/*.json "$RECIPES"/tweaks/*
 DBDIR="$(dirname "$RECIPES")/games"
 [ -d "$DBDIR" ] || DBDIR="$(dirname "$RECIPES")/db/games"
 if [ -d "$DBDIR" ]; then mkdir -p "$APP/Contents/Resources/db-games"; cp "$DBDIR"/*.json "$APP/Contents/Resources/db-games/"; fi
+mkdir -p "$APP/Contents/Resources/licenses"
+cp LICENSE "$APP/Contents/Resources/licenses/LICENSE"
+cp NOTICE.md "$APP/Contents/Resources/licenses/NOTICE.md"
+cp .build/artifacts/sparkle/Sparkle/LICENSE "$APP/Contents/Resources/licenses/Sparkle-LICENSE"
+cp ../compat-data/LICENSE "$APP/Contents/Resources/licenses/compat-data-LICENSE"
 
 # App icon: Resources/AppIcon.icon is the icon in Icon Composer's format, a gradient fill with the
 # drop and play triangle layers. actool compiles it into Assets.car (CFBundleIconName). AppIcon.icns
