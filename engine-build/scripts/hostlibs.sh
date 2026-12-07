@@ -11,19 +11,22 @@ export CPPFLAGS="-I$prefix/include" PKG_CONFIG_PATH="$prefix/lib/pkgconfig" PKG_
 
 build() {
   local name="$1"; shift
-  [ -f "$prefix/.done-$name" ] && return 0
+  local done="$prefix/.done-$name-$(pin "$name" version)"
+  [ -f "$done" ] && return 0
   rm -rf "${work:?}/$name"
   mkdir -p "$work/$name"
   tar -xf "$(fetch "$name")" -C "$work/$name" --strip-components 1
   (cd "$work/$name" && ./configure --prefix="$prefix" --host="$host" --disable-static "$@" && make -j"$(sysctl -n hw.ncpu)" && make install)
-  touch "$prefix/.done-$name"
+  touch "$done"
 }
 
 mkdir -p "$prefix" "$work"
 build freetype --without-harfbuzz --without-png --without-brotli --without-bzip2 --with-zlib=yes
 build gmp --enable-cxx=no
 build nettle --disable-documentation --disable-openssl
-build gnutls --with-included-unistring --with-included-libtasn1 --without-p11-kit --without-idn \
+build libunistring
+build libtasn1 --disable-doc
+build gnutls --without-p11-kit --without-idn \
   --without-brotli --without-zstd --without-tpm --without-tpm2 --disable-doc --disable-tests --disable-tools \
   --disable-cxx --disable-nls --disable-guile
 

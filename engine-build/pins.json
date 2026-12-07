@@ -3,7 +3,7 @@
     "kind": "git",
     "url": "https://github.com/tannin-app/wine.git",
     "ref": "main",
-    "commit": "cd8752b471efb428e1163435a7630530c4be88ec",
+    "commit": "e4ae5dcaa89d09d84c34e384e68a206c65cbb6e9",
     "licence": "LGPL-2.1-or-later",
     "in_engine": true,
     "tag_match": "wine-*"
@@ -140,5 +140,23 @@
     "licence": "LGPL-2.1-or-later",
     "licence_url": "https://gitlab.com/gnutls/gnutls/-/raw/3.8.9/COPYING.LESSERv2",
     "in_engine": true
+  },
+  "libunistring": {
+    "kind": "archive",
+    "version": "1.3",
+    "url": "https://ftp.gnu.org/gnu/libunistring/libunistring-1.3.tar.xz",
+    "sha256": "f245786c831d25150f3dfb4317cda1acc5e3f79a5da4ad073ddca58886569527",
+    "licence": "LGPL-3.0-or-later OR GPL-2.0-or-later",
+    "in_engine": true,
+    "licence_file": "COPYING.LIB"
+  },
+  "libtasn1": {
+    "kind": "archive",
+    "version": "4.20.0",
+    "url": "https://ftp.gnu.org/gnu/libtasn1/libtasn1-4.20.0.tar.gz",
+    "sha256": "92e0e3bd4c02d4aeee76036b2ddd83f0c732ba4cda5cb71d583272b23587a76c",
+    "licence": "LGPL-2.1-or-later",
+    "in_engine": true,
+    "licence_file": "COPYING.LESSERv2"
   }
 }

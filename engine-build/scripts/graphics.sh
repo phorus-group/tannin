@@ -21,10 +21,10 @@ llvm="${LLVM_PATH:-$BUILD/llvm-$ARCH}"
 native="$work/native-$ARCH.txt"
 cat > "$native" <<NATIVE
 [binaries]
-c = ['clang', '-arch', '$ARCH']
-cpp = ['clang++', '-arch', '$ARCH']
-objc = ['clang', '-arch', '$ARCH']
-objcpp = ['clang++', '-arch', '$ARCH']
+c = ['clang', '-arch', '$ARCH', '-ffile-prefix-map=$HOME=/home']
+cpp = ['clang++', '-arch', '$ARCH', '-ffile-prefix-map=$HOME=/home']
+objc = ['clang', '-arch', '$ARCH', '-ffile-prefix-map=$HOME=/home']
+objcpp = ['clang++', '-arch', '$ARCH', '-ffile-prefix-map=$HOME=/home']
 NATIVE
 
 for cross in build-win64.txt build-win32.txt; do

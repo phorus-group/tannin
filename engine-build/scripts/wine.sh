@@ -37,6 +37,9 @@ export PKG_CONFIG_PATH="$hostlibs/lib/pkgconfig"
 export CPPFLAGS="-I$hostlibs/include $CPPFLAGS"
 export LDFLAGS="-L$hostlibs/lib -Wl,-rpath,$hostlibs/lib $LDFLAGS"
 
+export CFLAGS="${CFLAGS:--g -O2} -ffile-prefix-map=$HOME=/home"
+export CROSSCFLAGS="${CROSSCFLAGS:--g -O2} -ffile-prefix-map=$HOME=/home"
+
 bison_dir="$(brew --prefix bison 2>/dev/null)/bin"
 export PATH="$bison_dir:$PATH"
 
