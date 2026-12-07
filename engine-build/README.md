@@ -47,7 +47,7 @@ names.
 
 ## Building
 
-The engine builds on an Intel Mac with the Command Line Tools and Homebrew:
+The engine builds on an Intel Mac with the Command Line Tools, Homebrew and Cargo:
 
 ```bash
 make -C engine-build deps package
@@ -58,13 +58,15 @@ make -C engine-build deps package
 | `deps` | Installs the Homebrew packages of `pins.json` |
 | `wine` | Fetches the pinned Wine commit, runs `configure` with `config/wine-configure-options` and `make`, and installs into `build/stage` |
 | `graphics` | Downloads DXMT, DXVK and MoltenVK, checks their SHA-256 and copies them into `build/stage` |
+| `compatdb` | Builds `../compatdb` with Cargo for the deployment target of the built `ntdll.so` and installs it as `lib/wine/x86_64-unix/cxcompatdb.so` |
 | `package` | Writes `build/dist/tannin-engine-x86_64-<version>.tar.xz` |
 | `sources` | Writes the source pack into `build/sources` |
 | `install`, `install-sources` | Copy the engine or the source pack to `DESTDIR` |
 
 `WINE_SOURCE` points the build at a local clone of the fork, and `WINE_CONFIGURE_EXTRA` adds
 `configure` options, such as `--without-freetype` on a Mac without x86_64 libraries.
-`ENGINE_VERSION` sets the version. On a published release it is the CalVer tag without the `v` and
+Wine Mono is left out of the engine, and a new prefix opens the Wine Mono install window.
+`WINEDLLOVERRIDES=mscoree,mshtml=` skips it. `ENGINE_VERSION` sets the version. On a published release it is the CalVer tag without the `v` and
 the commit.
 
 ## Release contents
