@@ -394,3 +394,13 @@ final class RendererAvailabilityTests: EnglishCopyTestCase {
         XCTAssertNil(RecipeRunner.rendererToApply(recipeRenderer: .d3dmetal, settings: explicit, available: true), "#29 still holds")
     }
 }
+
+final class RendererSuggestionGPUTests: XCTestCase {
+    func testTheSuggestionAfterAFailureNeedsAnAppleGPUForDXMTAndD3DMetal() {
+        for current in Renderer.allCases {
+            let next = Renderer.suggestion(after: current, vkd3dAvailable: true, appleGPU: false)
+            XCTAssertFalse(Renderer.needsAppleGPU.contains(next) || next == .d3dmetal, "\(current) -> \(next)")
+            XCTAssertNotEqual(next, current)
+        }
+    }
+}

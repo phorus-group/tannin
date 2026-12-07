@@ -595,8 +595,9 @@ struct Verify: AsyncParsableCommand {
         if library.isEmpty { fail("no installed games matched") }
         var rs = renderers
         if rs.isEmpty {
-            rs = [.dxvk, .dxmt]
-            if eng.rendererDir("d3dmetal") != nil { rs.append(.d3dmetal) }
+            rs = [.dxvk]
+            if Renderer.dxmt.availability(in: eng) == .available { rs.append(.dxmt) }
+            if eng.rendererDir("d3dmetal") != nil, Renderer.hostHasAppleGPU { rs.append(.d3dmetal) }
         }
         print("verifying \(library.count) game(s) × \(rs.map(\.rawValue).joined(separator: ",")) — \(seconds)s each; display must stay awake")
         let verifier = Verifier(engine: eng, bottle: b)

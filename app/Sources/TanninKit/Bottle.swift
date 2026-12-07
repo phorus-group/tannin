@@ -61,7 +61,7 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
                 env["HB_D3D12_REAL"] = "Z:" + shim.appending(path: "wine/\(engine.manifest.pe64LibDir)/\(InstalledEngine.shimRealName).dll").path.replacingOccurrences(of: "/", with: "\\")
             }
             // d3dmetal is 64-bit only, so 32-bit d3d10/11 falls through to dxmt instead of wined3d
-            if let dxmt = engine.rendererDir("dxmt") { overlays += ":" + dxmt.appending(path: "wine").path }
+            if Renderer.dxmt.availability(in: engine) == .available, let dxmt = engine.rendererDir("dxmt") { overlays += ":" + dxmt.appending(path: "wine").path }
             env["WINEDLLPATH_PREPEND"] = Self.withD9VK(overlays, engine: engine)
             env["CX_D3DMETALPATH"] = external
             env["DYLD_FALLBACK_LIBRARY_PATH+"] = external
@@ -158,7 +158,8 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
     /// The backend to offer after `current` failed on launch, cycling through the Metal-backed
     /// options. Direct3D 9 no longer constrains this: `withD9VK` attaches DXVK's d3d9 to every
     /// renderer, so switching backend can't drop D3D9 support the way it could before 0.7.17.
-    public static func suggestion(after current: Renderer, d3dmetalAvailable: Bool = true, vkd3dAvailable: Bool = false) -> Renderer {
+    public static func suggestion(after current: Renderer, d3dmetalAvailable: Bool = true, vkd3dAvailable: Bool = false,
+                                  appleGPU: Bool = Renderer.hostHasAppleGPU) -> Renderer {
         let next: Renderer
         switch current {
         case .dxmt: next = .d3dmetal
@@ -170,6 +171,10 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
         }
         // Never suggest D3DMetal on an engine that does not ship it (or has not accepted the
         // licence): setting it would make every launch in the environment fail (review #2).
+        if !appleGPU, next == .dxmt || next == .d3dmetal {
+            if current == .vkd3d || current == .wined3d { return .dxvk }
+            return current == .dxvk ? .wined3d : (vkd3dAvailable ? .vkd3d : .dxvk)
+        }
         if next == .d3dmetal && !d3dmetalAvailable { return current == .dxmt ? (vkd3dAvailable ? .vkd3d : .dxvk) : .dxmt }
         return next
     }
