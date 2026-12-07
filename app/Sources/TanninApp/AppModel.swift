@@ -101,6 +101,7 @@ final class AppModel {
         }
         refreshProcesses()
         reloadLibrary()
+        AcceptanceDriver.start(self)
     }
 
     static func gameDirectories() -> [URL] {

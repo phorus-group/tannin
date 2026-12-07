@@ -5,7 +5,7 @@ import TanninKit
 @main
 struct TanninApp: App {
     @State private var model = AppModel()
-    private let updater = SPUStandardUpdaterController(startingUpdater: Bundle.main.bundleIdentifier != nil, updaterDelegate: nil, userDriverDelegate: nil)
+    private let updater = SPUStandardUpdaterController(startingUpdater: !((Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String) ?? "").isEmpty, updaterDelegate: nil, userDriverDelegate: nil)
 
     var body: some Scene {
         Window("tannin", id: "main") {
