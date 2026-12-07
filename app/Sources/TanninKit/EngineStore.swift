@@ -736,8 +736,8 @@ public struct InstalledEngine: Sendable {
     /// alternate filename for the real driver
     public static let lsfgRealDriverName = "libMoltenVK.real.dylib"
     public var winetricks: URL? {
-        let t = root.appending(path: "tools/winetricks")
-        return FileManager.default.fileExists(atPath: t.path) ? t : nil
+        [root.appending(path: "tools/winetricks"), engineDir.appending(path: "tools/winetricks")]
+            .first { FileManager.default.fileExists(atPath: $0.path) }
     }
 
     /// Renderer overlay directory: tannin's own `renderers/<name>` wins over the Template's `frameworks/renderer/<name>`.

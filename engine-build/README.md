@@ -52,6 +52,7 @@ download whose SHA-256 differs stops the build.
 | `freetype` | Release archive | FreeType licence or GPL 2.0 or later | Yes |
 | `gnutls`, `libtasn1` | Release archives | LGPL 2.1 or later | Yes |
 | `gmp`, `nettle`, `libunistring` | Release archives | LGPL 3.0 or later, or GPL 2.0 or later | Yes |
+| `winetricks` | Release archive, `src/winetricks` installed as `tools/winetricks` | LGPL 2.1 or later | Yes |
 | `wine-mono` | Release | GPL, LGPL and MIT X11 per file | No |
 | `wine-gecko-x86`, `wine-gecko-x86_64` | Release | Not read | No |
 
@@ -71,6 +72,7 @@ make -C engine-build deps package
 | `deps` | Installs the Homebrew packages of `pins.json` |
 | `wine` | Fetches the pinned Wine commit, runs `configure` with `config/wine-configure-options` and `make`, and installs into `build/stage` |
 | `graphics` | Builds LLVM 15 once, builds DXMT from the pinned commit with Meson for x86_64 and i386, downloads DXVK and MoltenVK, checks their SHA-256 and copies all of them into `build/stage` |
+| `winetricks` | Downloads the pinned winetricks release, checks its SHA-256 and installs its script as `build/stage/tools/winetricks` |
 | `compatdb` | Builds `../compatdb` with Cargo for the deployment target of the built `ntdll.so` and installs it as `lib/wine/x86_64-unix/cxcompatdb.so` |
 | `package` | Writes `build/dist/tannin-engine-x86_64-<version>.tar.xz` |
 | `fex` | Builds FEX's `libwow64fex.dll` and `libarm64ecfex.dll` with llvm-mingw and their unix libraries, and copies `libarm64ecfex.dll` as `xtajit64.dll` |
