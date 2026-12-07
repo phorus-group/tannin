@@ -11,12 +11,6 @@ struct MainView: View {
             Sidebar().navigationSplitViewColumnWidth(Size.sidebarWidth)
         } detail: {
             VStack(spacing: 0) {
-                if model.macSteamOpen && model.steamRunning {
-                    Banner(.warning, title: T("macSteam.warning")) {
-                        Button(T("macSteam.quit")) { model.quitMacSteam() }.buttonStyle(SecondaryButtonStyle())
-                    }
-                    .padding(.horizontal, Space.xl).padding(.top, Space.m)
-                }
                 page.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
             .background(Palette.surface.color)
