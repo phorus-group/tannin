@@ -9,6 +9,7 @@ start it, and write each result as a record into `compat-data`.
 
 - [daily.sh](#dailysh)
 - [layers.sh](#layerssh)
+- [arm64-steam.sh](#arm64-steamsh)
 - [Daily run on a test Mac](#daily-run-on-a-test-mac)
 - [Building and contributing](#building-and-contributing)
 - [Authors and acknowledgment](#authors-and-acknowledgment)
@@ -48,6 +49,20 @@ device creation, as JSON. `layers.sh` runs it in a new prefix once per DXGI laye
 `WINE_COMPATDB` rule, and writes `compat-data/records/layers/feature-support-<date>.json` with the
 output, the exit code and the compatdb lines of each run. The games of the list and the user's own
 D3DMetal will be added as rows when the game list exists.
+
+## arm64-steam.sh
+
+```bash
+tests/arm64-steam.sh --engine engine-build/build/arm64/stage
+```
+
+On an Apple silicon Mac, the script makes a new prefix in `tests/.work/<date>/prefixes/`, runs
+`wineboot -i`, the Steam installer of `compat-data/recipes/launchers/steam.json` with `/S`, and the
+pinned `steam.exe` for `--run-seconds`, 300 by default. It writes
+`compat-data/records/arm64/steam-<date>.json` with the checks of `daily.sh`, the machine type of
+the installer and of `steam.exe`, and each Wine process it saw with whether it ran under Rosetta.
+The prefix is deleted at the end. The script exits 1 when a check fails, and `--dry-run` checks
+the arguments and the recipe.
 
 ## Daily run on a test Mac
 
