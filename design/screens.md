@@ -22,7 +22,7 @@ Main window
     Library   Games, Installed
     Stores    Steam
     Manage    Bottles
-  Toolbar     Add game, Search games
+  Toolbar     Add Game…, Search games
   Pages       Games, Installed, Game page, Steam, Bottles, Bottle page
   Sheets      Add game, How joining works, Log, New bottle
   Alert       Delete bottle
@@ -76,25 +76,25 @@ reached, so a setup that is quit continues at that step.
 
 | State | Shows | Buttons | Next |
 |---|---|---|---|
-| `setup.welcome` | `setup.welcome.title`, `.body`, `.time`, `.footnote` | Start setup | `setup.checks.ok` |
-| `setup.checks.ok` | A card with three rows, each a check symbol and a line. macOS version, Rosetta, free space | Back, Continue | `setup.engine.downloading` |
-| `setup.checks.rosetta` | The Rosetta row with a cross, Install Rosetta and `setup.checks.rosetta.hint` | Back, Continue disabled | macOS Rosetta window, then `setup.checks.ok` |
-| `setup.checks.disk` | The space row with a cross and the amounts | Back, Continue disabled | `setup.checks.ok` when space is free |
-| `setup.engine.downloading` | `setup.engine.body`, a progress bar, `setup.engine.progress` with size and time left | Cancel, Pause | `setup.engine.verifying` |
+| `setup.welcome` | `setup.welcome.title`, `.body`, `.time`, `.footnote` | Start Setup | `setup.checks.ok` |
+| `setup.checks.ok` | A card with three rows, each a check symbol and a line. macOS version, Rosetta, free space | Back, Download Engine | `setup.engine.downloading` |
+| `setup.checks.rosetta` | The Rosetta row with a cross, Install Rosetta and `setup.checks.rosetta.hint` | Back, Download Engine disabled | macOS Rosetta window, then `setup.checks.ok` |
+| `setup.checks.disk` | The space row with a cross and the amounts | Back, Download Engine disabled | `setup.checks.ok` when space is free |
+| `setup.engine.downloading` | A progress bar, `setup.engine.progress` with the size and `setup.engine.remaining` with the time left | Cancel, Pause | `setup.engine.verifying` |
 | `setup.engine.paused` | The bar stopped | Cancel, Resume | `setup.engine.downloading` |
 | `setup.engine.verifying` | Full bar, a small spinner and `setup.engine.verifying`, then `setup.engine.unpacking` | None | `setup.engine.done` |
 | `setup.engine.done` | Check symbol and `setup.engine.done` | Continue | `setup.steam.offer` |
-| `setup.engine.network` | Error banner `setup.engine.network.*`, the bar in grey at the point it stopped | Cancel, Try again | Resumes the download |
-| `setup.engine.disk` | Error banner `setup.engine.disk.*` with Open Storage settings | Cancel, Try again | Restarts the download |
-| `setup.engine.checksum` | Error banner `setup.engine.check.*` | Cancel, Download again | Starts the download over |
-| `setup.engine.blocked` | Warning banner `setup.engine.blocked.*` with the file name and Open Privacy & Security | Check again | `setup.engine.done` when the file opens |
-| `setup.steam.offer` | `setup.steam.offer.*` | Not now, Install Steam | `setup.done` or `setup.steam.installing` |
+| `setup.engine.network` | Error banner `setup.engine.network.*`, the bar in grey at the point it stopped | Cancel, Try Again | Resumes the download |
+| `setup.engine.disk` | Error banner `setup.engine.disk.*` with Open Storage Settings… | Cancel, Try Again | Restarts the download |
+| `setup.engine.checksum` | Error banner `setup.engine.check.*` | Cancel, Download Again | Starts the download over |
+| `setup.engine.blocked` | Warning banner `setup.engine.blocked.*` with the file name and Open Privacy & Security… | Check Again | `setup.engine.done` when the file opens |
+| `setup.steam.offer` | `setup.steam.offer.*` | Not Now, Install Steam | `setup.done` or `setup.steam.installing` |
 | `setup.steam.installing` | Five steps, done ones with a green check, the running one in bold with the first start note and the run time, a progress bar | Cancel | `setup.steam.signIn` |
 | `setup.steam.restarted` | As above with the info banner `setup.steam.restarted` | Cancel | `setup.steam.signIn` |
-| `setup.steam.failed` | The failed step with a red cross and an error banner with Show log | Skip Steam for now, Try again | `log.sheet`, `setup.done`, or the failed step |
-| `setup.steam.signIn` | `setup.steam.signIn.body` and a spinner with `setup.steam.signIn.waiting` | Sign in later, Show the Steam window | `setup.done` when Steam reports the account |
-| `setup.steam.signIn.macSteam` | As above with the warning banner `macSteam.warning` and Quit the Mac Steam app | Same | Same |
-| `setup.done` | `setup.done.*` | Open the library | `library.loading` |
+| `setup.steam.failed` | The failed step with a red cross and an error banner with `setup.steam.failed.body` and the reason, and Show Log | Skip Steam, Try Again | `log.sheet`, `setup.done`, or the failed step |
+| `setup.steam.signIn` | A spinner with `setup.steam.signIn.waiting` | Sign In Later, Show Steam Window | `setup.done` when Steam reports the account |
+| `setup.steam.signIn.macSteam` | As above with the warning banner `macSteam.warning` and Quit Steam for Mac | Same | Same |
+| `setup.done` | `setup.done.*` | Open Library | `library.loading` |
 
 The engine download bar is determinate, from the HTTP length. Steam's first start bar is
 ASSUMPTION: an estimate from the size of the files in Steam's `package` folder against 235 MB.
@@ -106,8 +106,8 @@ Show the Steam window brings the Steam window to the front and does not skip the
 
 The sidebar is `Size.sidebarWidth` on `Palette.sidebar`. A row has a symbol, a title, and for
 Steam a second line with a dot, green for running and grey otherwise. The selected row has an
-`accent` tinted fill and an `accent` symbol. The toolbar has Add game and the search field on the
-right. Command-F puts the cursor in the search field, Command-N opens Add game.
+`accent` tinted fill and an `accent` symbol. The toolbar has Add Game… and the search field on the
+right. Command-F puts the cursor in the search field, Command-N opens Add Game….
 
 Banners sit under the toolbar above the page and stay until their cause is gone.
 
@@ -120,7 +120,7 @@ Banners sit under the toolbar above the page and stay until their cause is gone.
 | `library.loading` | The title with a small spinner and `library.loading`, and eight grey cover placeholders |
 | `library.empty` | Empty state `library.empty.*` with Add a Windows program and Install Steam. Steam's sidebar row says Not installed |
 | `library.error` | The last known grid with the error banner `library.error.*` and Open Steam |
-| `library.noResults` | Empty state `library.search.none` with Search in Add game |
+| `library.noResults` | Empty state `library.search.none` with Search All Games |
 
 The cover art comes from Steam's library art of the installed client. ASSUMPTION: the Windows
 Steam client keeps it in `appcache/librarycache`. When no art exists, tannin draws the name on a
@@ -131,36 +131,36 @@ badge is a symbol and a word, so it does not depend on colour.
 
 | Status | Symbol | Colour token | Source in the game list |
 |---|---|---|---|
-| Runs | `checkmark.circle.fill` | `statusWorks` | Last test passed every check |
-| Runs with problems | `exclamationmark.circle.fill` | `statusIssues` | Last test passed with notes |
-| Does not run | `xmark.circle.fill` | `statusFails` | Last test failed |
-| Not tested | `questionmark.circle.fill` | `statusUntested` | No test record |
+| Works | `checkmark.circle.fill` | `statusWorks` | Last test passed every check |
+| Playable | `exclamationmark.circle.fill` | `statusIssues` | Last test passed with notes |
+| Broken | `xmark.circle.fill` | `statusFails` | Last test failed |
+| Untested | `questionmark.circle.fill` | `statusUntested` | No test record |
 | Not supported | `nosign` | `statusFails` | Steam label "Uses Kernel Level Anti-Cheat" |
 
 ### Game page
 
 A back link to Games, then the cover at `Size.heroCover` with the status badge, the name in
-`TypeStyle.largeTitle` and the actions. Under it, Does it run with the anti-cheat line and Play
-with friends on the left, Details on the right.
+`TypeStyle.largeTitle` and the actions. Under it, Compatibility with the anti-cheat line and
+Multiplayer on the left, Details on the right.
 
 | State | Actions | Cards |
 |---|---|---|
-| `game.notInstalled` | Install in Steam, More, and `game.install.hint` | Does it run with `game.compat.works`, Play with friends, Details |
+| `game.notInstalled` | Install in Steam, More, and `game.install.hint` | Compatibility, Multiplayer, Details |
 | `game.installing` | Progress bar with `game.installing`, Show in Steam | Same |
 | `game.ready` | Play, More | Same |
 | `game.starting` | Spinner with `game.starting` and `game.starting.detail` | Same |
-| `game.running` | Stop, `game.running`, More, and `game.stop.hint` | Play with friends shows `game.online.solo` and no buttons |
-| `game.withFriends` | Stop, `game.running.friends`, More, and `game.stop.hint` | Play with friends shows `game.online.running`, Open Steam friends and `game.online.stuck` |
-| `game.crashed` | Play, More, and the error banner `game.crashed.*` with Show log and Play again above the cards | Same |
+| `game.running` | Stop, `game.running`, More, and `game.stop.hint` | Multiplayer shows `game.online.solo` and no buttons |
+| `game.withFriends` | Stop, `game.running.friends`, More, and `game.stop.hint` | Multiplayer shows `game.online.running`, Open Friends List and `game.online.stuck` |
+| `game.crashed` | Play, More, and the error banner `game.crashed.*` with Show Log and Play Again above the cards | Same |
 | `game.issues` | Install in Steam, More | `game.compat.issues` and one line per known problem |
-| `game.untested` | Install in Steam, More | `game.compat.untested` with Report a result |
-| `game.fails` | Install anyway, More | `game.compat.fails` and the error text of the test |
+| `game.untested` | Install in Steam, More | `game.compat.untested` with Report a Result |
+| `game.fails` | Install Anyway, More | The error text of the test |
 | `game.notSupported.other` | None | `game.notSupported.title` with `.body`, and Other ways to play with the Mac version and GeForce NOW lines |
 | `game.notSupported.none` | None | The same with `game.notSupported.none` |
-| `game.online` | As `game.ready` | The Play with friends card with `game.online.body`, Play with friends, Open Steam friends and How joining works |
-| `addGame.game` | Show in Steam and `game.store.hint`. The back link says Add game | Does it run with the anti-cheat line, and Details with the store only. No Play with friends card |
+| `game.online` | As `game.ready` | The Multiplayer card with `game.online.body`, Play with Friends, Open Friends List and How to Join or Host |
+| `addGame.game` | Open Store Page and `game.store.hint`. The back link says Add Game | Compatibility with the anti-cheat line, and Details with the store only. No Multiplayer card |
 
-More is a menu with `game.menu.*`. Report a problem opens the issue page in the browser as in
+More is a menu with `game.menu.*`. Report a Problem opens the issue page in the browser as in
 `log.sheet`. Uninstall in Steam opens Steam's uninstall dialog with
 `steam.exe steam://uninstall/<appid>`.
 
@@ -176,15 +176,15 @@ per-game file.
 
 | State | Shows |
 |---|---|
-| `addGame.list` | Segmented control From the game list and Windows program, a search field, `addGame.search.hint`, and a list of rows with a small cover, name, status badge, the anti-cheat line `addGame.row.anticheat.*`, `addGame.row.owned` or Show in Steam, and a chevron. Not supported rows have no Show in Steam. A click or Return on a row opens `addGame.game`, or `game.notSupported.*` for a Not supported game |
-| `addGame.program` | `addGame.program.body`, a dashed drop area with Choose file and `addGame.program.drop`, and the bottle menu with New bottle first. Add stays disabled until a file is chosen |
+| `addGame.list` | Segmented control All Games and From a File, a search field, `addGame.search.hint`, and a list of rows with a small cover, name, status badge, the anti-cheat line `addGame.row.anticheat.*`, `addGame.row.owned` or Open Store Page, and a chevron. Not supported rows have no Open Store Page. A click or Return on a row opens `addGame.game`, or `game.notSupported.*` for a Not supported game |
+| `addGame.program` | `addGame.program.body`, a dashed drop area with Choose File… and `addGame.program.drop`, and the bottle menu with New Bottle… first. Add stays disabled until a file is chosen |
 
 Escape closes the sheet.
 
 ### How joining works sheet
 
 `friends.sheet`. Five numbered steps `friends.s1` to `friends.s5` and Done. The first three
-explain Open Steam friends, Play with friends and the slower sync setting, from the flow
+explain Open Friends List, Play with Friends and the friends list window, from the flow
 "Joining a friend" in `flows.md`.
 
 ### Steam page
@@ -196,11 +196,11 @@ cards for the version and for Repair Steam.
 |---|---|---|
 | `steam.running` | Quit Steam, Open Steam | Version with `steam.info.tested`, bottle, games installed, the Repair card |
 | `steam.off` | Open Steam | Same |
-| `steam.missing` | Install Steam | `steam.missing.body` |
-| `steam.broken` | Open Steam | Error banner `steam.broken.*` with Repair Steam |
+| `steam.missing` | Install Steam | |
+| `steam.broken` | Open Steam | Error banner `steam.broken.title` with Repair Steam |
 | `steam.repairing` | None | A card with the repair steps and a bar, Repair disabled |
 | `steam.untestedVersion` | Quit Steam, Open Steam | Warning banner `steam.info.untested`, no tested date |
-| `steam.macSteam` | Quit Steam, Open Steam | Warning banner `macSteam.warning` with Quit the Mac Steam app |
+| `steam.macSteam` | Quit Steam, Open Steam | Warning banner `macSteam.warning` with Quit Steam for Mac |
 
 tannin detects a black Steam window from the web helper log line "killing unresponsive browser"
 that `docs/steam.md` names. ASSUMPTION: that line is enough. Repair Steam is always on the page,
@@ -256,10 +256,10 @@ pack of `docs/implementation-plan.md` is.
 | Menu | Items |
 |---|---|
 | tannin | About tannin, Check for updates, Settings with Command-Comma, Hide tannin, Quit tannin with Command-Q |
-| File | Add game with Command-N, Run a Windows program with Command-O, Close window with Command-W |
+| File | Add Game… with Command-N, Run a Windows program with Command-O, Close window with Command-W |
 | Edit | The standard items |
 | View | Show sidebar with Control-Command-S, Games with Command-1, Installed with Command-2, Steam with Command-3, Bottles with Command-4 |
-| Game | Play with Command-Return, Stop with Command-period, Show log with Command-L, Open Steam friends |
+| Game | Play with Command-Return, Stop with Command-period, Show Log with Command-L, Open Friends List |
 | Window | The standard items |
 | Help | tannin help, Opening tannin the first time, Report a problem |
 

@@ -28,21 +28,21 @@ opened an unnotarised tannin on this Mac. `docs/without-apple-program.md` says t
 
 ## First start and engine download
 
-1. `setup.welcome`. The player clicks Start setup.
+1. `setup.welcome`. The player clicks Start Setup.
 2. `setup.checks.ok`. tannin checks the macOS version, Rosetta and free space.
    - Rosetta missing: `setup.checks.rosetta`. The player clicks Install Rosetta. macOS shows its
      own Rosetta window, and the player chooses Install there. The row turns to installed and
-     Continue is enabled.
-   - Too little space: `setup.checks.disk`. Continue stays disabled until the free space is enough.
+     Download Engine is enabled.
+   - Too little space: `setup.checks.disk`. Download Engine stays disabled until the free space is enough.
      The page checks again when the window comes to the front.
-3. The player clicks Continue. `setup.engine.downloading` shows a bar, the size done and the time
+3. The player clicks Download Engine. `setup.engine.downloading` shows a bar, the size done and the time
    left, with Pause and Cancel. Pause leads to `setup.engine.paused` with Resume.
 4. The download ends. `setup.engine.verifying` checks the SHA-256 against the release and unpacks.
 5. `setup.engine.done`. The player clicks Continue.
 
 Errors during steps 3 and 4.
 
-- Connection lost: `setup.engine.network`, Try again resumes from the bytes already on disk.
+- Connection lost: `setup.engine.network`, Try Again resumes from the bytes already on disk.
 - Disk full: `setup.engine.disk`, Open Storage settings opens System Settings at Storage.
 - Checksum differs: `setup.engine.checksum`. tannin deletes the file. Download again starts over.
 - macOS stops a library of the engine: `setup.engine.blocked`. The player opens Privacy & Security
@@ -65,14 +65,14 @@ Errors during steps 3 and 4.
    `setup.steam.restarted`. `docs/steam.md` names this failure and this fix.
 5. Steam shows its own sign-in window, drawn by Steam inside the engine. The tannin window shows
    `setup.steam.signIn`. tannin never sees the password.
-   - The Mac Steam app is open: `setup.steam.signIn.macSteam`, with Quit the Mac Steam app.
+   - Steam for Mac is open: `setup.steam.signIn.macSteam`, with Quit Steam for Mac.
      `docs/steam.md` lists "NO CONNECTION right after login" with this cause.
 6. The player signs in in the Steam window. tannin sees the signed-in account in Steam's
    `loginusers.vdf` and moves on.
 7. `setup.done`. Open the library goes to `library.loading`, then `library.loaded`.
 
-Errors. Any step that fails shows `setup.steam.failed` with the step name, Show log, Try again
-and Skip Steam for now. Show log opens `log.sheet` for the Steam bottle.
+Errors. Any step that fails shows `setup.steam.failed` with the step name, Show Log, Try Again
+and Skip Steam. Show Log opens `log.sheet` for the Steam bottle.
 
 ## Adding and starting a game
 
@@ -82,7 +82,7 @@ From the Steam library.
    status from the tannin game list, and whether it is installed. While tannin reads the library
    the page is `library.loading`. If it cannot read it, `library.error`.
 2. The player clicks a cover. A game that runs and is not installed opens `game.notInstalled`.
-3. The player reads Does it run and Anti-cheat, then clicks Install in Steam. tannin opens Steam's
+3. The player reads Compatibility and Anti-cheat, then clicks Install in Steam. tannin opens Steam's
    install window for that app id with `steam.exe steam://install/<appid>`. The choice of disk and
    the download are in Steam's window.
 4. `game.installing` shows the progress tannin reads from Steam's app manifest, with Show in
@@ -97,23 +97,23 @@ From the Steam library.
    its window settings, because the Steam window is empty after a game while the wineserver of the
    game still runs with msync (`docs/steam.md`).
 
-Games the player does not have yet. The player clicks Add game in the toolbar. `addGame.list`
+Games the player does not have yet. The player clicks Add Game… in the toolbar. `addGame.list`
 searches the tannin game list. Each row shows the status and the anti-cheat line before any
 purchase or download, and a Not supported row says the anti-cheat is kernel level and a Mac
 cannot load it. A click on a row opens the game page. `addGame.game` is the page of a game not
-owned, with the same Does it run and Anti-cheat cards and Show in Steam in place of Install in
-Steam. Show in Steam opens the store page in the Windows Steam client, where the player buys or
+owned, with the same Compatibility and Anti-cheat cards and Open Store Page in place of Install in
+Steam. Open Store Page opens the store page in the Windows Steam client, where the player buys or
 installs as usual. A Not supported row opens `game.notSupported.other` or
-`game.notSupported.none`, with the reason and Other ways to play, and no Show in Steam.
+`game.notSupported.none`, with the reason and Other ways to play, and no Open Store Page.
 
-A Windows program. In `addGame.list` the player switches to Windows program, `addGame.program`,
-chooses or drops an `.exe` or `.msi`, picks a bottle or New bottle, and clicks Add. tannin runs it
-in the bottle, and an installed program appears in the library with status Not tested.
+A Windows program. In `addGame.list` the player switches to From a File, `addGame.program`,
+chooses or drops an `.exe` or `.msi`, picks a bottle or New Bottle…, and clicks Add. tannin runs it
+in the bottle, and an installed program appears in the library with status Untested.
 
 From an empty library. `library.empty` offers Install Steam, which runs the Steam flow from step
-2, and Add a Windows program.
+2, and Add Game….
 
-Search. A search in the toolbar with no result shows `library.noResults` with Search in Add game.
+Search. A search in the toolbar with no result shows `library.noResults` with Search All Games.
 
 ## A game that cannot run and why
 
@@ -125,10 +125,10 @@ There are three cases, and each shows its reason on the game page before a downl
   install button. Other ways to play lists the Mac version when Steam has one, and GeForce NOW
   when its game list has the game, as `docs/anti-cheat.md` proposes. Rust shows both, HELLDIVERS 2
   shows none, from the facts in `docs/anti-cheat.md`.
-- Tested and failed. `game.fails` shows Does not run, the error text of the last test, and the
-  test date, Mac and version. Install anyway is a secondary button.
-- Not tested. `game.untested` says nobody has tested it, keeps Install in Steam, and offers Report
-  a result.
+- Tested and failed. `game.fails` shows Broken, the error text of the last test, and the
+  test date, Mac and version. Install Anyway is a secondary button.
+- Untested. `game.untested` says nobody has tested it, keeps Install in Steam, and offers Report
+  a Result.
 
 A Settings switch, Show games that cannot run in tannin, hides the Not supported games. It is on
 by default so the player sees the reason before asking a friend about a missing game.
@@ -144,7 +144,7 @@ tannin therefore has two ways to start a game.
 - Play. tannin quits Steam, restarts the wineserver, starts Steam with the game settings of the
   bottle, msync on, and runs `-applaunch`. Fast, and the friends list is not offered while the
   game runs.
-- Play with friends, and every game that Steam itself starts. Steam keeps its window settings,
+- Play with Friends, and every game that Steam itself starts. Steam keeps its window settings,
   msync and esync off, and the game inherits them. The friends list works, and the game can be
   slower.
 
@@ -167,7 +167,7 @@ Joining a friend who is already playing.
 
 Hosting or inviting.
 
-1. On `game.online` the player clicks Play with friends. If Steam runs with game settings, tannin
+1. On `game.online` the player clicks Play with Friends. If Steam runs with game settings, tannin
    restarts it with window settings first. Then it runs `-applaunch`. The page shows
    `game.withFriends`.
 2. The player invites friends from the Steam friends list or from the game's own menu.
@@ -183,7 +183,7 @@ In both cases.
    window after a game.
 
 During a game started with Play, `game.running` says the friends list may not respond and points
-to Play with friends. How joining works opens `friends.sheet` with these steps for a player who
+to Play with Friends. How to Join or Host opens `friends.sheet` with these steps for a player who
 asks. The Steam overlay is not offered, because the Steam recipe turns `gameoverlayrenderer` off
 for Wine bug 22053 (`docs/steam.md`).
 
@@ -214,13 +214,13 @@ standard window has its own words, and the prototype shows tannin's words.
 ## An error with its log
 
 1. The game closes with an error. tannin sees the process end with a crash code.
-2. The game page shows `game.crashed` with the play time, Show log and Play again.
-3. Show log opens `log.sheet`. It shows tannin's lines and the engine lines of that run, with
-   Copy log, Save as file, Report a problem and Close.
-4. Report a problem opens a new GitHub issue in the browser, with the log and the Mac model filled
+2. The game page shows `game.crashed` with the play time, Show Log and Play Again.
+3. Show Log opens `log.sheet`. It shows tannin's lines and the engine lines of that run, with
+   Copy Log, Save As…, Report a Problem and Close.
+4. Report a Problem opens a new GitHub issue in the browser, with the log and the Mac model filled
    in. The player reads it and chooses whether to send it. tannin sends nothing by itself.
 
-The same sheet opens from More, Show log on every game page, and from Show log in
+The same sheet opens from More, Show Log on every game page, and from Show Log in
 `setup.steam.failed`.
 
 ## Managing bottles
@@ -244,7 +244,7 @@ The Steam bottle can be deleted like any other. The Steam page then shows `steam
   `docs/implementation-plan.md` has not run yet.
 - `steam.broken` shows when the Steam window stays black, with Repair Steam. `steam.repairing`
   runs the steps again and keeps the games and the sign-in.
-- `steam.macSteam` shows when the Mac Steam app runs at the same time.
+- `steam.macSteam` shows when Steam for Mac runs at the same time.
 
 ## Settings
 
