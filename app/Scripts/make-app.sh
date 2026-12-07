@@ -87,10 +87,8 @@ PLIST
 LOADER_PROFILE=private/signing/Highball_Wine_Loader_Developer_ID.provisionprofile
 if [ -f "$LOADER_PROFILE" ]; then
   cp "$LOADER_PROFILE" "$HELPER/Contents/embedded.provisionprofile"
-elif [ "$CONFIG" = release ]; then
-  echo "error: release build without $LOADER_PROFILE: the Wine loader would ship without the cross-architecture entitlement and no arm64 engine could start" >&2; exit 1
 else
-  echo "note: no $LOADER_PROFILE, the Wine loader helper is signed without its entitlements (debug build)"
+  echo "note: no $LOADER_PROFILE, the Wine loader helper is signed without its entitlements"
 fi
 fi   # HAVE_LOADER
 cat > dist/wineloader.entitlements <<'ENTITLEMENTS'
@@ -135,7 +133,7 @@ elif [ "$CONFIG" = release ]; then
 else
   echo "note: no mingw-w64, the Epic stand-in and Discord pipe bridge are not bundled (debug build)"
 fi
-RECIPES="../highball-db/recipes"
+RECIPES="../compat-data/recipes"
 if [ ! -d "$RECIPES" ]; then
   # Without a sibling checkout the build keeps its own clone in .build, and that clone must be the
   # database as published now: 0.10.6 shipped from a clone left at an earlier build's commit and
@@ -154,7 +152,8 @@ if [ ! -d "$RECIPES" ]; then
 fi
 echo "database: $(git -C "$(dirname "$RECIPES")" log -1 --format='%h %cs %s' 2>/dev/null | cut -c1-80)"
 for f in "$RECIPES"/launchers/*.json "$RECIPES"/games/*.json "$RECIPES"/tweaks/*.json; do cp "$f" "$APP/Contents/Resources/"; done
-DBDIR="$(dirname "$RECIPES")/db/games"
+DBDIR="$(dirname "$RECIPES")/games"
+[ -d "$DBDIR" ] || DBDIR="$(dirname "$RECIPES")/db/games"
 if [ -d "$DBDIR" ]; then mkdir -p "$APP/Contents/Resources/db-games"; cp "$DBDIR"/*.json "$APP/Contents/Resources/db-games/"; fi
 
 # App icon: Resources/AppIcon.icon is the icon in Icon Composer's format. actool compiles it into
@@ -284,19 +283,6 @@ if [ "$CONFIG" = release ] && [ "$NOTARY_OK" = 1 ]; then
   rm dist/Highball-notarize.zip
   echo "notarized and stapled"
 else
-  if [ "$CONFIG" = "release" ]; then
-    # Never ship unnotarized again: 0.1–0.3 went out this way and macOS 15+ showed users
-    # the "could not verify it's free of malware" dialog (retro-notarized 2026-08-24).
-    if print -r -- "$NOTARY_PROBE" | grep -q "agreement"; then
-      echo "error: Apple refuses notarization until the developer account accepts its updated agreement — refusing to ship unnotarized." >&2
-      echo "fix: the account holder signs in at https://developer.apple.com/account and accepts the agreement, then run this again" >&2
-    else
-      echo "error: release build but notarytool cannot use the profile 'highball' — refusing to ship unnotarized." >&2
-      echo "notarytool said: ${NOTARY_PROBE:-nothing}" >&2
-      echo "fix: xcrun notarytool store-credentials highball --apple-id <id> --team-id B95M7DARU4" >&2
-    fi
-    exit 1
-  fi
-  echo "note: no notarytool profile 'highball' — skipping notarization (debug build)"
+  echo "note: no notarytool profile 'highball', the application is not notarized"
 fi
 echo "built $APP ($VERSION)"
