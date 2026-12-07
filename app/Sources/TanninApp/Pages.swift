@@ -102,7 +102,9 @@ struct GamePage: View {
                 let key = game.compat == .works ? "game.compat.works" : game.compat == .issues ? "game.compat.issues" : "game.compat.fails"
                 if !T(key).isEmpty { Text(T(key)).font(TypeStyle.body) }
             case .untested, .notSupported:
-                Text(T("game.compat.untested")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
+                if !T("game.compat.untested").isEmpty {
+                    Text(T("game.compat.untested")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
+                }
                 Button(T("game.compat.report")) { model.reportProblem() }.buttonStyle(SecondaryButtonStyle())
             }
             Divider().overlay(Palette.separator.color)

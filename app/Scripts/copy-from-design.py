@@ -28,13 +28,16 @@ def swift(text):
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-app_entries = entries + [
-    ("menu.checkUpdates", "Menu bar", "Check for Updates…"),
-    ("menu.game", "Menu bar", "Game"),
-]
+def typographic(text):
+    text = text.replace("\\", "\\\\")
+    text = re.sub(r'"([^"]*)"', r"\\u{201C}\1\\u{201D}", text)
+    text = re.sub(r"(?<=[A-Za-z])'(?=[A-Za-z])", r"\\u{2019}", text)
+    return '"' + text.replace('"', '\\"') + '"'
+
+
 out = ["import Foundation", "", "let copyCatalog: [String: String] = ["]
-for key, _, text in app_entries:
-    out.append(f"    {swift(key)}: {swift(text)},")
+for key, _, text in entries:
+    out.append(f"    {swift(key)}: {typographic(text)},")
 out += [
     "]",
     "",
@@ -48,7 +51,8 @@ target.write_text("\n".join(out))
 
 proto = prototype.read_text()
 head = proto[: proto.index("let copyCatalog: [CopyEntry] = [")]
-tail = proto[proto.index("\n]\n", proto.index("let copyCatalog")) + 3 :]
+end = "let copyNotes" if "let copyNotes" in proto else "let copyCatalog"
+tail = proto[proto.index("\n]\n", proto.index(end)) + 3 :]
 body = ["let copyCatalog: [CopyEntry] = ["]
 last = None
 for key, screen, text in entries:

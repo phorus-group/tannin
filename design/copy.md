@@ -3,6 +3,7 @@
 Every label, message and button of tannin, by screen. This file is written by the prototype
 (`swift run TanninPrototype --write-docs ..`) from `prototype/Sources/TanninPrototype/Copy.swift`,
 so the prototype shows the same text. `%@` is a value put in at run time, `%d` a number.
+The app shows the typographic forms of the straight quotes and apostrophes in this file, as macOS does: \u201C and \u201D around a quoted value, and \u2019 in words such as can't.
 
 
 ## Disk image window
@@ -26,7 +27,7 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 | `openAnyway.s3` | Scroll down to Security and click Open Anyway. |
 | `openAnyway.s4` | Enter your login password and click OK. |
 | `openAnyway.after` | Click Open when the warning appears again. |
-| `openAnyway.managed` | If your Mac is managed by a system administrator, the Open Anyway button may not appear. |
+| `openAnyway.managed` | If a system administrator manages your Mac, the Open Anyway button may not appear. |
 
 ## Setup window
 
@@ -39,10 +40,10 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 | Key | Text |
 |---|---|
 | `setup.welcome.title` | tannin |
-| `setup.welcome.body` | Setup downloads the Wine engine and installs Steam in about 30 minutes. |
+| `setup.welcome.body` | Setup downloads the engine and installs Steam in about 30 minutes. |
 | `setup.welcome.time` |  |
 | `setup.welcome.start` | Start Setup |
-| `setup.welcome.footnote` | Games with kernel-level anti-cheat aren't supported. |
+| `setup.welcome.footnote` | Games with kernel-level anti-cheat don't run in tannin. |
 
 ## Setup, checks
 
@@ -79,6 +80,7 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 | `setup.engine.cancel` | Cancel |
 | `setup.engine.done` | Engine installed |
 | `setup.engine.done.next` |  |
+| `setup.engine.done.continue` | Continue |
 
 ## Setup, engine error
 
@@ -120,7 +122,7 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 | `setup.steam.step.firstStart.doing` | updating Steam |
 | `setup.steam.firstStart.note` | Steam's first update is about 235 MB and takes 15 to 25 minutes. Don't close the Steam window, even if it looks frozen. |
 | `setup.steam.elapsed` | Running for %@ |
-| `setup.steam.restarted` | Steam's first update is installed. |
+| `setup.steam.restarted` | The update is installed. |
 
 ## Setup, Steam sign-in
 
@@ -216,6 +218,8 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 
 ## Games, search
 
+The search pair is the default text of SwiftUI's `ContentUnavailableView.search`, as https://useyourloaf.com/blog/content-unavailable-views/ shows it rendered.
+
 | Key | Text |
 |---|---|
 | `library.search.none` | No results for "%@" |
@@ -255,9 +259,9 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 | `game.back` | Games |
 | `game.play` | Play |
 | `game.stop` | Stop |
-| `game.stop.hint` | Unsaved progress will be lost. |
+| `game.stop.hint` | Save your progress in the game first. |
 | `game.install` | Install in Steam |
-| `game.install.hint` | Choose the disk in Steam's install window. |
+| `game.install.hint` | Choose an install location in Steam's install window. |
 | `game.installing` | %@ of %@ downloaded in Steam |
 | `game.installing.show` | Show in Steam |
 | `game.starting` | Starting |
@@ -284,22 +288,22 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 | `game.compat.works` |  |
 | `game.compat.issues` | Known problems |
 | `game.compat.fails` |  |
-| `game.compat.untested` | Report how it runs after you play it. |
+| `game.compat.untested` |  |
 | `game.compat.lastTest` | Last tested %@ on %@ with tannin %@ |
 | `game.compat.report` | Report a Result |
 | `game.anticheat.title` | Anti-cheat |
 | `game.anticheat.none` | None listed |
 | `game.anticheat.user` | User-level anti-cheat %@ |
 | `game.anticheat.kernel` | Kernel-level anti-cheat %@ |
-| `game.online.title` | Multiplayer |
-| `game.online.body` | Start the game with Play with Friends to join or invite friends. The frame rate is lower than in a solo game. |
+| `game.online.title` | Play with friends |
+| `game.online.body` | Games started with Play with Friends run at a lower frame rate. |
 | `game.online.friends` | Open Friends List |
 | `game.online.play` | Play with Friends |
 | `game.online.solo` | The friends list doesn't respond when the game starts with Play. |
 | `game.online.running` | Invite friends from the friends list or the game's menu. |
-| `game.online.stuck` | If the Steam window freezes, quit the game to restart Steam. |
+| `game.online.stuck` | If the Steam window freezes, stop the game to restart Steam. |
 | `game.running.friends` | Playing with friends since %@ |
-| `game.online.guide` | How to Join or Host |
+| `game.online.guide` | How to Play with Friends |
 | `game.details.title` | Details |
 | `game.details.store` | Store |
 | `game.details.size` | Size on disk |
@@ -311,7 +315,7 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 
 | Key | Text |
 |---|---|
-| `game.notSupported.title` | This game isn't supported |
+| `game.notSupported.title` | This game doesn't run in tannin |
 | `game.notSupported.body` | %@ uses the kernel-level anti-cheat %@. |
 | `game.notSupported.other` | Other ways to play |
 | `game.notSupported.mac` | There's a Mac version of %@ in Steam for Mac. |
@@ -372,10 +376,10 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 
 | Key | Text |
 |---|---|
-| `friends.title` | Join or host a game |
+| `friends.title` | Play with friends |
 | `friends.s1` | Click Open Friends List on the game page. Right-click a friend and choose Join Game, or accept their invite. |
 | `friends.s2` | Host a game with the Play with Friends button, then send invites. |
-| `friends.s3` | Chat in the friends list window. The Steam overlay doesn't open in games. |
+| `friends.s3` | Use the friends list window to chat during a game. |
 | `friends.s4` | Friends can only connect to your game if you choose Allow when macOS asks about incoming network connections. |
 | `friends.s5` | Allow the microphone too if the game has voice chat. |
 | `friends.done` | Done |
@@ -394,7 +398,7 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 | `steam.install` | Install Steam |
 | `steam.info.version` | Steam version |
 | `steam.info.tested` | Last tested %@ |
-| `steam.info.untested` | This Steam version isn't tested yet. |
+| `steam.info.untested` | This Steam version is untested. |
 | `steam.info.bottle` | Bottle |
 | `steam.info.games` | Games installed |
 
@@ -418,7 +422,7 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 | Key | Text |
 |---|---|
 | `bottles.title` | Bottles |
-| `bottles.intro` | Each bottle has its own programs and settings. |
+| `bottles.intro` | A bottle is a separate Windows setup with its own programs and settings. |
 
 ## Bottles, empty
 
@@ -458,7 +462,7 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 | Key | Text |
 |---|---|
 | `bottle.delete.title` | Delete the bottle "%@"? |
-| `bottle.delete.body` | The programs and save files in this bottle will be deleted. You can't undo this action. |
+| `bottle.delete.body` | You'll lose the programs and save files in this bottle. You can't undo this action. |
 | `bottle.delete.confirm` | Delete |
 | `bottle.delete.cancel` | Cancel |
 
@@ -494,7 +498,7 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 | `update.app.later` | Remind Me Later |
 | `update.app.skip` | Skip This Version |
 | `update.app.auto` | Install updates automatically |
-| `update.app.wait` | Quit the game to install the update. |
+| `update.app.wait` | Stop the game to install the update. |
 
 ## Engine update banner
 
@@ -536,7 +540,7 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 | Key | Text |
 |---|---|
 | `settings.engine.installed` | Installed engine |
-| `settings.engine.contents` | Wine with DXMT, DXVK and MoltenVK |
+| `settings.engine.contents` | Wine with DXMT, DXVK, and MoltenVK |
 | `settings.engine.redownload` | Reinstall Engine |
 | `settings.engine.sources` | View Source Code |
 
@@ -558,6 +562,13 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 | `settings.advanced.debug.hint` | Logs include the engine's debug messages and use a lot of disk space. |
 | `settings.advanced.logs` | Show Logs in Finder |
 | `settings.advanced.setup` | Run Setup Again |
+
+## Menu bar
+
+| Key | Text |
+|---|---|
+| `menu.game` | Game |
+| `menu.checkUpdates` | Check for Updates… |
 
 ## VoiceOver
 

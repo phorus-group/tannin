@@ -22,15 +22,15 @@ let copyCatalog: [CopyEntry] = [
     e("openAnyway.s3", "First open guide", "Scroll down to Security and click Open Anyway."),
     e("openAnyway.s4", "First open guide", "Enter your login password and click OK."),
     e("openAnyway.after", "First open guide", "Click Open when the warning appears again."),
-    e("openAnyway.managed", "First open guide", "If your Mac is managed by a system administrator, the Open Anyway button may not appear."),
+    e("openAnyway.managed", "First open guide", "If a system administrator manages your Mac, the Open Anyway button may not appear."),
 
     e("setup.window.title", "Setup window", "Set up tannin"),
 
     e("setup.welcome.title", "Setup, welcome", "tannin"),
-    e("setup.welcome.body", "Setup, welcome", "Setup downloads the Wine engine and installs Steam in about 30 minutes."),
+    e("setup.welcome.body", "Setup, welcome", "Setup downloads the engine and installs Steam in about 30 minutes."),
     e("setup.welcome.time", "Setup, welcome", ""),
     e("setup.welcome.start", "Setup, welcome", "Start Setup"),
-    e("setup.welcome.footnote", "Setup, welcome", "Games with kernel-level anti-cheat aren't supported."),
+    e("setup.welcome.footnote", "Setup, welcome", "Games with kernel-level anti-cheat don't run in tannin."),
 
     e("setup.checks.title", "Setup, checks", "Checking requirements"),
     e("setup.checks.macos.ok", "Setup, checks", "macOS %@"),
@@ -55,6 +55,7 @@ let copyCatalog: [CopyEntry] = [
     e("setup.engine.cancel", "Setup, engine", "Cancel"),
     e("setup.engine.done", "Setup, engine", "Engine installed"),
     e("setup.engine.done.next", "Setup, engine", ""),
+    e("setup.engine.done.continue", "Setup, engine", "Continue"),
 
     e("setup.engine.network.title", "Setup, engine error", "Download interrupted"),
     e("setup.engine.network.body", "Setup, engine error", "Check your internet connection and try again."),
@@ -88,7 +89,7 @@ let copyCatalog: [CopyEntry] = [
     e("setup.steam.step.firstStart.doing", "Setup, Steam", "updating Steam"),
     e("setup.steam.firstStart.note", "Setup, Steam", "Steam's first update is about 235 MB and takes 15 to 25 minutes. Don't close the Steam window, even if it looks frozen."),
     e("setup.steam.elapsed", "Setup, Steam", "Running for %@"),
-    e("setup.steam.restarted", "Setup, Steam", "Steam's first update is installed."),
+    e("setup.steam.restarted", "Setup, Steam", "The update is installed."),
 
     e("setup.steam.signIn.title", "Setup, Steam sign-in", "Sign in to Steam"),
     e("setup.steam.signIn.body", "Setup, Steam sign-in", ""),
@@ -163,9 +164,9 @@ let copyCatalog: [CopyEntry] = [
     e("game.back", "Game page", "Games"),
     e("game.play", "Game page", "Play"),
     e("game.stop", "Game page", "Stop"),
-    e("game.stop.hint", "Game page", "Unsaved progress will be lost."),
+    e("game.stop.hint", "Game page", "Save your progress in the game first."),
     e("game.install", "Game page", "Install in Steam"),
-    e("game.install.hint", "Game page", "Choose the disk in Steam's install window."),
+    e("game.install.hint", "Game page", "Choose an install location in Steam's install window."),
     e("game.installing", "Game page", "%@ of %@ downloaded in Steam"),
     e("game.installing.show", "Game page", "Show in Steam"),
     e("game.starting", "Game page", "Starting"),
@@ -184,22 +185,22 @@ let copyCatalog: [CopyEntry] = [
     e("game.compat.works", "Game page", ""),
     e("game.compat.issues", "Game page", "Known problems"),
     e("game.compat.fails", "Game page", ""),
-    e("game.compat.untested", "Game page", "Report how it runs after you play it."),
+    e("game.compat.untested", "Game page", ""),
     e("game.compat.lastTest", "Game page", "Last tested %@ on %@ with tannin %@"),
     e("game.compat.report", "Game page", "Report a Result"),
     e("game.anticheat.title", "Game page", "Anti-cheat"),
     e("game.anticheat.none", "Game page", "None listed"),
     e("game.anticheat.user", "Game page", "User-level anti-cheat %@"),
     e("game.anticheat.kernel", "Game page", "Kernel-level anti-cheat %@"),
-    e("game.online.title", "Game page", "Multiplayer"),
-    e("game.online.body", "Game page", "Start the game with Play with Friends to join or invite friends. The frame rate is lower than in a solo game."),
+    e("game.online.title", "Game page", "Play with friends"),
+    e("game.online.body", "Game page", "Games started with Play with Friends run at a lower frame rate."),
     e("game.online.friends", "Game page", "Open Friends List"),
     e("game.online.play", "Game page", "Play with Friends"),
     e("game.online.solo", "Game page", "The friends list doesn't respond when the game starts with Play."),
     e("game.online.running", "Game page", "Invite friends from the friends list or the game's menu."),
-    e("game.online.stuck", "Game page", "If the Steam window freezes, quit the game to restart Steam."),
+    e("game.online.stuck", "Game page", "If the Steam window freezes, stop the game to restart Steam."),
     e("game.running.friends", "Game page", "Playing with friends since %@"),
-    e("game.online.guide", "Game page", "How to Join or Host"),
+    e("game.online.guide", "Game page", "How to Play with Friends"),
     e("game.details.title", "Game page", "Details"),
     e("game.details.store", "Game page", "Store"),
     e("game.details.size", "Game page", "Size on disk"),
@@ -207,7 +208,7 @@ let copyCatalog: [CopyEntry] = [
     e("game.details.graphics", "Game page", "Graphics"),
     e("game.details.graphics.value", "Game page", "%@ for Direct3D %@"),
 
-    e("game.notSupported.title", "Game page, not supported", "This game isn't supported"),
+    e("game.notSupported.title", "Game page, not supported", "This game doesn't run in tannin"),
     e("game.notSupported.body", "Game page, not supported", "%@ uses the kernel-level anti-cheat %@."),
     e("game.notSupported.other", "Game page, not supported", "Other ways to play"),
     e("game.notSupported.mac", "Game page, not supported", "There's a Mac version of %@ in Steam for Mac."),
@@ -244,10 +245,10 @@ let copyCatalog: [CopyEntry] = [
     e("addGame.program.add", "Add game sheet", "Add"),
     e("addGame.cancel", "Add game sheet", "Cancel"),
 
-    e("friends.title", "Play with friends sheet", "Join or host a game"),
+    e("friends.title", "Play with friends sheet", "Play with friends"),
     e("friends.s1", "Play with friends sheet", "Click Open Friends List on the game page. Right-click a friend and choose Join Game, or accept their invite."),
     e("friends.s2", "Play with friends sheet", "Host a game with the Play with Friends button, then send invites."),
-    e("friends.s3", "Play with friends sheet", "Chat in the friends list window. The Steam overlay doesn't open in games."),
+    e("friends.s3", "Play with friends sheet", "Use the friends list window to chat during a game."),
     e("friends.s4", "Play with friends sheet", "Friends can only connect to your game if you choose Allow when macOS asks about incoming network connections."),
     e("friends.s5", "Play with friends sheet", "Allow the microphone too if the game has voice chat."),
     e("friends.done", "Play with friends sheet", "Done"),
@@ -262,7 +263,7 @@ let copyCatalog: [CopyEntry] = [
     e("steam.install", "Steam page", "Install Steam"),
     e("steam.info.version", "Steam page", "Steam version"),
     e("steam.info.tested", "Steam page", "Last tested %@"),
-    e("steam.info.untested", "Steam page", "This Steam version isn't tested yet."),
+    e("steam.info.untested", "Steam page", "This Steam version is untested."),
     e("steam.info.bottle", "Steam page", "Bottle"),
     e("steam.info.games", "Steam page", "Games installed"),
 
@@ -274,7 +275,7 @@ let copyCatalog: [CopyEntry] = [
     e("steam.repair.hint", "Steam page", "Reinstalls Steam in its bottle."),
 
     e("bottles.title", "Bottles", "Bottles"),
-    e("bottles.intro", "Bottles", "Each bottle has its own programs and settings."),
+    e("bottles.intro", "Bottles", "A bottle is a separate Windows setup with its own programs and settings."),
 
     e("bottles.empty.title", "Bottles, empty", "No bottles"),
     e("bottles.empty.body", "Bottles, empty", "Install Steam to create your first bottle."),
@@ -298,7 +299,7 @@ let copyCatalog: [CopyEntry] = [
     e("bottle.delete", "Bottle page", "Delete Bottle"),
 
     e("bottle.delete.title", "Delete bottle alert", "Delete the bottle \"%@\"?"),
-    e("bottle.delete.body", "Delete bottle alert", "The programs and save files in this bottle will be deleted. You can't undo this action."),
+    e("bottle.delete.body", "Delete bottle alert", "You'll lose the programs and save files in this bottle. You can't undo this action."),
     e("bottle.delete.confirm", "Delete bottle alert", "Delete"),
     e("bottle.delete.cancel", "Delete bottle alert", "Cancel"),
 
@@ -322,7 +323,7 @@ let copyCatalog: [CopyEntry] = [
     e("update.app.later", "Update window", "Remind Me Later"),
     e("update.app.skip", "Update window", "Skip This Version"),
     e("update.app.auto", "Update window", "Install updates automatically"),
-    e("update.app.wait", "Update window", "Quit the game to install the update."),
+    e("update.app.wait", "Update window", "Stop the game to install the update."),
 
     e("update.engine.banner", "Engine update banner", "New engine available"),
     e("update.engine.install", "Engine update banner", "Install Now"),
@@ -344,7 +345,7 @@ let copyCatalog: [CopyEntry] = [
     e("settings.general.iconFrame.hint", "Settings, General", "Windows programs get a tannin frame in the Dock and the app switcher the next time they open."),
 
     e("settings.engine.installed", "Settings, Engine", "Installed engine"),
-    e("settings.engine.contents", "Settings, Engine", "Wine with DXMT, DXVK and MoltenVK"),
+    e("settings.engine.contents", "Settings, Engine", "Wine with DXMT, DXVK, and MoltenVK"),
     e("settings.engine.redownload", "Settings, Engine", "Reinstall Engine"),
     e("settings.engine.sources", "Settings, Engine", "View Source Code"),
 
@@ -359,6 +360,9 @@ let copyCatalog: [CopyEntry] = [
     e("settings.advanced.logs", "Settings, Advanced", "Show Logs in Finder"),
     e("settings.advanced.setup", "Settings, Advanced", "Run Setup Again"),
 
+    e("menu.game", "Menu bar", "Game"),
+    e("menu.checkUpdates", "Menu bar", "Check for Updates…"),
+
     e("ax.cover", "VoiceOver", "%@, %@, %@"),
     e("ax.badge", "VoiceOver", "Compatibility, %@"),
     e("ax.progress", "VoiceOver", "%@, %d percent"),
@@ -371,6 +375,7 @@ let copyCatalog: [CopyEntry] = [
 
 let copyNotes: [String: String] = [
     "First open guide": "The steps follow Apple's support page https://support.apple.com/en-us/102445, where the warning comes back with an Open button after the password.",
+    "Games, search": "The search pair is the default text of SwiftUI's `ContentUnavailableView.search`, as https://useyourloaf.com/blog/content-unavailable-views/ shows it rendered.",
 ]
 
 private let copyIndex: [String: String] = Dictionary(uniqueKeysWithValues: copyCatalog.map { ($0.key, $0.text) })
