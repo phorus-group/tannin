@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-07",
+  "mac": { "model": "Mac14,10", "chip": "Apple M2 Pro", "macos": "27.0.1", "macos_build": "26A434" },
+  "program": {
+    "name": "Windows Steam client",
+    "installer": "https://cdn.akamai.steamstatic.com/client/installer/SteamSetup.exe",
+    "installer_sha256": "7d3654531c32d941b8cae81c4137fc542172bfa9635f169cb392f245a0a12bcb",
+    "client_build": "1794536281"
+  },
+  "method": "The product's own Wine run from Terminal by tests/products.md: new prefix, wineboot -i, SteamSetup.exe /S, steam.exe, then a screenshot. The sign-in itself is not done.",
+  "results": [
+    {
+      "product": "Mach9",
+      "version": "0.6.0",
+      "engine": "wine-12.0-rc1-67-g3fa2e261af, arm64",
+      "install": "passed",
+      "sign_in_window": "passed",
+      "detail": "wineboot -i exit 0, SteamSetup.exe /S exit 0, steam.exe started at 09:11:48, the client updated itself and the sign-in window with its QR code was on screen at 09:18."
+    },
+    {
+      "product": "Corkscrew",
+      "version": "1.0.4",
+      "engine": "corkscrew-engine-26.3.0-8, winecx-26.3.0, x86_64",
+      "environment": "WINEMSYNC=0 WINEESYNC=0 STEAM_DISABLE_CEF_SANDBOX=1",
+      "install": "passed",
+      "sign_in_window": "failed",
+      "detail": "SteamSetup.exe /S exit 0 and the client verified its files, but webhelper.txt ends with 'Applying workarounds due to GPU process restarts: browser:0 gpu:4' and 'Triggering shutdown due to GPU process restarts', and no Steam window was on screen.",
+      "cause": "launcher: the engine ran without Corkscrew's own Steam steps, its steamwebhelper wrapper that starts the helper with --disable-gpu and its D3DMetal layer, which Corkscrew's Stores/Steam.swift adds."
+    },
+    {
+      "product": "frankea Whisky fork",
+      "version": "3.10.5",
+      "install": "not run",
+      "detail": "The application has no Wine inside it: find for bin/wine and wine64 in the bundle found none. The engine comes through the application, which was not opened for this run."
+    },
+    {
+      "product": "Highball",
+      "version": "0.10.29",
+      "install": "not run",
+      "detail": "The application has no Wine inside it: find for bin/wine and wine64 in the bundle found none. The engine comes through the application, which was not opened for this run."
+    },
+    {
+      "product": "hadron",
+      "version": "0.4.1",
+      "install": "not run",
+      "detail": "hadron runs games through the Mac Steam client, which needs a Steam sign-in."
+    }
+  ]
+}
