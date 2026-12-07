@@ -226,7 +226,7 @@ public enum GamePageCopy {
 
     static func describe(_ step: Recipe.Step) -> String? {
         switch step {
-        case let .installer(_, _, _, label, _, _): return L10n.format("Install %@", String(describing: label))
+        case let .installer(_, _, _, label, _, _, _): return L10n.format("Install %@", String(describing: label))
         case let .winetricks(verbs, _): return L10n.format("Install %@", String(describing: verbs.joined(separator: ", ")))
         case let .registry(_, name, _, _): return L10n.format("Set the Windows registry value %@", String(describing: name))
         case let .environment(name, _): return L10n.format("Set %@ for this game", String(describing: name))

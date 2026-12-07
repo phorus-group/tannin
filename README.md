@@ -89,8 +89,9 @@ brew install --cask tannin
 
 The setup window opens when no engine is installed. It checks that the Mac runs macOS 27 or
 later, offers to install Rosetta when it is missing, downloads and unpacks the engine, and then
-offers to install Steam. Installing Steam makes the bottle `Steam`, downloads the Steam installer, checks it against the SHA-256 of the
-Steam recipe, runs it, and starts Steam until its window and sign-in appear. Signing in is done in
+offers to install Steam. Installing Steam makes the bottle `Steam`, downloads the Steam installer,
+checks it against the SHA-256 of the Steam recipe or, for a file that Valve has replaced, checks
+that it has a valid Authenticode signature of Valve Corp., runs it, and starts Steam until its window and sign-in appear. Signing in is done in
 the Steam window, with the Steam account.
 
 tannin writes the engines, the bottles, the downloads and the logs to

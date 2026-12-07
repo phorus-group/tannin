@@ -10,7 +10,7 @@ public struct Recipe: Codable, Sendable, Identifiable {
         /// Download a file (verified if sha256 given) and run it inside the bottle.
         /// `slow` is a user-facing expectation for long steps ("takes 20-40 min, can look idle");
         /// the app shows it while the step runs so nobody has to guess whether it froze (#31).
-        case installer(url: URL, sha256: String?, arguments: [String], label: String, slow: String?, okExitCodes: [Int32]?)
+        case installer(url: URL, sha256: String?, arguments: [String], label: String, slow: String?, okExitCodes: [Int32]?, signer: String? = nil)
         /// `wine reg add`.
         case registry(key: String, name: String, type: String, data: String)
         /// Run winetricks verbs (unattended). `slow` as on `installer`.
@@ -54,7 +54,7 @@ public struct Recipe: Codable, Sendable, Identifiable {
         /// DXVK knowledge ships as data instead of app code.
         case dxvkConfig(exe: String, options: [String: String])
 
-        private enum CodingKeys: String, CodingKey { case type, url, sha256, arguments, label, slow, okExitCodes, key, name, value, valueType, data, verbs, renderer, sync, winver, path, contents, from, to, asNative, pin, text, exe, options }
+        private enum CodingKeys: String, CodingKey { case type, url, sha256, signer, arguments, label, slow, okExitCodes, key, name, value, valueType, data, verbs, renderer, sync, winver, path, contents, from, to, asNative, pin, text, exe, options }
 
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -65,7 +65,8 @@ public struct Recipe: Codable, Sendable, Identifiable {
                                   arguments: try c.decodeIfPresent([String].self, forKey: .arguments) ?? [],
                                   label: try c.decodeIfPresent(String.self, forKey: .label) ?? "installer",
                                   slow: try c.decodeIfPresent(String.self, forKey: .slow),
-                                  okExitCodes: try c.decodeIfPresent([Int32].self, forKey: .okExitCodes))
+                                  okExitCodes: try c.decodeIfPresent([Int32].self, forKey: .okExitCodes),
+                                  signer: try c.decodeIfPresent(String.self, forKey: .signer))
             case "registry":
                 self = .registry(key: try c.decode(String.self, forKey: .key), name: try c.decode(String.self, forKey: .name),
                                  type: try c.decodeIfPresent(String.self, forKey: .valueType) ?? "REG_DWORD", data: try c.decode(String.self, forKey: .data))
@@ -91,8 +92,9 @@ public struct Recipe: Codable, Sendable, Identifiable {
         public func encode(to encoder: Encoder) throws {
             var c = encoder.container(keyedBy: CodingKeys.self)
             switch self {
-            case let .installer(url, sha256, arguments, label, slow, okExitCodes):
+            case let .installer(url, sha256, arguments, label, slow, okExitCodes, signer):
                 try c.encode("installer", forKey: .type); try c.encode(url, forKey: .url)
+                try c.encodeIfPresent(signer, forKey: .signer)
                 try c.encodeIfPresent(sha256, forKey: .sha256); try c.encode(arguments, forKey: .arguments); try c.encode(label, forKey: .label)
                 try c.encodeIfPresent(slow, forKey: .slow)
                 try c.encodeIfPresent(okExitCodes, forKey: .okExitCodes)
@@ -123,7 +125,7 @@ public struct Recipe: Codable, Sendable, Identifiable {
         /// Short human description for progress display ("Step 2 of 3 — Battle.net-Setup").
         public var progressLabel: String? {
             switch self {
-            case let .installer(_, _, _, label, _, _): return label
+            case let .installer(_, _, _, label, _, _, _): return label
             case let .winetricks(verbs, _): return verbs.joined(separator: " ")
             case .registry: return nil
             case .environment, .renderer, .sync, .winver, .file, .copy, .pin, .note, .dxvkConfig, .dllOverride, .frameCap: return nil
@@ -133,7 +135,7 @@ public struct Recipe: Codable, Sendable, Identifiable {
         /// The step's slow-expectation text, if the recipe declared one.
         public var slowHint: String? {
             switch self {
-            case let .installer(_, _, _, _, slow, _): return slow
+            case let .installer(_, _, _, _, slow, _, _): return slow
             case let .winetricks(_, slow): return slow
             default: return nil
             }
@@ -152,7 +154,7 @@ public struct Recipe: Codable, Sendable, Identifiable {
         /// overrides unapplied). A recipe can still widen the set for an installer with its own
         /// conventions via `okExitCodes`.
         public func accepts(exitStatus: Int32) -> Bool {
-            guard case let .installer(_, _, _, _, _, okExitCodes) = self else { return exitStatus == 0 }
+            guard case let .installer(_, _, _, _, _, okExitCodes, _) = self else { return exitStatus == 0 }
             return exitStatus == 0 || [102, 194, 105].contains(exitStatus)
                 || (okExitCodes ?? []).contains(exitStatus)
         }
@@ -609,11 +611,21 @@ public struct RecipeRunner: Sendable {
             if let slow = step.slowHint { log?("[\(recipe.id)] hint: \(slow)") }
             let runner = WineRunner(paths: paths, engine: engine, bottle: bottle)
             switch step {
-            case let .installer(url, sha256, arguments, label, _, _):
+            case let .installer(url, sha256, arguments, label, _, _, signer):
                 let component = EngineManifest.Component(kind: "installer", url: url, sha256: sha256 ?? "", size: nil, license: nil, optional: nil, acceptance: nil, extract: nil, note: nil, version: nil)
                 let file: URL
                 if sha256 != nil {
-                    file = try await store.download(component, name: label)
+                    do {
+                        file = try await store.download(component, name: label)
+                    } catch TanninError.checksumMismatch(let name, let expected, let actual) where signer != nil {
+                        let other = url.isFileURL ? url : try await downloadUnverified(url)
+                        guard let found = Authenticode.signerName(of: other), found == signer else {
+                            if !url.isFileURL { try? FileManager.default.removeItem(at: other) }
+                            throw TanninError.checksumMismatch(file: name, expected: expected, actual: actual)
+                        }
+                        log?("[\(recipe.id)] \(name) does not match its SHA-256, and its signature by \(found) is valid")
+                        file = other
+                    }
                 } else {
                     file = try await downloadUnverified(url)
                 }
