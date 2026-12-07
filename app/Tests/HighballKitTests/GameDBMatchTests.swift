@@ -12,10 +12,10 @@ final class GameDBMatchTests: XCTestCase {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         try """
         {"id": "marvels-guardians-of-the-galaxy", "title": "Marvel's Guardians of the Galaxy™", "steam_appid": 1088850,
-         "epic_app_name": "63a665088eb1480298f1e57943b225d8", "status": "community", "renderer": "d3dmetal"}
+         "epic_app_name": "63a665088eb1480298f1e57943b225d8", "status": "community", "renderer": "d3dmetal", "provenance": "testname"}
         """.write(to: dir.appending(path: "gotg.json"), atomically: true, encoding: .utf8)
         try """
-        {"id": "epic-only", "title": "Epic Only Game", "status": "community", "renderer": "dxmt"}
+        {"id": "epic-only", "title": "Epic Only Game", "status": "community", "renderer": "dxmt", "provenance": "testname"}
         """.write(to: dir.appending(path: "epic-only.json"), atomically: true, encoding: .utf8)
     }
 

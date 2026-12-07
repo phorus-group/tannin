@@ -16,7 +16,7 @@ final class PlayFromCommandLineTests: XCTestCase {
         XCTAssertEqual(PlayLink.Target(libraryID: "steam:620")?.libraryID, "steam:620")
         // A Battle.net game's link is the one its Mac app would open (highball#417, #432).
         let link = PlayLink.url(for: .battlenet(product: "pro"), token: "t")
-        XCTAssertEqual(link.absoluteString, "highball://play/battlenet/pro?t=t")
+        XCTAssertEqual(link.absoluteString, "tannin://play/battlenet/pro?t=t")
         XCTAssertEqual(PlayLink.parse(link)?.target, .battlenet(product: "pro"))
     }
 

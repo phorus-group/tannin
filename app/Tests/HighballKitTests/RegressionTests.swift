@@ -1447,22 +1447,22 @@ extension RegressionTests {
     // Play links accept typed ids only and round-trip; the stub's files are plain and predictable.
     func testPlayLinkParsingAndStubFiles() throws {
         let u = PlayLink.url(for: .steam(appid: 620), token: "abc")
-        XCTAssertEqual(u.absoluteString, "highball://play/steam/620?t=abc")
+        XCTAssertEqual(u.absoluteString, "tannin://play/steam/620?t=abc")
         XCTAssertEqual(PlayLink.parse(u), PlayLink.Request(target: .steam(appid: 620), token: "abc"))
         let pinID = UUID()
         let p = PlayLink.url(for: .pin(bottle: "Gaming", id: pinID), token: "abc")
         XCTAssertEqual(PlayLink.parse(p)?.target, .pin(bottle: "Gaming", id: pinID))
         XCTAssertEqual(PlayLink.parse(PlayLink.url(for: .epic(appName: "Duck"), token: "x"))?.target.libraryID, "epic:Duck")
-        XCTAssertNil(PlayLink.parse(URL(string: "highball://play/steam/notanumber")!))
-        XCTAssertNil(PlayLink.parse(URL(string: "highball://play/exe/C:/x.exe")!), "no paths, ever")
-        XCTAssertNil(PlayLink.parse(URL(string: "highball://install/steam/620")!), "only play exists")
+        XCTAssertNil(PlayLink.parse(URL(string: "tannin://play/steam/notanumber")!))
+        XCTAssertNil(PlayLink.parse(URL(string: "tannin://play/exe/C:/x.exe")!), "no paths, ever")
+        XCTAssertNil(PlayLink.parse(URL(string: "tannin://install/steam/620")!), "only play exists")
         XCTAssertNil(PlayLink.parse(URL(string: "http://play/steam/620")!))
-        XCTAssertEqual(PlayLink.parse(URL(string: "highball://play/steam/620")!)?.token, nil, "no token: the app confirms")
+        XCTAssertEqual(PlayLink.parse(URL(string: "tannin://play/steam/620")!)?.token, nil, "no token: the app confirms")
 
         XCTAssertEqual(MacAppStub.appName(for: "Half-Life: Alyx"), "Half-Life Alyx")
         XCTAssertEqual(MacAppStub.appName(for: "  "), "Tannin game")
         XCTAssertEqual(MacAppStub.bundleID(for: "steam:620"), "app.tannin.stub.steam-620")
-        XCTAssertTrue(MacAppStub.launchScript(url: u).contains("/usr/bin/open -g 'highball://play/steam/620?t=abc'"), "stubs open the link without bringing Tannin forward (issue #53)")
+        XCTAssertTrue(MacAppStub.launchScript(url: u).contains("/usr/bin/open -g 'tannin://play/steam/620?t=abc'"), "stubs open the link without bringing Tannin forward (issue #53)")
         XCTAssertTrue(MacAppStub.infoPlist(appName: "Portal 2", bundleID: "x").contains("<key>LSUIElement</key><true/>"), "no Dock icon of its own, no window")
     }
 

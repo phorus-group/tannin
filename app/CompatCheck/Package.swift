@@ -12,5 +12,6 @@ let package = Package(
     targets: [
         .target(name: "CompatData"),
         .executableTarget(name: "compat-check", dependencies: ["CompatData"]),
+        .testTarget(name: "CompatDataTests", dependencies: ["CompatData"], path: "Tests/CompatDataTests"),
     ]
 )

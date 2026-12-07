@@ -12,9 +12,14 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.5.0"),
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.6.0"),
+        .package(path: "CompatCheck"),
     ],
     targets: [
-        .target(name: "HighballKit", path: "Sources/HighballKit", swiftSettings: [.enableUpcomingFeature("StrictConcurrency")]),
+        .target(
+            name: "HighballKit",
+            dependencies: [.product(name: "CompatData", package: "CompatCheck")],
+            path: "Sources/HighballKit",
+            swiftSettings: [.enableUpcomingFeature("StrictConcurrency")]),
         .executableTarget(
             name: "highball",
             dependencies: ["HighballKit", .product(name: "ArgumentParser", package: "swift-argument-parser")],

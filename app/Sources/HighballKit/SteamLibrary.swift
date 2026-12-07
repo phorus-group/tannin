@@ -1,3 +1,4 @@
+import CompatData
 import Foundation
 
 /// A game installed by the Windows Steam client inside a bottle, read from
@@ -325,6 +326,7 @@ public struct GameDB: Sendable {
             guard let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { continue }
             for file in files where file.pathExtension == "json" {
                 guard let data = try? Data(contentsOf: file),
+                      (try? JSONDecoder().decode(GameFile.self, from: data))?.hasSource == true,
                       let entry = try? JSONDecoder().decode(GameDBEntry.self, from: data) else { continue }
                 if let appid = entry.steam_appid { index[appid] = entry }
                 if let name = entry.epic_app_name { epic[name] = entry }

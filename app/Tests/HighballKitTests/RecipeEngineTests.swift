@@ -177,8 +177,8 @@ final class RecipeEngineTests: XCTestCase {
     /// let the first screen check install straight onto Wine 10).
     func testTheEARecipeInTheDatabaseNamesTheBundledWine11Engine() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let recipeURL = root.deletingLastPathComponent().appending(path: "highball-db/recipes/launchers/ea-app.json")
-        guard FileManager.default.fileExists(atPath: recipeURL.path) else { throw XCTSkip("no highball-db checkout beside the repo") }
+        let recipeURL = root.deletingLastPathComponent().appending(path: "compat-data/recipes/launchers/ea-app.json")
+        guard FileManager.default.fileExists(atPath: recipeURL.path) else { throw XCTSkip("no compat-data beside app") }
         let ea = try Recipe.load(from: recipeURL)
         let def = try EngineManifest.load(from: root.appending(path: "spike/engine-manifest.json"))
         // Whichever revision the recipe asks for (r4 at first, r15 since 2026-10-05, when the
@@ -196,7 +196,7 @@ final class RecipeEngineTests: XCTestCase {
     /// revision without D3DMetal 4 never passes for it.
     func testTheForzaHorizon6RecipeNamesTheBundledWine11EngineWithD3DMetal4() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let recipeURL = root.deletingLastPathComponent().appending(path: "highball-db/recipes/games/forza-horizon-6.json")
+        let recipeURL = root.deletingLastPathComponent().appending(path: "compat-data/recipes/games/forza-horizon-6.json")
         guard FileManager.default.fileExists(atPath: recipeURL.path) else { throw XCTSkip("no forza-horizon-6 recipe in the highball-db checkout") }
         let fh6 = try Recipe.load(from: recipeURL)
         let named = try XCTUnwrap(fh6.engine, "the Forza Horizon 6 recipe names no engine")

@@ -6,16 +6,12 @@ import XCTest
 /// Skips cleanly when the sibling checkout isn't present (e.g. bare CI).
 final class RecipeDBTests: XCTestCase {
 
-    /// The database the app build bundles, chosen the way Scripts/make-app.sh chooses it: the
-    /// checkout beside the repo, else the build's own clone in .build/highball-db, which a release
-    /// worktree has and which a build resets to origin/main. With the sibling only, the release
-    /// gate skipped six of these seven tests (2026-10-12, the 0.10.15 gate).
+    /// The data the app build bundles, `compat-data` of the monorepo, as Scripts/make-app.sh
+    /// bundles it.
     private var dbRoot: URL {
         let repo = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let sibling = repo.deletingLastPathComponent().appending(path: "highball-db")
-        if FileManager.default.fileExists(atPath: sibling.appending(path: "recipes").path) { return sibling }
-        return repo.appending(path: ".build/highball-db")
+        return repo.deletingLastPathComponent().appending(path: "compat-data")
     }
 
     /// highball-db#195: Wine Mono writes the same NDP v4 Release value as Microsoft's .NET 4.8.1
@@ -24,7 +20,7 @@ final class RecipeDBTests: XCTestCase {
     /// The shipped recipe must look for the real runtime, clr.dll, which Mono never installs.
     func testDotNet48IsNotInstalledWhereOnlyWineMonoIs() throws {
         let f = dbRoot.appending(path: "recipes/tweaks/dotnet48.json")
-        guard FileManager.default.fileExists(atPath: f.path) else { throw XCTSkip("no highball-db checkout beside the repo and no .build/highball-db clone") }
+        guard FileManager.default.fileExists(atPath: f.path) else { throw XCTSkip("no compat-data beside app") }
         let recipe = try JSONDecoder.highball.decode(Recipe.self, from: Data(contentsOf: f))
         let dir = FileManager.default.temporaryDirectory.appending(path: "hb-dotnet-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -42,11 +38,11 @@ final class RecipeDBTests: XCTestCase {
     /// highball#391: every title in the database and every recipe's title makes a usable
     /// environment name, a fifth of them through BottleStore.safeName's replacements.
     func testEveryTitleMakesAnEnvironmentName() throws {
-        guard FileManager.default.fileExists(atPath: dbRoot.appending(path: "db/games").path) else {
-            throw XCTSkip("no highball-db checkout beside the repo and no .build/highball-db clone")
+        guard FileManager.default.fileExists(atPath: dbRoot.appending(path: "games").path) else {
+            throw XCTSkip("no compat-data beside app")
         }
         var titles: [String] = []
-        for dir in ["db/games", "recipes/games", "recipes/launchers", "recipes/tweaks"] {
+        for dir in ["games", "recipes/games", "recipes/launchers", "recipes/tweaks"] {
             let files = (try? FileManager.default.contentsOfDirectory(at: dbRoot.appending(path: dir), includingPropertiesForKeys: nil)) ?? []
             for f in files where f.pathExtension == "json" {
                 if let o = try? JSONSerialization.jsonObject(with: Data(contentsOf: f)) as? [String: Any],
@@ -64,7 +60,7 @@ final class RecipeDBTests: XCTestCase {
     func testAllShippedRecipesDecode() throws {
         let recipes = dbRoot.appending(path: "recipes")
         guard FileManager.default.fileExists(atPath: recipes.path) else {
-            throw XCTSkip("no highball-db checkout beside the repo and no .build/highball-db clone")
+            throw XCTSkip("no compat-data beside app")
         }
         var checked = 0
         for sub in ["launchers", "games", "tweaks"] {
@@ -88,9 +84,9 @@ final class RecipeDBTests: XCTestCase {
     }
 
     func testAllShippedGameDBEntriesDecode() throws {
-        let dir = dbRoot.appending(path: "db/games")
+        let dir = dbRoot.appending(path: "games")
         guard FileManager.default.fileExists(atPath: dir.path) else {
-            throw XCTSkip("no highball-db checkout beside the repo and no .build/highball-db clone")
+            throw XCTSkip("no compat-data beside app")
         }
         var checked = 0
         for f in try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
@@ -140,7 +136,7 @@ final class RecipeDBTests: XCTestCase {
     func testRockstarRecipeAsksForTheWine11EngineInsteadOfBlocking() throws {
         let f = dbRoot.appending(path: "recipes/launchers/rockstar.json")
         guard FileManager.default.fileExists(atPath: f.path) else {
-            throw XCTSkip("no highball-db checkout beside the repo and no .build/highball-db clone")
+            throw XCTSkip("no compat-data beside app")
         }
         let r = try JSONDecoder.highball.decode(Recipe.self, from: Data(contentsOf: f))
         XCTAssertNil(r.blocked, "a blocked recipe refuses on every engine, including the one it works on")
@@ -153,7 +149,7 @@ final class RecipeDBTests: XCTestCase {
     func testVcrunInstallersArePinnedAndVerified() throws {
         let f = dbRoot.appending(path: "recipes/tweaks/vcrun2022.json")
         guard FileManager.default.fileExists(atPath: f.path) else {
-            throw XCTSkip("no highball-db checkout beside the repo and no .build/highball-db clone")
+            throw XCTSkip("no compat-data beside app")
         }
         let r = try JSONDecoder.highball.decode(Recipe.self, from: Data(contentsOf: f))
         var installers = 0
@@ -174,7 +170,7 @@ final class RecipeDBTests: XCTestCase {
     func testGogRecipeUsesOfflineInstaller() throws {
         let f = dbRoot.appending(path: "recipes/launchers/gog-galaxy.json")
         guard FileManager.default.fileExists(atPath: f.path) else {
-            throw XCTSkip("no highball-db checkout beside the repo and no .build/highball-db clone")
+            throw XCTSkip("no compat-data beside app")
         }
         let r = try JSONDecoder.highball.decode(Recipe.self, from: Data(contentsOf: f))
         let installers = r.steps.compactMap { step -> URL? in

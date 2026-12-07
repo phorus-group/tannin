@@ -1,3 +1,4 @@
+import CompatData
 import Foundation
 
 /// A recipe is declarative data (JSON, CC0 in gin-db) describing how to install and configure
@@ -459,7 +460,11 @@ public struct Recipe: Codable, Sendable, Identifiable {
     public var flaky: Flaky?
 
     public static func load(from url: URL) throws -> Recipe {
-        try JSONDecoder.highball.decode(Recipe.self, from: Data(contentsOf: url))
+        let data = try Data(contentsOf: url)
+        guard try JSONDecoder().decode(CompatData.Recipe.self, from: data).hasSource else {
+            throw HighballError.invalid("\(url.lastPathComponent) has no source, neither lastVerified nor provenance")
+        }
+        return try JSONDecoder.highball.decode(Recipe.self, from: data)
     }
 }
 
