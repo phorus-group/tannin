@@ -5,16 +5,26 @@
     "ref": "main",
     "commit": "def2ce27c3c2be437bc274fb2a636c1804a8e41b",
     "licence": "LGPL-2.1-or-later",
-    "in_engine": true
+    "in_engine": true,
+    "tag_match": "wine-*"
   },
   "dxmt": {
-    "kind": "archive",
-    "version": "v0.80",
-    "url": "https://github.com/3Shain/dxmt/releases/download/v0.80/dxmt-v0.80-builtin.tar.gz",
-    "sha256": "8f260e36b5739e68f3bad613381441385c4dc7b85b78ba8de653d5a6a264529d",
-    "licence": "MIT",
-    "licence_url": "https://raw.githubusercontent.com/3Shain/dxmt/v0.80/LICENSE",
-    "in_engine": true
+    "kind": "git",
+    "url": "https://github.com/tannin-app/dxmt.git",
+    "ref": "main",
+    "commit": "168635a0994f0a4e7cafd4f05137a9d2a2c41533",
+    "licence": "LGPL-2.1-or-later",
+    "in_engine": true,
+    "tag_match": "v*"
+  },
+  "llvm": {
+    "kind": "git",
+    "url": "https://github.com/llvm/llvm-project.git",
+    "ref": "llvmorg-15.0.7",
+    "commit": "8dfdcc7b7bf66834a761bd8de445840ef68e4d1a",
+    "licence": "Apache-2.0 WITH LLVM-exception",
+    "in_engine": true,
+    "licence_url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-15.0.7/llvm/LICENSE.TXT"
   },
   "dxvk": {
     "kind": "archive",
@@ -65,6 +75,9 @@
     "freetype",
     "gnutls",
     "sdl2",
-    "molten-vk"
+    "molten-vk",
+    "meson",
+    "ninja",
+    "cmake"
   ]
 }

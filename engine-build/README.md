@@ -22,7 +22,10 @@ Build scripts of the tannin engine, Wine with its graphics layers, for x86_64.
 
 - Wine from the `wine` fork at the commit of `pins.json`, built with i386 and x86_64 code, so it
   runs 32-bit and 64-bit Windows programs.
-- DXMT as Wine's builtin `d3d10core`, `d3d11` and `dxgi`, with `winemetal`, in `lib/wine/`.
+- DXMT, built from the `dxmt` fork, as the tree `lib/wine/dxgi/dxmt/` with `d3d10core`, `d3d11`,
+  `dxgi` and `winemetal` for x86_64 and i386 and `winemetal.so`. compatdb puts the tree first in the
+  search path of each process whose rules pick DXMT, which its built-in rule does for every program.
+  Wine's own `d3d10core`, `d3d11` and `dxgi` stay in `lib/wine/` for the processes that pick wined3d.
 - DXVK in `lib/dxvk/`, for the programs whose game entry picks it.
 - MoltenVK as `lib/libMoltenVK.dylib`.
 - `share/tannin/engine.json` with the version and the pins, `share/tannin/bundle.json` with the
@@ -36,7 +39,8 @@ download whose SHA-256 differs stops the build.
 | Component | Pin | Licence | In the engine |
 |---|---|---|---|
 | `wine` | Commit of the `wine` fork | LGPL 2.1 or later | Yes |
-| `dxmt` | `v0.80` builtin release | MIT | Yes |
+| `dxmt` | Commit of the `dxmt` fork | LGPL 2.1 or later | Yes |
+| `llvm` | `llvmorg-15.0.7`, built without targets and linked into `winemetal.so` | Apache 2.0 with LLVM exception | Yes |
 | `dxvk` | `v3.2` release | zlib | Yes |
 | `moltenvk` | `v1.4.2` macOS release | Apache 2.0 | Yes |
 | `wine-mono` | `11.3.0` | GPL, LGPL and MIT X11 per file | No |
@@ -47,7 +51,7 @@ names.
 
 ## Building
 
-The engine builds on an Intel Mac with the Command Line Tools, Homebrew and Cargo:
+The engine builds on an Intel Mac with full Xcode and its Metal toolchain, Homebrew and Cargo:
 
 ```bash
 make -C engine-build deps package
@@ -57,7 +61,7 @@ make -C engine-build deps package
 |---|---|
 | `deps` | Installs the Homebrew packages of `pins.json` |
 | `wine` | Fetches the pinned Wine commit, runs `configure` with `config/wine-configure-options` and `make`, and installs into `build/stage` |
-| `graphics` | Downloads DXMT, DXVK and MoltenVK, checks their SHA-256 and copies them into `build/stage` |
+| `graphics` | Builds LLVM 15 once, builds DXMT from the pinned commit with Meson for x86_64 and i386, downloads DXVK and MoltenVK, checks their SHA-256 and copies all of them into `build/stage` |
 | `compatdb` | Builds `../compatdb` with Cargo for the deployment target of the built `ntdll.so` and installs it as `lib/wine/x86_64-unix/cxcompatdb.so` |
 | `package` | Writes `build/dist/tannin-engine-x86_64-<version>.tar.xz` |
 | `sources` | Writes the source pack into `build/sources` |

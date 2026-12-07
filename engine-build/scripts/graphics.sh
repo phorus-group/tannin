@@ -3,14 +3,48 @@ source "$(dirname "$0")/lib.sh"
 
 work="$BUILD/graphics"
 rm -rf "$work"
-mkdir -p "$work" "$STAGE/lib/wine/x86_64-windows" "$STAGE/lib/wine/i386-windows" \
-  "$STAGE/lib/wine/x86_64-unix" "$STAGE/lib/dxvk/x86_64-windows" "$STAGE/lib/dxvk/i386-windows"
+mkdir -p "$work" "$STAGE/lib/dxvk/x86_64-windows" "$STAGE/lib/dxvk/i386-windows"
 
-tar -xzf "$(fetch dxmt)" -C "$work"
-dxmt="$work/$(pin dxmt version)"
-cp "$dxmt"/x86_64-windows/*.dll "$STAGE/lib/wine/x86_64-windows/"
-cp "$dxmt"/i386-windows/*.dll "$STAGE/lib/wine/i386-windows/"
-cp "$dxmt"/x86_64-unix/*.so "$STAGE/lib/wine/x86_64-unix/"
+src="$BUILD/src/dxmt"
+commit="$(pin dxmt commit)"
+if [ ! -d "$src/.git" ]; then
+  mkdir -p "$src"
+  git -C "$src" init -q
+fi
+git -C "$src" fetch -q --depth 1 "${DXMT_SOURCE:-$(pin dxmt url)}" "$commit"
+git -C "$src" checkout -q --force "$commit"
+git -C "$src" submodule update -q --init --depth 1
+
+llvm="${LLVM_PATH:-$BUILD/llvm-$ARCH}"
+"$ENGINE_DIR/scripts/llvm.sh" "$llvm"
+
+native="$work/native-$ARCH.txt"
+cat > "$native" <<NATIVE
+[binaries]
+c = ['clang', '-arch', '$ARCH']
+cpp = ['clang++', '-arch', '$ARCH']
+objc = ['clang', '-arch', '$ARCH']
+objcpp = ['clang++', '-arch', '$ARCH']
+NATIVE
+
+for cross in build-win64.txt build-win32.txt; do
+  meson setup "$work/${cross%.txt}" "$src" --cross-file "$src/$cross" --native-file "$native" \
+    -Dnative_llvm_path="$llvm" -Dwine_build_path="$BUILD/obj/wine-$ARCH" \
+    --buildtype release --strip --prefix "$work/dxmt"
+  meson compile -C "$work/${cross%.txt}"
+  meson install -C "$work/${cross%.txt}"
+done
+
+tree="$STAGE/lib/wine/dxgi/dxmt"
+rm -rf "$tree"
+mkdir -p "$tree"
+for dir in x86_64-windows i386-windows x86_64-unix; do
+  mkdir -p "$tree/$dir"
+  find "$work/dxmt/$dir" -type f ! -name '*.a' -exec cp {} "$tree/$dir/" \;
+done
+for dir in x86_64-windows i386-windows; do
+  cp "$tree/$dir/winemetal.dll" "$STAGE/lib/wine/$dir/winemetal.dll"
+done
 
 tar -xzf "$(fetch dxvk)" -C "$work"
 dxvk="$work/dxvk-$(pin dxvk version | sed 's/^v//')"

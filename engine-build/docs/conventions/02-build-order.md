@@ -6,6 +6,9 @@
   `scripts/` that the `Makefile` calls.
 - Wine is built for x86_64 with `--enable-archs=i386,x86_64` and mingw-w64 gcc for its Windows half.
 - The x86_64 engine builds on an Intel runner, `macos-26-intel`, without Rosetta.
-- DXMT's Windows DLLs and `winemetal.so` go into `lib/wine/`, where they take the place of Wine's
-  own `d3d10core`, `d3d11` and `dxgi`. DXVK goes into `lib/dxvk/`.
+- DXMT is built from the pinned commit of the `dxmt` fork, against the Wine build tree of the same
+  run, with LLVM 15.0.7. Its files go into the tree `lib/wine/dxgi/dxmt/`, and Wine's own
+  `d3d10core`, `d3d11` and `dxgi` stay in `lib/wine/<arch>-windows/`. `winemetal.dll` is also copied
+  into `lib/wine/<arch>-windows/`, because Wine loads a builtin from a prepended tree only when the
+  prefix has its placeholder. DXVK goes into `lib/dxvk/`.
 - Scripts run with the `bash` 3.2 of macOS and use options that BSD and GNU tools share.
