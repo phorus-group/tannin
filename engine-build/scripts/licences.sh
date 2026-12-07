@@ -12,6 +12,9 @@ else
   cp "$BUILD/src/dxmt/LICENSE.OLD" "$target/dxmt-LICENSE.OLD"
   cp "$BUILD/src/dxmt/COPYING.LIB" "$target/dxmt-COPYING.LIB"
 fi
+for name in $(jq -r 'to_entries[] | select(.value.licence_file? != null) | .key' "$PINS"); do
+  cp "$BUILD/hostlibs-src/$name/$(pin "$name" licence_file)" "$target/$name-LICENSE"
+done
 cp "$ENGINE_DIR/../compatdb/LICENSE" "$target/compatdb-LICENSE"
 cp "$ENGINE_DIR/../compatdb/LICENSE.mach9" "$target/compatdb-LICENSE.mach9"
 for name in $(jq -r 'to_entries[] | select(.value.licence_url? != null) | .key' "$PINS"); do

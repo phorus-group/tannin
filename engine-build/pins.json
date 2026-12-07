@@ -104,5 +104,41 @@
     "meson",
     "ninja",
     "cmake"
-  ]
+  ],
+  "freetype": {
+    "kind": "archive",
+    "version": "2.13.3",
+    "url": "https://download.savannah.gnu.org/releases/freetype/freetype-2.13.3.tar.xz",
+    "sha256": "0550350666d427c74daeb85d5ac7bb353acba5f76956395995311a9c6f063289",
+    "licence": "FTL OR GPL-2.0-or-later",
+    "licence_url": "https://gitlab.freedesktop.org/freetype/freetype/-/raw/VER-2-13-3/LICENSE.TXT",
+    "in_engine": true
+  },
+  "gmp": {
+    "kind": "archive",
+    "version": "6.3.0",
+    "url": "https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz",
+    "sha256": "a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898",
+    "licence": "LGPL-3.0-or-later OR GPL-2.0-or-later",
+    "in_engine": true,
+    "licence_file": "COPYING.LESSERv3"
+  },
+  "nettle": {
+    "kind": "archive",
+    "version": "3.10.1",
+    "url": "https://ftp.gnu.org/gnu/nettle/nettle-3.10.1.tar.gz",
+    "sha256": "b0fcdd7fc0cdea6e80dcf1dd85ba794af0d5b4a57e26397eee3bc193272d9132",
+    "licence": "LGPL-3.0-or-later OR GPL-2.0-or-later",
+    "licence_url": "https://git.lysator.liu.se/nettle/nettle/-/raw/nettle_3.10.1_release_20241230/COPYING.LESSERv3",
+    "in_engine": true
+  },
+  "gnutls": {
+    "kind": "archive",
+    "version": "3.8.9",
+    "url": "https://www.gnupg.org/ftp/gcrypt/gnutls/v3.8/gnutls-3.8.9.tar.xz",
+    "sha256": "69e113d802d1670c4d5ac1b99040b1f2d5c7c05daec5003813c049b5184820ed",
+    "licence": "LGPL-2.1-or-later",
+    "licence_url": "https://gitlab.com/gnutls/gnutls/-/raw/3.8.9/COPYING.LESSERv2",
+    "in_engine": true
+  }
 }

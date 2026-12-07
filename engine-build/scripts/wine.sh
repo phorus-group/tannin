@@ -32,6 +32,11 @@ tar -xf "$(fetch moltenvk)" -C "$moltenvk"
 export CPPFLAGS="-I$moltenvk/MoltenVK/MoltenVK/include ${CPPFLAGS:-}"
 export LDFLAGS="-L$moltenvk/MoltenVK/MoltenVK/dynamic/dylib/macOS ${LDFLAGS:-}"
 
+hostlibs="$BUILD/hostlibs-$ARCH"
+export PKG_CONFIG_PATH="$hostlibs/lib/pkgconfig"
+export CPPFLAGS="-I$hostlibs/include $CPPFLAGS"
+export LDFLAGS="-L$hostlibs/lib -Wl,-rpath,$hostlibs/lib $LDFLAGS"
+
 bison_dir="$(brew --prefix bison 2>/dev/null)/bin"
 export PATH="$bison_dir:$PATH"
 
