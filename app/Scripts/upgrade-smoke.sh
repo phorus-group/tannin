@@ -5,8 +5,7 @@
 # name ("CS"), holding an installed Steam game, written in the previous release's on-disk
 # shape. Then checks, through the CLI, that the environment lists as real (not DAMAGED).
 # With --screen it also launches the app on that home and requires a window within 30 s,
-# saving a capture to look at. Records private/upgrade-smoke/latest.json, which
-# Scripts/release.sh reads (warn-only, like render-smoke).
+# saving a capture to look at. Records private/upgrade-smoke/latest.json.
 #
 # Why: the 0.8.0 regression (#21) was invisible to every existing check because each one
 # starts from an empty home. Unit tests cover the same contract headlessly

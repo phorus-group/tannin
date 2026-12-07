@@ -5,7 +5,7 @@
 # Installs the engine the way a real user gets it — from the BUILT APP BUNDLE's
 # manifest, winetricks fetched live — into an isolated TANNIN_HOME, then audits.
 #
-# Usage: Scripts/e2e-install.sh [--with-dotnet48] [--db <highball-db checkout>]
+# Usage: Scripts/e2e-install.sh [--with-dotnet48] [--db <compat-data folder>]
 # Env:   TANNIN_HOME (default $HOME/hb-e2e). Everything except downloads/ and
 #        xdg-cache/ is wiped at start; those two persist so CI can cache them
 #        (every reused download is sha256-reverified by the app / by winetricks).
@@ -97,10 +97,7 @@ if echo "$out" | grep -qi 'Library not loaded'; then echo "broken engine/lib run
 echo "wine smoke ok"
 
 step "vcrun2022 recipe (live aka.ms fetch — its sha256 is null by design, Microsoft rotates in place)"
-if [ -z "$DB" ]; then
-  DB="$TANNIN_HOME/highball-db"
-  git clone --depth 1 https://github.com/gauthierpiarrette/highball-db.git "$DB"
-fi
+[ -n "$DB" ] || DB="$PWD/../compat-data"
 "$HB" recipe apply e2e "$DB/recipes/tweaks/vcrun2022.json"
 test -f "$B/drive_c/windows/system32/vcruntime140.dll" || { echo "vcruntime140 (x64) missing"; exit 1; }
 test -f "$B/drive_c/windows/syswow64/vcruntime140.dll" || { echo "vcruntime140 (x86) missing"; exit 1; }

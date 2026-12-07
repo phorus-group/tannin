@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Assemble the folder that becomes the Tannin disk image: the app, the Applications
 # drop link, the rendered window background, the volume icon, and the committed Finder
-# layout. Shared by release.sh (the real image) and dmg-layout.sh (which re-bakes the layout).
+# layout. Shared by make-dmg.sh (the real image) and dmg-layout.sh (which re-bakes the layout).
 # Usage: Scripts/dmg-stage.sh <stage-dir>   (needs dist/Tannin.app)
 set -euo pipefail
 cd "$(dirname "$0")/.."

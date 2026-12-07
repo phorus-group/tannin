@@ -1,7 +1,5 @@
 #!/bin/zsh
-# Release gate: the automated checks in one run, one result file. Scripts/release.sh refuses a beta
-# or stable release without a passing result younger than 24 hours for the commit being released
-# (--hotfix skips the gate and only warns, so an urgent fix is never hostage to a ten-minute run).
+# Release gate: the automated checks in one run, one result file.
 #
 # Required: upgrade-smoke (an existing home stays visible after an update), firstrun-smoke (an empty
 # home installs the engine and shows the window), launch-window-smoke (the main window comes back

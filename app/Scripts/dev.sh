@@ -1,6 +1,6 @@
 #!/bin/zsh
-# Rebuild dist/Tannin.app and reopen it when Sources change. A change in the sibling
-# highball-db checkout reopens the app without a compile. Steam and Wine stay up.
+# Rebuild dist/Tannin.app and reopen it when Sources change. A change in
+# ../compat-data reopens the app without a compile. Steam and Wine stay up.
 # Stop with Ctrl+C. Run from the repository: Scripts/dev.sh
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -8,7 +8,7 @@ cd "$ROOT"
 
 APP="$ROOT/dist/Tannin.app"
 BIN="$APP/Contents/MacOS/Tannin"
-DB="$ROOT/../highball-db"
+DB="$ROOT/../compat-data"
 STAMP="$ROOT/.build/dev-make-app.stamp"
 pid=""
 
@@ -32,8 +32,8 @@ code_stamp() {
 }
 
 data_stamp() {
-  [[ -d "$DB/db" ]] || { echo none; return; }
-  find "$DB/db" "$DB/recipes" -type f -name '*.json' \
+  [[ -d "$DB/games" ]] || { echo none; return; }
+  find "$DB/games" "$DB/recipes" -type f -name '*.json' \
       -exec stat -f '%m %N' {} + 2>/dev/null | sort | shasum | awk '{print $1}'
 }
 
@@ -136,7 +136,7 @@ else
 fi
 stamp="$(combined_stamp)"
 code_at_launch="${stamp%% *}"
-echo "Watching Sources and ../highball-db. Ctrl+C stops the app. Steam keeps running."
+echo "Watching Sources and ../compat-data. Ctrl+C stops the app. Steam keeps running."
 while true; do
   sleep 1
   now="$(combined_stamp)"
@@ -147,7 +147,7 @@ while true; do
     code_now="${stamp%% *}"
     data_now="${stamp#* }"
     # code_stamp is the first field. A database-only edit relaunches the same binary:
-    # the debug app reads the sibling highball-db checkout at launch.
+    # the debug app reads ../compat-data at launch.
     if [[ "$code_now" != "$code_at_launch" ]]; then
       start_app swift
     else

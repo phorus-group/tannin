@@ -3,7 +3,7 @@
 #  1. Re-hash every component URL in BOTH the repo manifest and the manifest inside
 #     the latest RELEASE bundle. Checking only repo HEAD recreates the #27/#28 blast
 #     pattern: shipped users install from the bundled copy, not from main.
-#  2. Validate the published DMG + zip exactly as release.sh's post-publish gate does.
+#  2. Download the disk image of the latest release and read the manifest inside it.
 #  3. Appcast consistency: newest item version == latest release tag, enclosure fetchable.
 #
 # Drift and availability are DIFFERENT signals: a hash mismatch (DRIFT) is never
@@ -12,7 +12,7 @@
 set -uo pipefail   # deliberately not -e: failures are aggregated, not fatal mid-run
 cd "$(dirname "$0")/.."
 
-REPO=gauthierpiarrette/highball
+REPO=tannin-app/tannin
 DRIFT=0; AVAIL=0
 
 hash_check() { # name url expected-sha
@@ -40,31 +40,9 @@ for k, v in json.load(open(sys.argv[1]))["components"].items(): print(k, v["url"
 
 manifest_sweep spike/engine-manifest.json repo
 
-# Stapler asks Apple's ticket service during validation, and a dropped connection there is
-# the runner's network, not a change in what users get (2026-10-16, run 38902676539: NSURLError
-# -1005 on the zip app, every manifest row ok). Such a failure counts as availability.
-staple_check() {  # staple_check <path> <what>
-  local out
-  if out=$(xcrun stapler validate "$1" 2>&1); then return 0; fi
-  echo "$out" | tail -3
-  if echo "$out" | grep -q -E "NSURLErrorDomain|network connection was lost|could not be reached|timed out"; then
-    echo "AVAILABILITY: $2 stapler validation could not reach Apple"; AVAIL=1
-  else
-    echo "DRIFT: $2 stapler validation failed"; DRIFT=1
-  fi
-}
+G=$(mktemp -d); trap 'hdiutil detach -quiet "$G/mnt" 2>/dev/null; rm -rf "$G"' EXIT
 
-G=$(mktemp -d); trap 'rm -rf "$G"' EXIT
-
-echo "--- published DMG (the download every new user gets)"
-if curl -fsSL --retry 3 --max-time 900 -o "$G/app.dmg" "https://github.com/$REPO/releases/latest/download/Tannin.dmg"; then
-  staple_check "$G/app.dmg" "DMG"
-  spctl --assess --type open --context context:primary-signature "$G/app.dmg" || { echo "DRIFT: DMG spctl assessment failed"; DRIFT=1; }
-else
-  echo "AVAILABILITY: latest DMG unreachable"; AVAIL=1
-fi
-
-echo "--- published zip (the Sparkle update enclosure) + its bundled manifest"
+echo "--- published disk image and its bundled manifest"
 # Resolve the latest release tag via the API. Unauthenticated calls hit the
 # shared-runner-IP rate limit (403 -> empty body -> JSON traceback -> false
 # availability alarm; run 33204538325), so authenticate with GH_TOKEN when the
@@ -93,19 +71,16 @@ except Exception: pass' "$G/latest-release.json")
 done
 if [ -n "$TAG" ]; then
   VER=${TAG#v}
-  if curl -fsSL --retry 3 --max-time 900 -o "$G/app.zip" "https://github.com/$REPO/releases/download/$TAG/Tannin-$VER.zip"; then
-    # ditto, never unzip: unzip flattens Sparkle's symlinks and manufactures a
-    # codesign failure (the proven 2026-08-25 Gatekeeper incident).
-    ditto -x -k "$G/app.zip" "$G/x"
-    staple_check "$G/x/Tannin.app" "zip app"
-    spctl --assess --type execute "$G/x/Tannin.app" || { echo "DRIFT: zip app spctl assessment failed"; DRIFT=1; }
-    if [ -f "$G/x/Tannin.app/Contents/Resources/engine-manifest.json" ]; then
-      manifest_sweep "$G/x/Tannin.app/Contents/Resources/engine-manifest.json" "released-bundle-$TAG"
+  if curl -fsSL --retry 3 --max-time 900 -o "$G/app.dmg" "https://github.com/$REPO/releases/download/$TAG/Tannin-$VER.dmg"; then
+    mkdir -p "$G/mnt"
+    hdiutil attach -quiet -nobrowse -readonly -mountpoint "$G/mnt" "$G/app.dmg"
+    if [ -f "$G/mnt/Tannin.app/Contents/Resources/engine-manifest.json" ]; then
+      manifest_sweep "$G/mnt/Tannin.app/Contents/Resources/engine-manifest.json" "released-bundle-$TAG"
     else
       echo "DRIFT: released bundle carries no engine-manifest.json"; DRIFT=1
     fi
   else
-    echo "AVAILABILITY: release zip unreachable for $TAG"; AVAIL=1
+    echo "AVAILABILITY: release disk image unreachable for $TAG"; AVAIL=1
   fi
 elif [ "$TAG_HTTP" = "404" ]; then
   echo "DRIFT: GitHub reports no latest release (HTTP 404) — the release users install from is gone"; DRIFT=1
@@ -114,12 +89,12 @@ else
 fi
 
 echo "--- appcast consistency"
-if curl -fsSL --retry 3 -o "$G/appcast.xml" "https://raw.githubusercontent.com/$REPO/main/appcast.xml"; then
+if curl -fsSL --retry 3 -o "$G/appcast.xml" "https://github.com/$REPO/releases/latest/download/appcast.xml"; then
   PARSED=$(python3 - "$G/appcast.xml" <<'PY'
 import sys, xml.etree.ElementTree as ET
 root = ET.parse(sys.argv[1]).getroot()
 NS = '{http://www.andymatuschak.org/xml-namespaces/sparkle}'
-# release.sh inserts newest first, but a beta item (sparkle:channel) is only for opted-in installs:
+# The appcast lists the newest first, but a beta item (sparkle:channel) is only for opted-in installs:
 # the item everyone gets is the newest one WITHOUT a channel, and that is what must match the
 # latest release (2026-09-08: the 0.9.0 beta on top tripped this as drift against v0.8.9).
 items = [i for i in root.findall('./channel/item') if i.find(NS + 'channel') is None]

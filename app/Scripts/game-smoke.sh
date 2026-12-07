@@ -7,8 +7,8 @@
 # Steam under the row's renderer (a game inherits the running client's renderer), launch, wait
 # for a window, then take three captures ten seconds apart and require that they differ (a
 # frozen or blank window fails) and that no Wine crash dialog appeared. Records
-# private/game-smoke/latest.json {passed, epoch, date, results[]}, which Scripts/release.sh
-# reads (warn-only, 14-day window). Captures land in private/game-smoke/.
+# private/game-smoke/latest.json {passed, epoch, date, results[]}. Captures are written to
+# private/game-smoke/.
 #
 # Titles that are not installed are skipped (reported as "not installed"), so the gate only
 # ever measures what this machine has; the release note says what was covered.

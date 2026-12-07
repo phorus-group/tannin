@@ -5,8 +5,7 @@
 #   and dxmt/D3D9 — the combination that shipped broken from 0.7.9 to 0.7.16.
 # Pass criterion is liveness (still rendering at T+45 s, no dyld/library failure,
 # expected DXVK banner state) — a headless script cannot judge pixels; real-game
-# verification stays a human job. Result lands in private/render-smoke/latest.json,
-# which release.sh checks for freshness.
+# verification stays a human job. The result is written to private/render-smoke/latest.json.
 #
 # Run it on the dev machine when convenient (windows will appear briefly).
 set -euo pipefail

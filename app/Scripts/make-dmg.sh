@@ -1,7 +1,6 @@
 #!/bin/zsh
 # Build dist/Tannin.dmg from dist/Tannin.app: the designed drag-to-Applications window
 # (Scripts/dmg-stage.sh) on a compressed read-only image, with the app icon as the volume icon.
-# Signing and notarization stay in release.sh so this can be run and inspected locally.
 # Usage: Scripts/make-dmg.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
