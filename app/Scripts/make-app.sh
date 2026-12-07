@@ -19,12 +19,9 @@ fi
 # that reads it runs on the builder's Mac and crashes at launch everywhere else (PR #230,
 # 2026-10-01). App resources go through Bundle.main, from the files this script copies.
 if grep -rq "Bundle\.module" Sources/TanninApp; then echo "error: Sources/TanninApp reads Bundle.module; use Bundle.main and copy the file here" >&2; exit 1; fi
-# The SDK goes into the link by hand. SwiftPM 6.4's Swift Build links without an SDK version, so the
-# binary recorded its deployment target (14.0) as its SDK, and macOS 26 and later drew the whole app
-# in their compatibility look: a separate solid toolbar instead of the one that sits on the library
-# (highball#834). Every build made on this Mac since 0.10.27 was like that; 0.10.23, built on the M4,
-# recorded 26.5. Measured 2026-12-04 with Xcode 27.2: a bare SwiftPM package records sdk 14.0, swiftc
-# alone records 27.2, and these flags give SwiftPM's build 27.2.
+# The SDK goes into the link by hand. SwiftPM's build links without an SDK version, so the binary
+# records its deployment target as its SDK, and macOS 26 and later then draw the app in their
+# compatibility look with a separate solid toolbar.
 SDK_VERSION=$(xcrun --show-sdk-version)
 swift build -c "$CONFIG" --product TanninApp \
   -Xlinker -platform_version -Xlinker macos -Xlinker 14.0 -Xlinker "$SDK_VERSION"
@@ -50,9 +47,8 @@ cp -R "$SPARKLE_FW" "$APP/Contents/Frameworks/"
 # in the developer portal on 2026-10-04, it expires 2044-09-29) and is signed with the entitlements
 # below. An arm64 engine points its `wine` at this binary; nothing is ever copied into the bundle.
 # The loader links with -x86_64_layout_emulation, which only Xcode 26.4's linker knows. A release
-# needs it; a debug build on an older Xcode (CI's macos-15 runners, a contributor's Mac) goes on
-# without the helper, which only an arm64 engine would use and none ships yet (PR gate failure on
-# highball#260, 2026-10-05: "ld: unknown options: -x86_64_layout_emulation").
+# needs it; a debug build on an older Xcode goes on without the helper, which only an arm64 engine
+# would use.
 # The games category is what lets macOS Game Mode engage: gamepolicyd labels a process a game from
 # its bundle's LSApplicationCategoryType (labelReason=appStoreCategory) and enables the mode while a
 # labeled process has input focus. A bare Wine loader is never labeled, and these exact keys without
@@ -116,50 +112,26 @@ if [ -n "${ENGINE_ARCHIVE:-}" ]; then
 else
   cp spike/engine-manifest.json "$APP/Contents/Resources/engine-manifest.json"
 fi
-# cabextract for winetricks (the core fonts tweak needs it and macOS has none, highball#96), built
-# from its pinned source by spike/tools/build-cabextract.sh, GPL-3.0-or-later, licence shipped beside it.
+# cabextract for winetricks, which the core fonts tweak needs, built from its pinned source by spike/tools/build-cabextract.sh, GPL-3.0-or-later, licence shipped beside it.
 spike/tools/build-cabextract.sh >/dev/null 2>&1 || { echo "error: could not build cabextract (spike/tools/build-cabextract.sh)" >&2; exit 1; }
 mkdir -p "$APP/Contents/Resources/tools"
 cp spike/tools/cabextract "$APP/Contents/Resources/tools/cabextract"
 cp spike/tools/cabextract.LICENSE "$APP/Contents/Resources/tools/cabextract.LICENSE"
-# A stand-in for `lipo -archs`, which winetricks asks which Wine it runs: macOS's own lipo needs
-# Xcode's tools and an accepted Xcode licence, and without them the core fonts step failed
-# (highball#135, #183). A shell script reading the Mach-O header; the bundle's seal covers it.
+# A stand-in for `lipo -archs`, which winetricks uses to ask which Wine it runs. macOS's own lipo
+# needs Xcode's tools and an accepted Xcode licence. The stand-in reads the Mach-O header.
 cp spike/tools/lipo "$APP/Contents/Resources/tools/lipo"
 RECIPES="../compat-data/recipes"
-if [ ! -d "$RECIPES" ]; then
-  # Without a sibling checkout the build keeps its own clone in .build, and that clone must be the
-  # database as published now: 0.10.6 shipped from a clone left at an earlier build's commit and
-  # lacked the night's rows and the Bloody Spell recipe its notes announced (2026-10-05). The cache
-  # is ours and never edited, so it is reset to origin's main on every build; a release build
-  # refuses to go on when that fails.
-  RECIPES=".build/highball-db/recipes"
-  if [ -d .build/highball-db/.git ]; then
-    if ! { git -C .build/highball-db fetch -q --depth 1 origin main && git -C .build/highball-db reset -q --hard FETCH_HEAD; }; then
-      if [ "$CONFIG" = release ]; then echo "error: could not update .build/highball-db to origin/main; a release must bundle the current database" >&2; exit 1; fi
-      echo "note: .build/highball-db could not be updated, bundling it as it is"
-    fi
-  else
-    git clone -q --depth 1 https://github.com/gauthierpiarrette/highball-db.git .build/highball-db
-  fi
-fi
+[ -d "$RECIPES" ] || { echo "error: $RECIPES not found, run from app/ in the tannin repository" >&2; exit 1; }
 echo "database: $(git -C "$(dirname "$RECIPES")" log -1 --format='%h %cs %s' 2>/dev/null | cut -c1-80)"
 for f in "$RECIPES"/launchers/*.json "$RECIPES"/games/*.json "$RECIPES"/tweaks/*.json; do cp "$f" "$APP/Contents/Resources/"; done
 DBDIR="$(dirname "$RECIPES")/games"
 [ -d "$DBDIR" ] || DBDIR="$(dirname "$RECIPES")/db/games"
 if [ -d "$DBDIR" ]; then mkdir -p "$APP/Contents/Resources/db-games"; cp "$DBDIR"/*.json "$APP/Contents/Resources/db-games/"; fi
 
-# App icon: Resources/AppIcon.icon is the icon in Icon Composer's format. actool compiles it into
-# Assets.car (CFBundleIconName), which holds the Liquid Glass icon macOS 26 and later draw and flat
-# images of it at every size up to 1024 px, the ones macOS 14 and 15 should draw (assetutil --info,
-# 2026-10-19; not looked at on those systems). The checked-in AppIcon.icns (CFBundleIconFile) is a
-# render of the same icon at every size up to 1024 px, for a build without an actool that reads .icon
-# files (CI's Xcode 16); actool's own icns stops at 256. The 512 px png is the copy the app loads
-# itself (the empty environment view, launcher shortcuts in ~/Applications/Tannin, the Dock icon of
-# a bare SwiftPM run). A release needs Assets.car, so it never ships the flat icon by accident.
-# Xcode 26.6's actool, which builds releases, throws on Icon Composer's newer refraction effect
-# ("features": ["refractivity"], "attempt to insert nil object"), so the icon leaves it out; on
-# macOS 27 this icon draws the same without it (2026-10-19).
+# App icon: Resources/AppIcon.icon is the icon in Icon Composer's format, a gradient fill with the
+# drop and play triangle layers. actool compiles it into Assets.car (CFBundleIconName). AppIcon.icns
+# (CFBundleIconFile) and the 512 px AppIcon.png are renders of the compiled icon, for an actool that
+# cannot read .icon files and for the views that draw the icon themselves. A release needs Assets.car.
 cp Resources/AppIcon.icns Resources/AppIcon.png "$APP/Contents/Resources/"
 ICONTMP=$(mktemp -d)
 if xcrun actool "$PWD/Resources/AppIcon.icon" --compile "$ICONTMP" --platform macosx --minimum-deployment-target 14.0 \
