@@ -19,7 +19,7 @@ enum AcceptanceDriver {
                 guard let since = shown?.since, Date().timeIntervalSince(since) >= 10 else { continue }
                 switch page {
                 case .welcome: model.setupPage = .checks
-                case .checks: model.startEngineInstall()
+                case .checks where model.checks().ok: model.startEngineInstall()
                 case .engine where model.enginePhase == .done: model.setupPage = .steamOffer
                 case .steamOffer: model.installSteam()
                 default: break

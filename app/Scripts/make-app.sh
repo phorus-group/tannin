@@ -9,6 +9,10 @@ CONFIG="${1:-release}"
 VERSION="${2:-0.0.0-dev}"
 FEED_URL="https://github.com/tannin-app/tannin/releases/latest/download/appcast.xml"
 ED_PUBLIC_KEY="${SPARKLE_PUBLIC_KEY:-}"
+if [ "$CONFIG" = release ] && [ -z "$ED_PUBLIC_KEY" ]; then
+  echo "error: a release build needs SPARKLE_PUBLIC_KEY, the public key of the update feed" >&2
+  exit 1
+fi
 
 # Check each dictionary separately, including formatting and newline integrity.
 python3 Scripts/audit-localization.py
