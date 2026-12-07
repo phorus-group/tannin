@@ -1,0 +1,10 @@
+{
+  "id": "testlauncher",
+  "kind": "launcher",
+  "title": "Test launcher",
+  "steps": [
+    { "type": "installer", "url": "https://example.com/setup.exe", "sha256": null, "arguments": ["/S"], "label": "Setup" },
+    { "type": "note", "text": "testnote" }
+  ],
+  "lastVerified": { "date": "2026-12-07", "engine": "testengine" }
+}
