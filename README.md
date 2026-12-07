@@ -7,8 +7,9 @@
 [![compat-data license](https://img.shields.io/badge/compat--data-CC0%201.0-blue.svg?style=flat)](compat-data/LICENSE)
 [![tests license](https://img.shields.io/badge/tests-GPL%203.0-blue.svg?style=flat)](tests/LICENSE)
 
-Free and open source Mac application that runs Windows games through Wine, to play online with
-friends on Windows.
+Free and open source Mac application for Windows games, built on Wine. It installs its own Wine
+engine and the Windows Steam client, shows which games of the Steam library run, and starts them,
+also to play online with friends who are on Windows.
 
 ### Notes
 
@@ -21,55 +22,44 @@ friends on Windows.
 
 ## Table of contents
 
-- [What this repository is](#what-this-repository-is)
-- [app](#app)
-- [engine-build](#engine-build)
-- [compatdb](#compatdb)
-- [compat-data](#compat-data)
-- [tests](#tests)
-- [Installing](#installing)
+- [What tannin does](#what-tannin-does)
+- [Getting started](#getting-started)
+  - [Installing](#installing)
+  - [The first start](#the-first-start)
+  - [Playing a game](#playing-a-game)
+- [How it works](#how-it-works)
+  - [The engine](#the-engine)
+  - [Bottles](#bottles)
+  - [Graphics](#graphics)
+  - [Settings for one game](#settings-for-one-game)
+  - [Which games run](#which-games-run)
 - [Not supported](#not-supported)
+- [What is in this repository](#what-is-in-this-repository)
+- [Licences](#licences)
 - [Building and contributing](#building-and-contributing)
 - [Authors and acknowledgment](#authors-and-acknowledgment)
 
----
+***
 
-## What this repository is
+## What tannin does
 
-The monorepo of tannin. It has phorus group's own code in five folders, each with its own
-`LICENSE`. The Wine, Mesa, DXMT and vkd3d-proton forks and the Homebrew tap have their own
-repositories. [docs/conventions/01-repositories.md](docs/conventions/01-repositories.md) says which
-code goes where.
+- Checks Rosetta on Apple silicon and the free disk space before setup.
+- Downloads the engine, Wine with its graphics layers, and checks its SHA-256 before it unpacks it.
+- Installs the Windows Steam client in a bottle of its own, and waits for the Steam sign-in.
+- Lists the games of the Steam account with their cover, whether they run, and their anti-cheat.
+- Starts a game alone, or with the Steam window open to play with friends.
+- Runs any Windows program, `.exe`, `.msi` or `.bat`, in a bottle the user makes.
+- Marks games with kernel-level anti-cheat as not supported before they are downloaded.
+- Draws a frame around the Dock icon of each Windows program it runs, to tell it apart from a Mac
+  app. A setting turns the frame off.
+- Updates itself through Sparkle.
 
-## app
+The application also has a command line tool, `tannin`, for bottles, engines, recipes and the Epic
+and GOG libraries. [app/README.md](app/README.md) describes both.
 
-The Mac application the player opens. It installs the engine and Steam, and starts the games. GPL 3.0. It builds with
-`swift build -c release` in `app`, see [app/README.md](app/README.md).
+## Getting started
 
-## engine-build
-
-The build scripts of the engine, Wine with its graphics layers and `compatdb`, and the pins of
-every component with SHA-256. LGPL 2.1 or later. The build entry point is `make deps package`, see
-[engine-build/README.md](engine-build/README.md).
-
-## compatdb
-
-The per-process rule library that Wine's `ntdll` loads in every process, Mach9's `compatdb`.
-zlib. It builds with `cargo build --release`, see [compatdb/README.md](compatdb/README.md).
-
-## compat-data
-
-Install recipes, per-game files, reports and test records, as JSON with a schema. CC0 1.0, and MIT
-for `anticheat/`. It is checked with
-`swift run --package-path app/CompatCheck compat-check compat-data`, see
-[compat-data/README.md](compat-data/README.md).
-
-## tests
-
-Scripts that will run the store clients and games on phorus group's own test Macs and write each
-result as a record into `compat-data`. GPL 3.0.
-
-## Installing
+### Installing
 
 tannin will not be signed with an Apple Developer ID, and macOS will refuse it on the first start.
 These are the steps of Apple's page [Safely open apps on your Mac](https://support.apple.com/en-us/102445).
@@ -85,11 +75,110 @@ employer set to allow App Store apps only will not run tannin.
 The releases will be signed with one self-signed certificate. Its SHA-1 will be published here, so
 that a download can be checked against it.
 
+With Homebrew, the application will install from the tap of the
+[homebrew-tap](https://github.com/tannin-app/homebrew-tap) repository:
+
+```bash
+brew tap tannin-app/tap
+brew install --cask tannin
+```
+
+### The first start
+
+The setup window opens when no engine is installed. It checks the Mac, offers to install Rosetta
+when it is missing, downloads and unpacks the engine, and then offers to install Steam. Installing
+Steam makes the bottle `Steam`, downloads the Steam installer, checks it against the SHA-256 of the
+Steam recipe, runs it, and starts Steam until its window and sign-in appear. Signing in is done in
+the Steam window, with the Steam account.
+
+tannin writes the engines, the bottles, the downloads and the logs to
+`~/Library/Application Support/Tannin`.
+
+### Playing a game
+
+The library shows the games of the signed-in Steam account. A game that is not installed has an
+Install button, which opens Steam's own install dialog. An installed game has two ways to start:
+
+- Play quits Steam and starts it again without its window, with `steam.exe -silent -applaunch <app id>`.
+- Play with friends, on the game page, starts the game while the Steam window stays open, for the
+  friends list and invites.
+
+A running game has a Stop button, which ends the processes of the game's folder.
+
+## How it works
+
+### The engine
+
+The engine is Wine from the [wine](https://github.com/tannin-app/wine) fork, built for x86_64 with
+32-bit support, with DXMT, DXVK, MoltenVK and the `compatdb` library inside. It runs under Rosetta
+on Apple silicon. [engine-build/README.md](engine-build/README.md) has its contents and its pins,
+and each release will have the exact source of every LGPL part next to the engine.
+
+The application reads `engine-manifest.json` in its bundle, which names the engine archive and its
+SHA-256. A download with another SHA-256 is deleted and refused.
+
+### Bottles
+
+A bottle is a Wine prefix, a folder with its own `C:` drive, registry and Windows version, and a
+`bottle.json` with its settings. Steam has its own bottle. Other programs go in bottles that the user
+makes on the Bottles page, with the Windows version of their choice.
+
+### Graphics
+
+A new bottle starts on the first layer of this list that the engine and the Mac can run:
+
+| Layer | What it does | Runs when |
+|---|---|---|
+| DXMT | Turns Direct3D 10 and 11 into Metal | The Mac has an Apple silicon GPU |
+| DXVK | Turns Direct3D 9, 10 and 11 into Vulkan, which MoltenVK turns into Metal | The engine has DXVK |
+| wined3d | Wine's own Direct3D, on OpenGL | Always |
+
+The game file of a game in `compat-data` names the layer known to work for it, and the game page
+shows it. A game starts with the layer of its bottle. The `tannin` command line tool sets another
+layer for one program with `tannin pin set`, or for one start with `tannin run --renderer`.
+
+### Settings for one game
+
+`compatdb` is a library that Wine's `ntdll` loads in every process before any Windows code runs.
+It applies rules that match the process, such as the Direct3D layer, the DPI awareness or the large
+address awareness, from the variable `WINE_COMPATDB`. [compatdb/README.md](compatdb/README.md) has
+the rule format.
+
+### Which games run
+
+`compat-data` has one file per game with its renderer, its known issues, its anti-cheat and the
+source of each value, and the install recipes of the store clients. The library and the Add Game
+window show from it whether a game works, has issues, fails, is not tested, or is not supported.
+[compat-data/README.md](compat-data/README.md) has the formats.
+
 ## Not supported
 
 Windows games with kernel-level anti-cheat are not supported, because Vanguard and Easy Anti-Cheat
 cannot run on the Mac without a bypass or the vendor's yes.
 [docs/conventions/03-anti-cheat.md](docs/conventions/03-anti-cheat.md) has the rule.
+
+## What is in this repository
+
+| Folder | What it is | Licence | Build |
+|---|---|---|---|
+| [app](app/README.md) | The Mac application, the `tannin` command line tool and the `CompatCheck` package | GPL 3.0 | `swift build -c release` in `app` |
+| [engine-build](engine-build/README.md) | The build scripts of the engine and the pins of every component | LGPL 2.1 or later | `make -C engine-build deps package` |
+| [compatdb](compatdb/README.md) | The rule library for each process, Mach9's `compatdb` | zlib | `cargo build --release` in `compatdb` |
+| [compat-data](compat-data/README.md) | Install recipes, game files, reports and test records, as JSON with a schema | CC0 1.0, and MIT for `anticheat/` | `swift run --package-path app/CompatCheck compat-check compat-data` checks it |
+| [tests](tests/README.md) | Scripts that run the store clients and games on phorus group's test Macs | GPL 3.0 | |
+| [design](design/README.md) | The UI design, with a SwiftUI prototype of every screen | Apache 2.0, apart from the screenshots of other applications in `design/research` | `swift build` in `design/prototype` |
+| `docs`, `.github` and the root files | The conventions, the owner steps and the workflows | Apache 2.0 | |
+
+The Wine, DXMT and Mesa forks and the Homebrew tap have their own repositories.
+[docs/conventions/01-repositories.md](docs/conventions/01-repositories.md) says which code goes where.
+
+## Licences
+
+Each folder has its own `LICENSE`, because each one has code from projects under a different
+licence. The application is a modified version of Highball, which is GPL 3.0. `compatdb` is
+Mach9's zlib code, and `compat-data` started from the CC0 data of highball-db.
+[NOTICE.md](NOTICE.md) lists every project tannin is built on, with its licence and where it is
+used.
 
 ## Building and contributing
 
@@ -97,4 +186,5 @@ See [Contributing guidelines](CONTRIBUTING.md).
 
 ## Authors and acknowledgment
 
-Developed and maintained by the [Phorus Group](https://phorus.group) team.
+Developed and maintained by the [Phorus Group](https://phorus.group) team, on the work of the
+projects in [NOTICE.md](NOTICE.md).

@@ -47,3 +47,12 @@ nothing in the prototype.
   `Settings`, and `ProgressView`.
 - Lines marked `ASSUMPTION:` in `flows.md` and `screens.md` need a check against the real engine
   and Steam before the screen is final.
+
+## Licence
+
+The design and the prototype are under the Apache License 2.0 of the repository root. The
+screenshots in `research/` show other applications and are the property of their owners.
+
+## Authors and acknowledgment
+
+Developed and maintained by the [Phorus Group](https://phorus.group) team.

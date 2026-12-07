@@ -18,7 +18,7 @@ start it, and write each result as a record into `compat-data`.
 
 ```bash
 tests/daily.sh --engine engine-build/build/stage
-tests/daily.sh --release v2026.12.1-1a2b3c4 --launchers "steam epic-games" --publish
+tests/daily.sh --release <release tag> --launchers "steam epic-games" --publish
 ```
 
 For each launcher recipe in `compat-data/recipes/launchers/`, the script makes a new prefix in

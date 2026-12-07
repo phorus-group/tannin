@@ -2,14 +2,27 @@
 
 [![GitHub license](https://img.shields.io/badge/license-GPL%203.0-blue.svg?style=flat)](LICENSE)
 
-The Mac application of tannin, which installs the engine and Steam, and starts the games. The
-bundle id is `app.tannin.Tannin`.
+The Mac application of tannin, its command line tool `tannin`, and the `TanninKit` library both are
+built on. The application installs the engine and the Windows Steam client, shows the Steam library
+and starts the games. The bundle id is `app.tannin.Tannin`.
 
 ### Table of contents
 
 - [Installing](#installing)
-- [Not supported](#not-supported)
+- [Using the application](#using-the-application)
+  - [Setup](#setup)
+  - [The library](#the-library)
+  - [A game's page](#a-games-page)
+  - [Steam](#steam)
+  - [Bottles](#bottles)
+  - [Adding a game or a program](#adding-a-game-or-a-program)
+  - [Settings](#settings)
+  - [Keyboard shortcuts](#keyboard-shortcuts)
+- [Using the command line tool](#using-the-command-line-tool)
+- [Where the files are](#where-the-files-are)
 - [Building](#building)
+- [Code layout](#code-layout)
+- [Licence](#licence)
 - [Building and contributing](#building-and-contributing)
 - [Authors and acknowledgment](#authors-and-acknowledgment)
 
@@ -18,10 +31,140 @@ bundle id is `app.tannin.Tannin`.
 The application will not be signed with an Apple Developer ID. The steps to open it the first time
 are in the [root README](../README.md#installing).
 
-## Not supported
+## Using the application
 
-Windows games with kernel-level anti-cheat are not supported, see
-[03-anti-cheat.md](../docs/conventions/03-anti-cheat.md).
+### Setup
+
+The setup window opens on the first start, and again from Settings with Run Setup Again.
+
+- The checks page shows the macOS version, whether Rosetta is installed on Apple silicon, and the
+  free disk space, which has to be 8 GB or more. Install Rosetta runs Apple's `softwareupdate`.
+- The engine page downloads the engine that `engine-manifest.json` in the bundle names, with the
+  progress, a Pause button, and a message for a network error, a full disk or a damaged download.
+- The Steam page offers to install Steam, or to skip it. Installing Steam runs the steps of the
+  Steam recipe in `compat-data`, then starts Steam and waits for its window and then for the sign-in.
+  When a step fails, the page names the step and offers to try again.
+
+### The library
+
+Games lists every game of the signed-in Steam account, and Installed only the installed ones, with
+the search field of the toolbar. Each cover shows whether the game works, has issues, fails, is not
+tested or is not supported, from its game file in `compat-data`. Games with kernel-level anti-cheat
+go to the end of the list, or are hidden with a setting.
+
+### A game's page
+
+| Part | What it does |
+|---|---|
+| Install | Opens Steam's install window for the game |
+| Play | Quits Steam and starts the game with `steam.exe -silent -applaunch <app id>` |
+| Stop | Ends the processes whose command line has the game's folder |
+| Compatibility | Whether the game runs, from its game file, and a button to report a problem |
+| Anti-cheat | The game's anti-cheat, and whether it runs in the kernel |
+| Online with friends | Play with Friends starts the game while the Steam window stays open. Open Friends List opens Steam's friends list. |
+| Details | The store, the size on disk, the bottle and the graphics layer of the game file |
+| More | Show Game Files in Finder, Show Log, Open Bottle, Open Store Page, Report a Problem, Uninstall in Steam |
+
+A game with kernel-level anti-cheat shows why it is not supported in place of the buttons.
+
+### Steam
+
+The Steam page opens or quits Steam, shows the number of installed games, and has Repair Steam,
+which runs the Steam install again in the same bottle. A warning with a Quit button shows while
+Steam for Mac is open, because the two clients cannot both connect.
+
+### Bottles
+
+The Bottles page lists every bottle with its programs and its size. New Bottle makes a bottle with
+a name and a Windows version. A bottle's page has:
+
+- Run Program, for an `.exe`, `.msi` or `.bat` file.
+- Show in Finder.
+- The Windows version, the engine, the size and the folder of the bottle.
+- High resolution, which gives games the full resolution of the Retina display.
+- Delete, after a confirmation.
+
+### Adding a game or a program
+
+Add Game has two tabs. All Games lists every game of `compat-data` with its status and anti-cheat,
+and opens the Steam store page of a game the account does not own. From a File takes a Windows
+program, chosen or dropped, and runs it in a new bottle named after the file, with Windows 10, or in
+a bottle the user picks.
+
+### Settings
+
+| Tab | Setting | What it does |
+|---|---|---|
+| General | Show unsupported games | Shows or hides the games with kernel-level anti-cheat in the library |
+| General | Frame the icons of Windows programs | Sets `TANNIN_ICON_FRAME` for the Windows programs tannin starts, which draws a tannin frame around their Dock icon. On by default |
+| Engine | Reinstall Engine | Opens the setup window at the checks page |
+| Engine | View Source Code | Opens the releases page, where each engine has its source |
+| Advanced | Show Logs in Finder | Opens the logs folder |
+| Advanced | Run Setup Again | Opens the setup window at its first page |
+
+The application menu has Check for Updates, through Sparkle. The Help menu opens the steps for the
+first start, and Report a Problem opens a new GitHub issue with the Mac model and the end of the
+log.
+
+### Keyboard shortcuts
+
+| Keys | What they do |
+|---|---|
+| Command-N | Add Game |
+| Command-1 to Command-4 | Games, Installed, Steam, Bottles |
+| Command-Return | Play the game of the open page |
+| Command-Period | Stop the game of the open page |
+| Command-L | Show the log |
+
+## Using the command line tool
+
+`swift build -c release` builds the tool as `.build/release/tannin`. It works on the same engines
+and bottles as the application.
+
+```bash
+.build/release/tannin engine install <engine manifest .json>
+.build/release/tannin bottle create Games
+.build/release/tannin run Games <path of a Windows program>
+```
+
+The engine manifest names the engine archive and its SHA-256, as `engine-manifest.json` in the
+bundle does. `bottle create` uses the newest installed engine unless `--engine` names another.
+
+| Command | What it does |
+|---|---|
+| `config` | Shows the folder of the engines and bottles, and moves it with `config home <folder>` |
+| `engine list`, `engine install <manifest>`, `engine accept` | Lists, installs and accepts the licences of engines |
+| `bottle list`, `create`, `delete`, `set`, `duplicate`, `repair`, `ps`, `kill` | Manages bottles. `set` changes the engine, the graphics layer, the Windows version and the other settings of one bottle |
+| `pin add`, `pin list`, `pin set` | Keeps a program of a bottle with its own arguments, variables and graphics layer |
+| `run <bottle> <program>` | Runs a pinned program, a Windows path or a Mac path in a bottle, with `--renderer` for one start |
+| `library`, `play <id>` | Lists the library's games, and starts one as the Play button does |
+| `quit` | Stops every program in tannin's bottles, Steam too, and quits the application |
+| `recipe apply`, `recipe show` | Applies a recipe of `compat-data` to a bottle, or prints it |
+| `tricks <bottle> <verbs>` | Runs winetricks verbs in a bottle, without questions, when the engine has winetricks in `tools/` |
+| `env <bottle>` | Prints the variables a start in the bottle gets |
+| `epic login`, `auth`, `list`, `install`, `launch` | Installs and starts Epic games through Legendary |
+| `gog login`, `auth`, `list`, `install`, `launch` | Installs and starts GOG games through gogdl, with comet for achievements |
+| `verify` | Starts installed Steam games under one or more graphics layers and records crashes and black screens |
+| `report`, `bugreport` | Opens or prints a pre-filled GitHub issue |
+
+`tannin <command> --help` prints every option.
+
+## Where the files are
+
+Everything tannin writes is in `~/Library/Application Support/Tannin`, or in the folder that
+`tannin config home` set.
+
+| Folder | What is in it |
+|---|---|
+| `engines/` | The installed engines |
+| `bottles/` | One folder per bottle, with its `C:` drive and `bottle.json` |
+| `downloads/` | Downloads |
+| `logs/` | The logs |
+
+| Variable | What it does |
+|---|---|
+| `TANNIN_HOME` | Uses another folder in place of `~/Library/Application Support/Tannin` |
+| `TANNIN_ENGINE_MANIFEST` | Uses another engine manifest in place of the one in the bundle |
 
 ## Building
 
@@ -30,17 +173,48 @@ swift build -c release
 swift test
 ```
 
-`swift test` needs the XCTest module of full Xcode. `ENGINE_ARCHIVE=<engine .tar.xz>
-Scripts/make-app.sh` bundles an engine archive built on this Mac, checked by its SHA-256 when the
-app installs it. `Scripts/make-app.sh release <version>` makes
-`dist/Tannin.app` and needs the `actool` of full Xcode for the icon. It reads the public key of the
-update feed from `SPARKLE_PUBLIC_KEY`. Both run on any Mac with full Xcode, and the `app` job of
-`default.yml` runs both on GitHub's `macos-26` runner.
+`swift test` needs the XCTest module of full Xcode.
+
+```bash
+ENGINE_ARCHIVE=<engine .tar.xz> Scripts/make-app.sh
+Scripts/make-app.sh release <version>
+```
+
+`make-app.sh` writes `dist/Tannin.app`. With `ENGINE_ARCHIVE`, the bundle's engine manifest points
+at that archive, built with `engine-build`, and the application checks it by its SHA-256 when it
+installs it. `release` needs the `actool` of full Xcode for the icon, and reads the public key of
+the update feed from `SPARKLE_PUBLIC_KEY`. The `app` job of `default.yml` runs both on GitHub's
+macOS runner.
+
+## Code layout
+
+| Path | What is in it |
+|---|---|
+| `Sources/TanninKit` | Engines, bottles, recipes, the Steam, Epic and GOG libraries, and reports |
+| `Sources/TanninApp` | The SwiftUI application, built to `../design/` |
+| `Sources/tannin` | The command line tool |
+| `CompatCheck/` | The Swift package that reads and checks `compat-data` |
+| `Scripts/` | `make-app.sh` and the test scripts |
+
+The conventions are in [docs/conventions/](docs/conventions/):
+
+- [01-structure.md](docs/conventions/01-structure.md)
+- [02-swift.md](docs/conventions/02-swift.md)
+- [03-recipes-and-data.md](docs/conventions/03-recipes-and-data.md)
+- [04-signing-and-updates.md](docs/conventions/04-signing-and-updates.md)
+- [05-copied-code.md](docs/conventions/05-copied-code.md)
+
+## Licence
+
+GPL 3.0, because the application is a modified version of Highball.
+[NOTICE.md](NOTICE.md) says what was modified and lists the parts of `Tannin.app` that come from
+other projects.
 
 ## Building and contributing
 
-See [Contributing guidelines](../CONTRIBUTING.md) and [the conventions](docs/conventions/).
+See [Contributing guidelines](../CONTRIBUTING.md).
 
 ## Authors and acknowledgment
 
-Developed and maintained by the [Phorus Group](https://phorus.group) team.
+Developed and maintained by the [Phorus Group](https://phorus.group) team, on Highball and the
+projects in [NOTICE.md](NOTICE.md).

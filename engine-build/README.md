@@ -28,6 +28,9 @@ Build scripts of the tannin engine, Wine with its graphics layers, for x86_64.
   Wine's own `d3d10core`, `d3d11` and `dxgi` stay in `lib/wine/` for the processes that pick wined3d.
 - DXVK in `lib/dxvk/`, for the programs whose game entry picks it.
 - MoltenVK as `lib/libMoltenVK.dylib`.
+- `compatdb` from `../compatdb`, as `lib/wine/x86_64-unix/cxcompatdb.so`.
+- FreeType for Wine's fonts, and GnuTLS with Nettle, GMP, libtasn1 and libunistring for TLS, built
+  from their release archives by `scripts/hostlibs.sh` and copied into `lib/`.
 - `share/tannin/engine.json` with the version and the pins, `share/tannin/bundle.json` with the
   identifier and entitlements, and `share/licenses/` with the licence texts.
 
@@ -41,13 +44,16 @@ download whose SHA-256 differs stops the build.
 | `wine` | Commit of the `wine` fork | LGPL 2.1 or later | Yes |
 | `wine-arm64` | Commit of the `arm64` branch of the `wine` fork | LGPL 2.1 or later | Yes, arm64 |
 | `dxmt` | Commit of the `dxmt` fork | LGPL 2.1 or later | Yes |
-| `llvm` | `llvmorg-15.0.7`, built without targets and linked into `winemetal.so` | Apache 2.0 with LLVM exception | Yes |
-| `llvm-mingw` | `20260908` macOS release, the PE compiler of the arm64 Wine and of FEX | Apache 2.0 with LLVM exception | No |
+| `llvm` | LLVM 15 release tag, built without targets and linked into `winemetal.so` | Apache 2.0 with LLVM exception | Yes |
+| `llvm-mingw` | macOS release, the PE compiler of the arm64 Wine and of FEX | Apache 2.0 with LLVM exception | No |
 | `fex` | Commit of the `macos-patched` branch of `athei/FEX` | MIT | Yes, arm64 |
-| `dxvk` | `v3.2` release | zlib | Yes |
-| `moltenvk` | `v1.4.2` macOS release | Apache 2.0 | Yes |
-| `wine-mono` | `11.3.0` | GPL, LGPL and MIT X11 per file | No |
-| `wine-gecko-x86`, `wine-gecko-x86_64` | `2.47.4` | Not read | No |
+| `dxvk` | Release | zlib | Yes |
+| `moltenvk` | macOS release | Apache 2.0 | Yes |
+| `freetype` | Release archive | FreeType licence or GPL 2.0 or later | Yes |
+| `gnutls`, `libtasn1` | Release archives | LGPL 2.1 or later | Yes |
+| `gmp`, `nettle`, `libunistring` | Release archives | LGPL 3.0 or later, or GPL 2.0 or later | Yes |
+| `wine-mono` | Release | GPL, LGPL and MIT X11 per file | No |
+| `wine-gecko-x86`, `wine-gecko-x86_64` | Release | Not read | No |
 
 Wine Mono and Wine Gecko have the versions and SHA-256 that Wine's own `dlls/appwiz.cpl/addons.c`
 names.
@@ -87,21 +93,22 @@ llvm-mingw in place of the pinned download.
 `WINE_SOURCE` points the build at a local clone of the fork, and `WINE_CONFIGURE_EXTRA` adds
 `configure` options, such as `--without-freetype` on a Mac without x86_64 libraries.
 Wine Mono is left out of the engine, and a new prefix opens the Wine Mono install window.
-`WINEDLLOVERRIDES=mscoree,mshtml=` skips it. `ENGINE_VERSION` sets the version. On a published release it is the CalVer tag without the `v` and
-the commit.
+`WINEDLLOVERRIDES=mscoree,mshtml=` skips it. `ENGINE_VERSION` sets the version. On a published
+release it is the CalVer tag without the `v` and the commit.
 
 ## Release contents
 
 - `tannin-engine-x86_64-<version>.tar.xz`, signed ad hoc or with the self-signed certificate.
-- The source pack: `SOURCES.md`, the Wine source at the built commit, every change since the
+- The source pack: `SOURCES.md`, the Wine and DXMT source at the built commits, every change since the
   upstream tag as one diff and as patches with their authors and dates, the changed files with the
   date of their last change, and `licences.tar.xz`.
 - `certificate-sha1.txt` and `SHA256SUMS`.
 
 ## LGPL duties
 
-Wine is LGPL 2.1 or later. Each release puts the exact source of the Wine binaries, the licence
-texts and the list of changed files with dates on the same release page as the engine. The
+Wine and DXMT are LGPL 2.1 or later. Each release puts the exact source of the Wine and DXMT
+binaries, the licence texts and the list of changed files with dates on the same release page as
+the engine. The
 `.github/` folder and `AGENTS.md` of the fork are left out of the source pack.
 
 ## Conventions

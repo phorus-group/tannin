@@ -61,7 +61,7 @@ where its values come from. The example is the start of `games/half-life-2.json`
   "status": "community",
   "steam_appid": 220,
   "renderer": "wined3d",
-  "provenance": "Reported by HasAks38 (highball#122, 2026-09-16), Apple M1, macOS 27, ..."
+  "provenance": "Reported in highball#122, Apple M1, macOS 27, DXVK: playable, ..."
 }
 ```
 

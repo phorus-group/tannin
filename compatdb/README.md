@@ -48,5 +48,5 @@ See [Contributing guidelines](../CONTRIBUTING.md) and [the conventions](docs/con
 
 ## Authors and acknowledgment
 
-Written by Alexander Theißen for Mach9. Changes developed and maintained by the
-[Phorus Group](https://phorus.group) team.
+Written by the authors of [Mach9](https://github.com/athei/mach9). Changes developed and maintained
+by the [Phorus Group](https://phorus.group) team.
