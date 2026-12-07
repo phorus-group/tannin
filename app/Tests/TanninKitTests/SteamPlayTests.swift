@@ -26,7 +26,7 @@ final class SteamPlayTests: XCTestCase {
         {"id": "testgame", "title": "testgame", "steam_appid": 10, "status": "verified-local", "renderer": "dxvk"}
         """.utf8))
 
-    private let recipe = try! JSONDecoder().decode(Recipe.self, from: Data("""
+    private var recipe = try! JSONDecoder().decode(Recipe.self, from: Data("""
         {"id": "testgame", "kind": "game", "title": "testgame",
          "steps": [{"type": "environment", "name": "TEST_VAR", "value": "1"}]}
         """.utf8))
@@ -47,6 +47,14 @@ final class SteamPlayTests: XCTestCase {
         let plan = SteamPlay.plan(appid: 10, entry: entry, recipe: recipe, settings: settings(applied: false),
                                   engine: try engine(), withFriends: false, osMajor: 27)
         XCTAssertEqual(plan.recipeToApply, "testgame")
+    }
+
+    func testPlayNeverAppliesAnOptInRecipe() throws {
+        var optIn = recipe
+        optIn.optIn = true
+        let plan = SteamPlay.plan(appid: 10, entry: entry, recipe: optIn, settings: settings(applied: false),
+                                  engine: try engine(), withFriends: false, osMajor: 27)
+        XCTAssertNil(plan.recipeToApply)
     }
 
     func testPlayDoesNotApplyAnAppliedRecipeAgain() throws {

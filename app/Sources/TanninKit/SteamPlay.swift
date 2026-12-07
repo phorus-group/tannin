@@ -14,7 +14,7 @@ public enum SteamPlay {
     public static func plan(appid: Int, entry: GameDBEntry?, recipe: Recipe?, settings: BottleSettings,
                             engine: InstalledEngine, withFriends: Bool,
                             osMajor: Int = Renderer.hostMacOSMajor) -> Plan {
-        let recipeToApply = recipe.flatMap { settings.recipes.contains($0.id) ? nil : $0.id }
+        let recipeToApply = recipe.flatMap { $0.isOptIn || settings.recipes.contains($0.id) ? nil : $0.id }
         let scoped = settings.environment(forGame: entry?.id ?? recipe?.id)
         if withFriends {
             let pin = settings.pins.first { $0.path.lowercased() == steamPath.lowercased() }
