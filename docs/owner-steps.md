@@ -273,4 +273,55 @@ The merge commit lists its conflicts and fixes.
 
 - The Monday job of `upstream-watch.yml` opened one issue per upstream, and a second run opened none.
 - The daily job wrote a pull request with records in `compat-data/records/daily/`.
+
+## Milestone 6
+
+### Command Line Tools for brew audit
+
+`brew audit --cask` refuses to run on this Mac with "Your Command Line Tools (CLT) does not support
+macOS 27". Installing them needs an administrator password:
+
+```bash
+sudo rm -rf /Library/Developer/CommandLineTools
+sudo xcode-select --install
+sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+brew audit --cask --strict /Users/irios/Documents/projects/tannin-forks/homebrew-tap/Casks/tannin.rb
+```
+
+### Repositories dxmt and mesa
+
+DXMT's own `AGENTS.md` says "AI must not be used to generate code for contributions to this
+project". Mesa's `AGENTS.md` says commits developed with AI carry a `Generated-by: LLM` trailer and
+that agents post nothing to Mesa's GitLab. The `.github/` commits of both forks were written by an
+agent and carry no trailer, by the rule against AI attribution in commits. Decide which rule wins for
+each fork before the push, and before any change to DXMT or Mesa code.
+
+```bash
+for name in dxmt mesa; do
+  cd /Users/irios/Documents/projects/tannin-forks/$name
+  gh repo create tannin-app/$name --public --source=. --remote=origin
+  git push origin main upstream
+  gh repo edit tannin-app/$name --default-branch main
+done
+cd /Users/irios/Documents/projects/tannin-forks/dxmt
+git push origin mullion
+```
+
+The `main` of the `wine` fork has one more commit since milestone 3, the compatdb hooks copied from
+Mach9. The push of milestone 3 carries it.
+
+### Meson action and workflow
+
+```bash
+cd /Users/irios/Documents/projects/tannin-forks/meson-build-action
+gh repo create phorus-group/meson-build-action --public --source=. --remote=origin --push
+```
+
+The branch `tannin-mac-workflows` of `tannin-forks/phorus-workflows` also has `mac.c.meson.yml`,
+which the `dxmt` and `mesa` forks call. The push and pull request of milestone 3 carry it.
+
+### D3DMetal comparison
+
+`tests/layers.sh` measures wined3d and DXMT. The D3DMetal row needs the owner's own copy of
+D3DMetal on a test Mac.
 - An installed older release of Tannin updated itself through Sparkle.
