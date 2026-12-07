@@ -2,11 +2,91 @@
 
 [![GitHub license](https://img.shields.io/badge/license-LGPL%202.1%20or%20later-blue.svg?style=flat)](LICENSE)
 
-Build scripts of the tannin engine, Wine with its graphics layers, for x86_64 and later arm64.
+Build scripts of the tannin engine, Wine with its graphics layers, for x86_64.
 
-The folder will receive `pins.json` with the commit or release and SHA-256 of every component, a
-`Makefile` with the targets `deps`, `wine`, `graphics`, `compatdb`, `package` and `sources`, the
-bundle layout, the entitlements list and the source pack script.
+---
+
+## Table of contents
+
+- [What the engine contains](#what-the-engine-contains)
+- [Pins](#pins)
+- [Building](#building)
+- [Release contents](#release-contents)
+- [LGPL duties](#lgpl-duties)
+- [Conventions](#conventions)
+- [Building and contributing](#building-and-contributing)
+
+---
+
+## What the engine contains
+
+- Wine from the `wine` fork at the commit of `pins.json`, built with i386 and x86_64 code, so it
+  runs 32-bit and 64-bit Windows programs.
+- DXMT as Wine's builtin `d3d10core`, `d3d11` and `dxgi`, with `winemetal`, in `lib/wine/`.
+- DXVK in `lib/dxvk/`, for the programs whose game entry picks it.
+- MoltenVK as `lib/libMoltenVK.dylib`.
+- `share/tannin/engine.json` with the version and the pins, `share/tannin/bundle.json` with the
+  identifier and entitlements, and `share/licenses/` with the licence texts.
+
+## Pins
+
+`pins.json` names every component with a commit or a release and the SHA-256 of its download. A
+download whose SHA-256 differs stops the build.
+
+| Component | Pin | Licence | In the engine |
+|---|---|---|---|
+| `wine` | Commit of the `wine` fork | LGPL 2.1 or later | Yes |
+| `dxmt` | `v0.80` builtin release | MIT | Yes |
+| `dxvk` | `v3.2` release | zlib | Yes |
+| `moltenvk` | `v1.4.2` macOS release | Apache 2.0 | Yes |
+| `wine-mono` | `11.3.0` | GPL, LGPL and MIT X11 per file | No |
+| `wine-gecko-x86`, `wine-gecko-x86_64` | `2.47.4` | Not read | No |
+
+Wine Mono and Wine Gecko have the versions and SHA-256 that Wine's own `dlls/appwiz.cpl/addons.c`
+names.
+
+## Building
+
+The engine builds on an Intel Mac with the Command Line Tools and Homebrew:
+
+```bash
+make -C engine-build deps package
+```
+
+| Target | What it does |
+|---|---|
+| `deps` | Installs the Homebrew packages of `pins.json` |
+| `wine` | Fetches the pinned Wine commit, runs `configure` with `config/wine-configure-options` and `make`, and installs into `build/stage` |
+| `graphics` | Downloads DXMT, DXVK and MoltenVK, checks their SHA-256 and copies them into `build/stage` |
+| `package` | Writes `build/dist/tannin-engine-x86_64-<version>.tar.xz` |
+| `sources` | Writes the source pack into `build/sources` |
+| `install`, `install-sources` | Copy the engine or the source pack to `DESTDIR` |
+
+`WINE_SOURCE` points the build at a local clone of the fork, and `WINE_CONFIGURE_EXTRA` adds
+`configure` options, such as `--without-freetype` on a Mac without x86_64 libraries.
+`ENGINE_VERSION` sets the version. On a published release it is the CalVer tag without the `v` and
+the commit.
+
+## Release contents
+
+- `tannin-engine-x86_64-<version>.tar.xz`, signed ad hoc or with the self-signed certificate.
+- The source pack: `SOURCES.md`, the Wine source at the built commit, every change since the
+  upstream tag as one diff and as patches with their authors and dates, the changed files with the
+  date of their last change, and `licences.tar.xz`.
+- `certificate-sha1.txt` and `SHA256SUMS`.
+
+## LGPL duties
+
+Wine is LGPL 2.1 or later. Each release puts the exact source of the Wine binaries, the licence
+texts and the list of changed files with dates on the same release page as the engine. The
+`.github/` folder and `AGENTS.md` of the fork are left out of the source pack.
+
+## Conventions
+
+- [docs/conventions/01-pins.md](docs/conventions/01-pins.md)
+- [docs/conventions/02-build-order.md](docs/conventions/02-build-order.md)
+- [docs/conventions/03-source-pack.md](docs/conventions/03-source-pack.md)
+- [docs/conventions/04-entitlements.md](docs/conventions/04-entitlements.md)
 
 ## Building and contributing
 

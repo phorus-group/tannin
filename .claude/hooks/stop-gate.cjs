@@ -7,7 +7,10 @@ const path = require("path")
 const COMMANDS = {
   ".github": [["actionlint"]],
   app: [],
-  "engine-build": [],
+  "engine-build": [
+    ["bash", "-c", "shellcheck -x -P engine-build/scripts engine-build/scripts/*.sh"],
+    ["jq", "-e", ".", "engine-build/pins.json"],
+  ],
   compatdb: [],
   "compat-data": [],
   tests: [],
