@@ -175,3 +175,68 @@ engine in its disk and time limits, and whether `wineboot` runs on a hosted runn
 On a second macOS account of a Mac with macOS 27, download the engine of the release, open it once,
 allow it with Open Anyway, and write down each prompt. Then install the Windows Steam client in it
 by the steps of `tests/products.md` and sign in with a test account.
+
+## Milestone 4
+
+### Workflows and action repositories
+
+The branch `tannin-mac-workflows` of `tannin-forks/phorus-workflows` now also has
+`mac.lib.cargo.yml`, `mac.data.swift.yml`, `mac.app.swift.yml`, `mac.tap.brew.yml` and
+`vulnerability.fs.yml`. The push and pull request of milestone 3 carry them.
+
+```bash
+for name in cargo-test-action swift-build-action swift-test-action sparkle-appcast-action homebrew-cask-bump-action; do
+  cd /Users/irios/Documents/projects/tannin-forks/$name
+  gh repo create phorus-group/$name --public --source=. --remote=origin --push
+done
+```
+
+### Repository homebrew-tap
+
+```bash
+cd /Users/irios/Documents/projects/tannin-forks/homebrew-tap
+gh repo create tannin-app/homebrew-tap --public --source=. --remote=origin --push
+gh api -X PATCH repos/tannin-app/homebrew-tap -f allow_auto_merge=true
+```
+
+Protect `main` with the required status "Enforce all checks" in the same way as `tannin`. The
+install test of the tap fails until the first release, because the cask has zeros as version and
+SHA-256 until then.
+
+Make a fine-grained token that can write contents and pull requests of `tannin-app/homebrew-tap`
+only, and set it:
+
+```bash
+gh secret set HOMEBREW_TAP_TOKEN --repo tannin-app/tannin --env production
+```
+
+### Sparkle keys
+
+Generate the key pair on a Mac, from the Sparkle release the app uses:
+
+```bash
+cd /Users/irios/Documents/projects/tannin-forks/downloads/sparkle
+x/bin/generate_keys
+x/bin/generate_keys -x sparkle-private-key.txt
+gh secret set SPARKLE_PRIVATE_KEY --repo tannin-app/tannin --env production < sparkle-private-key.txt
+gh variable set SPARKLE_PUBLIC_KEY --repo tannin-app/tannin --body "<public key that generate_keys printed>"
+```
+
+Keep the private key file offline with two people, then delete it from the Mac. Without
+`SPARKLE_PUBLIC_KEY` in the application, `generate_appcast` writes no signature and Sparkle refuses
+every update.
+
+### Steps that need full Xcode
+
+- The Swift tests of `app` and the green run of `swift-test-action/tests/run.sh` need XCTest, which
+  the Command Line Tools on this Mac do not have.
+- `app/Scripts/make-app.sh release` needs `actool` of Xcode 26 or later for the icon, and Xcode
+  26.4 or later for the Wine loader helper.
+- `brew audit --cask` on this Mac refuses to run until the Command Line Tools for Xcode 27.0 are
+  installed: `sudo rm -rf /Library/Developer/CommandLineTools && sudo xcode-select --install`.
+
+### Check with a friend
+
+After the first release, a friend with a Mac and without Terminal knowledge installs Tannin with
+`brew install --cask tannin` or from the disk image, signs in to Steam and joins a session with the
+owner on Windows. Write down each step that needed help.
