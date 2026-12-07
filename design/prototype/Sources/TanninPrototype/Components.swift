@@ -105,7 +105,7 @@ struct Banner<Actions: View>: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(title).font(TypeStyle.headline).foregroundStyle(Palette.textPrimary.color)
-                if let message { Text(message).font(TypeStyle.body).foregroundStyle(Palette.textSecondary.color).fixedSize(horizontal: false, vertical: true) }
+                if let message, !message.isEmpty { Text(message).font(TypeStyle.body).foregroundStyle(Palette.textSecondary.color).fixedSize(horizontal: false, vertical: true) }
                 HStack(spacing: Space.s) { actions }.padding(.top, Space.xs)
             }
             Spacer(minLength: 0)

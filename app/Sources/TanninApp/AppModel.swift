@@ -30,6 +30,18 @@ enum SteamStep: Int, CaseIterable {
         case .firstStart: T("setup.steam.step.firstStart")
         }
     }
+
+    var doing: String { T("setup.steam.step.\(key).doing") }
+
+    private var key: String {
+        switch self {
+        case .bottle: "bottle"
+        case .fonts: "fonts"
+        case .download: "download"
+        case .install: "install"
+        case .firstStart: "firstStart"
+        }
+    }
 }
 
 struct LibraryGame: Identifiable, Hashable {

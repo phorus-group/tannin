@@ -47,7 +47,7 @@ struct MainView: View {
             }
             Button(T("bottle.delete.cancel"), role: .cancel) {}
         } message: {
-            Text(model.bottleToDelete.map { T("bottle.delete.body", model.size(of: $0)) } ?? "")
+            Text(model.bottleToDelete == nil ? "" : T("bottle.delete.body"))
         }
         .onAppear { if model.showSetup { openWindow(id: "setup") } }
         .onChange(of: model.showSetup) { _, show in if show { openWindow(id: "setup") } }
@@ -144,10 +144,10 @@ struct LibraryPage: View {
                                 Button(T("library.error.openSteam")) { model.openSteam() }.buttonStyle(SecondaryButtonStyle())
                             }
                         }
-                        PageTitle(text: installedOnly ? T("library.installed.title") : T("library.title"), detail: T("library.count", games.count))
+                        PageTitle(text: installedOnly ? T("library.installed.title") : T("library.title"), detail: games.count == 1 ? T("library.count.one") : T("library.count", games.count))
                         let hidden = model.games.filter { $0.compat == .notSupported }.count
                         if !model.showUnsupported && hidden > 0 {
-                            Text(T("library.unsupportedHidden", hidden)).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                            Text(hidden == 1 ? T("library.unsupportedHidden.one") : T("library.unsupportedHidden", hidden)).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
                         }
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: Size.coverWidth, maximum: Size.coverWidth), spacing: Space.l, alignment: .top)],
                                   alignment: .leading, spacing: Space.xl) {

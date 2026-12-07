@@ -53,7 +53,9 @@ struct AddGameSheet: View {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(entry.title).font(TypeStyle.headline)
                 StatusBadge(compat: compat)
-                Text(antiCheat(entry, kernel: kernel)).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                if !antiCheat(entry, kernel: kernel).isEmpty {
+                    Text(antiCheat(entry, kernel: kernel)).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                }
             }
             Spacer()
             if owned {

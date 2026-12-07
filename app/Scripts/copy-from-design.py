@@ -5,23 +5,20 @@ import sys
 root = pathlib.Path(__file__).resolve().parent.parent
 source = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else root.parent / "design" / "copy.md"
 target = root / "Sources" / "TanninApp" / "Copy.swift"
+prototype = root.parent / "design" / "prototype" / "Sources" / "TanninPrototype" / "Copy.swift"
 
 screen = ""
 entries = []
+notes = {}
 for line in source.read_text().splitlines():
     if line.startswith("## "):
         screen = line[3:].strip()
         continue
     m = re.match(r"^\| `([^`]+)` \| (.*) \|$", line)
     if m:
-        entries.append((m.group(1), screen, m.group(2)))
-
-entries += [
-    ("menu.checkUpdates", "Menu bar", "Check for updates"),
-    ("menu.game", "Menu bar", "Game"),
-    ("settings.general.iconFrame", "Settings, General", "Show a tannin frame around the icons of Windows programs"),
-    ("settings.general.iconFrame.hint", "Settings, General", "The frame shows in the Dock and the app switcher, so you can tell a Windows program from a Mac app. It applies the next time a program starts."),
-]
+        entries.append((m.group(1), screen, m.group(2).strip().replace("\\|", "|")))
+    elif screen and line.strip() and not line.startswith("|") and screen not in notes:
+        notes[screen] = line.strip()
 
 if not entries:
     sys.exit("no copy entries in " + str(source))
@@ -31,8 +28,12 @@ def swift(text):
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+app_entries = entries + [
+    ("menu.checkUpdates", "Menu bar", "Check for Updates…"),
+    ("menu.game", "Menu bar", "Game"),
+]
 out = ["import Foundation", "", "let copyCatalog: [String: String] = ["]
-for key, _, text in entries:
+for key, _, text in app_entries:
     out.append(f"    {swift(key)}: {swift(text)},")
 out += [
     "]",
@@ -44,4 +45,22 @@ out += [
     "",
 ]
 target.write_text("\n".join(out))
+
+proto = prototype.read_text()
+head = proto[: proto.index("let copyCatalog: [CopyEntry] = [")]
+tail = proto[proto.index("\n]\n", proto.index("let copyCatalog")) + 3 :]
+body = ["let copyCatalog: [CopyEntry] = ["]
+last = None
+for key, screen, text in entries:
+    if last is not None and screen != last:
+        body.append("")
+    body.append(f"    e({swift(key)}, {swift(screen)}, {swift(text)}),")
+    last = screen
+body.append("]")
+body.append("")
+body.append("let copyNotes: [String: String] = [")
+for screen, note in notes.items():
+    body.append(f"    {swift(screen)}: {swift(note)},")
+body.append("]")
+prototype.write_text(head + "\n".join(body) + "\n" + tail)
 print(f"{len(entries)} keys written to {target.relative_to(root)}")

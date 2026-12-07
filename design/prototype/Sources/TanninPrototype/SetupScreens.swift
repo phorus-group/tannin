@@ -32,9 +32,11 @@ struct BodyText: View {
     let text: String
     var secondary = false
     var body: some View {
-        Text(text).font(TypeStyle.body)
-            .foregroundStyle(secondary ? Palette.textSecondary.color : Palette.textPrimary.color)
-            .fixedSize(horizontal: false, vertical: true)
+        if !text.isEmpty {
+            Text(text).font(TypeStyle.body)
+                .foregroundStyle(secondary ? Palette.textSecondary.color : Palette.textPrimary.color)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
@@ -108,8 +110,13 @@ struct SetupEngine: View {
                 BodyText(text: T("setup.engine.body"), secondary: true)
                 VStack(alignment: .leading, spacing: Space.s) {
                     ProgressBar(value: 0.42)
-                    Text(T("setup.engine.progress", "512 MB", "1.2 GB", "3 minutes")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
-                        .monospacedDigit()
+                    HStack {
+                        Text(T("setup.engine.progress", "512 MB", "1.2 GB"))
+                        Spacer(minLength: Space.m)
+                        Text(T("setup.engine.remaining", "3 minutes"))
+                    }
+                    .font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                    .monospacedDigit()
                 }
                 .padding(.top, Space.m)
                 .accessibilityElement(children: .ignore)
@@ -132,7 +139,7 @@ struct SetupEngine: View {
                 Banner(.error, title: T("setup.engine.network.title"), message: T("setup.engine.network.body"))
                 ProgressBar(value: 0.42, tint: Palette.statusUntested.color)
             case .disk:
-                Banner(.error, title: T("setup.engine.disk.title"), message: T("setup.engine.disk.body", "2.4 GB", "1.1 GB")) {
+                Banner(.error, title: T("setup.engine.disk.title"), message: T("setup.engine.disk.body", "2.4 GB")) {
                     Button(T("setup.engine.disk.button")) {}.buttonStyle(SecondaryButtonStyle())
                 }
             case .checksum:
@@ -218,7 +225,7 @@ struct SetupSteamInstall: View {
                 Banner(.info, title: T("setup.steam.restarted"))
             }
             if state == .failed {
-                Banner(.error, title: T("setup.steam.failed.body", T("setup.steam.step.firstStart"))) {
+                Banner(.error, title: T("setup.steam.failed.body", T("setup.steam.step.firstStart.doing")), message: T("setup.steam.failed.update")) {
                     Button(T("game.crashed.log")) { nav.go("log.sheet") }.buttonStyle(SecondaryButtonStyle())
                 }
             }

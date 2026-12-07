@@ -77,7 +77,7 @@ struct AddGameSheet: View {
 
     @ViewBuilder private func antiCheatLine(_ g: Game) -> some View {
         switch g.antiCheat {
-        case .none: Text(T("addGame.row.anticheat.none")).font(TypeStyle.caption).foregroundStyle(Palette.textSecondary.color)
+        case .none: if !T("addGame.row.anticheat.none").isEmpty { Text(T("addGame.row.anticheat.none")).font(TypeStyle.caption).foregroundStyle(Palette.textSecondary.color) }
         case .user(let n): Text(T("addGame.row.anticheat.user", n)).font(TypeStyle.caption).foregroundStyle(Palette.textSecondary.color)
         case .kernel(let n): Text(T("addGame.row.anticheat.kernel", n)).font(TypeStyle.caption).foregroundStyle(Palette.statusFails.color)
         }
@@ -234,7 +234,7 @@ struct BottlesScreen: View {
                                     Image(systemName: "shippingbox.fill").font(.system(size: Size.iconMedium)).foregroundStyle(Palette.accent.color)
                                     VStack(alignment: .leading, spacing: Space.xs) {
                                         Text(b.name).font(TypeStyle.headline)
-                                        Text(T("bottles.row", b.programs.count, b.size)).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                                        Text((b.programs.count == 1 ? T("bottles.row.one", b.size) : T("bottles.row", b.programs.count, b.size))).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
                                     }
                                     Spacer()
                                     Image(systemName: "chevron.right").foregroundStyle(Palette.textSecondary.color)
@@ -303,7 +303,7 @@ struct DeleteBottleAlert: View {
             VStack(spacing: Space.m) {
                 AppIcon(size: Size.iconLarge + Space.l)
                 Text(T("bottle.delete.title", "Steam")).font(TypeStyle.headline).multilineTextAlignment(.center)
-                Text(T("bottle.delete.body", "19.6 GB")).font(TypeStyle.callout).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                Text(T("bottle.delete.body")).font(TypeStyle.callout).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 VStack(spacing: Space.s) {
                     Button(T("bottle.delete.confirm")) { nav.go("bottles.list") }.buttonStyle(SecondaryButtonStyle(destructive: true)).frame(maxWidth: .infinity)
                     Button(T("bottle.delete.cancel")) { nav.go("bottle.detail") }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
@@ -378,7 +378,7 @@ struct UpdateWindow: View {
                         HStack { Spacer(); Button(T("log.close")) {}.buttonStyle(SecondaryButtonStyle()); Button(T("update.failed.web")) {}.buttonStyle(PrimaryButtonStyle()) }
                     } else {
                         Text(T("update.app.title")).font(TypeStyle.headline)
-                        BodyText(text: T("update.app.body", Sample.newVersion, Sample.version))
+                        BodyText(text: T("update.app.body", Sample.newVersion))
                         Text(T("update.app.notes")).font(TypeStyle.headline)
                         Text("- Steam installs with the fonts of the new Steam client.\n- The game list has 40 new tested games.")
                             .font(TypeStyle.body).frame(maxWidth: .infinity, alignment: .leading).padding(Space.m)

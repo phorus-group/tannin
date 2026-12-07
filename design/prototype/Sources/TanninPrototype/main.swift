@@ -95,7 +95,9 @@ func writeDocs(to dir: URL) throws {
     var lastScreen = ""
     for entry in copyCatalog {
         if entry.screen != lastScreen {
-            copy += "\n## \(entry.screen)\n\n| Key | Text |\n|---|---|\n"
+            copy += "\n## \(entry.screen)\n\n"
+            if let note = copyNotes[entry.screen], !copy.contains(note) { copy += note + "\n\n" }
+            copy += "| Key | Text |\n|---|---|\n"
             lastScreen = entry.screen
         }
         copy += "| `\(entry.key)` | \(entry.text.replacingOccurrences(of: "|", with: "\\|")) |\n"

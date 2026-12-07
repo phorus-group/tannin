@@ -98,9 +98,9 @@ struct GamePage: View {
         Card {
             SectionTitle(text: T("game.compat.title"))
             switch game.compat {
-            case .works: Text(T("game.compat.works")).font(TypeStyle.body)
-            case .issues: Text(T("game.compat.issues")).font(TypeStyle.body)
-            case .fails: Text(T("game.compat.fails")).font(TypeStyle.body)
+            case .works, .issues, .fails:
+                let key = game.compat == .works ? "game.compat.works" : game.compat == .issues ? "game.compat.issues" : "game.compat.fails"
+                if !T(key).isEmpty { Text(T(key)).font(TypeStyle.body) }
             case .untested, .notSupported:
                 Text(T("game.compat.untested")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
                 Button(T("game.compat.report")) { model.reportProblem() }.buttonStyle(SecondaryButtonStyle())
@@ -187,7 +187,7 @@ struct SteamPage: View {
                     }
                 }
                 if model.steamBottle == nil {
-                    Text(T("steam.missing.body")).font(TypeStyle.body)
+                    if !T("steam.missing.body").isEmpty { Text(T("steam.missing.body")).font(TypeStyle.body) }
                 } else {
                     if model.macSteamOpen {
                         Banner(.warning, title: T("macSteam.warning")) {
@@ -236,7 +236,7 @@ struct BottlesPage: View {
                                     Image(systemName: "shippingbox").font(TypeStyle.rowSymbol).foregroundStyle(Palette.accent.color)
                                     VStack(alignment: .leading, spacing: Space.xs) {
                                         Text(bottle.name).font(TypeStyle.headline)
-                                        Text(T("bottles.row", bottle.settings.pins.count, model.size(of: bottle)))
+                                        Text(bottle.settings.pins.count == 1 ? T("bottles.row.one", model.size(of: bottle)) : T("bottles.row", bottle.settings.pins.count, model.size(of: bottle)))
                                             .font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
                                     }
                                     Spacer()

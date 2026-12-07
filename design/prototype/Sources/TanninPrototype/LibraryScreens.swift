@@ -47,7 +47,7 @@ struct LibraryScreen: View {
                         ProgressView().controlSize(.small)
                         Text(T("library.loading")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
                     } else {
-                        Text(T("library.count", games.count)).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                        Text((games.count == 1 ? T("library.count.one") : T("library.count", games.count))).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
                     }
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: Size.coverWidth, maximum: Size.coverWidth), spacing: Space.l, alignment: .top)], alignment: .leading, spacing: Space.xl) {

@@ -44,7 +44,9 @@ struct SetupView: View {
         case .welcome:
             VStack(alignment: .leading, spacing: Space.m) {
                 Text(T("setup.welcome.body")).font(TypeStyle.body)
-                Text(T("setup.welcome.time")).font(TypeStyle.body).foregroundStyle(Palette.textSecondary.color)
+                if !T("setup.welcome.time").isEmpty {
+                    Text(T("setup.welcome.time")).font(TypeStyle.body).foregroundStyle(Palette.textSecondary.color)
+                }
                 Text(T("setup.welcome.footnote")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color).padding(.top, Space.l)
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -61,7 +63,9 @@ struct SetupView: View {
             SteamSteps()
         case .signIn:
             VStack(alignment: .leading, spacing: Space.l) {
-                Text(T("setup.steam.signIn.body")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
+                if !T("setup.steam.signIn.body").isEmpty {
+                    Text(T("setup.steam.signIn.body")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
+                }
                 HStack(spacing: Space.s) {
                     ProgressView().controlSize(.small)
                     Text(T("setup.steam.signIn.waiting")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
@@ -193,11 +197,18 @@ private struct EngineProgress: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.l) {
-            Text(T("setup.engine.body")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
+            if !T("setup.engine.body").isEmpty {
+                Text(T("setup.engine.body")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
+            }
             switch model.enginePhase {
             case .downloading, .paused:
                 ProgressBar(value: fraction)
-                Text(progressLine).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                HStack {
+                    Text(T("setup.engine.progress", AppModel.bytes(model.engineBytes.done), AppModel.bytes(model.engineBytes.total)))
+                    Spacer(minLength: Space.m)
+                    if model.engineBytes.done > 0 { Text(T("setup.engine.remaining", remaining)) }
+                }
+                .font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
             case .verifying, .unpacking:
                 ProgressBar(value: 1)
                 HStack(spacing: Space.s) {
@@ -210,13 +221,15 @@ private struct EngineProgress: View {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.statusWorks.color).accessibilityHidden(true)
                     Text(T("setup.engine.done")).font(TypeStyle.headline)
                 }
-                Text(T("setup.engine.done.next")).font(TypeStyle.body).foregroundStyle(Palette.textSecondary.color)
+                if !T("setup.engine.done.next").isEmpty {
+                    Text(T("setup.engine.done.next")).font(TypeStyle.body).foregroundStyle(Palette.textSecondary.color)
+                }
             case .network:
                 ProgressBar(value: fraction, tint: Palette.statusUntested.color)
                 Banner(.error, title: T("setup.engine.network.title"), message: T("setup.engine.network.body"))
             case .disk:
                 Banner(.error, title: T("setup.engine.disk.title"),
-                       message: T("setup.engine.disk.body", AppModel.bytes(model.engineBytes.total), AppModel.bytes(model.checks().freeBytes))) {
+                       message: T("setup.engine.disk.body", AppModel.bytes(model.engineBytes.total))) {
                     Button(T("setup.engine.disk.button")) {
                         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.settings.Storage")!)
                     }
@@ -232,14 +245,14 @@ private struct EngineProgress: View {
         model.engineBytes.total > 0 ? Double(model.engineBytes.done) / Double(model.engineBytes.total) : 0
     }
 
-    private var progressLine: String {
+    private var remaining: String {
         let done = model.engineBytes.done, total = model.engineBytes.total
         let elapsed = Date().timeIntervalSince(model.engineStarted)
         let left = done > 0 ? elapsed * Double(total - done) / Double(done) : 0
         let formatter = DateComponentsFormatter()
         formatter.unitsStyle = .abbreviated
         formatter.allowedUnits = [.hour, .minute, .second]
-        return T("setup.engine.progress", AppModel.bytes(done), AppModel.bytes(total), formatter.string(from: left) ?? "")
+        return formatter.string(from: left) ?? ""
     }
 }
 
@@ -253,7 +266,7 @@ private struct SteamSteps: View {
                     Banner(.info, title: T("setup.steam.restarted"))
                 }
                 if model.setupPage == .steamFailed, let failed = model.steamFailedStep {
-                    Banner(.error, title: T("setup.steam.failed.title"), message: T("setup.steam.failed.body", failed.title)) {
+                    Banner(.error, title: T("setup.steam.failed.title"), message: failedMessage(failed)) {
                         Button(T("game.crashed.log")) { model.logSubject = AppModel.steamBottleName }.buttonStyle(SecondaryButtonStyle())
                     }
                 }
@@ -265,6 +278,11 @@ private struct SteamSteps: View {
                 }
             }
         }
+    }
+
+    private func failedMessage(_ step: SteamStep) -> String {
+        let reason = step == .firstStart ? T("setup.steam.failed.update") : T("setup.steam.failed.other")
+        return [T("setup.steam.failed.body", step.doing), reason].filter { !$0.isEmpty }.joined(separator: " ")
     }
 
     private func state(_ step: SteamStep) -> StepState {
