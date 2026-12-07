@@ -19,6 +19,13 @@ while IFS= read -r option; do
 done < "$ENGINE_DIR/config/wine-configure-options"
 read -r -a extra <<< "${WINE_CONFIGURE_EXTRA:-}"
 
+moltenvk="$BUILD/moltenvk"
+rm -rf "$moltenvk"
+mkdir -p "$moltenvk"
+tar -xf "$(fetch moltenvk)" -C "$moltenvk"
+export CPPFLAGS="-I$moltenvk/MoltenVK/MoltenVK/include ${CPPFLAGS:-}"
+export LDFLAGS="-L$moltenvk/MoltenVK/MoltenVK/dynamic/dylib/macOS ${LDFLAGS:-}"
+
 bison_dir="$(brew --prefix bison 2>/dev/null)/bin"
 export PATH="$bison_dir:$PATH"
 
