@@ -26,8 +26,8 @@ final class HomeLocationTests: XCTestCase {
     func testPointerFileRoundTrip() throws {
         let file = tmp.appending(path: "config.json")
         XCTAssertNil(HighballPaths.configuredHome(from: file))
-        try HighballPaths.setConfiguredHome(URL(fileURLWithPath: "/Volumes/Games/Highball"), file: file)
-        XCTAssertEqual(HighballPaths.configuredHome(from: file)?.path, "/Volumes/Games/Highball")
+        try HighballPaths.setConfiguredHome(URL(fileURLWithPath: "/Volumes/Games/Tannin"), file: file)
+        XCTAssertEqual(HighballPaths.configuredHome(from: file)?.path, "/Volumes/Games/Tannin")
         try HighballPaths.setConfiguredHome(nil, file: file)
         XCTAssertNil(HighballPaths.configuredHome(from: file))
     }
@@ -47,10 +47,10 @@ final class HomeLocationTests: XCTestCase {
     // named "a." became Z:\\Users\\a and the first setup failed with kernel32.dll on every try
     // (highball#547). Such a path is refused before anything boots, and as a chosen location.
     func testWindowsPathProblem() throws {
-        XCTAssertNil(HighballPaths.windowsPathProblem(URL(fileURLWithPath: "/Users/a/Library/Application Support/Highball")))
-        XCTAssertNil(HighballPaths.windowsPathProblem(URL(fileURLWithPath: "/Users/a.b/.hidden/Highball")), "a period inside or in front is fine")
-        XCTAssertNotNil(HighballPaths.windowsPathProblem(URL(fileURLWithPath: "/Users/a./Library/Application Support/Highball")))
-        XCTAssertNotNil(HighballPaths.windowsPathProblem(URL(fileURLWithPath: "/Volumes/Games /Highball")), "a trailing space is dropped too")
+        XCTAssertNil(HighballPaths.windowsPathProblem(URL(fileURLWithPath: "/Users/a/Library/Application Support/Tannin")))
+        XCTAssertNil(HighballPaths.windowsPathProblem(URL(fileURLWithPath: "/Users/a.b/.hidden/Tannin")), "a period inside or in front is fine")
+        XCTAssertNotNil(HighballPaths.windowsPathProblem(URL(fileURLWithPath: "/Users/a./Library/Application Support/Tannin")))
+        XCTAssertNotNil(HighballPaths.windowsPathProblem(URL(fileURLWithPath: "/Volumes/Games /Tannin")), "a trailing space is dropped too")
         XCTAssertNotNil(HighballPaths.windowsPathProblem(URL(fileURLWithPath: "/tmp/Hi?ball")))
         let dotted = tmp.appending(path: "x.", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: dotted, withIntermediateDirectories: true)
@@ -58,7 +58,7 @@ final class HomeLocationTests: XCTestCase {
     }
 
     func testCreateRefusesAHomeWindowsCannotReach() async throws {
-        let paths = HighballPaths(home: tmp.appending(path: "u./Highball", directoryHint: .isDirectory))
+        let paths = HighballPaths(home: tmp.appending(path: "u./Tannin", directoryHint: .isDirectory))
         let json = #"{"id":"x64-a-r1","displayName":"e","arch":"x86_64","minMacOS":"14.0","components":{}}"#
         let engine = InstalledEngine(manifest: try JSONDecoder().decode(EngineManifest.self, from: Data(json.utf8)),
                                      root: tmp.appending(path: "engine"))

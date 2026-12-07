@@ -46,7 +46,7 @@ public enum FunnelLog {
     /// Counts per event plus the failure details, in words a person can check before sending.
     /// Pure: the same records always give the same text.
     public static func aggregate(_ records: [Record], appVersion: String, macos: String, chip: String) -> String {
-        var lines = ["Highball \(appVersion), macOS \(macos), \(chip)", "", preamble, ""]
+        var lines = ["Tannin \(appVersion), macOS \(macos), \(chip)", "", preamble, ""]
         for event in Event.allCases {
             let matching = records.filter { $0.event == event }
             guard !matching.isEmpty else { continue }
@@ -68,14 +68,14 @@ public enum FunnelLog {
     /// "Install statistics" that reads like a bug report with the words missing: highball#161 is
     /// one, sent by an install where nothing went wrong, and a passer-by answered it with "n".
     public static let preamble = """
-        Install counters from Highball, sent on purpose from its activity strip. This is not a \
-        bug report and needs no reply: it counts how often installing Highball and starting a \
+        Install counters from Tannin, sent on purpose from its activity strip. This is not a \
+        bug report and needs no reply: it counts how often installing Tannin and starting a \
         first game get through, so the failures have something to be measured against.
         """
 
     /// The issue that carries the aggregate: the person sees the text before the browser opens.
     public static func url(aggregate: String) -> URL {
-        var comps = URLComponents(string: "https://github.com/gauthierpiarrette/highball/issues/new")!
+        var comps = URLComponents(string: "https://github.com/tannin-app/tannin/issues/new")!
         comps.queryItems = [URLQueryItem(name: "title", value: "Install statistics"),
                             URLQueryItem(name: "labels", value: "funnel"),
                             URLQueryItem(name: "body", value: aggregate)]

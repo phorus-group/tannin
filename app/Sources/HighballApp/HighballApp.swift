@@ -12,7 +12,7 @@ struct HighballApp: App {
         // The main window group is declared first: it is the scene SwiftUI opens at launch.
         // Settings comes after it and is non-restorable (SettingsView), so a session that ended
         // with only Settings open cannot come back as Settings alone (issue #58).
-        WindowGroup("Highball", id: "main") {
+        WindowGroup("Tannin", id: "main") {
             ContentView()
                 // One library window handles every play link; without this SwiftUI opens a new
                 // window per link, one per Mac-app stub started (issue #53).
@@ -27,12 +27,12 @@ struct HighballApp: App {
                        isPresented: Binding(get: { state.rosettaMissing }, set: { if !$0 { state.rosettaMissing = false } })) {
                     Button(L("Install Rosetta")) { state.installRosettaNow() }
                     Button(L("Not now"), role: .cancel) { state.rosettaMissing = false }
-                } message: { Text(L("Highball's Wine engine is Intel code and needs Rosetta, Apple's translation layer. A macOS update can remove it. Highball can install it now, or run in Terminal: softwareupdate --install-rosetta --agree-to-license")) }
-                .alert(String(format: L("Open %@ in Highball?"), state.pendingPlayLink?.title ?? ""),
+                } message: { Text(L("Tannin's Wine engine is Intel code and needs Rosetta, Apple's translation layer. A macOS update can remove it. Tannin can install it now, or run in Terminal: softwareupdate --install-rosetta --agree-to-license")) }
+                .alert(String(format: L("Open %@ in Tannin?"), state.pendingPlayLink?.title ?? ""),
                        isPresented: Binding(get: { state.pendingPlayLink != nil }, set: { if !$0 { state.pendingPlayLink = nil } })) {
                     Button(L("Play")) { if let item = state.pendingPlayLink { state.pendingPlayLink = nil; state.play(item) } }
                     Button(L("Cancel"), role: .cancel) { state.pendingPlayLink = nil }
-                } message: { Text(L("This link did not come from one of your Highball apps, so it asks first.")) }
+                } message: { Text(L("This link did not come from one of your Tannin apps, so it asks first.")) }
         }
         .windowResizability(.contentSize)
         .commands {
@@ -141,7 +141,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let state = appState, state.wineProcessesRunning() else { return .terminateNow }
         let alert = NSAlert()
         alert.messageText = L("Windows programs are still running")
-        alert.informativeText = L("Stop them and quit, or leave them running? A game left running keeps playing without Highball — quit it from inside the game when you're done.")
+        alert.informativeText = L("Stop them and quit, or leave them running? A game left running keeps playing without Tannin — quit it from inside the game when you're done.")
         alert.addButton(withTitle: L("Stop Everything & Quit"))
         alert.addButton(withTitle: L("Leave Running & Quit"))
         alert.addButton(withTitle: L("Cancel"))
@@ -338,8 +338,8 @@ struct ContentView: View {
         if let missing = state.homeUnavailable {
             VStack(spacing: 14) {
                 Image(systemName: "externaldrive.badge.questionmark").font(.system(size: 44)).foregroundStyle(.secondary)
-                Text(L("Your Highball folder is not connected")).font(.title2.bold())
-                Text(String(format: L("Highball keeps its engines and environments in %@, and that location is not available right now. Connect the drive and relaunch, or go back to the default location on this Mac."), missing.path))
+                Text(L("Your Tannin folder is not connected")).font(.title2.bold())
+                Text(String(format: L("Tannin keeps its engines and environments in %@, and that location is not available right now. Connect the drive and relaunch, or go back to the default location on this Mac."), missing.path))
                     .multilineTextAlignment(.center).foregroundStyle(.secondary).frame(maxWidth: 520)
                 HStack {
                     Button(L("Relaunch")) { AppState.relaunch() }.buttonStyle(.borderedProminent)
@@ -404,7 +404,7 @@ struct ContentView: View {
 }
 
 private func homeMoveAskMessage(to target: URL, from source: URL) -> String {
-    let copy = String(format: L("Engines, environments and downloads copy to %@, get checked, and are then removed from %@. Highball relaunches when it is done. Nothing is removed until the copy checks out."), target.path, source.path)
+    let copy = String(format: L("Engines, environments and downloads copy to %@, get checked, and are then removed from %@. Tannin relaunches when it is done. Nothing is removed until the copy checks out."), target.path, source.path)
     guard let warning = HighballPaths.locationWarning(target) else { return copy }
     return L(warning) + "\n\n" + copy
 }
@@ -513,7 +513,7 @@ private extension View {
     }
 
     @MainActor func updateAsk(_ state: AppState) -> some View {
-        self.alert(state.pendingUpdate.map { String(format: L("%@ needs a newer Highball"), $0.recipe.title) } ?? "",
+        self.alert(state.pendingUpdate.map { String(format: L("%@ needs a newer Tannin"), $0.recipe.title) } ?? "",
                isPresented: .init(get: { state.pendingUpdate != nil }, set: { if !$0 { state.pendingUpdate = nil } }),
                presenting: state.pendingUpdate) { pending in
             Button(L("Check for Updates…")) {
@@ -548,9 +548,9 @@ private extension View {
             case .available:
                 Text(L("This installation has an unfinished update or needs repair. Finish the update before playing."))
             case .unavailable(_, true):
-                Text(L("Highball couldn't check Epic for updates. Try again, or play the installed version."))
+                Text(L("Tannin couldn't check Epic for updates. Try again, or play the installed version."))
             default:
-                Text(L("Highball couldn't check Epic for updates, and this installation needs an update or repair before it can start. Try again."))
+                Text(L("Tannin couldn't check Epic for updates, and this installation needs an update or repair before it can start. Try again."))
             }
         }
     }
@@ -565,7 +565,7 @@ private extension View {
             Button(L("Switch to the Mac version")) { state.pendingEpicMacSwitch = nil; state.epicInstallMac(item, replacingWindows: true) }
             Button(L("Cancel"), role: .cancel) { state.pendingEpicMacSwitch = nil }
         } message: { _ in
-            Text(L("Epic keeps one version of a game installed at a time, so the Mac version downloads and the Windows version is removed once it is in. Stop the download, or should it fail, and the Windows version stays. Only the files Epic installed for the old version are removed: saves and settings the game keeps in its folder stay, and so do your Highball settings for the game."))
+            Text(L("Epic keeps one version of a game installed at a time, so the Mac version downloads and the Windows version is removed once it is in. Stop the download, or should it fail, and the Windows version stays. Only the files Epic installed for the old version are removed: saves and settings the game keeps in its folder stay, and so do your Tannin settings for the game."))
         }
         .alert(state.pendingEpicWindowsSwitch.map { String(format: L("Switch %@ to the Windows version?"), $0.title) } ?? "",
                isPresented: .init(get: { state.pendingEpicWindowsSwitch != nil }, set: { if !$0 { state.pendingEpicWindowsSwitch = nil } }),
@@ -594,7 +594,7 @@ private extension View {
             if let target = state.gogMacTrashTarget(for: item) {
                 Text(String(format: L("%@ goes to the Trash, where you can still put it back."), target.path))
             } else {
-                Text(L("Highball could not tell which folder is this game's alone, so it leaves the files where they are."))
+                Text(L("Tannin could not tell which folder is this game's alone, so it leaves the files where they are."))
             }
         }
     }
@@ -646,7 +646,7 @@ private extension View {
             Button(L("Not now"), role: .cancel) { state.gogPutBackSaves(.notNow) }
             Button(L("Don't ask again")) { state.gogPutBackSaves(.dontAskAgain) }
         } message: { pending in
-            Text(String(format: L("Highball kept %@'s saves when it was removed. Put them back copies them into the game's folder; anything already there is copied to save-backups first. Not now asks again the next time Highball starts."), pending.title))
+            Text(String(format: L("Tannin kept %@'s saves when it was removed. Put them back copies them into the game's folder; anything already there is copied to save-backups first. Not now asks again the next time Tannin starts."), pending.title))
         }
     }
 
@@ -661,7 +661,7 @@ private extension View {
             Button(L("Not now"), role: .cancel) { state.epicPutBackSaves(.notNow) }
             Button(L("Don't ask again")) { state.epicPutBackSaves(.dontAskAgain) }
         } message: { pending in
-            Text(String(format: L("Highball kept %@'s saves when it was removed. Put them back copies them to where they were; anything already there is copied to save-backups first. Not now asks again the next time Highball starts."), pending.title))
+            Text(String(format: L("Tannin kept %@'s saves when it was removed. Put them back copies them to where they were; anything already there is copied to save-backups first. Not now asks again the next time Tannin starts."), pending.title))
         }
     }
 
@@ -682,13 +682,13 @@ private extension View {
     static func removalWithoutBackupMessage(_ pending: AppState.GOGRemovalWithoutBackup) -> String {
         switch (pending.plan == nil, pending.gameFolderUncopied) {
         case (true, false):
-            String(format: L("Highball couldn't reach GOG to find out where %@ keeps its saves, so the save folders GOG names inside the game's folder are deleted with it. Files the game changed in its folder since you first played it are still copied to save-backups first, and saves already in GOG's cloud are not affected. To keep every save, cancel and try again once GOG can be reached."), pending.title)
+            String(format: L("Tannin couldn't reach GOG to find out where %@ keeps its saves, so the save folders GOG names inside the game's folder are deleted with it. Files the game changed in its folder since you first played it are still copied to save-backups first, and saves already in GOG's cloud are not affected. To keep every save, cancel and try again once GOG can be reached."), pending.title)
         case (false, false):
-            String(format: L("GOG says %@ keeps some of its saves directly in the game's folder, which Highball can't copy as one save folder. Files the game changed in its folder since you first played it are still copied to save-backups first, along with its other save folders, and saves already in GOG's cloud are not affected."), pending.title)
+            String(format: L("GOG says %@ keeps some of its saves directly in the game's folder, which Tannin can't copy as one save folder. Files the game changed in its folder since you first played it are still copied to save-backups first, along with its other save folders, and saves already in GOG's cloud are not affected."), pending.title)
         case (true, true):
-            String(format: L("Highball couldn't reach GOG to find out where %@ keeps its saves, and can't tell which files in the game's folder the game wrote, because nothing records when it was installed. So nothing in the game's folder is copied first, and saves there are deleted with it. Saves already in GOG's cloud are not affected. To keep its save folders, cancel and try again once GOG can be reached."), pending.title)
+            String(format: L("Tannin couldn't reach GOG to find out where %@ keeps its saves, and can't tell which files in the game's folder the game wrote, because nothing records when it was installed. So nothing in the game's folder is copied first, and saves there are deleted with it. Saves already in GOG's cloud are not affected. To keep its save folders, cancel and try again once GOG can be reached."), pending.title)
         case (false, true):
-            String(format: L("Highball can't tell which files in %@'s folder the game wrote, because nothing records when it was installed. Only the save folders GOG names are copied to save-backups first; any other save the game kept in its folder is deleted with it. Saves already in GOG's cloud are not affected."), pending.title)
+            String(format: L("Tannin can't tell which files in %@'s folder the game wrote, because nothing records when it was installed. Only the save folders GOG names are copied to save-backups first; any other save the game kept in its folder is deleted with it. Saves already in GOG's cloud are not affected."), pending.title)
         }
     }
 
@@ -696,10 +696,10 @@ private extension View {
     /// backed up before Epic's replace them.
     static func epicSaveConflictMessage(beforePlay: Bool, firstSync: Bool, backups: URL) -> String {
         let situation = firstSync
-            ? L("This Mac and Epic's cloud both have saves for this game, and Highball hasn't synced them before, so it can't tell which to keep. Nothing was copied or replaced.")
+            ? L("This Mac and Epic's cloud both have saves for this game, and Tannin hasn't synced them before, so it can't tell which to keep. Nothing was copied or replaced.")
             : L("The saves on this Mac and the ones in Epic's cloud have both changed since they were last synced. Nothing was copied or replaced.")
-        let decideLater = beforePlay ? L("Decide later plays with this Mac's saves and doesn't upload them afterwards; Highball asks again next time.")
-                                     : L("Decide later leaves both as they are; Highball asks again next time you play.")
+        let decideLater = beforePlay ? L("Decide later plays with this Mac's saves and doesn't upload them afterwards; Tannin asks again next time.")
+                                     : L("Decide later leaves both as they are; Tannin asks again next time you play.")
         return [situation,
                 String(format: L("Use Epic's cloud saves replaces this Mac's, after backing them up to %@. Keep this Mac's saves uploads them as Epic's newest save, which your other devices then download."),
                        (backups.path as NSString).abbreviatingWithTildeInPath),
@@ -715,7 +715,7 @@ private extension View {
             Button(L("Remove anyway"), role: .destructive) { state.epicRemoveWithoutCopy() }
             Button(L("Cancel"), role: .cancel) { state.epicRemovalWithoutCopy = nil }
         } message: { pending in
-            Text(String(format: L("Highball can't tell which files in %@'s folder the game wrote: the Epic tools have no file list for it, and it was installed before Highball kept a record of installs. Its save folder is copied to save-backups first when Highball can find it, but any other save the game kept in its folder is deleted with it. Saves in Epic's cloud are not affected."), pending.title))
+            Text(String(format: L("Tannin can't tell which files in %@'s folder the game wrote: the Epic tools have no file list for it, and it was installed before Tannin kept a record of installs. Its save folder is copied to save-backups first when Tannin can find it, but any other save the game kept in its folder is deleted with it. Saves in Epic's cloud are not affected."), pending.title))
         }
     }
 
@@ -754,12 +754,12 @@ private extension View {
             Button(L("Scale it to the screen")) { state.acceptModesetTrial() }
             Button(L("Not now"), role: .cancel) { state.modesetTrial = nil }
         } message: { _ in
-            Text(L("Its last run asked Windows for a fullscreen size this Mac did not switch to. That is what leaves a game small in a corner, or with the mouse landing away from what it draws. Highball can have Wine report the change as done and scale the game to the screen instead. This game only; undo it under Game settings on its page."))
+            Text(L("Its last run asked Windows for a fullscreen size this Mac did not switch to. That is what leaves a game small in a corner, or with the mouse landing away from what it draws. Tannin can have Wine report the change as done and scale the game to the screen instead. This game only; undo it under Game settings on its page."))
         }
     }
 
     @MainActor func homeMoveAsk(_ state: AppState) -> some View {
-        self.alert(state.pendingHome.map { String(format: L("Move Highball's data to %@?"), $0.lastPathComponent) } ?? "",
+        self.alert(state.pendingHome.map { String(format: L("Move Tannin's data to %@?"), $0.lastPathComponent) } ?? "",
                isPresented: .init(get: { state.pendingHome != nil }, set: { if !$0 { state.pendingHome = nil } }),
                presenting: state.pendingHome) { target in
             Button(L("Move now")) { state.moveHome(to: target) }
@@ -827,9 +827,9 @@ private extension View {
             let seen = String(format: L("It was running with %@ and quit after %d seconds without an error the app could read."),
                               s.current.rawValue.uppercased(), s.seconds)
             let next = s.alternateEngine.map { alt in
-                String(format: L("That usually means the graphics mode doesn't suit it on this Mac. Highball can switch this bottle to %@, or move it to engine %@."),
+                String(format: L("That usually means the graphics mode doesn't suit it on this Mac. Tannin can switch this bottle to %@, or move it to engine %@."),
                        s.renderer.rawValue.uppercased(), alt.id)
-            } ?? String(format: L("That usually means the graphics mode doesn't suit it on this Mac. Highball can switch this bottle to %@."),
+            } ?? String(format: L("That usually means the graphics mode doesn't suit it on this Mac. Tannin can switch this bottle to %@."),
                         s.renderer.rawValue.uppercased())
             Text(seen + " " + next)
         }

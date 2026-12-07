@@ -37,7 +37,7 @@ final class DisplayModeEmulationTests: XCTestCase {
 extension DisplayModeEmulationTests {
     /// The real Gaming bottle on this Mac: the FNAF recipe set the value, PEAK never had it.
     func testTheRealBottleReadsTheRecipeValue() throws {
-        let home = URL(fileURLWithPath: NSHomeDirectory()).appending(path: "Library/Application Support/Highball/bottles/Gaming")
+        let home = URL(fileURLWithPath: NSHomeDirectory()).appending(path: "Library/Application Support/Tannin/bottles/Gaming")
         try XCTSkipUnless(FileManager.default.fileExists(atPath: home.appending(path: "user.reg").path), "no Gaming bottle here")
         let bottle = Bottle(url: home, settings: BottleSettings(name: "Gaming", engineID: "e"))
         XCTAssertTrue(DisplayModeEmulation.isOn(in: bottle, executable: URL(fileURLWithPath: "/x/FiveNightsatFreddys.exe")))

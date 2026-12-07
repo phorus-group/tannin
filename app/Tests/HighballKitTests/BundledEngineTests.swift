@@ -376,7 +376,7 @@ final class BundledEngineTests: XCTestCase {
             }
             let dxmt = try XCTUnwrap(r.components["dxmt"])
             XCTAssertTrue(dxmt.url.absoluteString.hasPrefix("https://github.com/gauthierpiarrette/highball-engine/releases/download/dxmt-highball-"),
-                          "\(current)'s DXMT must be Highball's own build from its release page: \(dxmt.url)")
+                          "\(current)'s DXMT must be Tannin's own build from its release page: \(dxmt.url)")
             XCTAssertNotEqual(dxmt.sha256, base.components["dxmt"]?.sha256, "\(current) must not carry \(baseID)'s v0.80 DXMT")
 
             // The driver file is three byte edits to the Wine archive's own winemac.so
@@ -388,7 +388,7 @@ final class BundledEngineTests: XCTestCase {
             XCTAssertEqual(winemac.extract?.into, "engine/lib/wine/x86_64-unix/winemac.so", "the driver replaces one file, the Wine archive's own")
             XCTAssertGreaterThan(winemac.order ?? 0, r.components["wine"]?.order ?? 0, "the driver must unpack after the Wine archive it replaces a file of")
             XCTAssertTrue(winemac.url.absoluteString.hasPrefix("https://github.com/gauthierpiarrette/highball-engine/releases/download/winemac-focus-"),
-                          "\(current)'s driver must come from Highball's own release page: \(winemac.url)")
+                          "\(current)'s driver must come from Tannin's own release page: \(winemac.url)")
 
             // The msync fix is byte edits to the same archive's wineserver and ntdll.so
             // (Scripts/build-wine10-msync.sh), one archive behind two single-file components. r21's
@@ -400,7 +400,7 @@ final class BundledEngineTests: XCTestCase {
                 XCTAssertEqual(c.extract?.into, into, "\(current)/\(name) replaces one file, the Wine archive's own")
                 XCTAssertGreaterThan(c.order ?? 0, r.components["wine"]?.order ?? 0, "\(current)/\(name) must unpack after the Wine archive")
                 XCTAssertTrue(c.url.absoluteString.hasPrefix("https://github.com/gauthierpiarrette/highball-engine/releases/download/\(archive)"),
-                              "\(current)/\(name) must come from Highball's own release page: \(c.url)")
+                              "\(current)/\(name) must come from Tannin's own release page: \(c.url)")
             }
             XCTAssertEqual(r.components["wineserver"]?.sha256, r.components["ntdll-unix"]?.sha256, "both files come from one archive, downloaded once")
             XCTAssertFalse(EngineManifest.needsPrefixRefresh(from: base, to: r), "\(current) keeps the Wine archive, so environments move without the Windows setup")
@@ -410,7 +410,7 @@ final class BundledEngineTests: XCTestCase {
             let audio = try XCTUnwrap(r.components["audiobuf"])
             XCTAssertEqual(audio.extract?.into, "frameworks/libhbaudiobuf.dylib", "\(current)'s audio library must land where Bottle.environment looks")
             XCTAssertTrue(audio.url.absoluteString.hasPrefix("https://github.com/gauthierpiarrette/highball-engine/releases/download/audiobuf-"),
-                          "\(current)'s audio library must come from Highball's own release page: \(audio.url)")
+                          "\(current)'s audio library must come from Tannin's own release page: \(audio.url)")
         }
         XCTAssertEqual(all.last?.id, "x64-sikarugir10.0_6-r30", "r30 is the default engine")
         // r22 and r23 are r21 and r20 with only the driver changed: the retina fix rides one new
@@ -431,7 +431,7 @@ final class BundledEngineTests: XCTestCase {
             XCTAssertEqual(r.components["moltenvk"]?.version, "1.4.1+shadow-import-1+shadow-readback-1", "\(fixed) carries the readback MoltenVK")
             XCTAssertEqual(b.components["moltenvk"]?.version, "1.4.1+shadow-import-1", "\(before) keeps the MoltenVK it shipped with")
             XCTAssertTrue(r.components["moltenvk"]?.url.absoluteString.hasPrefix("https://github.com/gauthierpiarrette/highball/releases/download/engine-components/moltenvk-1.4.1-shadow-import-1-shadow-readback-1") == true,
-                          "\(fixed)'s MoltenVK must come from Highball's own release page")
+                          "\(fixed)'s MoltenVK must come from Tannin's own release page")
             XCTAssertEqual(r.components["moltenvk"]?.extract?.into, b.components["moltenvk"]?.extract?.into, "it replaces the same file")
             XCTAssertEqual(Set(r.components.keys), Set(b.components.keys))
             for (name, c) in b.components where name != "moltenvk" {
@@ -450,7 +450,7 @@ final class BundledEngineTests: XCTestCase {
             XCTAssertEqual(r.components["audiobuf"]?.version, "20261008", "\(fixed) carries the limiting audio library")
             XCTAssertEqual(b.components["audiobuf"]?.version, "20261001", "\(before) keeps the library it shipped with")
             XCTAssertTrue(r.components["audiobuf"]?.url.absoluteString.hasPrefix("https://github.com/gauthierpiarrette/highball-engine/releases/download/audiobuf-20261008/") == true,
-                          "\(fixed)'s audio library must come from Highball's own release page")
+                          "\(fixed)'s audio library must come from Tannin's own release page")
             XCTAssertEqual(r.components["audiobuf"]?.extract?.into, b.components["audiobuf"]?.extract?.into, "it replaces the same file")
             XCTAssertEqual(Set(r.components.keys), Set(b.components.keys))
             for (name, c) in b.components where name != "audiobuf" {

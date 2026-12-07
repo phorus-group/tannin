@@ -280,7 +280,7 @@ public struct GOGStore: Sendable {
             out = try capture(["auth", "--code", code])
         } catch {
             restore(previous)
-            throw HighballError.failed("Highball could not finish connecting to GOG. Check your internet connection, then try again.")
+            throw HighballError.failed("Tannin could not finish connecting to GOG. Check your internet connection, then try again.")
         }
         // gogdl prints {"error": true} and exits 0 when GOG refuses the code.
         guard let obj = try? JSONSerialization.jsonObject(with: Data(out.utf8)) as? [String: Any],

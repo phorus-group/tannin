@@ -44,7 +44,7 @@ public extension EpicStore {
         let lockFile = updateMarker(app).appendingPathExtension("lock")
         try FileManager.default.createDirectory(at: lockFile.deletingLastPathComponent(), withIntermediateDirectories: true)
         let fd = open(lockFile.path, O_RDWR | O_CREAT, 0o600)
-        guard fd >= 0 else { throw HighballError.failed("Highball couldn't lock this Epic update.") }
+        guard fd >= 0 else { throw HighballError.failed("Tannin couldn't lock this Epic update.") }
         defer { close(fd) }
         guard flock(fd, LOCK_EX | LOCK_NB) == 0 else { throw HighballError.failed("An update for this Epic game is already running.") }
         defer { flock(fd, LOCK_UN) }
@@ -83,13 +83,13 @@ public extension EpicStore {
         // A zero exit can also mean Legendary refused to do anything. Recheck the installed
         // version against a fresh asset list before permitting the game to start.
         guard checkForUpdate(app, install: install, platform: platform, finishingUpdate: true) == .current else {
-            throw HighballError.failed("Highball couldn't confirm that the Epic update finished. Try Play again to finish the update.")
+            throw HighballError.failed("Tannin couldn't confirm that the Epic update finished. Try Play again to finish the update.")
         }
         try FileManager.default.removeItem(at: marker)
         // Size accounting is advisory. A completed update must not become a pending
         // repair because listing the manifest or writing Highball's cache failed.
         do { try refreshInstalledSize(app, install: install, platform: platform) }
-        catch { onLine?("Highball couldn't refresh the installed size: \(error.localizedDescription)") }
+        catch { onLine?("Tannin couldn't refresh the installed size: \(error.localizedDescription)") }
     }
 
     /// Full selected-manifest size, kept separately from Legendary's install records.

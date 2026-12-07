@@ -198,7 +198,7 @@ final class SteamAccountsTests: XCTestCase {
     func testArrivalsArePutDownToTheSignedInAccount() {
         var seen = Set<Int>(), added = [Int: UInt64]()
         XCTAssertTrue(SteamAccounts.noteArrivals([1, 2], signedIn: 9, firstLook: true, seen: &seen, added: &added))
-        XCTAssertEqual(added, [:], "already there before Highball looked: arrival unknown")
+        XCTAssertEqual(added, [:], "already there before Tannin looked: arrival unknown")
         XCTAssertTrue(SteamAccounts.noteArrivals([1, 2, 3], signedIn: 9, firstLook: false, seen: &seen, added: &added))
         XCTAssertEqual(added, [3: 9])
         XCTAssertFalse(SteamAccounts.noteArrivals([3], signedIn: 8, firstLook: false, seen: &seen, added: &added))

@@ -1108,7 +1108,7 @@ public struct Bottle: Sendable {
         merged["csgo.exe"] = csgoFallback.merging(merged["csgo.exe"] ?? [:]) { _, recipe in recipe }
 
         var out = """
-        # Written by Highball before each DXVK launch — edits here are overwritten.
+        # Written by Tannin before each DXVK launch — edits here are overwritten.
         # The bottle's "DXVK async shader compilation" toggle sets the global line;
         # per-app sections come from recipe dxvkconfig steps (plus the csgo fallback).
         dxvk.enableAsync = \(async ? "True" : "False")

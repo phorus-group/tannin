@@ -2,7 +2,7 @@ import Darwin
 import Foundation
 
 /// GitHub repo that receives community compatibility reports (owner/name).
-public let reportRepo = "gauthierpiarrette/highball-db"
+public let reportRepo = "tannin-app/tannin"
 
 /// Filesystem layout for everything Gin owns. Mirrors the spike layout under
 /// `~/Library/Application Support/Gin`, overridable with `HIGHBALL_HOME` for tests.
@@ -15,7 +15,7 @@ public struct HighballPaths: Sendable {
     /// `~/Library/Application Support/Highball`, the home unless one is chosen.
     public static var defaultHome: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appending(path: "Highball", directoryHint: .isDirectory)
+            .appending(path: "Tannin", directoryHint: .isDirectory)
     }
     /// The pointer to a chosen location, at the fixed default home so the app and the CLI read the
     /// same one (UserDefaults is per bundle). `{"home": "/Volumes/Games/Highball"}`.
@@ -75,9 +75,9 @@ public struct HighballPaths: Sendable {
         let fm = FileManager.default
         var isDir: ObjCBool = false
         guard fm.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue else { return "That folder does not exist." }
-        guard fm.isWritableFile(atPath: url.path) else { return "Highball cannot write in that folder." }
+        guard fm.isWritableFile(atPath: url.path) else { return "Tannin cannot write in that folder." }
         let target = url.standardizedFileURL.path + "/", base = defaultHome.standardizedFileURL.path + "/"
-        if target.hasPrefix(base) || base.hasPrefix(target) { return "Pick a folder outside Highball's own data folder." }
+        if target.hasPrefix(base) || base.hasPrefix(target) { return "Pick a folder outside Tannin's own data folder." }
         if let why = windowsPathProblem(url) { return why }
         if (try? url.resourceValues(forKeys: [.volumeIsReadOnlyKey]))?.volumeIsReadOnly == true {
             return "That volume is read only."
@@ -103,7 +103,7 @@ public struct HighballPaths: Sendable {
             let bad = part.hasSuffix(".") || part.hasSuffix(" ")
                 || part.unicodeScalars.contains { "<>:\"|?*".unicodeScalars.contains($0) || $0.value < 0x20 }
             if bad {
-                return "Wine can't use Highball's folder because the folder \"\(part)\" in its path has a name Windows can't use (it ends with a period or a space, or holds one of <>:\"|?*). In Highball's settings, under Environments, use Change… to keep Highball's data in a folder outside it, such as one in /Users/Shared."
+                return "Wine can't use Tannin's folder because the folder \"\(part)\" in its path has a name Windows can't use (it ends with a period or a space, or holds one of <>:\"|?*). In Tannin's settings, under Environments, use Change… to keep Tannin's data in a folder outside it, such as one in /Users/Shared."
             }
         }
         return nil
@@ -130,7 +130,7 @@ public struct HighballPaths: Sendable {
         let probe = url.appending(path: ".highball-probe-" + uuid.prefix(8))
         defer { try? fm.removeItem(at: probe) }
         do { try fm.createDirectory(at: probe, withIntermediateDirectories: true) }
-        catch { return "Highball cannot write in that folder." }
+        catch { return "Tannin cannot write in that folder." }
         do { try fm.createSymbolicLink(atPath: probe.appending(path: "link").path, withDestinationPath: "target") }
         catch {
             return "That drive cannot hold a Windows environment: an environment's drive letters are symbolic links, and this volume does not support them. Format it as APFS, or pick another drive."
@@ -145,11 +145,11 @@ public struct HighballPaths: Sendable {
         let bin = probe.appending(path: "bin")
         guard fm.createFile(atPath: bin.path, contents: Data("#!/bin/sh\nexit 0\n".utf8),
                             attributes: [.posixPermissions: 0o755]) else {
-            return "Highball cannot write in that folder."
+            return "Tannin cannot write in that folder."
         }
         let mode = ((try? fm.attributesOfItem(atPath: bin.path))?[.posixPermissions] as? NSNumber)?.uint16Value ?? 0
         guard mode & 0o100 != 0 else {
-            return "That drive cannot hold a Windows environment: Highball runs its engine from here, and this volume does not keep the execute permission. Format it as APFS, or pick another drive."
+            return "That drive cannot hold a Windows environment: Tannin runs its engine from here, and this volume does not keep the execute permission. Format it as APFS, or pick another drive."
         }
         return nil
     }
@@ -522,7 +522,7 @@ public enum BugReport {
         // A game frozen right now is the one moment its stack is capturable — grab it first.
         let samples = samplingLiveGames ? sampleRunningGames(paths: paths) : []
         if !samples.isEmpty {
-            logDigest += "Live game sampled during this report — PLEASE ATTACH from ~/Library/Application Support/Highball/logs/:\n"
+            logDigest += "Live game sampled during this report — PLEASE ATTACH from ~/Library/Application Support/Tannin/logs/:\n"
                 + samples.map { "  \($0)" }.joined(separator: "\n") + "\n\n"
         }
         if let found = mostInformativeLog(in: logDirectories(paths)) {
@@ -530,7 +530,7 @@ public enum BugReport {
             logDigest += "\(redactHome(found.url.path)):\n\(digest(found.text))"
         }
         func url(log: String) -> URL {
-            var comps = URLComponents(string: "https://github.com/gauthierpiarrette/highball/issues/new")!
+            var comps = URLComponents(string: "https://github.com/tannin-app/tannin/issues/new")!
             comps.queryItems = [
                 URLQueryItem(name: "template", value: "bug.yml"),
                 URLQueryItem(name: "chip", value: "\(chip), macOS \(macos)"),

@@ -155,13 +155,13 @@ final class EpicUpdatesTests: XCTestCase {
         try store.updateForLaunch("game", install: install, platform: "Windows")
         let record = try XCTUnwrap(store.installedGames().first)
         XCTAssertEqual(record.version, "2")
-        XCTAssertEqual(record.install_size, 7, "Highball must not rewrite Legendary's patch-size record")
+        XCTAssertEqual(record.install_size, 7, "Tannin must not rewrite Legendary's patch-size record")
         XCTAssertEqual(store.fullInstalledSize("game"), 12288, "include unchanged files, exclude unselected language packs")
         XCTAssertEqual(try Data(contentsOf: store.configDir.appending(path: "installed.json")),
                        try Data(contentsOf: root.appending(path: "legendary-installed.json")),
                        "Legendary's complete file must remain byte-for-byte unchanged after the update")
         XCTAssertEqual(EpicStore(paths: HighballPaths(home: root)).fullInstalledSize("game"), 12288,
-                       "the display size survives reopening Highball")
+                       "the display size survives reopening Tannin")
     }
 
     func testCachedSizeCannotFollowAnotherInstallationOrSelection() throws {
@@ -349,7 +349,7 @@ final class EpicUpdatesTests: XCTestCase {
             if FileManager.default.fileExists(atPath: root.appending(path: "started").path) { break }
             try await Task.sleep(nanoseconds: 10_000_000)
         }
-        XCTAssertThrowsError(try store.updateForLaunch("game", install: install, platform: "Windows"), "a second Highball must not replace the first update's marker")
+        XCTAssertThrowsError(try store.updateForLaunch("game", install: install, platform: "Windows"), "a second Tannin must not replace the first update's marker")
         XCTAssertFalse(store.canPlayInstalled("game", install: install, platform: "Windows"))
         control.stop()
         do { try await task.value; XCTFail("stopped update must not succeed") } catch {}

@@ -34,12 +34,12 @@ public enum Uninstall {
         switch item.source {
         case .steam:
             guard let appID = item.steamAppID else {
-                return .none(reason: "Highball does not know this game's Steam id, so Steam cannot be asked to remove it.")
+                return .none(reason: "Tannin does not know this game's Steam id, so Steam cannot be asked to remove it.")
             }
             return .steam(appID: appID)
         case .epic:
             guard let name = item.epicAppName else {
-                return .none(reason: "Highball does not know this game's Epic id, so the Epic tools cannot be asked to remove it.")
+                return .none(reason: "Tannin does not know this game's Epic id, so the Epic tools cannot be asked to remove it.")
             }
             return .epic(appName: name)
         case .gog:
@@ -65,11 +65,11 @@ public enum Uninstall {
         case .steam:
             return String(format: L10n.translate("Steam does the uninstalling and asks you to confirm in its own window, so its library stays right.%@", language: language), size)
         case .epic:
-            return String(format: L10n.translate("The Epic tools do the uninstalling, so their library stays right. Keep save data first copies the game's save folder, and the files the game wrote in its folder, to Highball's save-backups, and offers to put them back if you install the game again. Delete save data too copies nothing and also deletes the game's save folder when it is inside this environment. Saves in Epic's cloud stay there either way.%@", language: language), size)
+            return String(format: L10n.translate("The Epic tools do the uninstalling, so their library stays right. Keep save data first copies the game's save folder, and the files the game wrote in its folder, to Tannin's save-backups, and offers to put them back if you install the game again. Delete save data too copies nothing and also deletes the game's save folder when it is inside this environment. Saves in Epic's cloud stay there either way.%@", language: language), size)
         case .gog:
-            return String(format: L10n.translate("Highball deletes the game's folder from this environment. Keep save data first copies your saves from it, and every file the game changed there since you first played it, to Highball's save-backups, and offers to put them back if you install the game again. Delete save data too copies nothing and also deletes the game's save folders elsewhere in this environment. Saves in GOG's cloud stay there either way, and the game stays in your GOG library to install again.%@", language: language), size)
+            return String(format: L10n.translate("Tannin deletes the game's folder from this environment. Keep save data first copies your saves from it, and every file the game changed there since you first played it, to Tannin's save-backups, and offers to put them back if you install the game again. Delete save data too copies nothing and also deletes the game's save folders elsewhere in this environment. Saves in GOG's cloud stay there either way, and the game stays in your GOG library to install again.%@", language: language), size)
         case .windowsUninstaller:
-            return L10n.translate("Highball opens Windows' Add or Remove Programs in this environment, where you pick it from the list. A game with no uninstaller of its own will not be in that list, and then the only way to remove it is to delete the environment.", language: language)
+            return L10n.translate("Tannin opens Windows' Add or Remove Programs in this environment, where you pick it from the list. A game with no uninstaller of its own will not be in that list, and then the only way to remove it is to delete the environment.", language: language)
         case let .none(reason):
             return L10n.translate(reason, language: language)
         }

@@ -1120,7 +1120,7 @@ final class AppState {
     func openFile(_ url: URL) {
         if Self.isDiscImage(url) { openDiscImage(url, in: nil); return }
         guard ["exe", "msi", "bat"].contains(url.pathExtension.lowercased()) else {
-            fail(HighballError.failed(String(format: L("'%@' isn't a Windows program. Highball opens .exe, .msi and .bat files."), url.lastPathComponent)))
+            fail(HighballError.failed(String(format: L("'%@' isn't a Windows program. Tannin opens .exe, .msi and .bat files."), url.lastPathComponent)))
             return
         }
         if pendingRun == url { return }   // macOS can deliver the same open twice
@@ -1196,7 +1196,7 @@ final class AppState {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.canCreateDirectories = true
         panel.prompt = L("Use this folder")
-        panel.message = L("Highball will keep its engines and environments in this folder. Pick a drive with room to spare: Highball checks the folder before moving anything, and says so if the drive cannot hold an environment.")
+        panel.message = L("Tannin will keep its engines and environments in this folder. Pick a drive with room to spare: Tannin checks the folder before moving anything, and says so if the drive cannot hold an environment.")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let folder = URL(fileURLWithPath: url.path, isDirectory: true)
         if let why = HighballPaths.locationProblem(folder) { errorMessage = why; return }
@@ -1208,9 +1208,9 @@ final class AppState {
     func moveHome(to target: URL) {
         pendingHome = nil
         let source = paths.home
-        runBusy(String(format: L("Moving Highball's data to %@"), target.lastPathComponent),
+        runBusy(String(format: L("Moving Tannin's data to %@"), target.lastPathComponent),
                 expected: L("as long as copying your games takes; nothing is removed until the copy checks out"),
-                done: DoneState(title: L("Moved. Highball needs a relaunch to use the new location."), ctaTitle: L("Relaunch"), cta: { Self.relaunch() })) { [self] in
+                done: DoneState(title: L("Moved. Tannin needs a relaunch to use the new location."), ctaTitle: L("Relaunch"), cta: { Self.relaunch() })) { [self] in
             try await Task.detached {
                 try HomeMove.move(from: source, to: target) { name, copied, items in
                     Task { @MainActor in self.reportHomeCopy(name: name, copied: copied, items: items) }
@@ -1228,7 +1228,7 @@ final class AppState {
             try? HighballPaths.setConfiguredHome(nil); Self.relaunch(); return
         }
         pendingHome = nil
-        runBusy(L("Moving Highball's data back to the default location"), done: DoneState(title: L("Moved. Highball needs a relaunch."), ctaTitle: L("Relaunch"), cta: { Self.relaunch() })) { [self] in
+        runBusy(L("Moving Tannin's data back to the default location"), done: DoneState(title: L("Moved. Tannin needs a relaunch."), ctaTitle: L("Relaunch"), cta: { Self.relaunch() })) { [self] in
             try await Task.detached {
                 try HomeMove.move(from: self.paths.home, to: target) { name, copied, items in
                     Task { @MainActor in self.reportHomeCopy(name: name, copied: copied, items: items) }
@@ -1624,7 +1624,7 @@ final class AppState {
                 doneState = d.silent ? nil : d
             } catch {
                 showLog = false
-                if title == L("Setting up Highball"), !stopRequested {
+                if title == L("Setting up Tannin"), !stopRequested {
                     let bytes = busyProgress.map { " at \($0.received / 1_048_576) MB" } ?? ""
                     if let u = error as? URLError { funnel(.downloadFailed, detail: "URLError \(u.code.rawValue)\(bytes)") }
                     else if case HighballError.checksumMismatch = error { funnel(.downloadFailed, detail: "checksum mismatch") }
@@ -1724,11 +1724,11 @@ final class AppState {
     /// here: D3DMetal is asked for at the first game that needs it.
     func getStarted() {
         guard let manifestURL = Self.bundledManifest else {
-            fail(HighballError.failed(L("No engine manifest is bundled. Reinstall Highball."))); return
+            fail(HighballError.failed(L("No engine manifest is bundled. Reinstall Tannin."))); return
         }
-        runBusy(L("Setting up Highball"),
+        runBusy(L("Setting up Tannin"),
                 expected: L("usually 5–15 minutes"),
-                done: DoneState(title: L("Highball is ready"), ctaTitle: nil, cta: nil),
+                done: DoneState(title: L("Tannin is ready"), ctaTitle: nil, cta: nil),
                 stop: .cancelTask(label: L("Stop"))) { [self] in
             funnel(.installStarted)
             var manifest = try EngineManifest.load(from: manifestURL)
@@ -1805,11 +1805,11 @@ final class AppState {
     /// Makes the default environment for a Mac that has the engine but no bottle yet.
     func makeDefaultEnvironment() {
         guard let engine = defaultEngine else {
-            fail(HighballError.failed(L("No engine is installed yet. Restart Highball to finish setup."))); return
+            fail(HighballError.failed(L("No engine is installed yet. Restart Tannin to finish setup."))); return
         }
         guard !busy else { return }   // already preparing; the strip shows it
         runBusy(L("Preparing your Windows environment"), expected: L("about 90 seconds"),
-                done: DoneState(title: L("Highball is ready"), ctaTitle: nil, cta: nil)) { [self] in
+                done: DoneState(title: L("Tannin is ready"), ctaTitle: nil, cta: nil)) { [self] in
             _ = try await bottleStore.create(name: Self.defaultEnvironmentName, engine: engine)
             await MainActor.run { self.selectedBottle = Self.defaultEnvironmentName }
         }
@@ -2108,7 +2108,7 @@ final class AppState {
         guard let pending = pendingUpdate else { return }
         pendingUpdate = nil
         guard let play = pending.play else { return }
-        appendLog("\(play.item.title): its fix needs the \(pending.engineID) engine, which this Highball does not ship; playing without it.")
+        appendLog("\(play.item.title): its fix needs the \(pending.engineID) engine, which this Tannin does not ship; playing without it.")
         launch(play.item, in: play.bottle, renderer: play.renderer)
     }
 
@@ -2231,15 +2231,15 @@ final class AppState {
     /// installed downloads first, with the licences accepted on installed engines.
     func createBottle(name: String, recipeID: String?, engineID: String? = nil) {
         guard let fallback = defaultEngine else {
-            fail(HighballError.failed(L("No engine is installed yet. Reinstall Highball, or restart it to finish setup."))); return
+            fail(HighballError.failed(L("No engine is installed yet. Reinstall Tannin, or restart it to finish setup."))); return
         }
         guard !busy else {
-            fail(HighballError.failed(L("Highball is already busy. Wait for the current step to finish, then try again — its progress is on the strip at the bottom of the window."))); return
+            fail(HighballError.failed(L("Tannin is already busy. Wait for the current step to finish, then try again — its progress is on the strip at the bottom of the window."))); return
         }
         let chosen = engineID.flatMap { id in engines.first { $0.id == id } }
         let download = chosen == nil ? engineID.flatMap { id in Self.knownManifests.first { $0.id == id } } : nil
         if let engineID, chosen == nil, download == nil {
-            fail(HighballError.failed(String(format: L("Engine %@ is not offered by this version of Highball."), String(describing: engineID)))); return
+            fail(HighballError.failed(String(format: L("Engine %@ is not offered by this version of Tannin."), String(describing: engineID)))); return
         }
         let accepted = Set(engines.flatMap { $0.manifest.acceptedLicenses ?? [] })
         runBusy(String(format: L("Creating the %@ environment — first boot takes about 90 seconds"), name),
@@ -2336,7 +2336,7 @@ final class AppState {
             // A launcher stub (issue #53). Only a link carrying this install's token opens it:
             // a web page cannot start an install through the scheme.
             guard request.token == PlayLink.token(in: paths) else {
-                fail(HighballError.failed(L("That launcher link did not come from one of your Highball apps."))); return
+                fail(HighballError.failed(L("That launcher link did not come from one of your Tannin apps."))); return
             }
             openOrInstallLauncher(id, short: BottleView.launcherMeta.first { $0.id == id }?.short ?? id)
             return
@@ -2358,7 +2358,7 @@ final class AppState {
         // next rebuildLibrary. Give up after 20 s so a bad link does not linger forever.
         if let first = deferredPlayLink, Date().timeIntervalSince(first.at) > 20 {
             deferredPlayLink = nil
-            fail(HighballError.failed(L("That game is not in this Highball's library.")))
+            fail(HighballError.failed(L("That game is not in this Tannin's library.")))
         } else if deferredPlayLink == nil {
             deferredPlayLink = (request, Date())
         }
@@ -2371,7 +2371,7 @@ final class AppState {
         let cover = coverStore.coverURL(for: item.id) ?? item.artworkTall
         do {
             let app = try MacAppStub.write(title: item.title, libraryID: item.id, url: url, cover: cover, icon: programIcon(for: item))
-            appendLog("made \(app.lastPathComponent) in ~/Applications/Highball")
+            appendLog("made \(app.lastPathComponent) in ~/Applications/Tannin")
             NSWorkspace.shared.activateFileViewerSelecting([app])
         } catch { fail(error) }
     }
@@ -2537,7 +2537,7 @@ final class AppState {
         let icon = Bundle.main.url(forResource: "AppIcon", withExtension: "png")
         do {
             let app = try MacAppStub.write(title: short, libraryID: "launcher:\(id)", url: url, cover: icon)
-            appendLog("made \(app.lastPathComponent) in ~/Applications/Highball")
+            appendLog("made \(app.lastPathComponent) in ~/Applications/Tannin")
             NSWorkspace.shared.activateFileViewerSelecting([app])
         } catch { fail(error) }
     }
@@ -2546,7 +2546,7 @@ final class AppState {
     func removeMacApp(title: String) {
         do {
             try MacAppStub.remove(for: title)
-            appendLog("removed the Mac app for \(title) from ~/Applications/Highball")
+            appendLog("removed the Mac app for \(title) from ~/Applications/Tannin")
         } catch { fail(error) }
     }
 
@@ -2579,7 +2579,7 @@ final class AppState {
         // runBusy drops a second operation, so a removal confirmed while another one runs (the
         // ask opened just before it started) would do nothing at all: say so instead.
         if let holder = uninstallWaitsFor(item) {
-            errorMessage = String(format: L("Highball is still busy with “%@”. Remove %@ once that has finished, or stop it in the bar at the bottom."), holder, item.title)
+            errorMessage = String(format: L("Tannin is still busy with “%@”. Remove %@ once that has finished, or stop it in the bar at the bottom."), holder, item.title)
             return
         }
         switch route {
@@ -3005,7 +3005,7 @@ final class AppState {
         guard let id = session.libraryID, let uuid = libraryDisplays[id],
               let prefix = bottles.first(where: { $0.name == session.bottleName })?.url else { return }
         guard WindowMover.ensureTrusted(prompt: false) else {
-            appendLog("\(session.title): moving to a display needs Accessibility permission for Highball (System Settings > Privacy & Security > Accessibility)")
+            appendLog("\(session.title): moving to a display needs Accessibility permission for Tannin (System Settings > Privacy & Security > Accessibility)")
             return
         }
         // Off the main actor: AX calls can block while the game loads. Only the checks hop back.
@@ -3305,7 +3305,7 @@ final class AppState {
                 self.errorMessage = """
                     '\(name)' is deleted and the name is free again. Some of its files are still \
                     on disk because macOS refused to remove them, starting at \(first.path) \
-                    (\(first.reason)). Highball keeps them in .trash inside its data folder and \
+                    (\(first.reason)). Tannin keeps them in .trash inside its data folder and \
                     tries again each time it starts.
                     """
             }
@@ -3613,7 +3613,7 @@ final class AppState {
     /// settings are untouched; accepted licences carry over as they do for an update.
     func reinstallEngine(_ id: String) {
         guard let manifest = manifestForReinstall(id) else {
-            fail(HighballError.failed(String(format: L("Highball cannot tell what engine %@ was made of: its manifest is gone too. Quit Highball, move the engines folder inside ~/Library/Application Support/Highball to the Trash, then open Highball again and it installs its engine fresh."), String(describing: id)))); return
+            fail(HighballError.failed(String(format: L("Tannin cannot tell what engine %@ was made of: its manifest is gone too. Quit Tannin, move the engines folder inside ~/Library/Application Support/Tannin to the Trash, then open Tannin again and it installs its engine fresh."), String(describing: id)))); return
         }
         let accepted = Set(engines.flatMap { $0.manifest.acceptedLicenses ?? [] })
         runBusy(String(format: L("Installing engine %@ again"), id), expected: L("usually a few minutes"),
@@ -3834,7 +3834,7 @@ final class AppState {
                 record(finished: status == 0 && !refused.withLock({ $0 }) && !Task.isCancelled)
                 try Task.checkCancellation()
                 if refused.withLock({ $0 }) {
-                    throw HighballError.failed(L("Another Epic download is still running, and legendary installs one game at a time. If Highball shows none, one started before Highball last quit is still going, so quit legendary in Activity Monitor and press Install again."))
+                    throw HighballError.failed(L("Another Epic download is still running, and legendary installs one game at a time. If Tannin shows none, one started before Tannin last quit is still going, so quit legendary in Activity Monitor and press Install again."))
                 }
                 guard status == 0 else {
                     if let why = failure.withLock({ $0 }) { throw HighballError.failed(why) }
@@ -3921,7 +3921,7 @@ final class AppState {
                 return try await Task.detached { try store.hasMacBuild(app) }.value
             } catch {
                 appendLog("\(item.title): legendary info --platform Mac failed: \(error)")
-                throw HighballError.failed(L("Highball could not ask Epic whether a Mac build of this game is there to download, so nothing was changed. Check your connection, then try again."))
+                throw HighballError.failed(L("Tannin could not ask Epic whether a Mac build of this game is there to download, so nothing was changed. Check your connection, then try again."))
             }
         }
         epicDownload(title: String(format: L("Installing the Mac version of %@"), item.title),
@@ -3971,11 +3971,11 @@ final class AppState {
                         appendLog(back ? "\(item.title): the \(oldPlatform) version is back as it was"
                                        : "\(item.title): legendary records the game already, so its record was left as it is")
                     } catch {
-                        appendLog("\(item.title): could not put the \(oldPlatform) version's record back yet (\(error.localizedDescription)); its files are still in \(oldPath), and Highball finishes this when it next opens")
+                        appendLog("\(item.title): could not put the \(oldPlatform) version's record back yet (\(error.localizedDescription)); its files are still in \(oldPath), and Tannin finishes this when it next opens")
                         epicRefresh()
                         // The alert says this, not only the download's error: the game is missing
                         // from Epic's list until the next launch puts it back.
-                        throw HighballError.failed(String(format: L("The switch didn't finish, and the %@ version couldn't be put back yet, so %@ is missing from Epic's list until Highball next opens. Its files are still in %@."), oldPlatform, item.title, oldPath))
+                        throw HighballError.failed(String(format: L("The switch didn't finish, and the %@ version couldn't be put back yet, so %@ is missing from Epic's list until Tannin next opens. Its files are still in %@."), oldPlatform, item.title, oldPath))
                     }
                     epicRefresh()
                 },
@@ -4017,16 +4017,16 @@ final class AppState {
                         case .restored:
                             lines.append("\(app): a switch between Epic builds did not finish, so the old build is back as it was")
                         case .deleteOldBuild(let oldPath):
-                            lines.append("\(app): a switch between Epic builds finished as Highball quit; deleting the old build's files in \(oldPath)")
+                            lines.append("\(app): a switch between Epic builds finished as Tannin quit; deleting the old build's files in \(oldPath)")
                             lines.append(Self.oldBuildDeletionLine(app, platform: nil, path: oldPath,
                                                                    store.deleteOldBuild(app, at: oldPath, roots: roots)))
                         case .unreadable:
-                            lines.append("\(app): a switch between Epic builds did not finish, and legendary's installed.json could not be read, so nothing was changed; Highball tries again when it next opens")
+                            lines.append("\(app): a switch between Epic builds did not finish, and legendary's installed.json could not be read, so nothing was changed; Tannin tries again when it next opens")
                         case .leftAsItWas:
                             break
                         }
                     } catch {
-                        lines.append("\(app): a switch between Epic builds did not finish, and its old record could not go back yet (\(error.localizedDescription)); Highball tries again when it next opens")
+                        lines.append("\(app): a switch between Epic builds did not finish, and its old record could not go back yet (\(error.localizedDescription)); Tannin tries again when it next opens")
                     }
                 }
                 return lines
@@ -4046,13 +4046,13 @@ final class AppState {
         case .deleted(let files, let failed):
             return "\(name): deleted \(files) of the \(build) in \(path); \(failed) could not be deleted and stay there"
         case .outsideGameFolders:
-            return "\(name): left the \(build) in \(path), outside Highball's game folders"
+            return "\(name): left the \(build) in \(path), outside Tannin's game folders"
         case .noFileList(let why):
             return "\(name): left the \(build) in \(path): legendary could not list them (\(why)), so nothing there was deleted"
         case .stillRecorded:
             return "\(name): left the \(build) in \(path): legendary still records the game there, so it is the installed build"
         case .recordsUnreadable:
-            return "\(name): left the \(build) in \(path): legendary's install records could not be read; Highball looks again when it next opens"
+            return "\(name): left the \(build) in \(path): legendary's install records could not be read; Tannin looks again when it next opens"
         }
     }
 
@@ -4171,7 +4171,7 @@ final class AppState {
             defer { self.relaunching.remove(item.id) }
             guard self.relaunchShouldTakeOver(app, item: item) else { return }
             self.macRelaunchedAt[item.id] = Date()
-            self.appendLog("\(item.title) was opened outside Highball; starting it again through Highball")
+            self.appendLog("\(item.title) was opened outside Tannin; starting it again through Tannin")
             app.terminate()
             Task { [weak self] in
                 try? await Task.sleep(for: .seconds(1.5))
@@ -4181,7 +4181,7 @@ final class AppState {
                 // game was closed, so it waits for the strip, up to a minute, then says so.
                 for _ in 0..<60 where self?.busy == true { try? await Task.sleep(for: .seconds(1)) }
                 guard let self else { return }
-                if busy { appendLog("\(item.title) was closed to start through Highball, but Highball stayed busy; press Play"); return }
+                if busy { appendLog("\(item.title) was closed to start through Tannin, but Tannin stayed busy; press Play"); return }
                 playOnMac(item)
             }
         }
@@ -4303,10 +4303,10 @@ final class AppState {
                     if saves.removeSaves(app, folder: saveFolder, install: install, prefix: prefix) {
                         appendLog("\(title): saves at \(saveFolder.path) deleted, as asked")
                     } else if FileManager.default.fileExists(atPath: saveFolder.path) {
-                        appendLog("\(title): saves at \(saveFolder.path) left in place: they are outside this environment, or hold other things Highball keeps")
+                        appendLog("\(title): saves at \(saveFolder.path) left in place: they are outside this environment, or hold other things Tannin keeps")
                     }
                 } else if deleteSaves {
-                    appendLog("\(title): Highball found no save folder for it to delete, so no saves outside the game's folder were deleted")
+                    appendLog("\(title): Tannin found no save folder for it to delete, so no saves outside the game's folder were deleted")
                 }
                 // Recorded once legendary's record is gone, so this install is never offered its own saves.
                 saves.keep(kept, of: app)
@@ -4322,8 +4322,8 @@ final class AppState {
                     }.value
                     switch removed {
                     case true?: appendLog("\(title): removed the folder the Epic tools left at \(install.path)")
-                    case false?: appendLog("\(title): the Epic tools left \(install.path), with files they didn't install; Highball leaves it, as it holds more than this game")
-                    case nil: appendLog("\(title): the Epic tools left \(install.path); Highball couldn't read their install records, so it leaves the folder")
+                    case false?: appendLog("\(title): the Epic tools left \(install.path), with files they didn't install; Tannin leaves it, as it holds more than this game")
+                    case nil: appendLog("\(title): the Epic tools left \(install.path); Tannin couldn't read their install records, so it leaves the folder")
                     }
                 }
             }
@@ -4380,7 +4380,7 @@ final class AppState {
                 let count = try await Task.detached { try saves.putBack(pending.kept, app: pending.app, install: pending.install, prefix: pending.bottle.url) }.value
                 appendLog("\(pending.title): \(count) saved file\(count == 1 ? "" : "s") put back from \(pending.kept.date.formatted()), what was there copied to save-backups first")
             } catch {
-                fail(HighballError.failed(String(format: L("Highball could not put back all of %@'s saves: %@"), pending.title, error.localizedDescription)))
+                fail(HighballError.failed(String(format: L("Tannin could not put back all of %@'s saves: %@"), pending.title, error.localizedDescription)))
             }
             offerKeptEpicSaves()
         }
@@ -4628,7 +4628,7 @@ final class AppState {
             case .useCloud: forced = .forceDownload
             case .keepMac: forced = .forceUpload
             case .skip:
-                appendLog("\(title): Epic cloud saves left as they are; \(beforePlay ? "this Mac's saves won't be uploaded after this session, and " : "")Highball asks again next time")
+                appendLog("\(title): Epic cloud saves left as they are; \(beforePlay ? "this Mac's saves won't be uploaded after this session, and " : "")Tannin asks again next time")
                 return false
             }
             // The player picked a side: the backup of what it replaces is kept, never pruned.
@@ -4654,7 +4654,7 @@ final class AppState {
     /// A download that failed partway, with the Mac's saves put back: before Play it stops the
     /// launch, after the game the player hears about it.
     private func epicRestored(_ title: String, why: String, beforePlay: Bool) throws {
-        let message = String(format: L("Highball couldn't bring %@'s saves down from Epic (%@), so it put this Mac's saves back as they were."), title, why)
+        let message = String(format: L("Tannin couldn't bring %@'s saves down from Epic (%@), so it put this Mac's saves back as they were."), title, why)
         if beforePlay {
             throw HighballError.failed(message + " " + L("The game didn't start. Try again, or turn off Sync saves with Epic on the game's page to play with this Mac's saves."))
         }
@@ -4801,7 +4801,7 @@ final class AppState {
             try await store.ensureInstalled()
         } catch {
             appendLog("GOG: could not download gogdl: \(error.localizedDescription)")
-            throw HighballError.failed(L("Highball could not download the small tool it uses to connect to GOG. Check your internet connection, then try again."))
+            throw HighballError.failed(L("Tannin could not download the small tool it uses to connect to GOG. Check your internet connection, then try again."))
         }
         try await Task.detached { try store.authenticate(code: code) }.value
         gogRefresh()
@@ -4927,7 +4927,7 @@ final class AppState {
             }
             busyProgress = nil; transferRate = nil
             guard let game = await refreshGOGMacInstalls()[id] else {
-                throw HighballError.failed(L("The download finished, but Highball could not find the Mac version in it."))
+                throw HighballError.failed(L("The download finished, but Tannin could not find the Mac version in it."))
             }
             appendLog("\(item.title): Mac version installed in \(game.folder.path), built for \(game.arch)")
         }
@@ -4966,7 +4966,7 @@ final class AppState {
     func gogPlayMac(_ item: LibraryItem) {
         guard let id = item.gogID, let mac = gogMacInstalled[id], let app = mac.app,
               let executable = Bundle(url: app)?.executableURL else {
-            fail(HighballError.failed(String(format: L("Highball could not find the Mac version of %@ to open."), item.title)))
+            fail(HighballError.failed(String(format: L("Tannin could not find the Mac version of %@ to open."), item.title)))
             return
         }
         // The entry stays until the game has ended (watchMacGame), a launcher's hand-over included.
@@ -5798,7 +5798,7 @@ final class AppState {
                 let count = try await Task.detached { try saves.putBack(pending.kept, into: pending.game) }.value
                 appendLog("\(pending.title): \(count) saved file\(count == 1 ? "" : "s") put back from \(pending.kept.date.formatted()), what was there copied to save-backups first")
             } catch {
-                fail(HighballError.failed(String(format: L("Highball could not put back all of %@'s saves: %@"), pending.title, error.localizedDescription)))
+                fail(HighballError.failed(String(format: L("Tannin could not put back all of %@'s saves: %@"), pending.title, error.localizedDescription)))
             }
             offerKeptGOGSaves()
         }
@@ -5903,7 +5903,7 @@ final class AppState {
             if deleteSaves {
                 let (removed, leftAlone) = saves.removeSaves(plan, game: game, driveC: bottle.driveC)
                 for folder in removed { appendLog("\(title): saves at \(folder.path) deleted, as asked") }
-                for folder in leftAlone { appendLog("\(title): saves at \(folder.path) left in place: they are outside this environment, or hold other things Highball keeps") }
+                for folder in leftAlone { appendLog("\(title): saves at \(folder.path) left in place: they are outside this environment, or hold other things Tannin keeps") }
             }
             // Recorded once the folder is gone, so this install is never offered its own saves.
             saves.keep(kept, of: game, otherInstalls: others)
@@ -6066,7 +6066,7 @@ final class AppState {
             var runner = RecipeRunner(paths: paths, engine: engine, bottle: bottle)
             do {
                 _ = try await runner.apply(registryOnly)
-                appendLog("\(tweak.title) was installed by a game's own setup; set the overrides Highball's install sets, so programs find the real files.")
+                appendLog("\(tweak.title) was installed by a game's own setup; set the overrides Tannin's install sets, so programs find the real files.")
             } catch {
                 appendLog("\(tweak.title) is installed but its overrides could not be set: \(error.localizedDescription)")
             }

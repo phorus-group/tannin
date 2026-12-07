@@ -774,7 +774,7 @@ public struct RecipeRunner: Sendable {
             }
         }
         if let missing = recipe.missingLauncherPrograms(driveC: bottle.driveC).first {
-            throw HighballError.failed("\(recipe.title) wasn't installed. Its installer ended without putting \(missing) in the environment. Its log is in Highball's logs folder.")
+            throw HighballError.failed("\(recipe.title) wasn't installed. Its installer ended without putting \(missing) in the environment. Its log is in Tannin's logs folder.")
         }
         if !bottle.settings.recipes.contains(recipe.id) { bottle.settings.recipes.append(recipe.id) }
         try bottle.save()

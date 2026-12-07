@@ -31,15 +31,15 @@ public struct Recovery: Equatable, Sendable {
             switch url.code {
             case .notConnectedToInternet, .networkConnectionLost, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed:
                 return Recovery(headline: L10n.translate("The download could not reach the server."),
-                                meaning: L10n.translate("Highball keeps what it already received and continues from there."),
+                                meaning: L10n.translate("Tannin keeps what it already received and continues from there."),
                                 actionTitle: L10n.translate("Try again"), action: .retry)
             case .timedOut:
                 return Recovery(headline: L10n.translate("The download stopped waiting for data."),
-                                meaning: L10n.translate("Highball keeps what it already received and continues from there."),
+                                meaning: L10n.translate("Tannin keeps what it already received and continues from there."),
                                 actionTitle: L10n.translate("Try again"), action: .retry)
             default:
                 return Recovery(headline: L10n.translate("The download stopped."),
-                                meaning: L10n.translate("Highball keeps what it already received and continues from there."),
+                                meaning: L10n.translate("Tannin keeps what it already received and continues from there."),
                                 actionTitle: L10n.translate("Try again"), action: .retry)
             }
         }
@@ -52,12 +52,12 @@ public struct Recovery: Equatable, Sendable {
             // ("could not load ...") are useless here: say where the files went and offer the
             // one thing that brings them back. The exclusion matters more than the download —
             // without it the fresh engine is quarantined again within the hour (#153).
-            return Recovery(headline: L10n.translate("Files are missing from Highball's engine."),
-                            meaning: L10n.format("%@ left engine %@ after it was installed, so no Windows program can start in it. Antivirus software quarantining Highball's folder is what this looks like from the inside: add ~/Library/Application Support/Highball to its exclusions first, then install the engine again.", String(describing: EngineIntegrity.list(files)), String(describing: engine)),
+            return Recovery(headline: L10n.translate("Files are missing from Tannin's engine."),
+                            meaning: L10n.format("%@ left engine %@ after it was installed, so no Windows program can start in it. Antivirus software quarantining Tannin's folder is what this looks like from the inside: add ~/Library/Application Support/Tannin to its exclusions first, then install the engine again.", String(describing: EngineIntegrity.list(files)), String(describing: engine)),
                             actionTitle: L10n.translate("Install the engine again"), action: .reinstallEngine(engine))
         case .checksumMismatch:
             return Recovery(headline: L10n.translate("The download didn't arrive intact."),
-                            meaning: L10n.translate("This is usually a network problem. Highball discards the damaged file and downloads it again."),
+                            meaning: L10n.translate("This is usually a network problem. Tannin discards the damaged file and downloads it again."),
                             actionTitle: L10n.translate("Download again"), action: .retry)
         // Before any other failed command, because this one is the environment rather than the
         // step: while the licence sits unaccepted, macOS refuses every Xcode-provided tool, and
@@ -71,7 +71,7 @@ public struct Recovery: Equatable, Sendable {
                             actionTitle: L10n.translate("Try again"), action: .retry)
         case let .processFailed(command, _, _) where command.hasPrefix("wineboot"):
             return Recovery(headline: L10n.translate("The Windows environment didn't finish setting up."),
-                            meaning: L10n.translate("Highball can run the setup again."),
+                            meaning: L10n.translate("Tannin can run the setup again."),
                             actionTitle: L10n.translate("Repair"), action: .repairBottle)
         case let .processFailed(command, _, output) where command.contains("winetricks"):
             // The command is "/bin/bash <winetricks> --unattended <verbs>": naming bash helps
@@ -85,7 +85,7 @@ public struct Recovery: Equatable, Sendable {
             // Where the whole run is, so a report can carry it: the newest winetricks file in the
             // logs folder, which Troubleshooting opens. Said before the script's own words, because
             // the reason stays the last thing anyone reads (highball#135).
-            meaning += L10n.translate(" The full output is in Highball's logs folder, in the newest file with winetricks in its name.")
+            meaning += L10n.translate(" The full output is in Tannin's logs folder, in the newest file with winetricks in its name.")
             if let reason = Self.winetricksReason(output) { meaning += L10n.format(" It said: %@", String(describing: reason)) }
             return Recovery(headline: L10n.format("%@ didn't finish.", String(describing: what)), meaning: meaning,
                             actionTitle: L10n.translate("Try again"), action: .retry)
@@ -99,14 +99,14 @@ public struct Recovery: Equatable, Sendable {
         case let .processFailed(command, _, _):
             let name = command.split(separator: " ").first.map(String.init) ?? L10n.translate("The installer")
             return Recovery(headline: L10n.format("%@ didn't finish.", String(describing: name)),
-                            meaning: L10n.translate("Highball can try again with a fresh copy."),
+                            meaning: L10n.translate("Tannin can try again with a fresh copy."),
                             actionTitle: L10n.translate("Try again"), action: .retry)
         case let .invalid(what) where what.contains("32-bit"):
             return Recovery(headline: L10n.translate("The Windows environment didn't finish setting up."),
-                            meaning: L10n.translate("Its 32-bit half is missing, which most installers need. Highball can repair it."),
+                            meaning: L10n.translate("Its 32-bit half is missing, which most installers need. Tannin can repair it."),
                             actionTitle: L10n.translate("Repair"), action: .repairBottle)
         case let .missing(what):
-            return Recovery(headline: L10n.translate("Something Highball needs is missing."), meaning: what)
+            return Recovery(headline: L10n.translate("Something Tannin needs is missing."), meaning: what)
         case let .invalid(what), let .failed(what):
             return Recovery(headline: what, meaning: "")
         }

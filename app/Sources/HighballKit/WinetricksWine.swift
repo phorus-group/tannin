@@ -21,7 +21,7 @@ public enum WinetricksWine {
 
     static let script = """
     #!/bin/sh
-    # Highball: winetricks runs under /bin/bash, where SIP drops the DYLD_* variables. Put the
+    # Tannin: winetricks runs under /bin/bash, where SIP drops the DYLD_* variables. Put the
     # engine's library paths back, then start the engine's wine.
     for name in \(carried.joined(separator: " ")); do
       eval "value=\\${\(keptPrefix)$name-}"

@@ -22,14 +22,14 @@ final class WinetricksWineTests: XCTestCase {
     func testTheScriptPutsThePathsBack() throws {
         let body = WinetricksWine.script.replacingOccurrences(of: "exec \"$HB_WINE\" \"$@\"", with: "export -p")
         XCTAssertNotEqual(body, WinetricksWine.script)
-        let out = try run(["-c", body], env: ["HB_KEEP_DYLD_FALLBACK_LIBRARY_PATH": "/Users/x/Library/Application Support/Highball/engines/r/frameworks:/y"])
+        let out = try run(["-c", body], env: ["HB_KEEP_DYLD_FALLBACK_LIBRARY_PATH": "/Users/x/Library/Application Support/Tannin/engines/r/frameworks:/y"])
         // export -p quotes the way the shell likes (bash double, dash single), so the quotes are left out.
         let exported = out.split(separator: "\n").map { line -> String in
             var s = String(line)
             for prefix in ["export ", "declare -x "] where s.hasPrefix(prefix) { s.removeFirst(prefix.count) }
             return s.replacingOccurrences(of: "\"", with: "").replacingOccurrences(of: "'", with: "")
         }
-        XCTAssertTrue(exported.contains("DYLD_FALLBACK_LIBRARY_PATH=/Users/x/Library/Application Support/Highball/engines/r/frameworks:/y"), out)
+        XCTAssertTrue(exported.contains("DYLD_FALLBACK_LIBRARY_PATH=/Users/x/Library/Application Support/Tannin/engines/r/frameworks:/y"), out)
         XCTAssertFalse(exported.contains { $0.hasPrefix("DYLD_LIBRARY_PATH") }, out)
     }
 

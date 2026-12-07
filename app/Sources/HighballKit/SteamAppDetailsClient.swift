@@ -22,7 +22,7 @@ public actor SteamAppDetailsClient {
 
     public init(directory: URL? = nil) {
         self.directory = directory ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appending(path: "Highball/SteamAppDetails", directoryHint: .isDirectory)
+            .appending(path: "Tannin/SteamAppDetails", directoryHint: .isDirectory)
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 15
         configuration.timeoutIntervalForResource = 20

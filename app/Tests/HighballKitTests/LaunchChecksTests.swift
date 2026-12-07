@@ -43,7 +43,7 @@ final class LaunchChecksTests: XCTestCase {
 
     /// highball#416: a client a game's Play started under D3DMetal showed a black window on Show Steam.
     func testSteamWindowRestartsOnlyFromD3DMetal() {
-        let engine = "/Users/x/Library/Application Support/Highball/engines/x64-crossover26.3-r27"
+        let engine = "/Users/x/Library/Application Support/Tannin/engines/x64-crossover26.3-r27"
         let d3dmetal = ["WINEDLLPATH_PREPEND": "\(engine)/renderers/d3dmetal-tsshim/wine:\(engine)/frameworks/renderer/d3dmetal/wine:\(engine)/renderers/dxmt/wine"]
         let dxmt = ["WINEDLLPATH_PREPEND": "\(engine)/renderers/dxmt/wine:\(engine)/frameworks/renderer/d9vk/wine"]
         let dxvk = ["WINEDLLPATH_PREPEND": "\(engine)/frameworks/renderer/d9vk/wine:\(engine)/frameworks/renderer/dxvk/wine"]
@@ -56,7 +56,7 @@ final class LaunchChecksTests: XCTestCase {
     /// highball#565: a DXMT environment whose game ran with D3DMetal (its own mode or its database
     /// row) left Steam on D3DMetal, and Show brought back "steamwebhelper is not responding".
     func testSteamWindowRestartsInADXMTEnvironment() {
-        let engine = "/Users/x/Library/Application Support/Highball/engines/x64-sikarugir10.0_6-r28"
+        let engine = "/Users/x/Library/Application Support/Tannin/engines/x64-sikarugir10.0_6-r28"
         let d3dmetal = ["WINEDLLPATH_PREPEND": "\(engine)/renderers/d3dmetal-tsshim/wine:\(engine)/frameworks/renderer/d3dmetal/wine"]
         let window = SteamRestart.windowMode(shortcut: nil, environment: .dxmt, dxmtRuns: true)
         XCTAssertEqual(window, .dxmt)

@@ -65,7 +65,7 @@ final class PEExportNameTests: XCTestCase {
     /// be a PE Wine will take, so the patch is checked on Apple's own bytes.
     func testPatchesTheRealD3DMetalWhenPresent() throws {
         let home = FileManager.default.homeDirectoryForCurrentUser
-        let engines = home.appending(path: "Library/Application Support/Highball/engines")
+        let engines = home.appending(path: "Library/Application Support/Tannin/engines")
         guard let ids = try? FileManager.default.contentsOfDirectory(atPath: engines.path) else { throw XCTSkip("no engines here") }
         let real = ids.map { engines.appending(path: "\($0)/frameworks/renderer/d3dmetal/wine/x86_64-windows/d3d12.dll") }
             .first { FileManager.default.fileExists(atPath: $0.path) }

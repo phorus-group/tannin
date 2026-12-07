@@ -85,7 +85,7 @@ public enum GamePageCopy {
     /// instead, as it does for the Mac card.
     public static func outdatedMacBuild(appInfo: MacAppInfoBuild?, entry: GameDBEntry?) -> String? {
         guard appInfo == .only32Bit, entry?.nativeMac == nil else { return nil }
-        return L10n.translate("Steam also has a Mac version of this game, but it is 32-bit and macOS has not run those since Catalina, so Highball installs the Windows version.")
+        return L10n.translate("Steam also has a Mac version of this game, but it is 32-bit and macOS has not run those since Catalina, so Tannin installs the Windows version.")
     }
 
     /// One line of "when you press Play, Highball will".
@@ -251,12 +251,12 @@ extension GamePageCopy {
         // Asked because the environment (or a pinned program) is set to D3DMetal, not because
         // the row needs it (#61): say where the setting came from and that the default runs.
         guard entry?.effectiveRenderer() == .d3dmetal else {
-            return L10n.format("The environment %@ runs in is set to D3DMetal, which needs Apple's licence accepted for its engine. Turning it on means accepting that licence, which allows non-commercial use; nothing downloads and nothing is sent to Apple. Playing with DXMT, Highball's default, works for most games.", String(describing: title))
+            return L10n.format("The environment %@ runs in is set to D3DMetal, which needs Apple's licence accepted for its engine. Turning it on means accepting that licence, which allows non-commercial use; nothing downloads and nothing is sent to Apple. Playing with DXMT, Tannin's default, works for most games.", String(describing: title))
         }
         let consequence = otherWorkingRenderer(entry).map {
             L10n.format("Without it, %@ still runs on %@, which was recorded as working, but slower.", String(describing: title), String(describing: plainName($0)))
-        } ?? L10n.format("The database records no other graphics mode as working for %@, so without it Highball has nothing else to try.", String(describing: title))
-        return L10n.format("Highball already includes it. Turning it on means accepting Apple's licence, which allows non-commercial use. %@ Nothing to download and nothing sent to Apple.", String(describing: consequence))
+        } ?? L10n.format("The database records no other graphics mode as working for %@, so without it Tannin has nothing else to try.", String(describing: title))
+        return L10n.format("Tannin already includes it. Turning it on means accepting Apple's licence, which allows non-commercial use. %@ Nothing to download and nothing sent to Apple.", String(describing: consequence))
     }
 
     /// A graphics mode other than D3DMetal that the row recorded as working, if any.

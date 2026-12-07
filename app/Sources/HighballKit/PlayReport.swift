@@ -30,7 +30,7 @@ public enum PlayReport {
     /// MagnusPladsen, highball-db#629).
     public static func url(title: String, appid: Int?, renderer: String?, chip: String, macos: String,
                            engine: String, minutes: Int, version: String? = nil, settings: String? = nil) -> URL {
-        var comps = URLComponents(string: "https://github.com/gauthierpiarrette/highball-db/issues/new")!
+        var comps = URLComponents(string: "https://github.com/tannin-app/tannin/issues/new")!
         var items = [URLQueryItem(name: "template", value: template),
                      URLQueryItem(name: "title", value: title),
                      URLQueryItem(name: "game", value: title)]
@@ -41,7 +41,7 @@ public enum PlayReport {
         items += [URLQueryItem(name: "chip", value: chip),
                   URLQueryItem(name: "macos", value: macos),
                   URLQueryItem(name: "engine", value: engine),
-                  URLQueryItem(name: "session", value: "Played for \(minutes) min through Highball.")]
+                  URLQueryItem(name: "session", value: "Played for \(minutes) min through Tannin.")]
         comps.queryItems = items
         return comps.url!
     }

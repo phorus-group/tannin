@@ -19,7 +19,7 @@ final class FunnelLogTests: XCTestCase {
         ]
         let text = FunnelLog.aggregate(r, appVersion: "0.7.23", macos: "26.6.2", chip: "Apple M1 Pro")
         XCTAssertEqual(text, """
-        Highball 0.7.23, macOS 26.6.2, Apple M1 Pro
+        Tannin 0.7.23, macOS 26.6.2, Apple M1 Pro
 
         \(FunnelLog.preamble)
 

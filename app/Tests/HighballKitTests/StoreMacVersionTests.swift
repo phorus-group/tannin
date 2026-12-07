@@ -121,15 +121,15 @@ final class GOGMacBuildTests: XCTestCase {
     /// The Trash takes the game's own app or folder, never a searched folder, one holding it, or
     /// the root.
     func testTheTrashNeverTakesAFolderHoldingOtherApps() {
-        let own = URL(fileURLWithPath: "/Users/someone/Applications/Highball Games")
+        let own = URL(fileURLWithPath: "/Users/someone/Applications/Tannin Games")
         let searched = [own, URL(fileURLWithPath: "/Applications")]
         func game(_ path: String) -> GOGStore.MacInstalledGame {
             GOGStore.MacInstalledGame(id: "1", title: "Game", folder: URL(fileURLWithPath: path), app: nil, buildID: nil, arch: .unknown)
         }
         XCTAssertEqual(GOGStore.macTrashTarget(for: game("/Applications/Games/Foo.app"), searched: searched)?.path, "/Applications/Games/Foo.app")
-        XCTAssertEqual(GOGStore.macTrashTarget(for: game("/Users/someone/Applications/Highball Games/Samorost 1.app"), searched: searched)?.path,
-                       "/Users/someone/Applications/Highball Games/Samorost 1.app")
-        for whole in ["/Applications", "/Applications/", "/Users/someone/Applications/Highball Games", "/Users/someone/Applications",
+        XCTAssertEqual(GOGStore.macTrashTarget(for: game("/Users/someone/Applications/Tannin Games/Samorost 1.app"), searched: searched)?.path,
+                       "/Users/someone/Applications/Tannin Games/Samorost 1.app")
+        for whole in ["/Applications", "/Applications/", "/Users/someone/Applications/Tannin Games", "/Users/someone/Applications",
                       "/Users/someone", "/"] {
             XCTAssertNil(GOGStore.macTrashTarget(for: game(whole), searched: searched), whole)
         }
@@ -204,7 +204,7 @@ final class GOGMacBuildTests: XCTestCase {
     func testGalaxyInstallInApplicationsIsFound() throws {
         let root = FileManager.default.temporaryDirectory.appending(path: "apps-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
-        let applications = root.appending(path: "Applications"), own = root.appending(path: "Highball Games")
+        let applications = root.appending(path: "Applications"), own = root.appending(path: "Tannin Games")
         let folder = applications.appending(path: "Cyberpunk 2077")
         try FileManager.default.createDirectory(at: folder.appending(path: "Contents/Resources"), withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: folder.appending(path: "Cyberpunk2077.app/Contents/MacOS"), withIntermediateDirectories: true)
@@ -392,8 +392,8 @@ final class GOGMacSavesTests: XCTestCase {
                        "/Users/someone/Library/Application Support/Feral Interactive/Game")
         XCTAssertEqual(GOGSaves.resolveMac("<?LIBRARY?>/Containers/com.studio.game/Data/Saves", installFolder: install, home: home)?.path,
                        "/Users/someone/Library/Containers/com.studio.game/Data/Saves")
-        XCTAssertEqual(GOGSaves.resolveMac("<?INSTALL?>/saves", installFolder: home.appending(path: "Applications/Highball Games/Game.app"), home: home)?.path,
-                       "/Users/someone/Applications/Highball Games/Game.app/saves")
+        XCTAssertEqual(GOGSaves.resolveMac("<?INSTALL?>/saves", installFolder: home.appending(path: "Applications/Tannin Games/Game.app"), home: home)?.path,
+                       "/Users/someone/Applications/Tannin Games/Game.app/saves")
     }
 
     /// A link to a shared folder counts as that folder.
@@ -441,7 +441,7 @@ final class MacBuildDetectionTests: XCTestCase {
     func testASearchedFolderInsideAnotherIsNotAGame() throws {
         let root = FileManager.default.temporaryDirectory.appending(path: "apps-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
-        let applications = root.appending(path: "Applications"), own = applications.appending(path: "Highball Games")
+        let applications = root.appending(path: "Applications"), own = applications.appending(path: "Tannin Games")
         let resources = own.appending(path: "Samorost 1.app/Contents/Resources")
         try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
         try #"{"gameId":"2006298293","rootGameId":"2006298293","name":"Samorost 1"}"#

@@ -2,7 +2,7 @@ import XCTest
 @testable import HighballKit
 
 final class ProcessTableIdleTests: XCTestCase {
-    private let prefix = "/Users/me/Library/Application Support/Highball/bottles/games"
+    private let prefix = "/Users/me/Library/Application Support/Tannin/bottles/games"
     private let server = "/private/tmp/.wine-501/server-100000f-1db1d89"
 
     func testWinePlumbingAndServicesAreIdle() {
@@ -40,7 +40,7 @@ final class ProcessTableIdleTests: XCTestCase {
 }
 
 final class ProcessTablePlumbingTests: XCTestCase {
-    private let prefix = "/Users/me/Library/Application Support/Highball/bottles/games"
+    private let prefix = "/Users/me/Library/Application Support/Tannin/bottles/games"
 
     func testWindowsSystemProcessesArePlumbing() {
         XCTAssertTrue(ProcessTable.isPlumbing(executable: "C:\\windows\\system32\\services.exe", workingDirectory: prefix + "/drive_c/windows", prefix: prefix))

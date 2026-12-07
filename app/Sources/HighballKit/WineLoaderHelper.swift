@@ -8,14 +8,14 @@ import Foundation
 /// and later, private/notes/rosetta-transition-plan.md). The entitlement is granted to a signed app
 /// bundle carrying a provisioning profile, so the loader cannot be a file inside a downloaded
 /// engine. It ships inside Highball.app as Contents/Helpers/WineLoader.app (bundle id
-/// app.highball.WineLoader, built by Scripts/make-app.sh from spike/wineloader), and every arm64
+/// app.tannin.WineLoader, built by Scripts/make-app.sh from spike/wineloader), and every arm64
 /// engine's `wine` becomes a symlink to it (EngineStore.linkSignedLoader). Wine's ntdll starts child
 /// processes through `<directory of ntdll.so>/wine`, and the helper looks for ntdll.so beside the
 /// path it was started by, so one sealed bundle serves every engine and nothing is copied into it.
 /// Measured on an M4, macOS 27.0, 2026-10-04.
 public enum WineLoaderHelper {
     public static let bundleName = "WineLoader.app"
-    public static let bundleIdentifier = "app.highball.WineLoader"
+    public static let bundleIdentifier = "app.tannin.WineLoader"
     /// Path to the helper bundle, or to its `wine` binary, for the CLI and the test harness, which
     /// run outside Highball.app.
     public static let environmentKey = "HIGHBALL_WINELOADER"

@@ -686,8 +686,8 @@ private struct DeleteEnvironmentDialog: ViewModifier {
                 Button(L("Delete everything"), role: .destructive) { delete(keepSaves: false) }
                 Button(L("Cancel"), role: .cancel) {}
             } message: {
-                Text(savesSize.map { String(format: L("Its Windows drive and everything installed in it are removed. Keep saves first puts a copy of its saves folders (%@) in Highball's save-backups folder."), $0) }
-                     ?? L("Its Windows drive and everything installed in it are removed. Keep saves first puts a copy of its saves folders in Highball's save-backups folder."))
+                Text(savesSize.map { String(format: L("Its Windows drive and everything installed in it are removed. Keep saves first puts a copy of its saves folders (%@) in Tannin's save-backups folder."), $0) }
+                     ?? L("Its Windows drive and everything installed in it are removed. Keep saves first puts a copy of its saves folders in Tannin's save-backups folder."))
             }
             .task(id: isPresented ? name : nil) {
                 savesSize = nil
@@ -726,7 +726,7 @@ struct OnboardingView: View {
                 } else {
                     Image(systemName: "wineglass.fill").font(.system(size: 52)).foregroundStyle(.tint)
                 }
-                Text("Highball").font(.system(size: 36, weight: .heavy, design: .rounded))
+                Text("Tannin").font(.system(size: 36, weight: .heavy, design: .rounded))
                 Text(L("Play Windows games on your Mac."))
                     .font(.title3).foregroundStyle(.secondary)
                 Button {
@@ -738,11 +738,11 @@ struct OnboardingView: View {
                 .disabled(state.busy)
                 .padding(.top, 6)
                 Text(state.setupInstallsRosetta
-                     ? L("Nothing to choose. Highball installs Rosetta for you, then the download takes a few minutes.")
+                     ? L("Nothing to choose. Tannin installs Rosetta for you, then the download takes a few minutes.")
                      : L("Nothing to choose. The download takes a few minutes on most connections."))
                     .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 440)
                 Spacer().frame(height: 30)
-                Text(L("Highball downloads a Wine engine from public upstream releases. Nothing is hosted by us."))
+                Text(L("Tannin downloads a Wine engine from public upstream releases. Nothing is hosted by us."))
                     .font(.caption).foregroundStyle(.tertiary)
                 Text(L("Wine LGPL · DXMT MIT · DXVK Zlib · engine builds by Gcenx and Sikarugir"))
                     .font(.caption2).foregroundStyle(.tertiary)
@@ -797,7 +797,7 @@ struct EpicSignInSheet: View {
                 .font(.callout).foregroundStyle(.secondary)
             Button(L("Open Epic sign-in page")) { NSWorkspace.shared.open(EpicStore.loginURL) }
             TextField(L("authorizationCode"), text: $code).textFieldStyle(.roundedBorder).frame(width: 340)
-            Text(L("Your password never touches Highball. The code is single use and connects through Legendary, the open source Epic client the Heroic launcher uses."))
+            Text(L("Your password never touches Tannin. The code is single use and connects through Legendary, the open source Epic client the Heroic launcher uses."))
                 .font(.caption).foregroundStyle(.secondary).frame(maxWidth: 360, alignment: .leading)
             HStack {
                 if state.epicSignedIn {
@@ -836,8 +836,8 @@ struct GOGSignInSheet: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(state.gogSignedIn ? L("Your GOG account") : L("Connect your GOG account")).font(.title2.bold())
                 Text(state.gogSignedIn
-                     ? L("To use a different GOG account, follow the steps again and sign in with it. You sign in on GOG's own website, so Highball never sees your password.")
-                     : L("It takes about a minute. You sign in on GOG's own website, so Highball never sees your password."))
+                     ? L("To use a different GOG account, follow the steps again and sign in with it. You sign in on GOG's own website, so Tannin never sees your password.")
+                     : L("It takes about a minute. You sign in on GOG's own website, so Tannin never sees your password."))
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             if state.gogSignedIn {
@@ -876,7 +876,7 @@ struct GOGSignInSheet: View {
                 }
             }
             .font(.callout).frame(maxWidth: 420, alignment: .leading).fixedSize(horizontal: false, vertical: true)
-            Text(L("Highball connects through gogdl, the open source tool the Heroic launcher uses. You can disconnect at any time."))
+            Text(L("Tannin connects through gogdl, the open source tool the Heroic launcher uses. You can disconnect at any time."))
                 .font(.caption).foregroundStyle(.secondary).frame(maxWidth: 420, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {

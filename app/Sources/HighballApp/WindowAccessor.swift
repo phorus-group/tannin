@@ -29,7 +29,7 @@ enum MainWindow {
     static var opener: (() -> Void)?
 
     static func isMain(_ window: NSWindow) -> Bool {
-        (window.identifier?.rawValue.hasPrefix("main") ?? false) || window.title == "Highball"
+        (window.identifier?.rawValue.hasPrefix("main") ?? false) || window.title == "Tannin"
     }
 
     static var isOpen: Bool {

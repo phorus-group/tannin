@@ -329,7 +329,7 @@ struct GameDetailView: View {
                     .toggleStyle(.checkbox).disabled(!state.gogSignedIn)
                 Text(cometOff == GOGSettings.crashedWithComet
                      ? L("Turned off after the game closed at once with comet running and then started fine without it. Turn it back on to try again.")
-                     : L("comet stands in for GOG Galaxy while the game runs, so achievements, stats and play time reach your GOG account. If the game won't start with it, Highball starts it again without."))
+                     : L("comet stands in for GOG Galaxy while the game runs, so achievements, stats and play time reach your GOG account. If the game won't start with it, Tannin starts it again without."))
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -339,7 +339,7 @@ struct GameDetailView: View {
                 Toggle(L("Sync saves with GOG"), isOn: Binding(
                     get: { !state.gogSettings.cloudSavesOff.contains(game.id) }, set: { state.gogSetCloudSaves($0, for: game.id) }))
                     .toggleStyle(.checkbox).disabled(!state.gogSignedIn)
-                Text(L("Saves come down from GOG's cloud before Play and go back up when the game ends. If both copies changed, Highball asks which one wins."))
+                Text(L("Saves come down from GOG's cloud before Play and go back up when the game ends. If both copies changed, Tannin asks which one wins."))
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 lastSyncedLine(on: !state.gogSettings.cloudSavesOff.contains(game.id))
                 if !state.gogSignedIn {
@@ -570,7 +570,7 @@ struct GameDetailView: View {
                     if let note = Self.archNote(game.arch) {
                         Text(note).font(.callout).foregroundStyle(game.arch == .only32Bit ? HB.warn : .secondary)
                     }
-                    Text(L("Highball can't update the Mac version yet: for a newer build, remove it and install it again."))
+                    Text(L("Tannin can't update the Mac version yet: for a newer build, remove it and install it again."))
                         .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 10) {
                         Button(L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([game.app ?? game.folder]) }
@@ -592,7 +592,7 @@ struct GameDetailView: View {
                     if let note = Self.archNote(arch) {
                         Text(note).font(.callout).foregroundStyle(arch == .only32Bit ? HB.warn : .secondary)
                     }
-                    Text(L("Highball checks for updates before Play. You can update first or play the installed version."))
+                    Text(L("Tannin checks for updates before Play. You can update first or play the installed version."))
                         .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 10) {
                         Button(L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([folder]) }
@@ -649,7 +649,7 @@ struct GameDetailView: View {
             let installed = item.installed || item.installedOnMac
             let syncing = (!installed || epicCloudSaves) && state.epicSignedIn && !state.epicCloudSavesOff.contains(game.app_name)
             return [syncing ? L("This game's saves sync with Epic's cloud before and after you play.")
-                            : L("Epic's cloud keeps this game's saves when Epic's own launcher plays it. Played from Highball, they stay on this Mac.")]
+                            : L("Epic's cloud keeps this game's saves when Epic's own launcher plays it. Played from Tannin, they stay on this Mac.")]
         default: break
         }
         guard cloudSetupAsked else { return [L("Checking…")] }
@@ -657,7 +657,7 @@ struct GameDetailView: View {
             switch state.gogCloudMiss(for: item) {
             case .noClientID: return [L("GOG keeps no cloud saves for this game.")]
             case .notFound: return []
-            case .unreachable, nil: return [L("Highball could not reach GOG to see how this game saves.")]
+            case .unreachable, nil: return [L("Tannin could not reach GOG to see how this game saves.")]
             }
         }
         let syncing = !state.gogSettings.cloudSavesOff.contains(id)
@@ -672,7 +672,7 @@ struct GameDetailView: View {
         if item.installedOnMac {
             // GOG names Mac folders none of which is clearly the game's own: nothing syncs them.
             lines.append(!setup.mac.isEmpty && macSyncedSaves.isEmpty
-                ? L("GOG names a folder for the Mac version's saves that other apps may share, so Highball does not sync it: the saves stay on this Mac.")
+                ? L("GOG names a folder for the Mac version's saves that other apps may share, so Tannin does not sync it: the saves stay on this Mac.")
                 : line(macSyncedSaves, synced: L("The Mac version's saves sync with GOG's cloud before and after you play."),
                        own: L("The game handles the Mac version's saves; some games sync them with GOG's cloud themselves while comet runs.")))
         }
@@ -685,7 +685,7 @@ struct GameDetailView: View {
         case .steam:
             VStack(alignment: .leading, spacing: 10) {
                 Text(L("How Steam Cloud works")).font(.headline)
-                Text(L("Steam syncs a game's saves with Steam Cloud itself, before and after you play, for the account signed in to Steam. Highball starts the game through Steam, so nothing changes. The Steam Cloud saves row is Steam's copy on this Mac."))
+                Text(L("Steam syncs a game's saves with Steam Cloud itself, before and after you play, for the account signed in to Steam. Tannin starts the game through Steam, so nothing changes. The Steam Cloud saves row is Steam's copy on this Mac."))
                     .font(.callout).foregroundStyle(.secondary)
             }
             .padding(16).frame(width: 380, alignment: .leading)
@@ -694,7 +694,7 @@ struct GameDetailView: View {
                 Text(L("How Epic's cloud saves work")).font(.headline)
                 Text(L("Epic's launcher syncs a game's saves with Epic's cloud when the game sets a cloud save folder for that version."))
                     .font(.callout).foregroundStyle(.secondary)
-                Text(L("Before Play, newer saves come down from Epic's cloud, after this Mac's are backed up; when the game ends, this Mac's go back up. If both changed since the last sync, Highball asks which to keep."))
+                Text(L("Before Play, newer saves come down from Epic's cloud, after this Mac's are backed up; when the game ends, this Mac's go back up. If both changed since the last sync, Tannin asks which to keep."))
                     .font(.callout).foregroundStyle(.secondary)
             }
             .padding(16).frame(width: 380, alignment: .leading)
@@ -708,9 +708,9 @@ struct GameDetailView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(L("How saves sync with GOG")).font(.headline)
             Text(L("GOG syncs saves in one of two ways, chosen per game and per version.")).font(.callout)
-            Text(L("Folder sync: GOG names the folders a game saves in, and Highball copies them to and from GOG's cloud before and after you play, as GOG Galaxy does. When both copies changed, Highball asks which one to keep."))
+            Text(L("Folder sync: GOG names the folders a game saves in, and Tannin copies them to and from GOG's cloud before and after you play, as GOG Galaxy does. When both copies changed, Tannin asks which one to keep."))
                 .font(.callout).foregroundStyle(.secondary)
-            Text(L("The game's own sync: some games send their saves to GOG's cloud themselves, through GOG's game kit. With Highball that works while comet runs beside the game, and the game says so when it syncs, as Cyberpunk 2077 does."))
+            Text(L("The game's own sync: some games send their saves to GOG's cloud themselves, through GOG's game kit. With Tannin that works while comet runs beside the game, and the game says so when it syncs, as Cyberpunk 2077 does."))
                 .font(.callout).foregroundStyle(.secondary)
             let folders = ((cloudSetup.map { item.installed ? $0.windows : [] } ?? []) + (item.installedOnMac ? macSyncedSaves : [])).map(\.template)
             if !folders.isEmpty {
@@ -821,7 +821,7 @@ struct GameDetailView: View {
                     Button(L("Play on Mac")) { commitTypedArguments(); state.playOnMac(item) }.controlSize(.large)
                         .disabled(state.macPlayUnavailable(item))
                 } else {
-                    Text(!blocked ? L("Highball will ask how it went when you finish.")
+                    Text(!blocked ? L("Tannin will ask how it went when you finish.")
                          : entry?.status == "blocked-publisher" ? L("Its publisher stops it on macOS on purpose.")
                          : L("Its anti-cheat does not run on macOS."))
                         .font(.callout).foregroundStyle(.secondary)
@@ -832,7 +832,7 @@ struct GameDetailView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Button { state.installOnMac(item) } label: { primaryActionLabel(L("Install the Mac version"), symbol: "apple.logo") }
                             .buttonStyle(.borderedProminent).controlSize(.large).tint(HB.amber).disabled(state.busy)
-                        Text(String(format: L("Goes into %@, outside every environment."), "~/Applications/Highball Games"))
+                        Text(String(format: L("Goes into %@, outside every environment."), "~/Applications/Tannin Games"))
                             .font(.callout).foregroundStyle(.secondary)
                         estimateText(macEstimate)
                     }
@@ -848,7 +848,7 @@ struct GameDetailView: View {
                 // which takes its place.
                 Text(item.epicAppName.flatMap { state.epicMacArch[$0] } == .only32Bit
                      ? L("This Mac version is 32-bit, which current macOS can't run.")
-                     : L("Highball's game database says this Mac version is not the one to play: the Windows version is."))
+                     : L("Tannin's game database says this Mac version is not the one to play: the Windows version is."))
                     .font(.callout).foregroundStyle(HB.warn)
                 Button(L("Switch to the Windows version…")) { state.pendingEpicWindowsSwitch = item }
                     .controlSize(.large).disabled(state.busy || state.isRunningNow(item))
@@ -907,7 +907,7 @@ struct GameDetailView: View {
     private var willDoCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             // Next to Play on Mac, "Play" alone would read as the Mac build's.
-            HB.eyebrow(state.prefersMacBuild(item) ? L("When you play the Windows version, Highball will") : L("When you press Play, Highball will"))
+            HB.eyebrow(state.prefersMacBuild(item) ? L("When you play the Windows version, Tannin will") : L("When you press Play, Tannin will"))
             ForEach(Array(willDo.enumerated()), id: \.offset) { _, line in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Image(systemName: line.done ? "checkmark" : (line.cost == nil ? "checkmark" : "hourglass"))
@@ -964,7 +964,7 @@ struct GameDetailView: View {
                 }
             }
             Divider()
-            Text(L("To play with the environment's own graphics mode instead, change it under Game settings below; Highball then leaves it alone for every game in that environment."))
+            Text(L("To play with the environment's own graphics mode instead, change it under Game settings below; Tannin then leaves it alone for every game in that environment."))
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding(.top, 8).frame(maxWidth: .infinity, alignment: .leading)
@@ -1024,7 +1024,7 @@ struct GameDetailView: View {
                                         Text(L("Disconnected display")).tag(stored)
                                     }
                                 }.labelsHidden().frame(maxWidth: 360)
-                                Text(L("Highball moves the game's window here after it opens, for windowed and borderless games. A fullscreen game usually opens on the Mac's main display, which you choose in System Settings, Displays. Needs Accessibility permission for Highball."))
+                                Text(L("Tannin moves the game's window here after it opens, for windowed and borderless games. A fullscreen game usually opens on the Mac's main display, which you choose in System Settings, Displays. Needs Accessibility permission for Tannin."))
                                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                             }
                         }
@@ -1035,7 +1035,7 @@ struct GameDetailView: View {
                                     TextField("", text: $argsText, prompt: Text(L("None")))
                                         .font(.body.monospaced()).frame(maxWidth: 360)
                                         .onSubmit { state.setLaunchArguments(argsText, for: item) }
-                                    Text(L("Passed to the game on every Play from Highball, after any its fix adds. Quote arguments that contain spaces."))
+                                    Text(L("Passed to the game on every Play from Tannin, after any its fix adds. Quote arguments that contain spaces."))
                                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                                 }
                             }
@@ -1151,10 +1151,10 @@ struct GameDetailView: View {
                             }
                             if MacAppStub.existing(for: item.title) != nil {
                                 Button(L("Remove the Mac app")) { state.removeMacApp(title: item.title) }.controlSize(.small)
-                                    .help(L("Moves this game's Mac app in ~/Applications/Highball to the Trash."))
+                                    .help(L("Moves this game's Mac app in ~/Applications/Tannin to the Trash."))
                             } else if PlayLink.target(for: item) != nil {
                                 Button(L("Make a Mac app…")) { state.makeMacApp(for: item) }.controlSize(.small)
-                                    .help(L("A real app in ~/Applications/Highball with the game's own icon, for the Dock, Spotlight or Launchpad. It starts the game without opening Highball first."))
+                                    .help(L("A real app in ~/Applications/Tannin with the game's own icon, for the Dock, Spotlight or Launchpad. It starts the game without opening Tannin first."))
                             }
                         }
                         if let log = state.lastLaunchLog(for: item) {
@@ -1220,12 +1220,12 @@ struct GameDetailView: View {
                     if accounts.count > 1, picked == Set(accounts.map(\.id)) { Label(L("Every account here"), systemImage: "checkmark") } else { Text(L("Every account here")) }
                 }
                 Divider()
-                Button(L("Let Highball guess")) { state.setSteamOwners(nil, for: item) }
+                Button(L("Let Tannin guess")) { state.setSteamOwners(nil, for: item) }
             } label: {
                 Text(names.joined(separator: ", ")).font(.callout)
             }
             .menuStyle(.button).buttonStyle(.plain).fixedSize()
-            .help(L("Whose Steam game this is. Highball goes by who installed it and who was signed in when it appeared; pick one to set it."))
+            .help(L("Whose Steam game this is. Tannin goes by who installed it and who was signed in when it appeared; pick one to set it."))
             Text(why).font(.caption).foregroundStyle(.secondary)
         }
     }

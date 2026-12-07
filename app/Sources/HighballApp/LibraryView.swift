@@ -170,20 +170,20 @@ struct LibraryView: View {
                     .foregroundStyle(.secondary)
             } else if state.bottles.isEmpty {
                 if state.busy {
-                    Text(L("Highball is preparing your Windows environment. Your games will appear here."))
+                    Text(L("Tannin is preparing your Windows environment. Your games will appear here."))
                         .foregroundStyle(.secondary)
                 } else if !state.damagedBottles.isEmpty {
                     // A present-but-unreadable environment must never look like a brand-new install:
                     // the games are likely still on disk, so point at recovery, not "prepare one".
                     Text(state.damagedBottles.count == 1
-                         ? L("An environment needs attention — Highball can't read its settings, so its games aren't showing.")
-                         : L("Some environments need attention — Highball can't read their settings, so their games aren't showing."))
+                         ? L("An environment needs attention — Tannin can't read its settings, so its games aren't showing.")
+                         : L("Some environments need attention — Tannin can't read their settings, so their games aren't showing."))
                         .foregroundStyle(.secondary)
                     Button(L("Open Troubleshooting")) { state.settingsTab = .troubleshooting; openSettings() }
                         .buttonStyle(.borderedProminent).tint(HB.amber)
                 } else {
                     // An engine without an environment: an older install, or a stopped first run.
-                    Text(L("One more step: Highball prepares a Windows environment for your games."))
+                    Text(L("One more step: Tannin prepares a Windows environment for your games."))
                         .foregroundStyle(.secondary)
                     Button(L("Prepare it now")) { state.makeDefaultEnvironment() }
                         .buttonStyle(.borderedProminent).tint(HB.amber)
@@ -250,13 +250,13 @@ struct LibraryView: View {
 
     private var epicCard: some View {
         sourceCard(symbol: "bag.fill", accent: false, title: L("Epic Games"),
-                   text: L("Connect your Epic account. Your games install straight into Highball."),
+                   text: L("Connect your Epic account. Your games install straight into Tannin."),
                    button: L("Connect Epic")) { state.showEpicSignIn = true }
     }
 
     private var gogCard: some View {
         sourceCard(symbol: "g.circle.fill", accent: false, title: "GOG",
-                   text: L("Connect your GOG account. Your games install straight into Highball."),
+                   text: L("Connect your GOG account. Your games install straight into Tannin."),
                    button: L("Connect GOG")) { state.showGOGSignIn = true }
     }
 

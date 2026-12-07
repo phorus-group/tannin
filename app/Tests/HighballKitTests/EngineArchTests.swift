@@ -163,7 +163,7 @@ final class EngineArchTests: XCTestCase {
         // Linking the signed helper completes it, sets the engine's loader aside once, and makes
         // bin/wine the relative link Wine itself installs, so a start through either path reaches
         // the helper and finds ntdll.so beside the Unix-side link.
-        let app = tempRoot("Highball.app").appendingPathExtension("app")
+        let app = tempRoot("Tannin.app").appendingPathExtension("app")
         let helper = WineLoaderHelper.binary(inAppBundle: app)
         try touch(helper)
         try EngineStore().linkSignedLoader(root, manifest: arm, helper: helper)
@@ -192,7 +192,7 @@ final class EngineArchTests: XCTestCase {
 
     func testTheHelperIsFoundInTheEnvironmentThenTheAppThenApplications() throws {
         let app = tempRoot("App").appendingPathExtension("app"), installed = tempRoot("Installed").appendingPathExtension("app")
-        let nowhere = URL(fileURLWithPath: "/nonexistent/Highball.app")
+        let nowhere = URL(fileURLWithPath: "/nonexistent/Tannin.app")
         XCTAssertNil(WineLoaderHelper.locate(environment: [:], appBundle: app, applications: [nowhere]), "nothing on disk yet")
         try touch(WineLoaderHelper.binary(inAppBundle: installed))
         XCTAssertEqual(WineLoaderHelper.locate(environment: [:], appBundle: app, applications: [installed]), WineLoaderHelper.binary(inAppBundle: installed))
@@ -268,7 +268,7 @@ final class DownloadFileNameTests: XCTestCase {
                                                  size: nil, license: nil, optional: nil, acceptance: nil, extract: nil, note: nil, version: nil)
         do {
             _ = try await store.download(component, name: "x")
-            XCTFail("a URL naming Highball's home must not download")
+            XCTFail("a URL naming Tannin's home must not download")
         } catch HighballError.invalid {}
         XCTAssertTrue(FileManager.default.fileExists(atPath: keep.path))
     }
@@ -286,7 +286,7 @@ final class DownloadFileNameTests: XCTestCase {
         let json = #"{"id": "x", "kind": "tweak", "title": "X", "requires": [], "renderer": null, "steps": [{"type": "installer", "url": "https://example.invalid/a/..", "label": "x"}], "knownIssues": [], "lastVerified": null}"#
         do {
             _ = try await runner.apply(try JSONDecoder().decode(Recipe.self, from: Data(json.utf8)))
-            XCTFail("a URL naming Highball's home must not download")
+            XCTFail("a URL naming Tannin's home must not download")
         } catch HighballError.invalid {}
         XCTAssertTrue(FileManager.default.fileExists(atPath: bottleDir.path))
     }

@@ -113,7 +113,7 @@ final class PEImportsTests: XCTestCase {
 
     func testRealBinariesOnThisMac() throws {
         // GameOverlayRenderer64.dll delay-loads KERNEL32; UnityPlayer.dll (PEAK) links Direct3D 11 and OpenGL.
-        let steam = URL(fileURLWithPath: NSHomeDirectory()).appending(path: "Library/Application Support/Highball/bottles/Gaming/drive_c/Program Files (x86)/Steam")
+        let steam = URL(fileURLWithPath: NSHomeDirectory()).appending(path: "Library/Application Support/Tannin/bottles/Gaming/drive_c/Program Files (x86)/Steam")
         let overlay = steam.appending(path: "GameOverlayRenderer64.dll")
         try XCTSkipUnless(FileManager.default.fileExists(atPath: overlay.path), "no Gaming bottle with Steam here")
         let names = PEImports.dllNames(of: overlay).map { $0.lowercased() }

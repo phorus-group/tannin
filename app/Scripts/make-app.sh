@@ -7,8 +7,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 CONFIG="${1:-release}"
 VERSION="${2:-0.0.0-dev}"
-FEED_URL="https://raw.githubusercontent.com/gauthierpiarrette/highball/main/appcast.xml"
-ED_PUBLIC_KEY="lntI8A+HC5Wo6xb4dZNQ6IYteI771cNybU8XNXmvMd8="
+FEED_URL="https://github.com/tannin-app/tannin/releases/latest/download/appcast.xml"
+ED_PUBLIC_KEY="${SPARKLE_PUBLIC_KEY:-}"
 
 # Check each dictionary separately, including formatting and newline integrity.
 python3 Scripts/audit-localization.py
@@ -26,12 +26,12 @@ if grep -rq "Bundle\.module" Sources/HighballApp; then echo "error: Sources/High
 SDK_VERSION=$(xcrun --show-sdk-version)
 swift build -c "$CONFIG" --product HighballApp \
   -Xlinker -platform_version -Xlinker macos -Xlinker 14.0 -Xlinker "$SDK_VERSION"
-APP=dist/Highball.app
+APP=dist/Tannin.app
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 BIN_DIR=$(swift build -c "$CONFIG" --show-bin-path)
-cp "$BIN_DIR/HighballApp" "$APP/Contents/MacOS/Highball"
+cp "$BIN_DIR/HighballApp" "$APP/Contents/MacOS/Tannin"
 # A release that records an SDK older than 26 looks like a different app on macOS 26 and later.
-LINKED_SDK=$(otool -l "$APP/Contents/MacOS/Highball" | awk '/LC_BUILD_VERSION/{f=1} f && $1=="sdk"{print $2; exit}')
+LINKED_SDK=$(otool -l "$APP/Contents/MacOS/Tannin" | awk '/LC_BUILD_VERSION/{f=1} f && $1=="sdk"{print $2; exit}')
 echo "linked SDK: ${LINKED_SDK:-none} (Xcode SDK $SDK_VERSION)"
 if [ "$CONFIG" = release ] && [ "${LINKED_SDK%%.*}" -lt 26 ] 2>/dev/null; then
   echo "error: the app records SDK $LINKED_SDK; macOS 26 and later would draw it in their compatibility look" >&2; exit 1
@@ -42,7 +42,7 @@ SPARKLE_FW=$(ls -d .build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-*/
 cp -R "$SPARKLE_FW" "$APP/Contents/Frameworks/"
 
 # Highball's signed Wine loader for the arm64 engines (WineLoaderHelper.swift, private/notes/
-# rosetta-transition-plan.md): a helper bundle, app.highball.WineLoader, whose one binary is built
+# rosetta-transition-plan.md): a helper bundle, app.tannin.WineLoader, whose one binary is built
 # from spike/wineloader. Apple's cross-architecture entitlement is restricted, so the bundle carries
 # the Developer ID provisioning profile from private/signing (gitignored; the account holder made it
 # in the developer portal on 2026-10-04, it expires 2044-09-29) and is signed with the entitlements
@@ -73,9 +73,9 @@ cat > "$HELPER/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleIdentifier</key><string>app.highball.WineLoader</string>
+  <key>CFBundleIdentifier</key><string>app.tannin.WineLoader</string>
   <key>CFBundleExecutable</key><string>wine</string>
-  <key>CFBundleName</key><string>Highball Wine Loader</string>
+  <key>CFBundleName</key><string>Tannin Wine Loader</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
   <key>CFBundleVersion</key><string>${VERSION}</string>
@@ -98,7 +98,7 @@ cat > dist/wineloader.entitlements <<'ENTITLEMENTS'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>com.apple.developer.cross-architecture-support</key><true/>
-  <key>com.apple.application-identifier</key><string>B95M7DARU4.app.highball.WineLoader</string>
+  <key>com.apple.application-identifier</key><string>B95M7DARU4.app.tannin.WineLoader</string>
   <key>com.apple.developer.team-identifier</key><string>B95M7DARU4</string>
   <key>com.apple.security.cs.allow-jit</key><true/>
   <key>com.apple.security.cs.disable-library-validation</key><true/>
@@ -185,10 +185,10 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleExecutable</key><string>Highball</string>
-  <key>CFBundleIdentifier</key><string>app.highball.Highball</string>
-  <key>CFBundleName</key><string>Highball</string>
-  <key>CFBundleDisplayName</key><string>Highball</string>
+  <key>CFBundleExecutable</key><string>Tannin</string>
+  <key>CFBundleIdentifier</key><string>app.tannin.Tannin</string>
+  <key>CFBundleName</key><string>Tannin</string>
+  <key>CFBundleDisplayName</key><string>Tannin</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
   <key>CFBundleVersion</key><string>${VERSION}</string>
@@ -204,8 +204,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSHumanReadableCopyright</key><string>GPL-3.0 — no paid tier, ever.</string>
   <key>CFBundleURLTypes</key>
   <array><dict>
-    <key>CFBundleURLName</key><string>Highball play link</string>
-    <key>CFBundleURLSchemes</key><array><string>highball</string></array>
+    <key>CFBundleURLName</key><string>Tannin play link</string>
+    <key>CFBundleURLSchemes</key><array><string>tannin</string></array>
   </dict></array>
   <key>CFBundleDocumentTypes</key>
   <array>

@@ -5,14 +5,44 @@
 The Mac application of tannin, which installs the engine, the Windows store clients and the games,
 and starts them.
 
-The folder will receive one GPL 3.0 application base copied with its history, the frankea Whisky
-fork or Highball, renamed with its own bundle id and update feed, and the Swift package
-`CompatCheck` that reads `compat-data`.
+The code is a copy of [Highball](https://github.com/gauthierpiarrette/highball) at commit
+`5b3f78f`, with its history, renamed to Tannin with the bundle id `app.tannin.Tannin`. Highball's
+own README is in the history of this folder.
+
+### Table of contents
+
+- [Installing](#installing)
+- [Not supported](#not-supported)
+- [Building](#building)
+- [Building and contributing](#building-and-contributing)
+- [Authors and acknowledgment](#authors-and-acknowledgment)
+
+## Installing
+
+The application will not be signed with an Apple Developer ID. The steps to open it the first time
+are in the [root README](../README.md#installing).
+
+## Not supported
+
+Windows games with kernel-level anti-cheat are not supported, see
+[03-anti-cheat.md](../docs/conventions/03-anti-cheat.md).
+
+## Building
+
+```bash
+swift build -c release
+swift test
+```
+
+`swift test` needs the XCTest module of full Xcode. `Scripts/make-app.sh release <version>` makes
+`dist/Tannin.app` and needs the `actool` of full Xcode for the icon. It reads the public key of the
+update feed from `SPARKLE_PUBLIC_KEY`.
 
 ## Building and contributing
 
-See [Contributing guidelines](../CONTRIBUTING.md).
+See [Contributing guidelines](../CONTRIBUTING.md) and [the conventions](docs/conventions/).
 
 ## Authors and acknowledgment
 
-Developed and maintained by the [Phorus Group](https://phorus.group) team.
+Highball is written by Gauthier Piarrette and its contributors. Changes developed and maintained by
+the [Phorus Group](https://phorus.group) team.

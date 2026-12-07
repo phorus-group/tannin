@@ -13,7 +13,7 @@ final class EpicConnectivity: @unchecked Sendable {
             guard let self else { return }
             self.lock.withLock { self.offline = path.status == .unsatisfied }
         }
-        monitor.start(queue: DispatchQueue(label: "app.highball.epic-connectivity"))
+        monitor.start(queue: DispatchQueue(label: "app.tannin.epic-connectivity"))
     }
 
     var isOffline: Bool { lock.withLock { offline } }

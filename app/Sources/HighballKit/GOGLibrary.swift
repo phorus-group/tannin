@@ -420,7 +420,7 @@ extension GOGStore {
             return "This Mac doesn't have enough free space for the game. Free some space, then press Install again."
         }
         if line.contains("doesn't support content system api") {
-            return "GOG has no Galaxy-style Windows download for this game, so it can't be installed from here. Its offline installer from gog.com still works: download it from your GOG library and drop it on Highball."
+            return "GOG has no Galaxy-style Windows download for this game, so it can't be installed from here. Its offline installer from gog.com still works: download it from your GOG library and drop it on Tannin."
         }
         guard let r = line.range(of: "] ERROR: ") ?? line.range(of: "] CRITICAL: ") else { return nil }
         let message = line[r.upperBound...].trimmingCharacters(in: .whitespaces)

@@ -63,7 +63,7 @@ final class EnvironmentTests: XCTestCase {
         var (engine, bottle) = try fixtures()
         bottle.settings.dllOverrides = "version=n,b"
         var env = try bottle.environment(engine: engine, renderer: .wined3d)
-        XCTAssertEqual(env["WINEDLLOVERRIDES"], "winemenubuilder.exe=d;version=n,b", "Highball's default first, the bottle's overrides after it: Wine's last entry wins, so the user can re-enable anything")
+        XCTAssertEqual(env["WINEDLLOVERRIDES"], "winemenubuilder.exe=d;version=n,b", "Tannin's default first, the bottle's overrides after it: Wine's last entry wins, so the user can re-enable anything")
 
         bottle.settings.environment["WINEDLLOVERRIDES+"] = "libglesv2=d"
         env = try bottle.environment(engine: engine, renderer: .wined3d)

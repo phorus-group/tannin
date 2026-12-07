@@ -42,7 +42,7 @@ final class PlayLinkTests: XCTestCase {
     /// A title is text in the stub's Info.plist: "Mount & Blade II" made a plist macOS rejects.
     func testStubInfoPlistReadsWithMarkupInTheTitle() throws {
         let name = MacAppStub.appName(for: "Mount & Blade <II> \"Bannerlord\"")
-        let data = Data(MacAppStub.infoPlist(appName: name, bundleID: "app.highball.stub.x").utf8)
+        let data = Data(MacAppStub.infoPlist(appName: name, bundleID: "app.tannin.stub.x").utf8)
         let plist = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
         XCTAssertEqual(plist["CFBundleName"] as? String, name)
         XCTAssertEqual(plist["CFBundleDisplayName"] as? String, name)

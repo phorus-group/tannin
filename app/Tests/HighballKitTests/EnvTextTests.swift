@@ -83,7 +83,7 @@ final class EnvTextTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: dir) }
         let header = """
         # gin x64-sikarugir10.0_6-r21 bottle=Games renderer=d3dmetal
-        # wine /Users/x/Library/Application Support/Highball/bottles/Games/drive_c/Program Files (x86)/Steam/steam.exe steam://open/main
+        # wine /Users/x/Library/Application Support/Tannin/bottles/Games/drive_c/Program Files (x86)/Steam/steam.exe steam://open/main
         # sync=msync winver=win11 dpi=96 dxvkAsync=false frameGen=off
         # audio out=48000 Hz
         #   dxvk.enableAsync = False

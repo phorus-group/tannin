@@ -16,7 +16,7 @@ extension GamePageCopy {
     /// The fix names an engine this build does not ship: the database moved ahead of the app.
     static func updateAsk(recipe: HighballKit.Recipe, engineID: String, canPlay: Bool) -> String {
         let play = canPlay ? " " + L("You can also play without the fix, as before.") : ""
-        return String(format: L("%@'s fix runs on the %@ engine, and this version of Highball does not ship it yet. Check for Updates gets the version that does.%@"),
+        return String(format: L("%@'s fix runs on the %@ engine, and this version of Tannin does not ship it yet. Check for Updates gets the version that does.%@"),
                       recipe.title, engineID, play)
     }
 
@@ -69,8 +69,8 @@ extension GamePageCopy {
     /// Flight Simulator 2024 was a Rosetta engine it cannot start on.
     static func previewAsk(recipe: HighballKit.Recipe, manifest: EngineManifest, memoryMB: Int = Machine.memoryMB) -> String {
         let text = manifest.isNativeARM64
-            ? L("%@ is verified on the %@ engine, which runs natively on Apple silicon and is still in preview: the game plays, with the rough edges its page lists. Highball offers that engine for this game, sets it up in an environment of its own, and leaves this one as it is.")
-            : L("%@ is verified on the %@ engine, which is still in preview: the game plays, with the rough edges its page lists. Highball offers that engine for this game, sets it up in an environment of its own, and leaves this one as it is.")
+            ? L("%@ is verified on the %@ engine, which runs natively on Apple silicon and is still in preview: the game plays, with the rough edges its page lists. Tannin offers that engine for this game, sets it up in an environment of its own, and leaves this one as it is.")
+            : L("%@ is verified on the %@ engine, which is still in preview: the game plays, with the rough edges its page lists. Tannin offers that engine for this game, sets it up in an environment of its own, and leaves this one as it is.")
         let route = recipe.previewRouteNote.flatMap { $0.isEmpty ? nil : " " + $0 } ?? ""
         return String(format: text, recipe.title, shortEngineName(manifest)) + route + memoryNote(recipe: recipe, memoryMB: memoryMB)
     }
@@ -83,7 +83,7 @@ extension GamePageCopy {
     /// An environment on an earlier revision of the preview line its game's recipe pins (AppState.pendingPreviewMove).
     static func previewMoveAsk(recipe: HighballKit.Recipe, current: EngineManifest, manifest: EngineManifest, installed: Bool) -> String {
         let download = installed ? "" : String(format: L(", after a download of about %@"), downloadSize(manifest))
-        return String(format: L("%@ is now verified on %@ of its preview engine, and this environment still runs %@. Moving the environment switches it there%@ and keeps the game and everything else installed. The Windows setup re-runs, which takes a minute or two. Highball asks this once, and the environment's Engine setting can move it later."),
+        return String(format: L("%@ is now verified on %@ of its preview engine, and this environment still runs %@. Moving the environment switches it there%@ and keeps the game and everything else installed. The Windows setup re-runs, which takes a minute or two. Tannin asks this once, and the environment's Engine setting can move it later."),
                       recipe.title, revisionName(manifest), revisionName(current), download)
     }
 

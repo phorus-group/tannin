@@ -316,7 +316,7 @@ public struct EngineStore: Sendable {
         // An arm64 engine runs through the signed loader in Highball.app and nothing else, so
         // without it the download would only end in an engine that cannot start (WineLoaderHelper).
         if manifest.isNativeARM64, WineLoaderHelper.locate() == nil {
-            throw HighballError.failed("The \(manifest.displayName) engine runs through Highball's signed Wine loader, which comes with Highball.app. Install Highball in Applications (or point \(WineLoaderHelper.environmentKey) at its WineLoader.app) and try again.")
+            throw HighballError.failed("The \(manifest.displayName) engine runs through Tannin's signed Wine loader, which comes with Tannin.app. Install Tannin in Applications (or point \(WineLoaderHelper.environmentKey) at its WineLoader.app) and try again.")
         }
         let root = paths.engine(manifest.id)
         let staging = paths.engines.appending(path: ".\(manifest.id).partial", directoryHint: .isDirectory)
@@ -683,7 +683,7 @@ public struct InstalledEngine: Sendable {
     }
     /// How the loader shows up in `missingFiles` when an arm64 engine's `wine` is not Highball's
     /// signed helper: its own loader is there, so the file check alone would pass.
-    public static let signedLoaderName = "engine/bin/wine (Highball's signed Wine loader)"
+    public static let signedLoaderName = "engine/bin/wine (Tannin's signed Wine loader)"
     /// Which of `requiredFiles` are absent, relative to the engine's root.
     public var missingFiles: [String] {
         var missing = Self.requiredFiles(for: manifest).filter { !FileManager.default.fileExists(atPath: root.appending(path: $0).path) }

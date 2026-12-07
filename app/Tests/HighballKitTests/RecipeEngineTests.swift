@@ -48,7 +48,7 @@ final class RecipeEngineTests: XCTestCase {
         XCTAssertNil(r.engineToOffer(current: wine10, known: [wine10, r10]), "nothing to offer: the build has no r11")
         XCTAssertEqual(r.engineUnknown(current: wine10, known: [wine10, r10]), "x64-crossover26.3-r11")
         XCTAssertNil(r.engineUnknown(current: wine10, known: [wine10, r10, r11]), "the build ships it: the engine ask handles it")
-        XCTAssertNil(r.engineUnknown(current: r11, known: [wine10, r10]), "already on it (a newer Highball installed it)")
+        XCTAssertNil(r.engineUnknown(current: r11, known: [wine10, r10]), "already on it (a newer Tannin installed it)")
         XCTAssertNil(try recipe(engine: nil).engineUnknown(current: wine10, known: [wine10]))
     }
 

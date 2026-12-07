@@ -120,7 +120,7 @@ final class GOGSaveSafetyTests: XCTestCase {
         let copy = try XCTUnwrap(try saves.backUpLocal(game, location: location, folder: folder))
         let made = try XCTUnwrap(try copy.resourceValues(forKeys: [.creationDateKey]).creationDate)
         XCTAssertLessThan(abs(made.timeIntervalSinceNow), 60)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: copy.appending(path: ".highball-backup").path), "nothing of Highball's inside the copy")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: copy.appending(path: ".highball-backup").path), "nothing of Tannin's inside the copy")
         XCTAssertTrue(FileManager.default.fileExists(atPath: GOGSaves.fingerprintFile(of: copy).path))
     }
 
@@ -227,7 +227,7 @@ final class GOGSaveSafetyTests: XCTestCase {
         XCTAssertTrue(inside.cannotBackUp.isEmpty)
         XCTAssertTrue(plan(["<?SAVED_GAMES?>/Studio/Game", "<?DOCUMENTS?>/%USERNAME%", "<?MAC_LIBRARY?>/x"]).backUp.isEmpty, "outside the game's folder: left alone")
         let partly = plan(["<?INSTALL?>/saves/%USERNAME%"])
-        XCTAssertEqual(partly.backUp.map { $0.folder.path }, [game.folder.appending(path: "saves").path], "up to the part Highball can't resolve")
+        XCTAssertEqual(partly.backUp.map { $0.folder.path }, [game.folder.appending(path: "saves").path], "up to the part Tannin can't resolve")
         XCTAssertEqual(plan(["<?INSTALL?>", "<?INSTALL?>/", "<?INSTALL?>/%SAVES%", "<?INSTALL?>/../Other"]).cannotBackUp.count, 4)
         XCTAssertEqual(plan(["<?INSTALL?>\\Save Data"]).backUp.map(\.folder.lastPathComponent), ["Save Data"])
     }
@@ -248,7 +248,7 @@ final class GOGSaveSafetyTests: XCTestCase {
         let game = GOGStore.InstalledGame(id: "7", title: "Game", folder: driveC.appending(path: "GOG Games/Game"), buildID: "b1", clientID: nil, dlcIDs: [], tasks: [])
         let now = Date()
         try write("exe", to: game.folder.appending(path: "game.exe"), dated: now.addingTimeInterval(-7200))
-        XCTAssertNil(try saves.backUpGameFolder(game, driveC: driveC), "never set up through Highball")
+        XCTAssertNil(try saves.backUpGameFolder(game, driveC: driveC), "never set up through Tannin")
         GOGStore.markSetupDone(for: game, driveC: driveC)
         let setUp = try XCTUnwrap(GOGStore.history(for: game, driveC: driveC).firstSetup)
         GOGStore.recordUpdate(for: game, driveC: driveC, start: setUp.addingTimeInterval(1200), end: setUp.addingTimeInterval(2400))

@@ -247,9 +247,9 @@ public struct WineRunner: Sendable {
                 // signed helper in Highball.app (WineLoaderHelper), and this error there means the
                 // link points at something that is not a Mac program any more.
                 if engine.manifest.requiresRosetta {
-                    throw HighballError.failed("Rosetta, Apple's layer for Intel programs, is not working on this Mac, and Highball's Wine engine needs it. In Terminal run: softwareupdate --install-rosetta --agree-to-license, then try again.")
+                    throw HighballError.failed("Rosetta, Apple's layer for Intel programs, is not working on this Mac, and Tannin's Wine engine needs it. In Terminal run: softwareupdate --install-rosetta --agree-to-license, then try again.")
                 }
-                throw HighballError.failed("macOS refused to start the Wine loader of engine \(engine.id) (\(engine.wineBinary.path)). Quit and reopen Highball, which repairs the link to its loader, then try again.")
+                throw HighballError.failed("macOS refused to start the Wine loader of engine \(engine.id) (\(engine.wineBinary.path)). Quit and reopen Tannin, which repairs the link to its loader, then try again.")
             }
             throw error
         }
@@ -429,7 +429,7 @@ public struct WineRunner: Sendable {
         // Pins written before 0.7.6 stored only a filename, so old entries resolve to a
         // drive_c-root path that isn't there (issue #23).
         guard FileManager.default.fileExists(atPath: exe.path) else {
-            throw HighballError.invalid("\(pin.name) points at \(pin.path), which isn't there. If this was added by an older Highball, remove it and drag the program in again.")
+            throw HighballError.invalid("\(pin.name) points at \(pin.path), which isn't there. If this was added by an older Tannin, remove it and drag the program in again.")
         }
         let env = pin.environment.merging(extraEnvironment) { $1 }
         // A pin's own mode is a preference recorded by a recipe or a person, not a demand: when

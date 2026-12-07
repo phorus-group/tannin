@@ -76,7 +76,7 @@ final class EpicBuildSwitchTests: XCTestCase {
     }
 
     func testOnlyAFolderInsideHighballsGameFoldersIsDeleted() {
-        let roots = [URL(fileURLWithPath: "/E/drive_c/Games"), URL(fileURLWithPath: "/U/Applications/Highball Games")]
+        let roots = [URL(fileURLWithPath: "/E/drive_c/Games"), URL(fileURLWithPath: "/U/Applications/Tannin Games")]
         XCTAssertTrue(EpicBuildSwitch.isSafeToDelete(URL(fileURLWithPath: "/E/drive_c/Games/Gungeon"), roots: roots))
         XCTAssertTrue(EpicBuildSwitch.isSafeToDelete(URL(fileURLWithPath: "/u/applications/highball games/Garlic"), roots: roots))
         XCTAssertFalse(EpicBuildSwitch.isSafeToDelete(URL(fileURLWithPath: "/E/drive_c/Games"), roots: roots))
@@ -145,7 +145,7 @@ final class EpicBuildSwitchTests: XCTestCase {
         XCTAssertNotNil(oldPath)
         XCTAssertEqual(store.savedInstallPath("Garlic"), oldPath, "the old build's folder, for deleting it at launch")
         var games = try installed(config)
-        games["Garlic"] = ["app_name": "Garlic", "install_path": "/U/Applications/Highball Games/Garlic", "platform": "Mac", "version": "1.0-m"]
+        games["Garlic"] = ["app_name": "Garlic", "install_path": "/U/Applications/Tannin Games/Garlic", "platform": "Mac", "version": "1.0-m"]
         games["GarlicDLC"] = nil
         try JSONSerialization.data(withJSONObject: games).write(to: config.appending(path: "installed.json"))
         XCTAssertFalse(try store.restoreSavedRecord("Garlic"))
@@ -209,7 +209,7 @@ final class EpicBuildSwitchTests: XCTestCase {
         // The new build in, in another folder: the old build's files are to go, the marker stays till then.
         try store.saveRecord("Garlic")
         var games = try installed(config)
-        games["Garlic"] = ["app_name": "Garlic", "install_path": "/U/Applications/Highball Games/Garlic", "platform": "Mac", "version": "1.0-m"]
+        games["Garlic"] = ["app_name": "Garlic", "install_path": "/U/Applications/Tannin Games/Garlic", "platform": "Mac", "version": "1.0-m"]
         try JSONSerialization.data(withJSONObject: games).write(to: config.appending(path: "installed.json"))
         XCTAssertEqual(try store.finishSwitch("Garlic"), .deleteOldBuild("/E/drive_c/Games/Gungeon"))
         XCTAssertEqual(store.switchesInFlight(), ["Garlic"])
@@ -265,7 +265,7 @@ final class EpicBuildSwitchTests: XCTestCase {
         oldGames = games
         try JSONSerialization.data(withJSONObject: games).write(to: file)
         try store.saveRecord("Garlic")
-        games["Garlic"] = ["app_name": "Garlic", "install_path": "/U/Applications/Highball Games/Garlic", "platform": "Mac", "version": "1.0-m"]
+        games["Garlic"] = ["app_name": "Garlic", "install_path": "/U/Applications/Tannin Games/Garlic", "platform": "Mac", "version": "1.0-m"]
         games["GarlicDLC"] = nil
         try JSONSerialization.data(withJSONObject: games).write(to: file)
     }

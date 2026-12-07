@@ -41,7 +41,7 @@ final class EpicSavesTests: XCTestCase {
     /// from before a switch, inside an environment; a Windows build only when the game moved.
     func testASaveFolderFromTheOtherBuildIsWorkedOutAgain() {
         let home = URL(fileURLWithPath: "/Users/someone")
-        let env = home.appending(path: "Library/Application Support/Highball/Bottles/Main")
+        let env = home.appending(path: "Library/Application Support/Tannin/Bottles/Main")
         let windowsSaves = env.appending(path: "drive_c/users/someone/AppData/Local/Game/Saved")
         let macSaves = home.appending(path: "Library/Application Support/Game/Saved")
         XCTAssertTrue(EpicSaves.resolvesAgain(windowsSaves, prefix: nil, home: home), "a Windows path for the Mac build")

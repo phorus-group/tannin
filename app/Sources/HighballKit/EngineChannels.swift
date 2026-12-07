@@ -9,7 +9,7 @@ public enum EngineChannels {
     public static let preview = "preview"
     public static let beta = "beta"
     /// The UserDefaults key that shows preview engines. No UI on purpose:
-    /// `defaults write app.highball.Highball previewEngines -bool true`.
+    /// `defaults write app.tannin.Tannin previewEngines -bool true`.
     public static let previewDefaultsKey = "previewEngines"
     /// Preview engines a player took from Play for a game whose recipe asks for one (the ask's "Use the
     /// preview engine"), by engine id: seen from then on as with the preview key, for those engines only.

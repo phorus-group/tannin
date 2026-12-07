@@ -6,7 +6,7 @@ import Foundation
 /// Nothing touches the Dock's preferences: the person drags it there like any app (UX plan §3.9).
 public enum MacAppStub {
     public static func folder() -> URL {
-        FileManager.default.homeDirectoryForCurrentUser.appending(path: "Applications/Highball", directoryHint: .isDirectory)
+        FileManager.default.homeDirectoryForCurrentUser.appending(path: "Applications/Tannin", directoryHint: .isDirectory)
     }
 
     /// A file-system-safe app name from a title ("Portal 2" -> "Portal 2", "Half-Life: Alyx" -> "Half-Life Alyx").
@@ -14,7 +14,7 @@ public enum MacAppStub {
         let cleaned = title.replacingOccurrences(of: "[/:\\\\]", with: " ", options: .regularExpression)
             .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespaces)
-        return cleaned.isEmpty ? "Highball game" : String(cleaned.prefix(60))
+        return cleaned.isEmpty ? "Tannin game" : String(cleaned.prefix(60))
     }
 
     public static func infoPlist(appName rawName: String, bundleID: String) -> String {
@@ -59,7 +59,7 @@ public enum MacAppStub {
 
     public static func bundleID(for libraryID: String) -> String {
         let safe = libraryID.lowercased().replacingOccurrences(of: "[^a-z0-9]+", with: "-", options: .regularExpression)
-        return "app.highball.stub.\(safe)"
+        return "app.tannin.stub.\(safe)"
     }
 
     /// Writes (or rewrites) the bundle and returns its location. `cover` is any image file; it

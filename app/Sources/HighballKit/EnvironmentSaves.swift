@@ -80,7 +80,7 @@ public enum EnvironmentSaves {
             try fm.moveItem(at: partial, to: folder)
         } catch {
             try? fm.removeItem(at: partial)
-            throw HighballError.failed("Highball could not keep a copy of the saves of '\(name)', so the environment was not deleted: \(error.localizedDescription)")
+            throw HighballError.failed("Tannin could not keep a copy of the saves of '\(name)', so the environment was not deleted: \(error.localizedDescription)")
         }
         return (folder, all.reduce(0) { $0 + $1.bytes })
     }

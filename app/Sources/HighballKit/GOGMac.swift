@@ -81,7 +81,7 @@ extension GOGStore {
     /// Where Mac builds go: an Applications folder Spotlight and Launchpad already look in, the
     /// player's own so nothing asks for an administrator.
     public static var macGamesDir: URL {
-        FileManager.default.homeDirectoryForCurrentUser.appending(path: "Applications/Highball Games", directoryHint: .isDirectory)
+        FileManager.default.homeDirectoryForCurrentUser.appending(path: "Applications/Tannin Games", directoryHint: .isDirectory)
     }
 
     /// Downloads a game's Mac build into the Mac games folder.

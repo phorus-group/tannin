@@ -7,11 +7,11 @@ import CoreServices
 /// /Applications/#emu was never found when only /Applications and ~/Applications were looked in
 /// (highball-db#941).
 public enum InstalledHighball {
-    public static let bundleID = "app.highball.Highball"
+    public static let bundleID = "app.tannin.Tannin"
 
     public static func apps() -> [URL] {
-        var urls = [URL(fileURLWithPath: "/Applications/Highball.app"),
-                    FileManager.default.homeDirectoryForCurrentUser.appending(path: "Applications/Highball.app")]
+        var urls = [URL(fileURLWithPath: "/Applications/Tannin.app"),
+                    FileManager.default.homeDirectoryForCurrentUser.appending(path: "Applications/Tannin.app")]
         if let found = LSCopyApplicationURLsForBundleIdentifier(bundleID as CFString, nil)?.takeRetainedValue() as? [URL] {
             urls += found
         }

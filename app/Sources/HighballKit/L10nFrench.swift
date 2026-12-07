@@ -18,7 +18,7 @@ extension L10n {
         "Game artwork": "Visuel du jeu",
         "Screenshot %d": "Capture d’écran %d",
         "No image available": "Aucune image disponible",
-        "To play with the environment's own graphics mode instead, change it under Game settings below; Highball then leaves it alone for every game in that environment.": "Pour jouer avec le mode graphique de l’environnement, modifiez-le dans les Réglages du jeu ci-dessous ; Highball le conserve alors pour tous les jeux de cet environnement.",
+        "To play with the environment's own graphics mode instead, change it under Game settings below; Tannin then leaves it alone for every game in that environment.": "Pour jouer avec le mode graphique de l’environnement, modifiez-le dans les Réglages du jeu ci-dessous ; Tannin le conserve alors pour tous les jeux de cet environnement.",
         "Back": "Retour",
         "Display": "Affichage",
         "Changes save automatically": "Les modifications sont enregistrées automatiquement",
@@ -47,7 +47,7 @@ extension L10n {
         "Native Mac build on Steam": "Version Mac native sur Steam",
         "Get Steam for Mac": "Obtenir Steam pour Mac",
         "Installed in Steam for Mac": "Installé dans Steam pour Mac",
-        "When you play the Windows version, Highball will": "Quand vous jouez à la version Windows, Highball va",
+        "When you play the Windows version, Tannin will": "Quand vous jouez à la version Windows, Tannin va",
         "Play on Mac": "Jouer sur Mac",
         "Play the Windows version": "Jouer à la version Windows",
         "Starts through Steam for Mac.": "Se lance via Steam pour Mac.",
@@ -85,7 +85,7 @@ extension L10n {
         "Install Lossless Scaling from Steam in any environment and select its lsfg-vk beta branch (Properties → Betas), or point LSFGM_DLL_PATH at its lsfg-vk.dll.": "Installez Lossless Scaling depuis Steam dans n'importe quel environnement et sélectionnez sa branche bêta lsfg-vk (Propriétés → Bêtas), ou faites pointer LSFGM_DLL_PATH vers son lsfg-vk.dll.",
         // Sidebar & shell
         "Update engine": "Mettre à jour le moteur",
-        "Installs the newer engine this version of Highball ships. Bottles on the same Wine build move to it; the others stay on their engine until you switch them in the bottle's settings. Only changed components are downloaded.": "Installe le moteur plus récent livré avec cette version de Highball. Les bouteilles sur la même version de Wine y passent ; les autres gardent leur moteur jusqu'à ce que vous le changiez dans les réglages de la bouteille. Seuls les composants modifiés sont téléchargés.",
+        "Installs the newer engine this version of Tannin ships. Bottles on the same Wine build move to it; the others stay on their engine until you switch them in the bottle's settings. Only changed components are downloaded.": "Installe le moteur plus récent livré avec cette version de Tannin. Les bouteilles sur la même version de Wine y passent ; les autres gardent leur moteur jusqu'à ce que vous le changiez dans les réglages de la bouteille. Seuls les composants modifiés sont téléchargés.",
         "missing": "absent",
         "Updating engine to %@": "Mise à jour du moteur vers %@",
         "usually a few minutes": "généralement quelques minutes",
@@ -111,8 +111,8 @@ extension L10n {
         "A bottle name can't end with a dot.": "Un nom de bouteille ne peut pas se terminer par un point.",
         "The bottle name is too long (64 characters max).": "Le nom de la bouteille est trop long (64 caractères max).",
         "Windows programs are still running": "Des programmes Windows sont encore en cours d'exécution",
-        "Stop them and quit, or leave them running? A game left running keeps playing without Highball — quit it from inside the game when you're done.":
-            "Les arrêter et quitter, ou les laisser tourner ? Un jeu laissé ouvert continue sans Highball — quittez-le depuis le jeu quand vous avez terminé.",
+        "Stop them and quit, or leave them running? A game left running keeps playing without Tannin — quit it from inside the game when you're done.":
+            "Les arrêter et quitter, ou les laisser tourner ? Un jeu laissé ouvert continue sans Tannin — quittez-le depuis le jeu quand vous avez terminé.",
         "Stop Everything & Quit": "Tout arrêter et quitter",
         "Leave Running & Quit": "Laisser tourner et quitter",
         "Stop All Windows Processes": "Arrêter tous les processus Windows",
@@ -151,8 +151,8 @@ extension L10n {
         "1. Open Epic's sign-in page and log in.\n2. The page ends by showing an authorizationCode.\n3. Paste that code here.":
             "1. Ouvrez la page de connexion Epic et identifiez-vous.\n2. La page affiche à la fin un authorizationCode.\n3. Collez ce code ici.",
         "Open Epic sign-in page": "Ouvrir la page de connexion Epic",
-        "Your password never touches Highball. The code is single use and connects through Legendary, the open source Epic client the Heroic launcher uses.":
-            "Votre mot de passe ne passe jamais par Highball. Le code est à usage unique et la connexion utilise Legendary, le client Epic libre qu'utilise Heroic.",
+        "Your password never touches Tannin. The code is single use and connects through Legendary, the open source Epic client the Heroic launcher uses.":
+            "Votre mot de passe ne passe jamais par Tannin. Le code est à usage unique et la connexion utilise Legendary, le client Epic libre qu'utilise Heroic.",
         "Connect": "Connecter",
         "Connecting your Epic account": "Connexion de votre compte Epic",
         "Loading your Epic library…": "Chargement de votre bibliothèque Epic…",
@@ -160,15 +160,15 @@ extension L10n {
         "Connect GOG account…": "Connecter un compte GOG…",
         "GOG account connected": "Compte GOG connecté",
         "Connect GOG": "Connecter GOG",
-        "Connect your GOG account. Your games install straight into Highball.": "Connectez votre compte GOG. Vos jeux s'installent directement dans Highball.",
+        "Connect your GOG account. Your games install straight into Tannin.": "Connectez votre compte GOG. Vos jeux s'installent directement dans Tannin.",
         "Connect your GOG account": "Connecter votre compte GOG",
-        "It takes about a minute. You sign in on GOG's own website, so Highball never sees your password.":
-            "Cela prend environ une minute. Vous vous connectez sur le site de GOG, Highball ne voit donc jamais votre mot de passe.",
+        "It takes about a minute. You sign in on GOG's own website, so Tannin never sees your password.":
+            "Cela prend environ une minute. Vous vous connectez sur le site de GOG, Tannin ne voit donc jamais votre mot de passe.",
         "Connected as %@": "Connecté en tant que %@",
         "Manage…": "Gérer…",
         "Your GOG account": "Votre compte GOG",
-        "To use a different GOG account, follow the steps again and sign in with it. You sign in on GOG's own website, so Highball never sees your password.":
-            "Pour utiliser un autre compte GOG, refaites les étapes et connectez-vous avec. Vous vous connectez sur le site de GOG, Highball ne voit donc jamais votre mot de passe.",
+        "To use a different GOG account, follow the steps again and sign in with it. You sign in on GOG's own website, so Tannin never sees your password.":
+            "Pour utiliser un autre compte GOG, refaites les étapes et connectez-vous avec. Vous vous connectez sur le site de GOG, Tannin ne voit donc jamais votre mot de passe.",
         "Sign in to GOG in your browser.": "Connectez-vous à GOG dans votre navigateur.",
         "Open GOG sign-in": "Ouvrir la connexion GOG",
         "After you sign in, GOG shows an almost empty page. That is normal: it means it worked.":
@@ -178,8 +178,8 @@ extension L10n {
         "Come back here and paste it.": "Revenez ici et collez-le.",
         "or paste the link here": "ou collez le lien ici",
         "Connecting to GOG…": "Connexion à GOG…",
-        "Highball connects through gogdl, the open source tool the Heroic launcher uses. You can disconnect at any time.":
-            "Highball se connecte avec gogdl, l'outil libre qu'utilise Heroic. Vous pouvez vous déconnecter à tout moment.",
+        "Tannin connects through gogdl, the open source tool the Heroic launcher uses. You can disconnect at any time.":
+            "Tannin se connecte avec gogdl, l'outil libre qu'utilise Heroic. Vous pouvez vous déconnecter à tout moment.",
         "That is the right link. Click Connect.": "C'est le bon lien. Cliquez sur Connecter.",
         "That is the link of the sign-in page. Sign in on that page first, then copy the link of the almost empty page you land on.":
             "C'est le lien de la page de connexion. Connectez-vous d'abord sur cette page, puis copiez le lien de la page presque vide qui s'affiche.",
@@ -187,17 +187,17 @@ extension L10n {
             "C'est une page GOG, mais pas la bonne. Copiez le lien de la page presque vide que GOG affiche juste après la connexion.",
         "That does not look like a link from GOG. Copy the link of the almost empty page GOG shows after you sign in.":
             "Ce lien ne semble pas venir de GOG. Copiez le lien de la page presque vide que GOG affiche après la connexion.",
-        "Highball could not download the small tool it uses to connect to GOG. Check your internet connection, then try again.":
-            "Highball n'a pas pu télécharger le petit outil qui lui sert à se connecter à GOG. Vérifiez votre connexion Internet, puis réessayez.",
+        "Tannin could not download the small tool it uses to connect to GOG. Check your internet connection, then try again.":
+            "Tannin n'a pas pu télécharger le petit outil qui lui sert à se connecter à GOG. Vérifiez votre connexion Internet, puis réessayez.",
         "Disconnect GOG": "Déconnecter GOG",
         "Disconnect Epic": "Déconnecter Epic",
-        "Highball is still busy with “%@”. Remove %@ once that has finished, or stop it in the bar at the bottom.":
-            "Highball est encore occupé par « %@ ». Supprimez %@ une fois cette opération terminée, ou arrêtez-la dans la barre en bas.",
+        "Tannin is still busy with “%@”. Remove %@ once that has finished, or stop it in the bar at the bottom.":
+            "Tannin est encore occupé par « %@ ». Supprimez %@ une fois cette opération terminée, ou arrêtez-la dans la barre en bas.",
         "Available once “%@” has finished.": "Disponible une fois « %@ » terminé.",
         "Running the game's own uninstaller": "Exécution du désinstalleur du jeu",
         "Deleting the game's files": "Suppression des fichiers du jeu",
-        "Highball could not finish connecting to GOG. Check your internet connection, then try again.":
-            "Highball n'a pas pu terminer la connexion à GOG. Vérifiez votre connexion Internet, puis réessayez.",
+        "Tannin could not finish connecting to GOG. Check your internet connection, then try again.":
+            "Tannin n'a pas pu terminer la connexion à GOG. Vérifiez votre connexion Internet, puis réessayez.",
         "That link has expired or was already used. Click Open GOG sign-in again: GOG gives you a fresh link straight away, often without asking for your password.":
             "Ce lien a expiré ou a déjà servi. Cliquez à nouveau sur Ouvrir la connexion GOG : GOG vous donne aussitôt un nouveau lien, souvent sans redemander votre mot de passe.",
         "Achievements": "Succès",
@@ -205,12 +205,12 @@ extension L10n {
         "Last synced: %@": "Dernière synchronisation : %@",
         "Sync saves with GOG": "Synchroniser les sauvegardes avec GOG",
         "Achievements and stats (comet)": "Succès et statistiques (comet)",
-        "comet stands in for GOG Galaxy while the game runs, so achievements, stats and play time reach your GOG account. If the game won't start with it, Highball starts it again without.":
-            "comet remplace GOG Galaxy pendant que le jeu tourne, pour que les succès, les statistiques et le temps de jeu arrivent sur votre compte GOG. Si le jeu ne démarre pas avec, Highball le relance sans.",
+        "comet stands in for GOG Galaxy while the game runs, so achievements, stats and play time reach your GOG account. If the game won't start with it, Tannin starts it again without.":
+            "comet remplace GOG Galaxy pendant que le jeu tourne, pour que les succès, les statistiques et le temps de jeu arrivent sur votre compte GOG. Si le jeu ne démarre pas avec, Tannin le relance sans.",
         "Turned off after the game closed at once with comet running and then started fine without it. Turn it back on to try again.":
             "Désactivé : le jeu s'est fermé aussitôt avec comet, puis a bien démarré sans. Réactivez-le pour réessayer.",
-        "Saves come down from GOG's cloud before Play and go back up when the game ends. If both copies changed, Highball asks which one wins.":
-            "Les sauvegardes sont récupérées du cloud GOG avant de jouer et y retournent à la fin de la partie. Si les deux copies ont changé, Highball vous demande laquelle garder.",
+        "Saves come down from GOG's cloud before Play and go back up when the game ends. If both copies changed, Tannin asks which one wins.":
+            "Les sauvegardes sont récupérées du cloud GOG avant de jouer et y retournent à la fin de la partie. Si les deux copies ont changé, Tannin vous demande laquelle garder.",
         "Launch option": "Option de lancement",
         "GOG's default": "Choix par défaut de GOG",
         "Version": "Version",
@@ -225,25 +225,25 @@ extension L10n {
         "The saves on this Mac and the ones in GOG's cloud have both changed since they were last synced, or haven't been synced from this install yet, so neither was copied.":
             "Les sauvegardes de ce Mac et celles du cloud GOG ont toutes deux changé depuis leur dernière synchronisation, ou n’ont pas encore été synchronisées depuis cette installation : aucune n’a été copiée.",
         "Use Epic's cloud saves": "Utiliser les sauvegardes du cloud Epic",
-        "This Mac and Epic's cloud both have saves for this game, and Highball hasn't synced them before, so it can't tell which to keep. Nothing was copied or replaced.":
-            "Ce Mac et le cloud Epic ont tous deux des sauvegardes de ce jeu, et Highball ne les a encore jamais synchronisées : il ne peut pas savoir lesquelles garder. Rien n’a été copié ni remplacé.",
+        "This Mac and Epic's cloud both have saves for this game, and Tannin hasn't synced them before, so it can't tell which to keep. Nothing was copied or replaced.":
+            "Ce Mac et le cloud Epic ont tous deux des sauvegardes de ce jeu, et Tannin ne les a encore jamais synchronisées : il ne peut pas savoir lesquelles garder. Rien n’a été copié ni remplacé.",
         "The saves on this Mac and the ones in Epic's cloud have both changed since they were last synced. Nothing was copied or replaced.":
             "Les sauvegardes de ce Mac et celles du cloud Epic ont toutes changé depuis leur dernière synchronisation. Rien n’a été copié ni remplacé.",
-        "Decide later plays with this Mac's saves and doesn't upload them afterwards; Highball asks again next time.":
-            "Décider plus tard joue avec les sauvegardes de ce Mac sans les envoyer ensuite ; Highball redemandera la prochaine fois.",
-        "Decide later leaves both as they are; Highball asks again next time you play.":
-            "Décider plus tard laisse les deux telles quelles ; Highball redemandera à la prochaine partie.",
+        "Decide later plays with this Mac's saves and doesn't upload them afterwards; Tannin asks again next time.":
+            "Décider plus tard joue avec les sauvegardes de ce Mac sans les envoyer ensuite ; Tannin redemandera la prochaine fois.",
+        "Decide later leaves both as they are; Tannin asks again next time you play.":
+            "Décider plus tard laisse les deux telles quelles ; Tannin redemandera à la prochaine partie.",
         "Use Epic's cloud saves replaces this Mac's, after backing them up to %@. Keep this Mac's saves uploads them as Epic's newest save, which your other devices then download.":
             "Utiliser les sauvegardes du cloud Epic remplace celles de ce Mac, après les avoir sauvegardées dans %@. Garder les sauvegardes de ce Mac les envoie comme sauvegarde la plus récente d’Epic, que vos autres appareils téléchargeront ensuite.",
-        "Highball couldn't bring %@'s saves down from Epic (%@), so it put this Mac's saves back as they were.":
-            "Highball n’a pas pu récupérer les sauvegardes de %@ depuis Epic (%@) : il a remis celles de ce Mac telles qu’elles étaient.",
+        "Tannin couldn't bring %@'s saves down from Epic (%@), so it put this Mac's saves back as they were.":
+            "Tannin n’a pas pu récupérer les sauvegardes de %@ depuis Epic (%@) : il a remis celles de ce Mac telles qu’elles étaient.",
         "The game didn't start. Try again, or turn off Sync saves with Epic on the game's page to play with this Mac's saves.":
             "Le jeu n’a pas été lancé. Réessayez, ou désactivez Synchroniser avec Epic sur la page du jeu pour jouer avec les sauvegardes de ce Mac.",
         "Saves sync from %@.": "Les sauvegardes se synchronisent depuis %@.",
         "Bringing your saves down from Epic": "Récupération de vos sauvegardes depuis Epic",
         "Sync saves with Epic": "Synchroniser avec Epic",
-        "Before Play, newer saves come down from Epic's cloud, after this Mac's are backed up; when the game ends, this Mac's go back up. If both changed since the last sync, Highball asks which to keep.":
-            "Avant de jouer, les sauvegardes plus récentes arrivent du cloud Epic, après une copie de celles de ce Mac ; quand le jeu se termine, celles de ce Mac y repartent. Si les deux ont changé depuis la dernière synchronisation, Highball demande lesquelles garder.",
+        "Before Play, newer saves come down from Epic's cloud, after this Mac's are backed up; when the game ends, this Mac's go back up. If both changed since the last sync, Tannin asks which to keep.":
+            "Avant de jouer, les sauvegardes plus récentes arrivent du cloud Epic, après une copie de celles de ce Mac ; quand le jeu se termine, celles de ce Mac y repartent. Si les deux ont changé depuis la dernière synchronisation, Tannin demande lesquelles garder.",
         "Use GOG's cloud saves replaces this Mac's; Keep this Mac's saves replaces the cloud's. Either way, a copy of what gets replaced is kept first, in %@.":
             "Utiliser les sauvegardes du cloud GOG remplace celles de ce Mac ; Garder les sauvegardes de ce Mac remplace celles du cloud. Dans les deux cas, une copie de ce qui est remplacé est d’abord conservée dans %@.",
         "Remove %@ without a copy of every save?": "Supprimer %@ sans copie de toutes ses sauvegardes ?",
@@ -254,20 +254,20 @@ extension L10n {
         "Put them back": "Les remettre",
         "Don't ask again": "Ne plus demander",
         "Remove %@ without a copy of its folder?": "Supprimer %@ sans copie de son dossier ?",
-        "Highball can't tell which files in %@'s folder the game wrote: the Epic tools have no file list for it, and it was installed before Highball kept a record of installs. Its save folder is copied to save-backups first when Highball can find it, but any other save the game kept in its folder is deleted with it. Saves in Epic's cloud are not affected.":
-            "Highball ne peut pas savoir quels fichiers du dossier de %@ le jeu a écrits : les outils Epic n’en ont pas la liste, et il a été installé avant que Highball ne garde une trace des installations. Son dossier de sauvegardes est d’abord copié dans save-backups quand Highball le trouve, mais toute autre sauvegarde que le jeu gardait dans son dossier est supprimée avec lui. Les sauvegardes dans le cloud Epic ne sont pas touchées.",
-        "Highball kept %@'s saves when it was removed. Put them back copies them into the game's folder; anything already there is copied to save-backups first. Not now asks again the next time Highball starts.": "Highball a gardé les sauvegardes de %@ lors de sa suppression. Les remettre les copie dans le dossier du jeu ; ce qui s’y trouve déjà est d’abord copié dans save-backups. Pas maintenant redemandera au prochain lancement de Highball.",
-        "Highball kept %@'s saves when it was removed. Put them back copies them to where they were; anything already there is copied to save-backups first. Not now asks again the next time Highball starts.": "Highball a gardé les sauvegardes de %@ lors de sa suppression. Les remettre les copie là où elles étaient ; ce qui s’y trouve déjà est d’abord copié dans save-backups. Pas maintenant redemandera au prochain lancement de Highball.",
-        "Highball couldn't reach GOG to find out where %@ keeps its saves, and can't tell which files in the game's folder the game wrote, because nothing records when it was installed. So nothing in the game's folder is copied first, and saves there are deleted with it. Saves already in GOG's cloud are not affected. To keep its save folders, cancel and try again once GOG can be reached.":
-            "Highball n’a pas pu joindre GOG pour savoir où %@ garde ses sauvegardes, et ne peut pas savoir quels fichiers du dossier du jeu le jeu a écrits, car rien n’indique quand il a été installé. Rien dans le dossier du jeu n’est donc copié d’abord, et les sauvegardes qui s’y trouvent sont supprimées avec lui. Les sauvegardes déjà dans le cloud GOG ne sont pas touchées. Pour garder ses dossiers de sauvegarde, annulez et réessayez quand GOG est joignable.",
-        "Highball can't tell which files in %@'s folder the game wrote, because nothing records when it was installed. Only the save folders GOG names are copied to save-backups first; any other save the game kept in its folder is deleted with it. Saves already in GOG's cloud are not affected.":
-            "Highball ne peut pas savoir quels fichiers du dossier de %@ le jeu a écrits, car rien n’indique quand il a été installé. Seuls les dossiers de sauvegarde indiqués par GOG sont d’abord copiés dans save-backups ; toute autre sauvegarde que le jeu gardait dans son dossier est supprimée avec lui. Les sauvegardes déjà dans le cloud GOG ne sont pas touchées.",
-        "Highball could not put back all of %@'s saves: %@": "Highball n’a pas pu remettre toutes les sauvegardes de %@ : %@",
-        "GOG says %@ keeps some of its saves directly in the game's folder, which Highball can't copy as one save folder. Files the game changed in its folder since you first played it are still copied to save-backups first, along with its other save folders, and saves already in GOG's cloud are not affected.":
-            "Selon GOG, %@ garde une partie de ses sauvegardes directement dans le dossier du jeu, que Highball ne peut pas copier comme un dossier de sauvegardes. Les fichiers que le jeu a modifiés dans son dossier depuis votre première partie sont tout de même copiés dans save-backups, avec ses autres dossiers de sauvegardes, et celles déjà dans le cloud GOG ne sont pas touchées.",
+        "Tannin can't tell which files in %@'s folder the game wrote: the Epic tools have no file list for it, and it was installed before Tannin kept a record of installs. Its save folder is copied to save-backups first when Tannin can find it, but any other save the game kept in its folder is deleted with it. Saves in Epic's cloud are not affected.":
+            "Tannin ne peut pas savoir quels fichiers du dossier de %@ le jeu a écrits : les outils Epic n’en ont pas la liste, et il a été installé avant que Tannin ne garde une trace des installations. Son dossier de sauvegardes est d’abord copié dans save-backups quand Tannin le trouve, mais toute autre sauvegarde que le jeu gardait dans son dossier est supprimée avec lui. Les sauvegardes dans le cloud Epic ne sont pas touchées.",
+        "Tannin kept %@'s saves when it was removed. Put them back copies them into the game's folder; anything already there is copied to save-backups first. Not now asks again the next time Tannin starts.": "Tannin a gardé les sauvegardes de %@ lors de sa suppression. Les remettre les copie dans le dossier du jeu ; ce qui s’y trouve déjà est d’abord copié dans save-backups. Pas maintenant redemandera au prochain lancement de Tannin.",
+        "Tannin kept %@'s saves when it was removed. Put them back copies them to where they were; anything already there is copied to save-backups first. Not now asks again the next time Tannin starts.": "Tannin a gardé les sauvegardes de %@ lors de sa suppression. Les remettre les copie là où elles étaient ; ce qui s’y trouve déjà est d’abord copié dans save-backups. Pas maintenant redemandera au prochain lancement de Tannin.",
+        "Tannin couldn't reach GOG to find out where %@ keeps its saves, and can't tell which files in the game's folder the game wrote, because nothing records when it was installed. So nothing in the game's folder is copied first, and saves there are deleted with it. Saves already in GOG's cloud are not affected. To keep its save folders, cancel and try again once GOG can be reached.":
+            "Tannin n’a pas pu joindre GOG pour savoir où %@ garde ses sauvegardes, et ne peut pas savoir quels fichiers du dossier du jeu le jeu a écrits, car rien n’indique quand il a été installé. Rien dans le dossier du jeu n’est donc copié d’abord, et les sauvegardes qui s’y trouvent sont supprimées avec lui. Les sauvegardes déjà dans le cloud GOG ne sont pas touchées. Pour garder ses dossiers de sauvegarde, annulez et réessayez quand GOG est joignable.",
+        "Tannin can't tell which files in %@'s folder the game wrote, because nothing records when it was installed. Only the save folders GOG names are copied to save-backups first; any other save the game kept in its folder is deleted with it. Saves already in GOG's cloud are not affected.":
+            "Tannin ne peut pas savoir quels fichiers du dossier de %@ le jeu a écrits, car rien n’indique quand il a été installé. Seuls les dossiers de sauvegarde indiqués par GOG sont d’abord copiés dans save-backups ; toute autre sauvegarde que le jeu gardait dans son dossier est supprimée avec lui. Les sauvegardes déjà dans le cloud GOG ne sont pas touchées.",
+        "Tannin could not put back all of %@'s saves: %@": "Tannin n’a pas pu remettre toutes les sauvegardes de %@ : %@",
+        "GOG says %@ keeps some of its saves directly in the game's folder, which Tannin can't copy as one save folder. Files the game changed in its folder since you first played it are still copied to save-backups first, along with its other save folders, and saves already in GOG's cloud are not affected.":
+            "Selon GOG, %@ garde une partie de ses sauvegardes directement dans le dossier du jeu, que Tannin ne peut pas copier comme un dossier de sauvegardes. Les fichiers que le jeu a modifiés dans son dossier depuis votre première partie sont tout de même copiés dans save-backups, avec ses autres dossiers de sauvegardes, et celles déjà dans le cloud GOG ne sont pas touchées.",
         "Finding the game's saves": "Recherche des sauvegardes du jeu",
-        "Highball couldn't reach GOG to find out where %@ keeps its saves, so the save folders GOG names inside the game's folder are deleted with it. Files the game changed in its folder since you first played it are still copied to save-backups first, and saves already in GOG's cloud are not affected. To keep every save, cancel and try again once GOG can be reached.":
-            "Highball n’a pas pu joindre GOG pour savoir où %@ garde ses sauvegardes : les dossiers de sauvegarde que GOG indique dans le dossier du jeu sont donc supprimés avec lui. Les fichiers que le jeu a modifiés dans son dossier depuis votre première partie sont tout de même copiés d’abord dans save-backups, et les sauvegardes déjà dans le cloud GOG ne sont pas touchées. Pour garder toutes vos sauvegardes, annulez et réessayez quand GOG est joignable.",
+        "Tannin couldn't reach GOG to find out where %@ keeps its saves, so the save folders GOG names inside the game's folder are deleted with it. Files the game changed in its folder since you first played it are still copied to save-backups first, and saves already in GOG's cloud are not affected. To keep every save, cancel and try again once GOG can be reached.":
+            "Tannin n’a pas pu joindre GOG pour savoir où %@ garde ses sauvegardes : les dossiers de sauvegarde que GOG indique dans le dossier du jeu sont donc supprimés avec lui. Les fichiers que le jeu a modifiés dans son dossier depuis votre première partie sont tout de même copiés d’abord dans save-backups, et les sauvegardes déjà dans le cloud GOG ne sont pas touchées. Pour garder toutes vos sauvegardes, annulez et réessayez quand GOG est joignable.",
         "Keeping a copy of the game's saves": "Copie des sauvegardes du jeu",
         "Decide later plays with this Mac's saves and leaves the cloud alone.": "Décider plus tard joue avec les sauvegardes de ce Mac et ne touche pas au cloud.",
         "Decide later leaves both as they are until the next time you play.": "Décider plus tard laisse les deux telles quelles jusqu’à la prochaine partie.",
@@ -324,8 +324,8 @@ extension L10n {
         "Default": "Par défaut",
         "Use this folder": "Utiliser ce dossier",
         "Move now": "Déplacer maintenant",
-        "Move Highball's data to %@?": "Déplacer les données de Highball vers %@ ?",
-        "Moving Highball's data to %@": "Déplacement des données de Highball vers %@",
+        "Move Tannin's data to %@?": "Déplacer les données de Tannin vers %@ ?",
+        "Moving Tannin's data to %@": "Déplacement des données de Tannin vers %@",
         "Copying %@…": "Copie de %@…",
         "Copying %@ — 1 file": "Copie de %@ — 1 fichier",
         "Copying %@ — %d files": "Copie de %@ — %d fichiers",
@@ -333,22 +333,22 @@ extension L10n {
             "Ce dossier est sur un partage réseau. Les jeux peuvent y être plus lents, et les verrous de fichiers gênent parfois. Vous pouvez tout de même l'utiliser.",
         "Relaunch": "Relancer",
         "Use the default location": "Utiliser l'emplacement par défaut",
-        "Your Highball folder is not connected": "Votre dossier Highball n'est pas connecté",
-        "Moved. Highball needs a relaunch to use the new location.": "Déplacé. Highball doit être relancé pour utiliser le nouvel emplacement.",
-        "Moved. Highball needs a relaunch.": "Déplacé. Highball doit être relancé.",
-        "Moving Highball's data back to the default location": "Retour des données de Highball à l'emplacement par défaut",
-        "Back to ~/Library/Application Support/Highball, with the data": "Retour dans ~/Library/Application Support/Highball, avec les données",
+        "Your Tannin folder is not connected": "Votre dossier Tannin n'est pas connecté",
+        "Moved. Tannin needs a relaunch to use the new location.": "Déplacé. Tannin doit être relancé pour utiliser le nouvel emplacement.",
+        "Moved. Tannin needs a relaunch.": "Déplacé. Tannin doit être relancé.",
+        "Moving Tannin's data back to the default location": "Retour des données de Tannin à l'emplacement par défaut",
+        "Back to ~/Library/Application Support/Tannin, with the data": "Retour dans ~/Library/Application Support/Tannin, avec les données",
         "as long as copying your games takes; nothing is removed until the copy checks out": "le temps de copier vos jeux, rien n'est supprimé avant vérification de la copie",
-        "Highball will keep its engines and environments in this folder. Pick a drive with room to spare: Highball checks the folder before moving anything, and says so if the drive cannot hold an environment.": "Highball gardera ses moteurs et environnements dans ce dossier. Choisissez un disque avec de la place : Highball vérifie le dossier avant de rien déplacer, et vous le dit si le disque ne peut pas contenir un environnement.",
-        "Highball keeps its engines and environments in %@, and that location is not available right now. Connect the drive and relaunch, or go back to the default location on this Mac.": "Highball garde ses moteurs et environnements dans %@, et cet emplacement n'est pas disponible pour le moment. Branchez le disque et relancez, ou revenez à l'emplacement par défaut sur ce Mac.",
-        "Engines, environments and downloads copy to %@, get checked, and are then removed from %@. Highball relaunches when it is done. Nothing is removed until the copy checks out.": "Les moteurs, environnements et téléchargements sont copiés vers %@, vérifiés, puis supprimés de %@. Highball se relance ensuite. Rien n'est supprimé avant vérification de la copie.",
+        "Tannin will keep its engines and environments in this folder. Pick a drive with room to spare: Tannin checks the folder before moving anything, and says so if the drive cannot hold an environment.": "Tannin gardera ses moteurs et environnements dans ce dossier. Choisissez un disque avec de la place : Tannin vérifie le dossier avant de rien déplacer, et vous le dit si le disque ne peut pas contenir un environnement.",
+        "Tannin keeps its engines and environments in %@, and that location is not available right now. Connect the drive and relaunch, or go back to the default location on this Mac.": "Tannin garde ses moteurs et environnements dans %@, et cet emplacement n'est pas disponible pour le moment. Branchez le disque et relancez, ou revenez à l'emplacement par défaut sur ce Mac.",
+        "Engines, environments and downloads copy to %@, get checked, and are then removed from %@. Tannin relaunches when it is done. Nothing is removed until the copy checks out.": "Les moteurs, environnements et téléchargements sont copiés vers %@, vérifiés, puis supprimés de %@. Tannin se relance ensuite. Rien n'est supprimé avant vérification de la copie.",
         "Mode for this game": "Mode pour ce jeu",
         "Display mode": "Mode d'affichage",
         "Emulate display mode changes": "Émuler les changements de mode d'affichage",
         "For a game that opens small, off-centre, or refuses its fullscreen mode. The Mac cannot switch its display for it, so Wine pretends and scales the picture instead. A fix from the database may have set this already.": "Pour un jeu qui s'ouvre en petit, décentré, ou refuse son mode plein écran. Le Mac ne peut pas changer l'affichage pour lui, alors Wine fait comme si et met l'image à l'échelle. Un correctif de la base de données l'a peut-être déjà activé.",
         "Main display": "Écran principal",
         "Disconnected display": "Écran déconnecté",
-        "Highball moves the game's window here after it opens, for windowed and borderless games. A fullscreen game usually opens on the Mac's main display, which you choose in System Settings, Displays. Needs Accessibility permission for Highball.": "Highball déplace la fenêtre du jeu ici après son ouverture, pour les jeux en fenêtre ou sans bordure. Un jeu en plein écran s'ouvre en général sur l'écran principal du Mac, que vous choisissez dans Réglages Système, Moniteurs. Nécessite l'autorisation Accessibilité pour Highball.",
+        "Tannin moves the game's window here after it opens, for windowed and borderless games. A fullscreen game usually opens on the Mac's main display, which you choose in System Settings, Displays. Needs Accessibility permission for Tannin.": "Tannin déplace la fenêtre du jeu ici après son ouverture, pour les jeux en fenêtre ou sans bordure. Un jeu en plein écran s'ouvre en général sur l'écran principal du Mac, que vous choisissez dans Réglages Système, Moniteurs. Nécessite l'autorisation Accessibilité pour Tannin.",
         "Environment's mode": "Mode de l'environnement",
         "Use %@ for this game": "Utiliser %@ pour ce jeu",
         "Try %@ for %@ next time?": "Essayer %@ pour %@ la prochaine fois ?",
@@ -356,10 +356,10 @@ extension L10n {
         "It ran with %@. Another mode often suits a game better on this Mac, and old DirectX 9 games in particular do badly on Wine's own Direct3D. This changes the mode for this game only; the environment keeps its own. Undo it any time under Game settings on the game's page.": "Il a tourné avec %@. Un autre mode convient souvent mieux à un jeu sur ce Mac, et les vieux jeux DirectX 9 en particulier tournent mal avec le Direct3D de Wine. Cela change le mode pour ce jeu seulement, l'environnement garde le sien. Annulable à tout moment dans Réglages du jeu sur la page du jeu.",
         "Does not apply: this game draws with Vulkan directly, not through any Direct3D layer.": "Sans effet : ce jeu dessine directement avec Vulkan, sans couche Direct3D.",
         "%@ needs the %@ engine": "%@ a besoin du moteur %@",
-        "%@ needs a newer Highball": "%@ a besoin d'un Highball plus récent",
+        "%@ needs a newer Tannin": "%@ a besoin d'un Tannin plus récent",
         "Play without the fix": "Jouer sans le correctif",
         "You can also play without the fix, as before.": "Vous pouvez aussi jouer sans le correctif, comme avant.",
-        "%@'s fix runs on the %@ engine, and this version of Highball does not ship it yet. Check for Updates gets the version that does.%@": "Le correctif de %@ tourne sur le moteur %@, que cette version de Highball ne fournit pas encore. Rechercher les mises à jour donne la version qui le fournit.%@",
+        "%@'s fix runs on the %@ engine, and this version of Tannin does not ship it yet. Check for Updates gets the version that does.%@": "Le correctif de %@ tourne sur le moteur %@, que cette version de Tannin ne fournit pas encore. Rechercher les mises à jour donne la version qui le fournit.%@",
         "New environment for %@": "Nouvel environnement pour %@",
         "Switch '%@' to %@": "Passer '%@' sur %@",
         "What moves": "Ce qui change",
@@ -445,7 +445,7 @@ extension L10n {
             "Epic propose une version Mac de ce jeu. Elle se lance sans Windows ni Wine, mais certaines anciennes versions Mac ne démarrent plus sur les macOS récents.",
         "Mac version installed": "Version Mac installée",
         "How this game's saves sync": "Comment se synchronisent les sauvegardes de ce jeu",
-        "Highball could not reach GOG to see how this game saves.": "Highball n’a pas pu joindre GOG pour voir comment ce jeu sauvegarde.",
+        "Tannin could not reach GOG to see how this game saves.": "Tannin n’a pas pu joindre GOG pour voir comment ce jeu sauvegarde.",
         "Kept on this Mac: Sync saves with GOG, under Game settings, syncs them.": "Gardées sur ce Mac : Synchroniser avec GOG, dans les réglages du jeu, les synchronise.",
         "The Windows version's saves sync with GOG's cloud before and after you play.": "Les sauvegardes de la version Windows se synchronisent avec le cloud GOG avant et après chaque partie.",
         "The game handles the Windows version's saves; some games sync them with GOG's cloud themselves while comet runs.":
@@ -454,55 +454,55 @@ extension L10n {
         "The game handles the Mac version's saves; some games sync them with GOG's cloud themselves while comet runs.":
             "Le jeu gère les sauvegardes de la version Mac ; certains jeux les synchronisent eux-mêmes avec le cloud GOG quand comet tourne.",
         "Make an environment first: the Windows version installs into one.": "Créez d’abord un environnement : la version Windows s’y installe.",
-        "Highball can't update the Mac version yet: for a newer build, remove it and install it again.":
-            "Highball ne sait pas encore mettre à jour la version Mac : pour une version plus récente, supprimez-la et installez-la de nouveau.",
-        "GOG names a folder for the Mac version's saves that other apps may share, so Highball does not sync it: the saves stay on this Mac.":
-            "GOG indique pour les sauvegardes de la version Mac un dossier que d’autres apps peuvent partager, donc Highball ne le synchronise pas : les sauvegardes restent sur ce Mac.",
+        "Tannin can't update the Mac version yet: for a newer build, remove it and install it again.":
+            "Tannin ne sait pas encore mettre à jour la version Mac : pour une version plus récente, supprimez-la et installez-la de nouveau.",
+        "GOG names a folder for the Mac version's saves that other apps may share, so Tannin does not sync it: the saves stay on this Mac.":
+            "GOG indique pour les sauvegardes de la version Mac un dossier que d’autres apps peuvent partager, donc Tannin ne le synchronise pas : les sauvegardes restent sur ce Mac.",
         "How saves sync with GOG": "Comment les sauvegardes se synchronisent avec GOG",
         "GOG syncs saves in one of two ways, chosen per game and per version.": "GOG synchronise les sauvegardes de deux façons, selon le jeu et la version.",
-        "Folder sync: GOG names the folders a game saves in, and Highball copies them to and from GOG's cloud before and after you play, as GOG Galaxy does. When both copies changed, Highball asks which one to keep.":
-            "Synchronisation des dossiers : GOG indique les dossiers où un jeu sauvegarde, et Highball les copie vers et depuis le cloud GOG avant et après chaque partie, comme GOG Galaxy. Si les deux copies ont changé, Highball demande laquelle garder.",
-        "The game's own sync: some games send their saves to GOG's cloud themselves, through GOG's game kit. With Highball that works while comet runs beside the game, and the game says so when it syncs, as Cyberpunk 2077 does.":
-            "La synchronisation du jeu : certains jeux envoient eux-mêmes leurs sauvegardes au cloud GOG, par le kit de GOG. Avec Highball, cela fonctionne quand comet tourne à côté du jeu, et le jeu l’indique quand il synchronise, comme Cyberpunk 2077.",
+        "Folder sync: GOG names the folders a game saves in, and Tannin copies them to and from GOG's cloud before and after you play, as GOG Galaxy does. When both copies changed, Tannin asks which one to keep.":
+            "Synchronisation des dossiers : GOG indique les dossiers où un jeu sauvegarde, et Tannin les copie vers et depuis le cloud GOG avant et après chaque partie, comme GOG Galaxy. Si les deux copies ont changé, Tannin demande laquelle garder.",
+        "The game's own sync: some games send their saves to GOG's cloud themselves, through GOG's game kit. With Tannin that works while comet runs beside the game, and the game says so when it syncs, as Cyberpunk 2077 does.":
+            "La synchronisation du jeu : certains jeux envoient eux-mêmes leurs sauvegardes au cloud GOG, par le kit de GOG. Avec Tannin, cela fonctionne quand comet tourne à côté du jeu, et le jeu l’indique quand il synchronise, comme Cyberpunk 2077.",
         "Folders this game syncs": "Dossiers synchronisés par ce jeu",
         "Steam syncs this game's saves with Steam Cloud, for whichever account plays it.": "Steam synchronise les sauvegardes de ce jeu avec Steam Cloud, pour le compte qui y joue.",
         "This game keeps its own saves, on this Mac or with its publisher's service.": "Ce jeu gère lui-même ses sauvegardes, sur ce Mac ou avec le service de son éditeur.",
         "GOG keeps no cloud saves for this game.": "GOG ne garde aucune sauvegarde dans le cloud pour ce jeu.",
-        "Epic's cloud keeps this game's saves when Epic's own launcher plays it. Played from Highball, they stay on this Mac.":
-            "Le cloud d’Epic garde les sauvegardes de ce jeu quand le lanceur d’Epic y joue. Lancées depuis Highball, elles restent sur ce Mac.",
+        "Epic's cloud keeps this game's saves when Epic's own launcher plays it. Played from Tannin, they stay on this Mac.":
+            "Le cloud d’Epic garde les sauvegardes de ce jeu quand le lanceur d’Epic y joue. Lancées depuis Tannin, elles restent sur ce Mac.",
         "How Steam Cloud works": "Comment fonctionne Steam Cloud",
-        "Steam syncs a game's saves with Steam Cloud itself, before and after you play, for the account signed in to Steam. Highball starts the game through Steam, so nothing changes. The Steam Cloud saves row is Steam's copy on this Mac.":
-            "Steam synchronise lui-même les sauvegardes d’un jeu avec Steam Cloud, avant et après chaque partie, pour le compte connecté à Steam. Highball lance le jeu par Steam, rien ne change donc. La ligne Sauvegardes Steam Cloud montre la copie de Steam sur ce Mac.",
+        "Steam syncs a game's saves with Steam Cloud itself, before and after you play, for the account signed in to Steam. Tannin starts the game through Steam, so nothing changes. The Steam Cloud saves row is Steam's copy on this Mac.":
+            "Steam synchronise lui-même les sauvegardes d’un jeu avec Steam Cloud, avant et après chaque partie, pour le compte connecté à Steam. Tannin lance le jeu par Steam, rien ne change donc. La ligne Sauvegardes Steam Cloud montre la copie de Steam sur ce Mac.",
         "How Epic's cloud saves work": "Comment fonctionnent les sauvegardes en ligne d’Epic",
         "Epic's launcher syncs a game's saves with Epic's cloud when the game sets a cloud save folder for that version.": "Le lanceur d’Epic synchronise les sauvegardes d’un jeu avec le cloud d’Epic quand le jeu définit un dossier de sauvegarde en ligne pour cette version.",
         "This game's saves sync with Epic's cloud before and after you play.": "Les sauvegardes de ce jeu se synchronisent avec le cloud Epic avant et après chaque partie.",
         "This Mac version is 32-bit, which current macOS can't run.": "Cette version Mac est en 32 bits, que les macOS récents ne lancent plus.",
-        "Highball's game database says this Mac version is not the one to play: the Windows version is.":
-            "La base de jeux de Highball indique que cette version Mac n’est pas celle à lancer : c’est la version Windows.",
+        "Tannin's game database says this Mac version is not the one to play: the Windows version is.":
+            "La base de jeux de Tannin indique que cette version Mac n’est pas celle à lancer : c’est la version Windows.",
         "Switch to the Windows version…": "Passer à la version Windows…",
         "Switch to the Windows version": "Passer à la version Windows",
         "Switch %@ to the Windows version?": "Passer %@ à la version Windows ?",
         "The Epic tools didn't let go of %@'s installed version (another of their tasks may be running), so nothing was changed. Try again in a moment.":
             "Les outils d’Epic n’ont pas libéré la version installée de %@ (une autre de leurs tâches est peut-être en cours), donc rien n’a été modifié. Réessayez dans un instant.",
-        "The switch didn't finish, and the %@ version couldn't be put back yet, so %@ is missing from Epic's list until Highball next opens. Its files are still in %@.":
-            "Le changement n’a pas abouti et la version %@ n’a pas encore pu être remise en place : %@ n’apparaît plus dans la liste d’Epic jusqu’à la prochaine ouverture de Highball. Ses fichiers sont toujours dans %@.",
+        "The switch didn't finish, and the %@ version couldn't be put back yet, so %@ is missing from Epic's list until Tannin next opens. Its files are still in %@.":
+            "Le changement n’a pas abouti et la version %@ n’a pas encore pu être remise en place : %@ n’apparaît plus dans la liste d’Epic jusqu’à la prochaine ouverture de Tannin. Ses fichiers sont toujours dans %@.",
         "Epic keeps one version of a game installed at a time, so the Windows version downloads into your environment and the Mac version is removed once it is in. Stop the download, or should it fail, and the Mac version stays. Only the files Epic installed for the old version are removed: saves and settings the game keeps in its folder stay.":
             "Epic n’installe qu’une version d’un jeu à la fois : la version Windows est téléchargée dans votre environnement, puis la version Mac est supprimée une fois la nouvelle en place. Si vous arrêtez le téléchargement, ou s’il échoue, la version Mac reste. Seuls les fichiers installés par Epic pour l’ancienne version sont supprimés : les sauvegardes et réglages que le jeu garde dans son dossier restent.",
-        "A Mac game opened from Applications, the Dock or Spotlight is closed within its first seconds and started again through Highball, which brings GOG's achievements and cloud saves and Epic's sign-in. Only while Highball is open, and never while it is busy with another task.":
-            "Un jeu Mac ouvert depuis Applications, le Dock ou Spotlight est fermé dans ses premières secondes et relancé avec Highball, qui apporte les succès et sauvegardes en ligne de GOG et la connexion d’Epic. Seulement quand Highball est ouvert, et jamais pendant une autre tâche.",
-        "Open GOG and Epic Mac games through Highball": "Ouvrir les jeux Mac GOG et Epic avec Highball",
-        "Highball could not find the Mac version of %@ to open.": "Highball ne trouve pas la version Mac de %@ à ouvrir.",
+        "A Mac game opened from Applications, the Dock or Spotlight is closed within its first seconds and started again through Tannin, which brings GOG's achievements and cloud saves and Epic's sign-in. Only while Tannin is open, and never while it is busy with another task.":
+            "Un jeu Mac ouvert depuis Applications, le Dock ou Spotlight est fermé dans ses premières secondes et relancé avec Tannin, qui apporte les succès et sauvegardes en ligne de GOG et la connexion d’Epic. Seulement quand Tannin est ouvert, et jamais pendant une autre tâche.",
+        "Open GOG and Epic Mac games through Tannin": "Ouvrir les jeux Mac GOG et Epic avec Tannin",
+        "Tannin could not find the Mac version of %@ to open.": "Tannin ne trouve pas la version Mac de %@ à ouvrir.",
         "The Mac version of %@ did not start: %@": "La version Mac de %@ n’a pas démarré : %@",
         "Removing the Windows version of %@": "Suppression de la version Windows de %@",
         "Removing the Mac version of %@": "Suppression de la version Mac de %@",
         "Switch %@ to the Mac version?": "Passer %@ à la version Mac ?",
         "Switch to the Mac version": "Passer à la version Mac",
         "Switch to the Mac version…": "Passer à la version Mac…",
-        "Epic keeps one version of a game installed at a time, so the Mac version downloads and the Windows version is removed once it is in. Stop the download, or should it fail, and the Windows version stays. Only the files Epic installed for the old version are removed: saves and settings the game keeps in its folder stay, and so do your Highball settings for the game.":
-            "Epic n’installe qu’une version d’un jeu à la fois : la version Mac est téléchargée, puis la version Windows est supprimée une fois la nouvelle en place. Si vous arrêtez le téléchargement, ou s’il échoue, la version Windows reste. Seuls les fichiers installés par Epic pour l’ancienne version sont supprimés : les sauvegardes et réglages que le jeu garde dans son dossier restent, tout comme vos réglages Highball pour ce jeu.",
+        "Epic keeps one version of a game installed at a time, so the Mac version downloads and the Windows version is removed once it is in. Stop the download, or should it fail, and the Windows version stays. Only the files Epic installed for the old version are removed: saves and settings the game keeps in its folder stay, and so do your Tannin settings for the game.":
+            "Epic n’installe qu’une version d’un jeu à la fois : la version Mac est téléchargée, puis la version Windows est supprimée une fois la nouvelle en place. Si vous arrêtez le téléchargement, ou s’il échoue, la version Windows reste. Seuls les fichiers installés par Epic pour l’ancienne version sont supprimés : les sauvegardes et réglages que le jeu garde dans son dossier restent, tout comme vos réglages Tannin pour ce jeu.",
         "Asking Epic about the Mac version": "Demande des informations sur la version Mac à Epic",
-        "Highball could not ask Epic whether a Mac build of this game is there to download, so nothing was changed. Check your connection, then try again.":
-            "Highball n’a pas pu demander à Epic si une version Mac de ce jeu est disponible au téléchargement, donc rien n’a été modifié. Vérifiez votre connexion, puis réessayez.",
+        "Tannin could not ask Epic whether a Mac build of this game is there to download, so nothing was changed. Check your connection, then try again.":
+            "Tannin n’a pas pu demander à Epic si une version Mac de ce jeu est disponible au téléchargement, donc rien n’a été modifié. Vérifiez votre connexion, puis réessayez.",
         "Epic lists a Mac version of this game, but has no Mac build to download for your account, so nothing was changed.":
             "Epic indique une version Mac de ce jeu, mais n’en propose aucune à télécharger pour votre compte, donc rien n’a été modifié.",
         "Remove the Mac version of %@?": "Supprimer la version Mac de %@ ?",
@@ -525,8 +525,8 @@ extension L10n {
         "Steam Cloud saves": "Sauvegardes Steam Cloud",
         "Games with a native Mac version, which runs without Wine.": "Les jeux qui ont une version Mac native, qui tourne sans Wine.",
         "Installing the Mac version of %@": "Installation de la version Mac de %@",
-        "The download finished, but Highball could not find the Mac version in it.":
-            "Le téléchargement est terminé, mais Highball n’y trouve pas la version Mac.",
+        "The download finished, but Tannin could not find the Mac version in it.":
+            "Le téléchargement est terminé, mais Tannin n’y trouve pas la version Mac.",
         "Opens the Mac version, without Wine.": "Ouvre la version Mac, sans Wine.",
         "Install the Mac version": "Installer la version Mac",
         "Goes into %@, outside every environment.": "Va dans %@, en dehors de tout environnement.",
@@ -535,8 +535,8 @@ extension L10n {
         "Move the Mac version of %@ to the Trash?": "Mettre la version Mac de %@ à la corbeille ?",
         "Move to the Trash": "Mettre à la corbeille",
         "%@ goes to the Trash, where you can still put it back.": "%@ va à la corbeille, d’où vous pouvez encore le récupérer.",
-        "Highball could not tell which folder is this game's alone, so it leaves the files where they are.":
-            "Highball ne sait pas quel dossier appartient à ce seul jeu, donc il laisse les fichiers où ils sont.",
+        "Tannin could not tell which folder is this game's alone, so it leaves the files where they are.":
+            "Tannin ne sait pas quel dossier appartient à ce seul jeu, donc il laisse les fichiers où ils sont.",
         "Quit %@ first: it is running.": "Quittez d’abord %@ : le jeu est en cours d’exécution.",
         "%@ is running as its Mac version. Quit it first.": "%@ est lancé dans sa version Mac. Quittez-le d’abord.",
         "%@ is running as its Windows version. Quit it first.": "%@ est lancé dans sa version Windows. Quittez-le d’abord.",
@@ -554,10 +554,10 @@ extension L10n {
         "signed in when it was added": "connecté quand il a été ajouté",
         "Any account": "N’importe quel compte",
         "no sign of whose it is": "aucun indice du compte",
-        "Whose Steam game this is. Highball goes by who installed it and who was signed in when it appeared; pick one to set it.":
-            "À qui est ce jeu Steam. Highball se fie à qui l’a installé et à qui était connecté quand il est apparu ; choisissez un compte pour le fixer.",
+        "Whose Steam game this is. Tannin goes by who installed it and who was signed in when it appeared; pick one to set it.":
+            "À qui est ce jeu Steam. Tannin se fie à qui l’a installé et à qui était connecté quand il est apparu ; choisissez un compte pour le fixer.",
         "Every account here": "Tous les comptes de ce Mac",
-        "Let Highball guess": "Laisser Highball deviner",
+        "Let Tannin guess": "Laisser Tannin deviner",
         "Steam is signed in as %@. That account may not have access to this game.":
             "Steam est connecté au compte %@. Ce compte n’a peut-être pas accès à ce jeu.",
         "Steam last signed in as %@. That account may not have access to this game.":
@@ -583,8 +583,8 @@ extension L10n {
             "Il a été testé sur des Mac avec %d Go de mémoire et ce Mac en a %d, il risque donc de mal fonctionner ici.",
         "A newer preview engine for %@": "Un moteur en préversion plus récent pour %@",
         "Play on %@": "Jouer sur %@",
-        "%@ is now verified on %@ of its preview engine, and this environment still runs %@. Moving the environment switches it there%@ and keeps the game and everything else installed. The Windows setup re-runs, which takes a minute or two. Highball asks this once, and the environment's Engine setting can move it later.":
-            "%@ est désormais vérifié sur la révision %@ de son moteur en préversion, et cet environnement utilise encore la %@. Déplacer l'environnement le fait passer sur cette révision%@ et garde le jeu et tout le reste installés. La configuration de Windows se relance, ce qui prend une minute ou deux. Highball ne pose la question qu'une fois, et le réglage Moteur de l'environnement permet de le déplacer plus tard.",
+        "%@ is now verified on %@ of its preview engine, and this environment still runs %@. Moving the environment switches it there%@ and keeps the game and everything else installed. The Windows setup re-runs, which takes a minute or two. Tannin asks this once, and the environment's Engine setting can move it later.":
+            "%@ est désormais vérifié sur la révision %@ de son moteur en préversion, et cet environnement utilise encore la %@. Déplacer l'environnement le fait passer sur cette révision%@ et garde le jeu et tout le reste installés. La configuration de Windows se relance, ce qui prend une minute ou deux. Tannin ne pose la question qu'une fois, et le réglage Moteur de l'environnement permet de le déplacer plus tard.",
         "This installs the dependencies the compatibility database verified.":
             "Ceci installe les dépendances vérifiées par la base de compatibilité.",
         "Sets this game up the way the compatibility database verified it — renderer, settings, dependencies.":
@@ -599,16 +599,16 @@ extension L10n {
         "Rosetta is not working on this Mac": "Rosetta ne fonctionne pas sur ce Mac",
         "Install Rosetta": "Installer Rosetta",
         "a minute or two": "une minute ou deux",
-        "Highball's Wine engine is Intel code and needs Rosetta, Apple's translation layer. A macOS update can remove it. Highball can install it now, or run in Terminal: softwareupdate --install-rosetta --agree-to-license": "Le moteur Wine de Highball est du code Intel et a besoin de Rosetta, la couche de traduction d'Apple. Une mise à jour de macOS peut la retirer. Highball peut l'installer maintenant, ou lancez dans le Terminal : softwareupdate --install-rosetta --agree-to-license",
-        "Moves this game's Mac app in ~/Applications/Highball to the Trash.": "Place l’app Mac de ce jeu (dans ~/Applications/Highball) dans la corbeille.",
+        "Tannin's Wine engine is Intel code and needs Rosetta, Apple's translation layer. A macOS update can remove it. Tannin can install it now, or run in Terminal: softwareupdate --install-rosetta --agree-to-license": "Le moteur Wine de Tannin est du code Intel et a besoin de Rosetta, la couche de traduction d'Apple. Une mise à jour de macOS peut la retirer. Tannin peut l'installer maintenant, ou lancez dans le Terminal : softwareupdate --install-rosetta --agree-to-license",
+        "Moves this game's Mac app in ~/Applications/Tannin to the Trash.": "Place l’app Mac de ce jeu (dans ~/Applications/Tannin) dans la corbeille.",
         "Uninstall Windows programs…": "Désinstaller des programmes Windows…",
         "Test controllers…": "Tester les manettes…",
         "Opens Windows' Add/Remove Programs for this environment, for programs you installed into it.": "Ouvre Ajout/Suppression de programmes de Windows pour cet environnement, pour les programmes que vous y avez installés.",
         "Steam's first start got stuck; restarting it": "Le premier démarrage de Steam s’est bloqué ; on le relance",
-        "That launcher link did not come from one of your Highball apps.": "Ce lien de lanceur ne vient pas d’une de vos apps Highball.",
-        "Open %@ in Highball?": "Ouvrir %@ dans Highball ?",
-        "This link did not come from one of your Highball apps, so it asks first.": "Ce lien ne vient pas d'une de vos apps Highball, donc il demande d'abord.",
-        "Make a Mac app: a real app for this game in ~/Applications/Highball, with the game's own icon. Put it in the Dock or open it from Spotlight or Launchpad to play without opening Highball first.": "Crée une app Mac : une vraie app pour ce jeu dans ~/Applications/Highball, avec l’icône du jeu. Mettez-la dans le Dock ou ouvrez-la depuis Spotlight ou Launchpad pour jouer sans ouvrir Highball.",
+        "That launcher link did not come from one of your Tannin apps.": "Ce lien de lanceur ne vient pas d’une de vos apps Tannin.",
+        "Open %@ in Tannin?": "Ouvrir %@ dans Tannin ?",
+        "This link did not come from one of your Tannin apps, so it asks first.": "Ce lien ne vient pas d'une de vos apps Tannin, donc il demande d'abord.",
+        "Make a Mac app: a real app for this game in ~/Applications/Tannin, with the game's own icon. Put it in the Dock or open it from Spotlight or Launchpad to play without opening Tannin first.": "Crée une app Mac : une vraie app pour ce jeu dans ~/Applications/Tannin, avec l’icône du jeu. Mettez-la dans le Dock ou ouvrez-la depuis Spotlight ou Launchpad pour jouer sans ouvrir Tannin.",
         "Running": "En cours",
         "Stop": "Arrêter",
         "a cold Steam client can take a couple of minutes": "un client Steam à froid peut prendre quelques minutes",
@@ -622,17 +622,17 @@ extension L10n {
         "The download could not reach the server.": "Le téléchargement n'a pas pu joindre le serveur.",
         "The download stopped waiting for data.": "Le téléchargement a cessé de recevoir des données.",
         "The download stopped.": "Le téléchargement s'est arrêté.",
-        "Highball keeps what it already received and continues from there.": "Highball garde ce qui est déjà reçu et reprend à partir de là.",
+        "Tannin keeps what it already received and continues from there.": "Tannin garde ce qui est déjà reçu et reprend à partir de là.",
         "The download didn't arrive intact.": "Le téléchargement n'est pas arrivé intact.",
-        "This is usually a network problem. Highball discards the damaged file and downloads it again.": "C'est en général un problème réseau. Highball supprime le fichier abîmé et le retélécharge.",
+        "This is usually a network problem. Tannin discards the damaged file and downloads it again.": "C'est en général un problème réseau. Tannin supprime le fichier abîmé et le retélécharge.",
         "The Windows environment didn't finish setting up.": "L'environnement Windows n'a pas fini de s'installer.",
-        "Highball can run the setup again.": "Highball peut relancer l'installation.",
-        "Highball can try again with a fresh copy.": "Highball peut réessayer avec une copie neuve.",
+        "Tannin can run the setup again.": "Tannin peut relancer l'installation.",
+        "Tannin can try again with a fresh copy.": "Tannin peut réessayer avec une copie neuve.",
         "Epic stopped with an error.": "Epic s'est arrêté sur une erreur.",
         "GOG stopped with an error.": "GOG s'est arrêté sur une erreur.",
         "The reason is in its last lines, under Details. A full disk, a game this account doesn't own and a dropped connection are the usual ones.": "La raison est dans ses dernières lignes, sous Détails. Un disque plein, un jeu que ce compte ne possède pas ou une connexion coupée sont les causes habituelles.",
-        "Its 32-bit half is missing, which most installers need. Highball can repair it.": "Sa moitié 32 bits manque, dont la plupart des installeurs ont besoin. Highball peut la réparer.",
-        "Something Highball needs is missing.": "Il manque quelque chose dont Highball a besoin.",
+        "Its 32-bit half is missing, which most installers need. Tannin can repair it.": "Sa moitié 32 bits manque, dont la plupart des installeurs ont besoin. Tannin peut la réparer.",
+        "Something Tannin needs is missing.": "Il manque quelque chose dont Tannin a besoin.",
         "download": "téléchargement",
         "Try engine %@": "Essayer le moteur %@",
         "Moving '%@' to %@": "Déplacement de '%@' vers %@",
@@ -645,8 +645,8 @@ extension L10n {
             "Usage non commercial uniquement · aucune modification · matériel Apple uniquement",
 
         // Onboarding
-        "Run Windows games on your Mac. Highball downloads a verified Wine engine (~500 MB) from public upstream releases — nothing is hosted by Highball itself.":
-            "Jouez à vos jeux Windows sur votre Mac. Highball télécharge un moteur Wine vérifié (~500 Mo) depuis des publications publiques — Highball n’héberge aucun binaire.",
+        "Run Windows games on your Mac. Tannin downloads a verified Wine engine (~500 MB) from public upstream releases — nothing is hosted by Tannin itself.":
+            "Jouez à vos jeux Windows sur votre Mac. Tannin télécharge un moteur Wine vérifié (~500 Mo) depuis des publications publiques — Tannin n’héberge aucun binaire.",
         "Rosetta 2 is required": "Rosetta 2 est requis",
         "Enable D3DMetal (DirectX 12 support)": "Activer D3DMetal (prise en charge de DirectX 12)",
         "Requires accepting": "Nécessite d’accepter",
@@ -702,7 +702,7 @@ extension L10n {
         "A Windows program I have…": "Un programme Windows que j'ai…",
         "A few counts from this Mac, no game names; you read the text before it is sent.": "Quelques comptages depuis ce Mac, sans nom de jeu ; vous lisez le texte avant l'envoi.",
         "A newer engine is available": "Un moteur plus récent est disponible",
-        "A real app in ~/Applications/Highball with the game's own icon, for the Dock, Spotlight or Launchpad. It starts the game without opening Highball first.": "Une vraie app dans ~/Applications/Highball avec l’icône du jeu, pour le Dock, Spotlight ou Launchpad. Elle lance le jeu sans ouvrir Highball d’abord.",
+        "A real app in ~/Applications/Tannin with the game's own icon, for the Dock, Spotlight or Launchpad. It starts the game without opening Tannin first.": "Une vraie app dans ~/Applications/Tannin avec l’icône du jeu, pour le Dock, Spotlight ou Launchpad. Elle lance le jeu sans ouvrir Tannin d’abord.",
         "Add games": "Ajouter des jeux",
         "Also installed in": "Aussi installé dans",
         "An installer or game from your Mac. Or drop it onto this window.": "Un installateur ou un jeu présent sur votre Mac. Ou déposez-le sur cette fenêtre.",
@@ -712,7 +712,7 @@ extension L10n {
         "Blocked on the current engine: ": "Bloqué sur le moteur actuel : ",
         "Choose a file…": "Choisir un fichier…",
         "Connect Epic": "Connecter Epic",
-        "Connect your Epic account. Your games install straight into Highball.": "Connectez votre compte Epic. Vos jeux s'installent directement dans Highball.",
+        "Connect your Epic account. Your games install straight into Tannin.": "Connectez votre compte Epic. Vos jeux s'installent directement dans Tannin.",
         "DEFAULT": "PAR DÉFAUT",
         "Delete…": "Supprimer…",
         "Dismiss": "Fermer",
@@ -727,18 +727,18 @@ extension L10n {
         "Graphics mode": "Mode graphique",
         "Had problems": "Il y a eu des problèmes",
         "Help count how often installs and first launches succeed?": "Aider à compter les installations et premiers lancements qui réussissent ?",
-        "Highball downloads a Wine engine from public upstream releases. Nothing is hosted by us.": "Highball télécharge un moteur Wine depuis des publications publiques en amont. Rien n'est hébergé par nous.",
-        "Highball is preparing your Windows environment. Your games will appear here.": "Highball prépare votre environnement Windows. Vos jeux apparaîtront ici.",
-        "Highball is ready": "Highball est prêt",
-        "Highball keeps your games in one Windows environment and looks after it. A second one is only for a game whose settings conflict with the others.": "Highball garde vos jeux dans un seul environnement Windows et s'en occupe. Un second ne sert qu'à un jeu dont les réglages entrent en conflit avec les autres.",
-        "Highball will ask how it went when you finish.": "Highball vous demandera comment ça s'est passé quand vous aurez fini.",
+        "Tannin downloads a Wine engine from public upstream releases. Nothing is hosted by us.": "Tannin télécharge un moteur Wine depuis des publications publiques en amont. Rien n'est hébergé par nous.",
+        "Tannin is preparing your Windows environment. Your games will appear here.": "Tannin prépare votre environnement Windows. Vos jeux apparaîtront ici.",
+        "Tannin is ready": "Tannin est prêt",
+        "Tannin keeps your games in one Windows environment and looks after it. A second one is only for a game whose settings conflict with the others.": "Tannin garde vos jeux dans un seul environnement Windows et s'en occupe. Un second ne sert qu'à un jeu dont les réglages entrent en conflit avec les autres.",
+        "Tannin will ask how it went when you finish.": "Tannin vous demandera comment ça s'est passé quand vous aurez fini.",
         "How did %@ go?": "Comment s'est passé %@ ?",
         "If Steam or a game is stuck, stop the environment's processes; the next Play starts fresh. Environment: %@.": "Si Steam ou un jeu est bloqué, arrêtez les processus de l'environnement ; le prochain Jouer repart de zéro. Environnement : %@.",
         "Install %@": "Installer %@",
         "Install Steam and sign in. Your Steam library shows up here. Its first start takes 15 to 25 minutes.": "Installez Steam et connectez-vous. Votre bibliothèque Steam apparaît ici. Son premier démarrage prend 15 à 25 minutes.",
         "Installed engines: %@. An environment's engine is chosen on its own page.": "Moteurs installés : %@. Le moteur d'un environnement se choisit sur sa page.",
         "Installing Rosetta, Apple's compatibility layer": "Installation de Rosetta, la couche de compatibilité d'Apple",
-        "Installs into your Highball environment.": "S'installe dans votre environnement Highball.",
+        "Installs into your Tannin environment.": "S'installe dans votre environnement Tannin.",
         "It played fine": "Ça a bien marché",
         "It was running with %@ and quit after %d seconds without an error the app could read.": "Il tournait avec %@ et s'est fermé après %d secondes sans erreur lisible par l'app.",
         "Its anti-cheat does not run on macOS.": "Son anti-triche ne fonctionne pas sur macOS.",
@@ -750,10 +750,10 @@ extension L10n {
         "No thanks": "Non merci",
         "Not installed in any environment.": "Installé dans aucun environnement.",
         "Not now": "Pas maintenant",
-        "Nothing to choose. Highball installs Rosetta for you, then the download takes a few minutes.": "Rien à choisir. Highball installe Rosetta pour vous, puis le téléchargement prend quelques minutes.",
+        "Nothing to choose. Tannin installs Rosetta for you, then the download takes a few minutes.": "Rien à choisir. Tannin installe Rosetta pour vous, puis le téléchargement prend quelques minutes.",
         "Nothing to choose. The download takes a few minutes on most connections.": "Rien à choisir. Le téléchargement prend quelques minutes sur la plupart des connexions.",
         "One KEY=VALUE per line, applied only to this program.": "Un CLÉ=VALEUR par ligne, appliqué seulement à ce programme.",
-        "One more step: Highball prepares a Windows environment for your games.": "Encore une étape : Highball prépare un environnement Windows pour vos jeux.",
+        "One more step: Tannin prepares a Windows environment for your games.": "Encore une étape : Tannin prépare un environnement Windows pour vos jeux.",
         "Passed to the program on every launch. Quote arguments that contain spaces.": "Transmis au programme à chaque lancement. Mettez entre guillemets les arguments contenant des espaces.",
         "Pick one to start. You can add the others any time.": "Choisissez-en un pour commencer. Vous pourrez ajouter les autres à tout moment.",
         "Play %@": "Jouer à %@",
@@ -770,7 +770,7 @@ extension L10n {
         "Report a problem…": "Signaler un problème…",
         "Running for %d min": "En cours depuis %d min",
         "Save": "Enregistrer",
-        "Setting up Highball": "Mise en place de Highball",
+        "Setting up Tannin": "Mise en place de Tannin",
         "Setting up…": "Mise en place…",
         "Settings": "Réglages",
         "Show": "Afficher",
@@ -797,18 +797,18 @@ extension L10n {
         "Steam is running in %@": "Steam est en cours dans %@",
         "Stop and repair": "Arrêter et réparer",
         "Stopped.": "Arrêté.",
-        "Steam also has a Mac version of this game, but it is 32-bit and macOS has not run those since Catalina, so Highball installs the Windows version.": "Steam propose aussi une version Mac de ce jeu, mais elle est en 32 bits et macOS ne les fait plus tourner depuis Catalina, alors Highball installe la version Windows.",
+        "Steam also has a Mac version of this game, but it is 32-bit and macOS has not run those since Catalina, so Tannin installs the Windows version.": "Steam propose aussi une version Mac de ce jeu, mais elle est en 32 bits et macOS ne les fait plus tourner depuis Catalina, alors Tannin installe la version Windows.",
         "Stopped. Nothing already downloaded is lost.": "Arrêté. Rien de déjà téléchargé n'est perdu.",
-        "Another Epic download is still running, and legendary installs one game at a time. If Highball shows none, one started before Highball last quit is still going, so quit legendary in Activity Monitor and press Install again.": "Un autre téléchargement Epic est toujours en cours, et legendary installe un jeu à la fois. Si Highball n'en montre aucun, un téléchargement lancé avant la dernière fermeture de Highball continue, alors quittez legendary dans le Moniteur d'activité et appuyez de nouveau sur Installer.",
+        "Another Epic download is still running, and legendary installs one game at a time. If Tannin shows none, one started before Tannin last quit is still going, so quit legendary in Activity Monitor and press Install again.": "Un autre téléchargement Epic est toujours en cours, et legendary installe un jeu à la fois. Si Tannin n'en montre aucun, un téléchargement lancé avant la dernière fermeture de Tannin continue, alors quittez legendary dans le Moniteur d'activité et appuyez de nouveau sur Installer.",
         "Stopped. Repairing the bottle so nothing half-installed stays behind.": "Arrêté. Réparation de l'environnement pour ne rien laisser à moitié installé.",
-        "That usually means the graphics mode doesn't suit it on this Mac. Highball can switch this bottle to %@, or move it to engine %@.": "Cela veut généralement dire que le mode graphique ne lui convient pas sur ce Mac. Highball peut passer cet environnement en %@, ou le déplacer sur le moteur %@.",
-        "That usually means the graphics mode doesn't suit it on this Mac. Highball can switch this bottle to %@.": "Cela veut généralement dire que le mode graphique ne lui convient pas sur ce Mac. Highball peut passer cet environnement en %@.",
-        "The engine is the Wine build and graphics layers Highball runs games with. Highball picks it; an update never moves an environment to a different Wine build on its own.": "Le moteur est la version de Wine et les couches graphiques avec lesquelles Highball fait tourner les jeux. Highball le choisit ; une mise à jour ne déplace jamais un environnement vers une autre version de Wine toute seule.",
+        "That usually means the graphics mode doesn't suit it on this Mac. Tannin can switch this bottle to %@, or move it to engine %@.": "Cela veut généralement dire que le mode graphique ne lui convient pas sur ce Mac. Tannin peut passer cet environnement en %@, ou le déplacer sur le moteur %@.",
+        "That usually means the graphics mode doesn't suit it on this Mac. Tannin can switch this bottle to %@.": "Cela veut généralement dire que le mode graphique ne lui convient pas sur ce Mac. Tannin peut passer cet environnement en %@.",
+        "The engine is the Wine build and graphics layers Tannin runs games with. Tannin picks it; an update never moves an environment to a different Wine build on its own.": "Le moteur est la version de Wine et les couches graphiques avec lesquelles Tannin fait tourner les jeux. Tannin le choisit ; une mise à jour ne déplace jamais un environnement vers une autre version de Wine toute seule.",
         "Troubleshooting": "Dépannage",
         "Turn it on and play": "L'activer et jouer",
         "Verified with": "Vérifié avec",
         "When a game misbehaves, the log of its last launch is what a report needs. Nothing here is sent anywhere without you.": "Quand un jeu se comporte mal, le journal de son dernier lancement est ce qu'il faut pour un rapport. Rien ici n'est envoyé sans vous.",
-        "When you press Play, Highball will": "Quand vous appuierez sur Jouer, Highball va",
+        "When you press Play, Tannin will": "Quand vous appuierez sur Jouer, Tannin va",
         "Where are your games?": "Où sont vos jeux ?",
         "Why these settings": "Pourquoi ces réglages",
         "Why these settings?": "Pourquoi ces réglages ?",
@@ -825,7 +825,7 @@ extension L10n {
         // An environment that already fits a game's engine, and the windows Highball brings forward (highball-db#318, highball#264)
         "%d installed": "%d installés",
         "Play there": "Y jouer",
-        "Passed to the game on every Play from Highball, after any its fix adds. Quote arguments that contain spaces.": "Transmis au jeu à chaque lancement depuis Highball, après ceux qu'ajoute son correctif. Mettez entre guillemets les arguments qui contiennent des espaces.",
+        "Passed to the game on every Play from Tannin, after any its fix adds. Quote arguments that contain spaces.": "Transmis au jeu à chaque lancement depuis Tannin, après ceux qu'ajoute son correctif. Mettez entre guillemets les arguments qui contiennent des espaces.",
         "The engine belongs to the environment '%@', so a change here applies to every game in it. The page that opens lists them before anything moves.": "Le moteur appartient à l'environnement « %@ » : le changer ici l'applique à tous ses jeux. La page qui s'ouvre les liste avant tout changement.",
         "Choose the program on the disc": "Choisissez le programme du disque",
         "Usually the disc's setup or install program.": "En général le programme d'installation du disque.",
@@ -842,8 +842,8 @@ extension L10n {
         "Delete the %@ environment?": "Supprimer l'environnement %@ ?",
         "Keep saves": "Garder les sauvegardes",
         "Delete everything": "Tout supprimer",
-        "Its Windows drive and everything installed in it are removed. Keep saves first puts a copy of its saves folders (%@) in Highball's save-backups folder.": "Son disque Windows et tout ce qui y est installé seront supprimés. Garder les sauvegardes place d'abord une copie de ses dossiers de sauvegarde (%@) dans le dossier save-backups de Highball.",
-        "Its Windows drive and everything installed in it are removed. Keep saves first puts a copy of its saves folders in Highball's save-backups folder.": "Son disque Windows et tout ce qui y est installé seront supprimés. Garder les sauvegardes place d'abord une copie de ses dossiers de sauvegarde dans le dossier save-backups de Highball.",
+        "Its Windows drive and everything installed in it are removed. Keep saves first puts a copy of its saves folders (%@) in Tannin's save-backups folder.": "Son disque Windows et tout ce qui y est installé seront supprimés. Garder les sauvegardes place d'abord une copie de ses dossiers de sauvegarde (%@) dans le dossier save-backups de Tannin.",
+        "Its Windows drive and everything installed in it are removed. Keep saves first puts a copy of its saves folders in Tannin's save-backups folder.": "Son disque Windows et tout ce qui y est installé seront supprimés. Garder les sauvegardes place d'abord une copie de ses dossiers de sauvegarde dans le dossier save-backups de Tannin.",
         "Keep game files inside this environment": "Garder les fichiers des jeux dans cet environnement",
         "Show the game's folder": "Afficher le dossier du jeu",
         "Uninstall…": "Désinstaller…",
@@ -851,7 +851,7 @@ extension L10n {
         "Installing engine %@ again": "Réinstallation du moteur %@",
         "Scale %@ to the screen next time?": "Adapter %@ à l'écran la prochaine fois ?",
         "Scale it to the screen": "L'adapter à l'écran",
-        "Its last run asked Windows for a fullscreen size this Mac did not switch to. That is what leaves a game small in a corner, or with the mouse landing away from what it draws. Highball can have Wine report the change as done and scale the game to the screen instead. This game only; undo it under Game settings on its page.": "Sa dernière session a demandé à Windows une résolution plein écran que ce Mac n'a pas appliquée. C'est ce qui laisse un jeu petit dans un coin, ou avec la souris qui tombe à côté de ce qui est dessiné. Highball peut faire répondre à Wine que le changement a eu lieu et adapter l'image à l'écran. Pour ce jeu seulement, annulable dans Réglages du jeu sur sa page.",
+        "Its last run asked Windows for a fullscreen size this Mac did not switch to. That is what leaves a game small in a corner, or with the mouse landing away from what it draws. Tannin can have Wine report the change as done and scale the game to the screen instead. This game only; undo it under Game settings on its page.": "Sa dernière session a demandé à Windows une résolution plein écran que ce Mac n'a pas appliquée. C'est ce qui laisse un jeu petit dans un coin, ou avec la souris qui tombe à côté de ce qui est dessiné. Tannin peut faire répondre à Wine que le changement a eu lieu et adapter l'image à l'écran. Pour ce jeu seulement, annulable dans Réglages du jeu sur sa page.",
         "Remove %@?": "Supprimer %@ ?",
         "Remove": "Supprimer",
         "Engines no environment uses": "Moteurs qu'aucun environnement n'utilise",
@@ -859,7 +859,7 @@ extension L10n {
         "Other route": "Autre voie",
         "Try the %@ engine…": "Essayer le moteur %@…",
         "Remove…": "Supprimer…",
-        "Removing one frees its disk space. If a game asks for it again later, Highball downloads it then.": "En supprimer un libère son espace disque. Si un jeu le demande plus tard, Highball le télécharge à nouveau.",
+        "Removing one frees its disk space. If a game asks for it again later, Tannin downloads it then.": "En supprimer un libère son espace disque. Si un jeu le demande plus tard, Tannin le télécharge à nouveau.",
         "Removing engine %@": "Suppression du moteur %@",
         "Remove engine %@? No environment uses it.": "Supprimer le moteur %@ ? Aucun environnement ne l'utilise.",
         "Move to…": "Déplacer vers…",
@@ -903,17 +903,17 @@ extension L10n {
         "Use %@": "Utiliser %@",
         "Working…": "En cours…",
         "An environment is an isolated Windows install. First boot takes about 90 seconds; installing Steam adds a download and a slow one-time client update.": "Un environnement est une installation Windows isolée. Le premier démarrage prend environ 90 secondes ; installer Steam ajoute un téléchargement et une lente mise à jour unique du client.",
-        "No engine is installed yet. Reinstall Highball, or restart it to finish setup.": "Aucun moteur n'est encore installé. Réinstallez Highball, ou relancez-le pour terminer la configuration.",
-        "Highball is already busy. Wait for the current step to finish, then try again — its progress is on the strip at the bottom of the window.": "Highball est déjà occupé. Attendez la fin de l'étape en cours, puis réessayez — sa progression est affichée en bas de la fenêtre.",
-        "No engine is installed yet. Restart Highball to finish setup.": "Aucun moteur n'est encore installé. Relancez Highball pour terminer la configuration.",
-        "An environment needs attention — Highball can't read its settings, so its games aren't showing.": "Un environnement nécessite votre attention — Highball ne peut pas lire ses réglages, donc ses jeux n'apparaissent pas.",
-        "Some environments need attention — Highball can't read their settings, so their games aren't showing.": "Certains environnements nécessitent votre attention — Highball ne peut pas lire leurs réglages, donc leurs jeux n'apparaissent pas.",
+        "No engine is installed yet. Reinstall Tannin, or restart it to finish setup.": "Aucun moteur n'est encore installé. Réinstallez Tannin, ou relancez-le pour terminer la configuration.",
+        "Tannin is already busy. Wait for the current step to finish, then try again — its progress is on the strip at the bottom of the window.": "Tannin est déjà occupé. Attendez la fin de l'étape en cours, puis réessayez — sa progression est affichée en bas de la fenêtre.",
+        "No engine is installed yet. Restart Tannin to finish setup.": "Aucun moteur n'est encore installé. Relancez Tannin pour terminer la configuration.",
+        "An environment needs attention — Tannin can't read its settings, so its games aren't showing.": "Un environnement nécessite votre attention — Tannin ne peut pas lire ses réglages, donc ses jeux n'apparaissent pas.",
+        "Some environments need attention — Tannin can't read their settings, so their games aren't showing.": "Certains environnements nécessitent votre attention — Tannin ne peut pas lire leurs réglages, donc leurs jeux n'apparaissent pas.",
         "Open Troubleshooting": "Ouvrir le dépannage",
         // Added 2026-09-15: every L() key must have a French line (make-app refuses to build otherwise)
         "New environment": "Nouvel environnement",
         "%@ (default)": "%@ (par défaut)",
         "An environment can't switch later between engines that run through Rosetta and engines that run natively on Apple silicon, so that choice is made here.": "Un environnement ne peut pas passer plus tard d'un moteur qui passe par Rosetta à un moteur natif Apple silicon, ni l'inverse, donc ce choix se fait ici.",
-        "'%@' isn't a Windows program. Highball opens .exe, .msi and .bat files.": "« %@ » n'est pas un programme Windows. Highball ouvre les fichiers .exe, .msi et .bat.",
+        "'%@' isn't a Windows program. Tannin opens .exe, .msi and .bat files.": "« %@ » n'est pas un programme Windows. Tannin ouvre les fichiers .exe, .msi et .bat.",
         "Programs here start with %@ until this is resolved: %@": "Les programmes d'ici démarrent avec %@ tant que ce n'est pas résolu : %@",
         "-dx11 -skiplauncher \"an argument with spaces\"": "-dx11 -skiplauncher \"un argument avec des espaces\"",
         "authorizationCode": "authorizationCode",
@@ -923,6 +923,6 @@ extension L10n {
         "Shows the games you hid. Show in library on a game's menu brings it back.": "Affiche les jeux que vous avez masqués. Afficher dans la bibliothèque, dans le menu d’un jeu, le fait revenir.",
         "Takes the game out of the library without touching it. The Hidden filter lists it again.": "Retire le jeu de la bibliothèque sans y toucher. Le filtre Masqué le montre de nouveau.",
         "Show games from Steam for Mac": "Afficher les jeux de Steam pour Mac",
-        "Games Steam for Mac installed are listed next to your Windows games, and Play opens their Mac version. Off, the library lists only what Highball's environments hold, and Play uses the Windows version.": "Les jeux installés par Steam pour Mac apparaissent à côté de vos jeux Windows, et Jouer ouvre leur version Mac. Désactivé, la bibliothèque ne montre que le contenu des environnements de Highball, et Jouer utilise la version Windows.",
+        "Games Steam for Mac installed are listed next to your Windows games, and Play opens their Mac version. Off, the library lists only what Tannin's environments hold, and Play uses the Windows version.": "Les jeux installés par Steam pour Mac apparaissent à côté de vos jeux Windows, et Jouer ouvre leur version Mac. Désactivé, la bibliothèque ne montre que le contenu des environnements de Tannin, et Jouer utilise la version Windows.",
     ]
 }

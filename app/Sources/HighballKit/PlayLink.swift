@@ -4,7 +4,7 @@ import Foundation
 /// already in the library by a typed id, never a path or an argument list, and carries a
 /// per-install token so a web page opening the scheme gets a confirmation instead of a launch.
 public enum PlayLink {
-    public static let scheme = "highball"
+    public static let scheme = "tannin"
 
     public enum Target: Equatable, Sendable {
         case steam(appid: Int)

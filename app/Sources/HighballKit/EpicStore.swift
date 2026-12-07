@@ -304,7 +304,7 @@ public struct EpicStore: Sendable {
             onLine?(line)
         }
         guard fellBack.lines.isEmpty else {
-            throw HighballError.failed("Epic has no Mac build of this game to download for your account, so Highball stopped the install before Epic's tool downloaded the Windows build in its place.")
+            throw HighballError.failed("Epic has no Mac build of this game to download for your account, so Tannin stopped the install before Epic's tool downloaded the Windows build in its place.")
         }
         return status
     }

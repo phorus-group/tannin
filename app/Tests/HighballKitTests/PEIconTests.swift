@@ -76,8 +76,8 @@ final class PEIconTests: XCTestCase {
 
     func testARealProgramOnThisMacWhenThereIsOne() throws {
         let candidates = [
-            "Library/Application Support/Highball/bottles/Gaming/drive_c/highball/ahk/AutoHotkeyU64.exe",
-            "Library/Application Support/Highball/bottles/Gaming/drive_c/Program Files (x86)/Steam/steamapps/common/Five Nights at Freddy's/FiveNightsatFreddys.exe",
+            "Library/Application Support/Tannin/bottles/Gaming/drive_c/highball/ahk/AutoHotkeyU64.exe",
+            "Library/Application Support/Tannin/bottles/Gaming/drive_c/Program Files (x86)/Steam/steamapps/common/Five Nights at Freddy's/FiveNightsatFreddys.exe",
         ].map { FileManager.default.homeDirectoryForCurrentUser.appending(path: $0) }
         guard let exe = candidates.first(where: { FileManager.default.fileExists(atPath: $0.path) }) else { throw XCTSkip("no Windows program with an icon on this Mac") }
         let png = try XCTUnwrap(PEIcon.png(from: exe), "\(exe.lastPathComponent) carries an icon")

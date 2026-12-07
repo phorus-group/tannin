@@ -367,7 +367,7 @@ public struct BottleStore: Sendable {
             if code == ENOENT { throw HighballError.missing("bottle '\(name)'") }
             let why = String(cString: strerror(code))
             throw HighballError.failed("""
-                Couldn't delete '\(name)'. Highball couldn't move it out of the bottles folder \
+                Couldn't delete '\(name)'. Tannin couldn't move it out of the bottles folder \
                 (\(why)). Nothing was removed and the bottle still works.
                 """)
         }

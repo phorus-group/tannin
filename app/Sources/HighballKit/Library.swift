@@ -756,7 +756,7 @@ public struct CoverStore: Sendable {
                   kCGImageSourceCreateThumbnailFromImageAlways: true,
                   kCGImageSourceCreateThumbnailWithTransform: true,
                   kCGImageSourceThumbnailMaxPixelSize: 4096] as CFDictionary) else {
-            throw HighballError.invalid("That is not an image Highball can read. Drop a PNG, JPEG or HEIC file.")
+            throw HighballError.invalid("That is not an image Tannin can read. Drop a PNG, JPEG or HEIC file.")
         }
         return try normalized(image)
     }
@@ -770,7 +770,7 @@ public struct CoverStore: Sendable {
                   kCGImageSourceCreateThumbnailFromImageAlways: true,
                   kCGImageSourceCreateThumbnailWithTransform: true,
                   kCGImageSourceThumbnailMaxPixelSize: 4096] as CFDictionary) else {
-            throw HighballError.invalid("\(url.lastPathComponent) is not an image Highball can read. Choose a PNG, JPEG or HEIC file.")
+            throw HighballError.invalid("\(url.lastPathComponent) is not an image Tannin can read. Choose a PNG, JPEG or HEIC file.")
         }
         return try normalized(image)
     }

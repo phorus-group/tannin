@@ -6,7 +6,7 @@ import HighballKit
 struct Highball: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "highball",
-        abstract: "Highball — run Windows games on Apple Silicon. Free, open, engine-agnostic.",
+        abstract: "Tannin — run Windows games on Apple Silicon. Free, open, engine-agnostic.",
         subcommands: [Config.self, Engine.self, Bottle.self, Run.self, LibraryCommand.self, Play.self, QuitCommand.self, PinCommand.self, Recipe.self, Tricks.self, Env.self, Epic.self, GOG.self, Report.self, BugReportCommand.self, Verify.self],
         defaultSubcommand: nil
     )
@@ -672,7 +672,7 @@ func loadRecipe(_ idOrPath: String) throws -> HighballKit.Recipe {
         recipe '\(idOrPath)'. Recipes live in the highball-db repo (CC0). Either:
           git clone https://github.com/gauthierpiarrette/highball-db ../highball-db
         and re-run from this directory, or pass a path to a recipe .json directly.
-        (The Highball app bundles the recipes — this only affects CLI builds from source.)
+        (The Tannin app bundles the recipes — this only affects CLI builds from source.)
         """)
 }
 
@@ -962,9 +962,9 @@ func currentLibrary(paths: HighballPaths, epic: Bool) -> [LibraryItem] {
 struct QuitCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "quit",
-        abstract: "Stop every program running in Highball's environments, Steam included, and quit Highball.",
-        discussion: "For frontends such as ES-DE on exit. --keep-app leaves the Highball app open.")
-    @Flag(help: "Stop the environments but leave the Highball app running.") var keepApp = false
+        abstract: "Stop every program running in Tannin's environments, Steam included, and quit Tannin.",
+        discussion: "For frontends such as ES-DE on exit. --keep-app leaves the Tannin app open.")
+    @Flag(help: "Stop the environments but leave the Tannin app running.") var keepApp = false
 
     func run() async throws {
         let paths = HighballPaths()
@@ -977,7 +977,7 @@ struct QuitCommand: AsyncParsableCommand {
         guard !keepApp else { return }
         let quit = Process()
         quit.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-        quit.arguments = ["-e", "if application id \"app.highball.Highball\" is running then tell application id \"app.highball.Highball\" to quit"]
+        quit.arguments = ["-e", "if application id \"app.tannin.Tannin\" is running then tell application id \"app.tannin.Tannin\" to quit"]
         try? quit.run()
         quit.waitUntilExit()
     }
@@ -1011,14 +1011,14 @@ struct LibraryCommand: AsyncParsableCommand {
 
 struct Play: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
-        abstract: "Start a library game through the Highball app, as its Play button does.",
+        abstract: "Start a library game through the Tannin app, as its Play button does.",
         discussion: """
             The id is one `highball library` lists: steam:<appid>, epic:<app name>, gog:<product id>, \
-            pin:<environment>:<uuid> or battlenet:<product code>, and launcher:<id> opens a launcher. Highball starts it with \
+            pin:<environment>:<uuid> or battlenet:<product code>, and launcher:<id> opens a launcher. Tannin starts it with \
             the game's own settings and stays in the background, the way a game's Mac app does. \
             With --wait the command returns once the game has quit, for frontends such as ES-DE, \
-            and Highball and Steam keep running. A game that isn't installed fails the command at once, \
-            with or without --wait, after Highball shows what it can do with it. It follows the games Highball runs in its \
+            and Tannin and Steam keep running. A game that isn't installed fails the command at once, \
+            with or without --wait, after Tannin shows what it can do with it. It follows the games Tannin runs in its \
             environments and the Mac builds it starts, Steam for Mac's included.
             """)
     @Argument(help: "The game's library id, as `highball library` lists it (for example steam:620).") var id: String
@@ -1038,11 +1038,11 @@ struct Play: AsyncParsableCommand {
         case let .epic(name):
             let store = EpicStore(paths: paths)
             guard store.isAuthenticated, EpicStore.installMap((try? store.installedGames()) ?? [])[name] != nil else {
-                fail("\(id) is not an installed Epic game in this Highball. `highball library --installed` lists what can be played.")
+                fail("\(id) is not an installed Epic game in this Tannin. `highball library --installed` lists what can be played.")
             }
         case .steam, .gog, .pin, .battlenet:
             guard let item = currentLibrary(paths: paths, epic: false).first(where: { $0.id == target.libraryID }) else {
-                fail("\(id) is not in this Highball's library. `highball library` lists the ids.")
+                fail("\(id) is not in this Tannin's library. `highball library` lists the ids.")
             }
             notInstalled = !item.installed && !item.installedOnMac
         }
@@ -1054,11 +1054,11 @@ struct Play: AsyncParsableCommand {
         open.arguments = ["-g"] + (enclosingApp().map { ["-a", $0.path] } ?? []) + [url.absoluteString]
         try open.run()
         open.waitUntilExit()
-        guard open.terminationStatus == 0 else { fail("macOS could not open the Highball app (open exited with \(open.terminationStatus))") }
+        guard open.terminationStatus == 0 else { fail("macOS could not open the Tannin app (open exited with \(open.terminationStatus))") }
         // A game that isn't installed never starts: the app asks about it in its window, and the
         // wait used to run to --start-timeout. The question is up, so stop here, with or without
         // --wait, so a script sees the failure in the exit status (highball#432).
-        if notInstalled { fail("\(id) is not installed, so it won't start. Highball shows what it can do with it in its window.") }
+        if notInstalled { fail("\(id) is not installed, so it won't start. Tannin shows what it can do with it in its window.") }
         guard wait else { return }
         if case .launcher = target { return }   // a launcher is not a game the app follows
 
@@ -1070,7 +1070,7 @@ struct Play: AsyncParsableCommand {
                                  waited: Date().timeIntervalSince(started), startTimeout: TimeInterval(startTimeout)) {
             case .keepWaiting(let next): phase = next
             case .ended: return
-            case .neverStarted: fail("\(id) did not start within \(startTimeout) s. Highball may be asking something in its window.")
+            case .neverStarted: fail("\(id) did not start within \(startTimeout) s. Tannin may be asking something in its window.")
             }
         }
     }
@@ -1098,10 +1098,10 @@ extension HighballKit.Renderer: ExpressibleByArgument {}
 
 
 struct Config: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(abstract: "Where Highball keeps engines and environments (#24): `config` shows it, `config home <folder>` moves there, `config home --default` goes back.")
+    static let configuration = CommandConfiguration(abstract: "Where Tannin keeps engines and environments (#24): `config` shows it, `config home <folder>` moves there, `config home --default` goes back.")
     @Argument(help: "'home' to change the location.") var setting: String?
-    @Argument(help: "A folder Highball can keep data in, or --default.") var value: String?
-    @Flag(name: .customLong("default"), help: "Back to ~/Library/Application Support/Highball.") var useDefault = false
+    @Argument(help: "A folder Tannin can keep data in, or --default.") var value: String?
+    @Flag(name: .customLong("default"), help: "Back to ~/Library/Application Support/Tannin.") var useDefault = false
 
     func run() async throws {
         let paths = HighballPaths()
@@ -1127,7 +1127,7 @@ struct Config: AsyncParsableCommand {
             try moveHomePrinting(from: paths.home, to: target)
         }
         try HighballPaths.setConfiguredHome(target)
-        print("home: \(target.path). Relaunch the Highball app to use it.")
+        print("home: \(target.path). Relaunch the Tannin app to use it.")
     }
 }
 

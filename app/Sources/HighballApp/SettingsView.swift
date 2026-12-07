@@ -77,7 +77,7 @@ struct EnvironmentsPane: View {
     var body: some View {
         NavigationStack(path: $navigationPath) {
             VStack(alignment: .leading, spacing: 14) {
-                Text(L("Highball keeps your games in one Windows environment and looks after it. A second one is only for a game whose settings conflict with the others."))
+                Text(L("Tannin keeps your games in one Windows environment and looks after it. A second one is only for a game whose settings conflict with the others."))
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 ScrollView {
                     VStack(spacing: 8) {
@@ -111,7 +111,7 @@ struct EnvironmentsPane: View {
                     Button(L("Change…")) { state.chooseHome() }.controlSize(.small).disabled(state.busy)
                     if HighballPaths.configuredHome() != nil {
                         Button(L("Default")) { state.useDefaultHome() }.controlSize(.small).disabled(state.busy)
-                            .help(L("Back to ~/Library/Application Support/Highball, with the data"))
+                            .help(L("Back to ~/Library/Application Support/Tannin, with the data"))
                     }
                     if let b = selected {
                         Button(L("Repair")) { state.repairBottle(b) }.disabled(state.busy)
@@ -243,7 +243,7 @@ struct EnginePane: View {
     var body: some View {
         @Bindable var state = state
         VStack(alignment: .leading, spacing: 14) {
-            Text(L("The engine is the Wine build and graphics layers Highball runs games with. Highball picks it; an update never moves an environment to a different Wine build on its own."))
+            Text(L("The engine is the Wine build and graphics layers Tannin runs games with. Tannin picks it; an update never moves an environment to a different Wine build on its own."))
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if let engine = state.defaultEngine {
                 GroupBox {
@@ -291,8 +291,8 @@ struct EnginePane: View {
             }
             GroupBox {
                 VStack(alignment: .leading, spacing: 6) {
-                    Toggle(L("Open GOG and Epic Mac games through Highball"), isOn: $openMacGamesThroughHighball)
-                    Text(L("A Mac game opened from Applications, the Dock or Spotlight is closed within its first seconds and started again through Highball, which brings GOG's achievements and cloud saves and Epic's sign-in. Only while Highball is open, and never while it is busy with another task."))
+                    Toggle(L("Open GOG and Epic Mac games through Tannin"), isOn: $openMacGamesThroughHighball)
+                    Text(L("A Mac game opened from Applications, the Dock or Spotlight is closed within its first seconds and started again through Tannin, which brings GOG's achievements and cloud saves and Epic's sign-in. Only while Tannin is open, and never while it is busy with another task."))
                         .font(.caption).foregroundStyle(.secondary)
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -302,7 +302,7 @@ struct EnginePane: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Toggle(L("Show games from Steam for Mac"), isOn: Binding(get: { state.includeMacSteam },
                                                                                  set: { state.setIncludeMacSteam($0) }))
-                        Text(L("Games Steam for Mac installed are listed next to your Windows games, and Play opens their Mac version. Off, the library lists only what Highball's environments hold, and Play uses the Windows version."))
+                        Text(L("Games Steam for Mac installed are listed next to your Windows games, and Play opens their Mac version. Off, the library lists only what Tannin's environments hold, and Play uses the Windows version."))
                             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -337,7 +337,7 @@ struct EnginePane: View {
                                     .controlSize(.small).disabled(state.busy)
                             }
                         }
-                        Text(L("Removing one frees its disk space. If a game asks for it again later, Highball downloads it then."))
+                        Text(L("Removing one frees its disk space. If a game asks for it again later, Tannin downloads it then."))
                             .font(.caption).foregroundStyle(.secondary)
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }

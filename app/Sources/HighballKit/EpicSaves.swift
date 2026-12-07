@@ -102,7 +102,7 @@ public struct EpicSaves: Sendable {
     /// Why a run told nothing about the game, in the player's terms, from legendary's log.
     static func explanation(_ lines: [String]) -> String {
         let all = lines.joined(separator: "\n")
-        if all.contains("Login failed") { return "Highball's Epic sign-in has expired; sign in to Epic again" }
+        if all.contains("Login failed") { return "Tannin's Epic sign-in has expired; sign in to Epic again" }
         if all.contains("Unable to lock install data") { return "legendary was busy with another task" }
         if all.contains("unprocessed variables") { return "legendary couldn't work out where this game keeps its saves on this Mac" }
         if all.contains("Game not installed") { return "legendary doesn't list this game as installed" }
@@ -247,7 +247,7 @@ public struct EpicSaves: Sendable {
             }
         }
         let shown = (folder.path as NSString).abbreviatingWithTildeInPath
-        let why = "Epic names \(shown) as this game's save folder, and it holds more than this game's saves, so Highball doesn't sync it: a download from Epic would empty it first"
+        let why = "Epic names \(shown) as this game's save folder, and it holds more than this game's saves, so Tannin doesn't sync it: a download from Epic would empty it first"
         if shared.contains(where: { components($0) == parts }) { return why }
         // Above the home folder or an environment (/, /Users).
         if ([home] + (prefix.map { [$0] } ?? [])).contains(where: { components($0).starts(with: parts) }) { return why }
@@ -437,7 +437,7 @@ public struct EpicSaves: Sendable {
                 try SaveBackups.restore(backup, into: folder, filter: filter)
                 if let backup { SaveBackups.unpin(backup) }
                 clearRestoring(key)
-                onLine?("Highball: an earlier download of these saves didn't finish, so this Mac's saves were put back from their backup"
+                onLine?("Tannin: an earlier download of these saves didn't finish, so this Mac's saves were put back from their backup"
                         + (current.map { "; what the save folder held first was copied to \($0.path)" } ?? ""))
             } catch {
                 return .failed("an earlier download didn't finish, and the saves couldn't be put back from \((pending as NSString).abbreviatingWithTildeInPath) (\(error.localizedDescription))")
@@ -449,7 +449,7 @@ public struct EpicSaves: Sendable {
         // before a switch).
         if let stored = savePath(app), Self.resolvesAgain(stored, prefix: prefix, home: home) {
             do { try forgetSavePath(app) } catch { return .failed(error.localizedDescription) }
-            onLine?("Highball: the save folder legendary had for this game is outside its environment, so it is worked out again")
+            onLine?("Tannin: the save folder legendary had for this game is outside its environment, so it is worked out again")
         }
 
         let before: Check
@@ -499,7 +499,7 @@ public struct EpicSaves: Sendable {
             // the Mac, is what shows it did.
             guard case .success(let after) = compare(app, environment: environment, onLine: onLine),
                   after.state == .inStep, let cloud = after.cloud, cloud != before.cloud else {
-                return .failed("Highball couldn't confirm that Epic's cloud received the saves")
+                return .failed("Tannin couldn't confirm that Epic's cloud received the saves")
             }
             noteSynced(cloud)
             return .synced

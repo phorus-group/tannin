@@ -513,13 +513,13 @@ extension RegressionTests {
     // must find the game and never the wine plumbing or launchers around it.
     func testGameProcessParserFindsTheGameNotThePlumbing() {
         let ps = """
-          312 /Users/u/Library/Application Support/Highball/bottles/B/drive_c/Program Files (x86)/Steam/steam.exe -silent
-          410 /Users/u/Library/Application Support/Highball/bottles/B/drive_c/Program Files (x86)/Steam/steamapps/common/csgo legacy/csgo.exe -steam -novid
+          312 /Users/u/Library/Application Support/Tannin/bottles/B/drive_c/Program Files (x86)/Steam/steam.exe -silent
+          410 /Users/u/Library/Application Support/Tannin/bottles/B/drive_c/Program Files (x86)/Steam/steamapps/common/csgo legacy/csgo.exe -steam -novid
           411 C:\\windows\\system32\\winedevice.exe
-          500 /Users/u/Library/Application Support/Highball/bottles/B/drive_c/windows/system32/rundll32.exe d3d9.dll,Direct3DCreate9
+          500 /Users/u/Library/Application Support/Tannin/bottles/B/drive_c/windows/system32/rundll32.exe d3d9.dll,Direct3DCreate9
           600 /Users/u/.build/debug/highball run B something
           700 /bin/zsh -c grep csgo.exe somewhere
-          801 /Users/u/Library/Application Support/Highball/bottles/B/drive_c/Games/Some Game/Game.exe -windowed
+          801 /Users/u/Library/Application Support/Tannin/bottles/B/drive_c/Games/Some Game/Game.exe -windowed
         """
         let found = BugReport.gameProcesses(fromPS: ps)
         XCTAssertEqual(found.map(\.pid), [410, 801])
@@ -861,9 +861,9 @@ extension RegressionTests {
 
     // storagePath must match the bottle prefix case-insensitively (APFS default).
     func testStoragePathCaseInsensitive() {
-        let driveC = URL(fileURLWithPath: "/Users/x/Highball/bottles/b/drive_c")
+        let driveC = URL(fileURLWithPath: "/Users/x/Tannin/bottles/b/drive_c")
         // A dropped URL with different casing on the volume path segments.
-        let mixed = URL(fileURLWithPath: "/Users/x/Highball/Bottles/b/drive_c/Games/g.exe")
+        let mixed = URL(fileURLWithPath: "/Users/x/Tannin/Bottles/b/drive_c/Games/g.exe")
         XCTAssertEqual(Pin.storagePath(for: mixed, driveC: driveC), "Games/g.exe")
     }
 
@@ -1435,7 +1435,7 @@ extension RegressionTests {
     func testSessionMarkersAndLiveness() {
         let m = SessionWatch.markers(installdir: "Portal 2")
         let unix = "1234 ?? 0:01.00 Z:\\Program Files (x86)\\Steam\\steamapps\\common\\Portal 2\\portal2.exe -novid"
-        let win = "1234 ?? 0:01.00 /Users/me/Library/Application Support/Highball/bottles/Gaming/drive_c/Program Files (x86)/Steam/steamapps/common/Portal 2/portal2.exe"
+        let win = "1234 ?? 0:01.00 /Users/me/Library/Application Support/Tannin/bottles/Gaming/drive_c/Program Files (x86)/Steam/steamapps/common/Portal 2/portal2.exe"
         XCTAssertTrue(SessionWatch.isAlive(markers: m, ps: unix))
         XCTAssertTrue(SessionWatch.isAlive(markers: m, ps: win))
         XCTAssertFalse(SessionWatch.isAlive(markers: m, ps: "1 ?? 0:00.00 steam.exe -silent"))
@@ -1460,9 +1460,9 @@ extension RegressionTests {
         XCTAssertEqual(PlayLink.parse(URL(string: "highball://play/steam/620")!)?.token, nil, "no token: the app confirms")
 
         XCTAssertEqual(MacAppStub.appName(for: "Half-Life: Alyx"), "Half-Life Alyx")
-        XCTAssertEqual(MacAppStub.appName(for: "  "), "Highball game")
-        XCTAssertEqual(MacAppStub.bundleID(for: "steam:620"), "app.highball.stub.steam-620")
-        XCTAssertTrue(MacAppStub.launchScript(url: u).contains("/usr/bin/open -g 'highball://play/steam/620?t=abc'"), "stubs open the link without bringing Highball forward (issue #53)")
+        XCTAssertEqual(MacAppStub.appName(for: "  "), "Tannin game")
+        XCTAssertEqual(MacAppStub.bundleID(for: "steam:620"), "app.tannin.stub.steam-620")
+        XCTAssertTrue(MacAppStub.launchScript(url: u).contains("/usr/bin/open -g 'highball://play/steam/620?t=abc'"), "stubs open the link without bringing Tannin forward (issue #53)")
         XCTAssertTrue(MacAppStub.infoPlist(appName: "Portal 2", bundleID: "x").contains("<key>LSUIElement</key><true/>"), "no Dock icon of its own, no window")
     }
 
