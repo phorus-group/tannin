@@ -1,5 +1,5 @@
 #!/bin/bash
-# Reproducible build of the engine's MoltenVK component: a pinned upstream tag plus Highball's
+# Reproducible build of the engine's MoltenVK component: a pinned upstream tag plus Tannin's
 # patches, x86_64 only (the engine's Wine is x86_64 under Rosetta), packaged as the tarball the
 # engine manifest points at. Usage: Scripts/build-moltenvk.sh [tag] [out-dir]
 # Set MVK_USE_METAL_PRIVATE_API=1 for a separate private-API archive. For X4:
@@ -65,7 +65,7 @@ test -f "$DYLIB"
 # and strings died of SIGPIPE, which reads as a missing patch (2026-10-07).
 MARKS="$(strings -a "$DYLIB")"
 for NAME_ in "${PATCH_NAMES[@]}"; do
-  grep -q "HIGHBALL $NAME_" <<< "$MARKS" || { echo "patch missing from build: $NAME_"; exit 1; }
+  grep -q "TANNIN $NAME_" <<< "$MARKS" || { echo "patch missing from build: $NAME_"; exit 1; }
 done
 mkdir -p "$OUT/pkg" && cp "$DYLIB" "$OUT/pkg/libMoltenVK.dylib"
 VARIANT=""

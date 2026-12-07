@@ -1,0 +1,457 @@
+import AppKit
+import Foundation
+import Observation
+import TanninKit
+
+enum Page: Hashable {
+    case games, installed, steam, bottles
+    case game(Int)
+    case bottle(String)
+}
+
+enum SetupPage: Equatable {
+    case welcome, checks, engine, steamOffer, steamInstalling, steamFailed, signIn, done
+}
+
+enum EnginePhase: Equatable {
+    case downloading, paused, verifying, unpacking, done
+    case network, disk, checksum
+}
+
+enum SteamStep: Int, CaseIterable {
+    case bottle, fonts, download, install, firstStart
+
+    var title: String {
+        switch self {
+        case .bottle: T("setup.steam.step.bottle")
+        case .fonts: T("setup.steam.step.fonts")
+        case .download: T("setup.steam.step.download")
+        case .install: T("setup.steam.step.install")
+        case .firstStart: T("setup.steam.step.firstStart")
+        }
+    }
+}
+
+struct LibraryGame: Identifiable, Hashable {
+    let appid: Int
+    let name: String
+    let compat: Compat
+    let antiCheat: String?
+    let kernelAntiCheat: Bool
+    let installed: SteamGame?
+    let art: URL?
+    let renderer: String?
+    var id: Int { appid }
+    var hue: Double { Double(appid % 997) / 997 }
+}
+
+@MainActor @Observable
+final class AppModel {
+    static let steamBottleName = "Steam"
+
+    let paths = TanninPaths()
+    var page: Page = .games
+    var search = ""
+    var showSetup = false
+    var setupPage: SetupPage = .welcome
+
+    var engine: InstalledEngine?
+    var enginePhase: EnginePhase = .downloading
+    var engineBytes: (done: Int64, total: Int64) = (0, 0)
+    var engineStarted = Date()
+    private var engineTask: Task<Void, Never>?
+
+    var steamStep: SteamStep = .bottle
+    var steamFailedStep: SteamStep?
+    var steamStarted: Date?
+    var steamRestarted = false
+    private var steamTask: Task<Void, Never>?
+
+    var bottles: [Bottle] = []
+    var steamRunning = false
+    var steamSignedIn = false
+    var macSteamOpen = false
+    var games: [LibraryGame] = []
+    var runningGames: [Int: Date] = [:]
+    var startingGame: Int?
+    var logSubject: String?
+    var logText = ""
+    var addGameOpen = false
+    var newBottleOpen = false
+    var bottleToDelete: Bottle?
+    var friendsSheetOpen = false
+    var lastMessage: String?
+
+    private var gameDB = GameDB(directories: [])
+    private var poll: Timer?
+
+    init() {
+        gameDB = GameDB(directories: Self.gameDirectories())
+        engine = (try? EngineStore(paths: paths).installedEngines())?.first { $0.isComplete }
+        reloadBottles()
+        if engine == nil {
+            setupPage = .welcome
+            showSetup = true
+        } else if steamBottle == nil && !UserDefaults.standard.bool(forKey: "steamOfferDone") {
+            setupPage = .steamOffer
+            showSetup = true
+        }
+        poll = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.refreshProcesses() }
+        }
+        refreshProcesses()
+        reloadLibrary()
+    }
+
+    static func gameDirectories() -> [URL] {
+        var dirs: [URL] = []
+        if let res = Bundle.main.resourceURL { dirs.append(res.appending(path: "db-games")) }
+        dirs.append(sourceTree.appending(path: "compat-data/games"))
+        return dirs
+    }
+
+    static var sourceTree: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().appending(path: "../../..").standardizedFileURL
+    }
+
+    static func recipe(_ id: String) throws -> Recipe {
+        if let url = Bundle.main.url(forResource: id, withExtension: "json") { return try Recipe.load(from: url) }
+        return try Recipe.load(from: sourceTree.appending(path: "compat-data/recipes/launchers/\(id).json"))
+    }
+
+    static func engineManifestURL() -> URL? {
+        if let path = ProcessInfo.processInfo.environment["TANNIN_ENGINE_MANIFEST"] { return URL(fileURLWithPath: path) }
+        return Bundle.main.url(forResource: "engine-manifest", withExtension: "json")
+    }
+
+    var steamBottle: Bottle? { bottles.first { $0.name == Self.steamBottleName } }
+
+    var steamRoot: URL? { steamBottle.flatMap { SteamLibrary.steamRoot(of: $0) } }
+
+    func reloadBottles() {
+        bottles = ((try? BottleStore(paths: paths).list()) ?? []).sorted { $0.name < $1.name }
+    }
+
+    func runner(for bottle: Bottle) -> WineRunner? {
+        guard let engine = engine(for: bottle) else { return nil }
+        return WineRunner(paths: paths, engine: engine, bottle: bottle)
+    }
+
+    func engine(for bottle: Bottle) -> InstalledEngine? {
+        (try? EngineStore(paths: paths).engine(bottle.settings.engineID)) ?? engine
+    }
+
+    struct Checks {
+        let macOS: String
+        let rosetta: Bool
+        let freeBytes: Int64
+        let neededBytes: Int64
+        var ok: Bool { rosetta && freeBytes >= neededBytes }
+    }
+
+    func checks() -> Checks {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        let values = try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        return Checks(macOS: "\(v.majorVersion).\(v.minorVersion)",
+                      rosetta: FileManager.default.fileExists(atPath: "/Library/Apple/usr/libexec/oah/libRosettaRuntime"),
+                      freeBytes: values?.volumeAvailableCapacityForImportantUsage ?? 0, neededBytes: 8_000_000_000)
+    }
+
+    func installRosetta() {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/sbin/softwareupdate")
+        p.arguments = ["--install-rosetta", "--agree-to-license"]
+        try? p.run()
+    }
+
+    func startEngineInstall() {
+        setupPage = .engine
+        enginePhase = .downloading
+        engineBytes = (0, 0)
+        engineStarted = Date()
+        engineTask?.cancel()
+        engineTask = Task {
+            do {
+                guard let url = Self.engineManifestURL() else { throw TanninError.missing("engine-manifest.json") }
+                let manifest = try EngineManifest.load(from: url)
+                if manifest.components.values.allSatisfy({ $0.url.isFileURL }) { enginePhase = .verifying }
+                let installed = try await EngineStore(paths: paths).install(manifest) { _, done, total in
+                    Task { @MainActor in
+                        self.engineBytes = (done, total ?? 0)
+                        if let total, total > 0, done >= total { self.enginePhase = .unpacking }
+                    }
+                }
+                engine = installed
+                enginePhase = .done
+            } catch is CancellationError {
+                enginePhase = .paused
+            } catch let error as TanninError {
+                if case .checksumMismatch = error { enginePhase = .checksum } else { enginePhase = .network }
+                lastMessage = error.localizedDescription
+            } catch let error as URLError where error.code == .cancelled {
+                enginePhase = .paused
+            } catch let error as CocoaError where error.code == .fileWriteOutOfSpace {
+                enginePhase = .disk
+            } catch {
+                enginePhase = .network
+                lastMessage = error.localizedDescription
+            }
+        }
+    }
+
+    func pauseEngineInstall() {
+        engineTask?.cancel()
+        enginePhase = .paused
+    }
+
+    func cancelSetup() {
+        engineTask?.cancel()
+        steamTask?.cancel()
+        switch setupPage {
+        case .engine: setupPage = .checks
+        case .steamInstalling, .steamFailed: stopSteam(); setupPage = .steamOffer
+        default: break
+        }
+    }
+
+    func skipSteam() {
+        UserDefaults.standard.set(true, forKey: "steamOfferDone")
+        setupPage = .done
+    }
+
+    func installSteam() {
+        UserDefaults.standard.set(true, forKey: "steamOfferDone")
+        setupPage = .steamInstalling
+        steamFailedStep = nil
+        steamRestarted = false
+        steamStarted = nil
+        steamTask?.cancel()
+        steamTask = Task { await runSteamInstall() }
+    }
+
+    private func runSteamInstall() async {
+        guard let engine else { steamFailedStep = .bottle; setupPage = .steamFailed; return }
+        do {
+            steamStep = .bottle
+            var bottle: Bottle
+            if let existing = steamBottle {
+                bottle = existing
+            } else {
+                bottle = try await BottleStore(paths: paths).create(name: Self.steamBottleName, engine: engine)
+            }
+            reloadBottles()
+            steamStep = .fonts
+            let recipe = try Self.recipe("steam")
+            steamStep = .download
+            var recipeRunner = RecipeRunner(paths: paths, engine: engine, bottle: bottle)
+            let notes = try await recipeRunner.apply(recipe) { line in
+                Task { @MainActor in
+                    self.appendLog(line)
+                    if line.localizedCaseInsensitiveContains("SteamSetup") && self.steamStep == .download { self.steamStep = .install }
+                }
+            }
+            for note in notes { appendLog("note: \(note)") }
+            reloadBottles()
+            bottle = steamBottle ?? recipeRunner.bottle
+            steamStep = .firstStart
+            steamStarted = Date()
+            startSteamWindow(bottle)
+            while !Task.isCancelled {
+                try await Task.sleep(for: .seconds(3))
+                refreshProcesses()
+                if steamWindowReady { setupPage = .signIn; break }
+            }
+            while !Task.isCancelled {
+                try await Task.sleep(for: .seconds(3))
+                refreshProcesses()
+                if steamSignedIn { setupPage = .done; reloadLibrary(); break }
+            }
+        } catch is CancellationError {
+        } catch {
+            appendLog("error: \(error.localizedDescription)")
+            steamFailedStep = steamStep
+            setupPage = .steamFailed
+        }
+    }
+
+    var steamWindowReady: Bool {
+        guard let root = steamRoot, steamRunning else { return false }
+        return FileManager.default.fileExists(atPath: root.appending(path: "steamui.dll").path)
+            && runningCommandLines().contains { $0.localizedCaseInsensitiveContains("steamwebhelper.exe") }
+    }
+
+    func startSteamWindow(_ bottle: Bottle? = nil) {
+        guard let bottle = bottle ?? steamBottle, let runner = runner(for: bottle),
+              let pin = bottle.settings.pins.first(where: { $0.path.lowercased().hasSuffix("steam.exe") }) else { return }
+        Task.detached {
+            let result = try? await runner.startResumingKnownSteamCrash(pin: pin) { line in
+                Task { @MainActor in self.appendLog(line) }
+            }
+            await MainActor.run {
+                if result?.resumed == true { self.steamRestarted = true }
+                self.refreshProcesses()
+            }
+        }
+    }
+
+    func openSteam() {
+        if steamRunning { steamURL("steam://open/main") } else { startSteamWindow() }
+    }
+
+    func stopSteam() {
+        guard let bottle = steamBottle, let runner = runner(for: bottle) else { return }
+        Task.detached {
+            try? await runner.stopSteam()
+            await MainActor.run { self.refreshProcesses() }
+        }
+    }
+
+    func repairSteam() {
+        stopSteam()
+        showSetup = true
+        installSteam()
+    }
+
+    var steamExe: URL? { steamRoot?.appending(path: "steam.exe") }
+
+    func steamURL(_ url: String) {
+        guard let bottle = steamBottle, let runner = runner(for: bottle), let exe = steamExe else { return }
+        Task.detached { _ = try? await runner.start(exe, arguments: [url]) }
+    }
+
+    func quitMacSteam() {
+        NSRunningApplication.runningApplications(withBundleIdentifier: MacSteam.bundleID).forEach { $0.terminate() }
+    }
+
+    private func runningCommandLines() -> [String] {
+        guard let bottle = steamBottle else { return [] }
+        return ProcessTable.processes(ofPrefix: bottle.url).compactMap {
+            ProcessTable.commandLineAndEnvironment(of: $0)?.arguments.joined(separator: " ")
+        }
+    }
+
+    func refreshProcesses() {
+        macSteamOpen = !NSRunningApplication.runningApplications(withBundleIdentifier: MacSteam.bundleID).isEmpty
+        guard let bottle = steamBottle else { steamRunning = false; steamSignedIn = false; return }
+        steamRunning = WineRunner.steamIsRunning(inPrefix: bottle.url)
+        steamSignedIn = SteamAccounts.signedIn(bottleURL: bottle.url) != nil
+        let lines = runningCommandLines()
+        var now: [Int: Date] = [:]
+        for game in games {
+            guard let folder = game.installed?.installdir, !folder.isEmpty else { continue }
+            if lines.contains(where: { $0.contains("common\\\(folder)\\") || $0.contains("common/\(folder)/") }) {
+                now[game.appid] = runningGames[game.appid] ?? Date()
+            }
+        }
+        if let starting = startingGame, now[starting] != nil { startingGame = nil }
+        runningGames = now
+    }
+
+    func reloadLibrary() {
+        guard let bottle = steamBottle else { games = []; return }
+        let installed = Dictionary(SteamLibrary.games(in: bottle).map { ($0.appid, $0) }) { a, _ in a }
+        var owned = SteamOwnedLibrary.games(in: bottle).map { ($0.appid, $0.name, $0.localCapsule) }
+        for game in installed.values where !owned.contains(where: { $0.0 == game.appid }) { owned.append((game.appid, game.name, nil)) }
+        games = owned.map { appid, name, art in
+            let entry = gameDB[appid]
+            return LibraryGame(appid: appid, name: name, compat: Self.compat(entry), antiCheat: entry?.anticheat?.names.first,
+                               kernelAntiCheat: entry?.status == "blocked-anticheat", installed: installed[appid], art: art,
+                               renderer: entry?.renderer?.rawValue)
+        }
+        .sorted { ($0.compat == .notSupported ? 1 : 0, $0.name.lowercased()) < ($1.compat == .notSupported ? 1 : 0, $1.name.lowercased()) }
+    }
+
+    static func compat(_ entry: GameDBEntry?) -> Compat {
+        switch entry?.status {
+        case nil: .untested
+        case "blocked-anticheat": .notSupported
+        case "blocked-publisher": .fails
+        case "verified-local": .works
+        default: .issues
+        }
+    }
+
+    var showUnsupported: Bool { UserDefaults.standard.object(forKey: "showUnsupported") as? Bool ?? true }
+
+    var listedGames: [LibraryGame] {
+        games.filter { (showUnsupported || $0.compat != .notSupported) && (search.isEmpty || $0.name.localizedCaseInsensitiveContains(search)) }
+    }
+
+    var catalog: [GameDBEntry] { gameDB.byAppID.values.sorted { $0.title.lowercased() < $1.title.lowercased() } }
+
+    func entry(_ appid: Int) -> GameDBEntry? { gameDB[appid] }
+
+    func game(_ appid: Int) -> LibraryGame? { games.first { $0.appid == appid } }
+
+    func play(_ game: LibraryGame, withFriends: Bool) {
+        guard let bottle = steamBottle, let runner = runner(for: bottle), let exe = steamExe else { return }
+        startingGame = game.appid
+        Task.detached {
+            if !withFriends { try? await runner.stopSteam() }
+            _ = try? await runner.start(exe, arguments: ["-silent", "-applaunch", String(game.appid)])
+        }
+    }
+
+    func stop(_ game: LibraryGame) {
+        guard let bottle = steamBottle, let folder = game.installed?.installdir else { return }
+        let pids = ProcessTable.processes(ofPrefix: bottle.url).filter { pid in
+            ProcessTable.commandLineAndEnvironment(of: pid)?.arguments.joined(separator: " ").contains(folder) == true
+        }
+        _ = ProcessTable.terminate(pids)
+        refreshProcesses()
+    }
+
+    func createBottle(name: String, windows: WindowsVersion) async throws {
+        guard let engine else { throw TanninError.missing("engine") }
+        _ = try await BottleStore(paths: paths).create(name: name, engine: engine, windowsVersion: windows)
+        reloadBottles()
+    }
+
+    func deleteBottle(_ bottle: Bottle) {
+        _ = try? BottleStore(paths: paths).delete(bottle.name)
+        reloadBottles()
+        if page == .bottle(bottle.name) { page = .bottles }
+    }
+
+    func run(_ file: URL, in bottle: Bottle) {
+        guard let runner = runner(for: bottle) else { return }
+        Task.detached { _ = try? await runner.start(file) }
+    }
+
+    static func bytes(_ count: Int64) -> String { ByteCountFormatter.string(fromByteCount: count, countStyle: .file) }
+
+    func size(of bottle: Bottle) -> String { Self.bytes(EngineStore.diskBytes(of: bottle.url)) }
+
+    func appendLog(_ line: String) {
+        logText += line.hasSuffix("\n") ? line : line + "\n"
+        if logText.count > 400_000 { logText = String(logText.suffix(300_000)) }
+    }
+
+    func openLog(_ subject: String) {
+        let logs = (try? FileManager.default.contentsOfDirectory(at: paths.logs, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        if let newest = logs.filter({ $0.lastPathComponent.contains(subject) }).max(by: { $0.modificationDate < $1.modificationDate }),
+           let text = try? String(contentsOf: newest, encoding: .utf8) {
+            logText = String(text.suffix(300_000))
+        }
+        logSubject = subject
+    }
+
+    func reportProblem() {
+        var c = URLComponents(string: "https://github.com/\(reportRepo)/issues/new")!
+        let model = Self.macModel()
+        c.queryItems = [URLQueryItem(name: "body", value: "Mac: \(model)\n\n```\n\(String(logText.suffix(4000)))\n```")]
+        if let url = c.url { NSWorkspace.shared.open(url) }
+    }
+
+    static func macModel() -> String {
+        var size = 0
+        sysctlbyname("hw.model", nil, &size, nil, 0)
+        var bytes = [CChar](repeating: 0, count: size)
+        sysctlbyname("hw.model", &bytes, &size, nil, 0)
+        return String(cString: bytes)
+    }
+}
+
+private extension URL {
+    var modificationDate: Date { (try? resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast }
+}

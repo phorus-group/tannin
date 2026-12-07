@@ -1,6 +1,6 @@
 // dx12probe: which d3d12.dll a process gets, whether a D3D12 device comes up, and what the
 // timestamp frequency is. Built by Scripts/build-tsshim.sh --probe into the scratchpad; run in a
-// bottle with `highball run <bottle> <unix path> --renderer d3dmetal --verbose`.
+// bottle with `tannin run <bottle> <unix path> --renderer d3dmetal --verbose`.
 #define COBJMACROS
 #define INITGUID
 #include <windows.h>
@@ -27,7 +27,7 @@ int main(void) {
 
     // Some engines bind d3d12 imports by ordinal, Microsoft's numbering (D3D12CreateDevice is 101,
     // which Apple's D3DMetal mirrors). A DLL in front that numbers from 1 breaks their delay-load
-    // with 0xc06d007f (Path of Exile 2, highball-db#53).
+    // with 0xc06d007f (Path of Exile 2, TANNINKEEP-db#53).
     say("  GetProcAddress by ordinal 101: %s, by ordinal 100: %s",
         GetProcAddress(m, MAKEINTRESOURCEA(101)) == GetProcAddress(m, "D3D12CreateDevice") && GetProcAddress(m, "D3D12CreateDevice") ? "D3D12CreateDevice, correct" : "NOT D3D12CreateDevice (ordinal-bound games fail here)",
         GetProcAddress(m, MAKEINTRESOURCEA(100)) == GetProcAddress(m, "GetBehaviorValue") && GetProcAddress(m, "GetBehaviorValue") ? "GetBehaviorValue, correct" : "wrong");
@@ -141,7 +141,7 @@ int main(void) {
     }
 
     // == deeper: the calls Unreal's D3D12 RHI makes at init, on the enumerated adapter rather
-    // than the default one, plus the objects it creates before any frame (highball-db#48:
+    // than the default one, plus the objects it creates before any frame (TANNINKEEP-db#48:
     // Hogwarts Legacy refuses DirectX 12 on macOS 15 while the device probe above is clean).
     say("== deeper (Unreal-style init on the enumerated adapter)");
     {
@@ -203,7 +203,7 @@ int main(void) {
                 say("OPTIONS4: 0x%08lx, Native16Bit %d, SharedResourceCompat %d", (unsigned long)r, o4.Native16BitShaderOpsSupported, o4.SharedResourceCompatibilityTier);
                 D3D12_FEATURE_DATA_D3D12_OPTIONS11 o11 = {0};
                 r = ID3D12Device_CheckFeatureSupport(d, D3D12_FEATURE_D3D12_OPTIONS11, &o11, sizeof o11);
-                say("OPTIONS11: 0x%08lx, AtomicInt64OnDescriptorHeapResource %d (Capcom's RE Engine refuses the adapter without it, highball-db#69)", (unsigned long)r, o11.AtomicInt64OnDescriptorHeapResourceSupported);
+                say("OPTIONS11: 0x%08lx, AtomicInt64OnDescriptorHeapResource %d (Capcom's RE Engine refuses the adapter without it, TANNINKEEP-db#69)", (unsigned long)r, o11.AtomicInt64OnDescriptorHeapResourceSupported);
                 D3D12_FEATURE_DATA_D3D12_OPTIONS6 o6 = {0};
                 r = ID3D12Device_CheckFeatureSupport(d, D3D12_FEATURE_D3D12_OPTIONS6, &o6, sizeof o6);
                 say("OPTIONS6: 0x%08lx, VariableShadingRateTier %d, BackgroundProcessing %d", (unsigned long)r, o6.VariableShadingRateTier, o6.BackgroundProcessingSupported);

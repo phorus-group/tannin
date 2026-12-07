@@ -26,7 +26,7 @@ index 9772757..dab10d9 100644
  	return hash;
  }
 +
-+// HIGHBALL EXPERIMENT: shadow-import sync hooks.
++// TANNIN EXPERIMENT: shadow-import sync hooks.
 +void MVKDevice::syncShadowMemoriesToDevice() {
 +	std::lock_guard<std::mutex> l(_shadowLock);
 +	for (auto* m : _shadowMems) { m->syncShadowToDevice(); }
@@ -43,7 +43,7 @@ index b349d6e..e0f56fe 100644
  	MTLCPUCacheMode _mtlCPUCacheMode;
  	bool _isDedicated = false;
  	bool _isHostMemImported = false;
-+	// HIGHBALL EXPERIMENT: imported host memory backed by a private copy instead of no-copy.
++	// TANNIN EXPERIMENT: imported host memory backed by a private copy instead of no-copy.
 +	void* _pShadowHost = nullptr;
 +	NSUInteger _shadowLen = 0;
 +public:
@@ -62,13 +62,13 @@ index e6e7786..f82460a 100644
  		auto rezOpts = getMTLResourceOptions();
 -		if (_isHostMemImported) {
 +		if (_isHostMemImported && getenv("MVK_SHADOW_IMPORT")) {
-+			// HIGHBALL EXPERIMENT: back imported host memory with a normal MTLBuffer and keep the
++			// TANNIN EXPERIMENT: back imported host memory with a normal MTLBuffer and keep the
 +			// host pages as the CPU-side shadow, synced on every queue submission.
 +			buf = [getMTLDevice() newBufferWithBytes: _pHostMemory length: memLen options: rezOpts];	// retained
 +			_pShadowHost = _pHostMemory;
 +			_shadowLen = memLen;
 +			_device->addShadowMemory(this);
-+			MVKLogInfo("HIGHBALL shadow-import: %lu bytes at %p", (unsigned long)memLen, _pHostMemory);
++			MVKLogInfo("TANNIN shadow-import: %lu bytes at %p", (unsigned long)memLen, _pHostMemory);
 +		} else if (_isHostMemImported) {
  			buf = [getMTLDevice() newBufferWithBytesNoCopy: _pHostMemory length: memLen options: rezOpts deallocator: nil];	// retained
  		} else {
@@ -98,7 +98,7 @@ index dec4b45..6b81d2a 100644
  	// Submit regardless of config result, to ensure submission semaphores and fences are signalled.
  	// The submissions will ensure a misconfiguration will be safe to execute.
  	VkResult rslt = qSubmit->getConfigurationResult();
-+	_device->syncShadowMemoriesToDevice();	// HIGHBALL EXPERIMENT
++	_device->syncShadowMemoriesToDevice();	// TANNIN EXPERIMENT
  	if (_execQueue) {
  		std::unique_lock lock(_execQueueMutex);
  		_execQueueJobCount++;

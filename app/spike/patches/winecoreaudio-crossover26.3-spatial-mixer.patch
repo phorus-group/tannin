@@ -1,6 +1,6 @@
 CrossOver 26.3 winecoreaudio: render a multichannel stream through AUSpatialMixer when the device has fewer channels.
 
-Against CrossOver 26.3's dlls/winecoreaudio.drv with Highball's patches 0001-0021 applied (the tree engine
+Against CrossOver 26.3's dlls/winecoreaudio.drv with Tannin's patches 0001-0021 applied (the tree engine
 r22 is built from). Pairs with mmdevapi-crossover26.3-static-object-order.patch.
 
 What happens without it, measured on an M5 Max with macOS 27.0.1:
@@ -32,7 +32,7 @@ Tested with Forza Horizon 6 on engine r22, M5 Max built-in speakers: the log sho
   winecoreaudio: 8-channel stream (mask 0x63f) rendered by AUSpatialMixer for built-in speakers on a 2-channel device
 (the spatial audio bed and the game's XAudio2 mastering voice), dialogue and the engine play, and the mix
 sounds more detailed than the stereo fold. Built x86_64 from this tree and laid into the environment's
-.highball-dlss/wine as x86_64-windows/winecoreaudio.drv and x86_64-unix/winecoreaudio.so, with an
+.tannin-dlss/wine as x86_64-windows/winecoreaudio.drv and x86_64-unix/winecoreaudio.so, with an
 x86_64-unix/ntdll.so link to the engine's (the .so finds ntdll.so through @loader_path).
 
 Still open, and not caused by this patch (it happened before it, and with FAudio 26.10 in xaudio2_9 too):

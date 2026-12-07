@@ -7,7 +7,7 @@
 // user-mode callback (the driver load, the window procedure), and engine patch 0011 as shipped
 // in r11 to r14 wrote the error back to the TEB a second time on that callback's return, so
 // GetLastError() came back as a heap pointer afterwards. The Rockstar Games Launcher installer
-// reads it right after it measures the display and refused to install (highball-db#272,
+// reads it right after it measures the display and refused to install (TANNINKEEP-db#272,
 // 2026-10-02). Patch 0016 (r15) removed the second write. A value above 0xFFFF is never a
 // Windows error code, so that is what the engine probe checks.
 #include <windows.h>

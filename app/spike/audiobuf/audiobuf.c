@@ -3,18 +3,18 @@
  * It caps the I/O buffer of each audio unit Wine starts at 5 ms (half of Wine's 10 ms shared-mode period). The device
  * otherwise moves its whole buffer at once, 512 frames, 10.7 ms at 48 kHz, more than a period. For output, a game that
  * keeps about one period queued (Counter-Strike 2) then had too little at most pulls and Wine played the rest as
- * silence (highball#127). For a microphone, Wine's capture ring holds the buffer the game asked for (three periods for
+ * silence (TANNINCITE#127). For a microphone, Wine's capture ring holds the buffer the game asked for (three periods for
  * a short one) and Wine converts only while more than two periods are in it, so a 512-frame push did not fit and Wine
  * dropped the oldest 32 frames at nearly every period: 540 breaks in 6 s of a 48 kHz WASAPI capture with a 20 ms buffer,
- * 3 with the cap (highball#350). A capture unit takes the rate from its input side. Before, only a microphone on a
+ * 3 with the cap (TANNINCITE#350). A capture unit takes the rate from its input side. Before, only a microphone on a
  * device that also has outputs got the cap, because the unit's output side was read, and that side has no format on a
  * microphone alone. The buffer size is per process and per device. The Wine 11 engine also carries the output cap in
- * its own winecoreaudio (highball-engine patch 0015).
+ * its own winecoreaudio (TANNINKEEP-engine patch 0015).
  *
  * It limits float output like the last stage of Windows' audio engine (CAudioLimiter). Windows mixes shared-mode streams
  * in float and limits the result before the device, so a game may hand it samples above 1.0 and never clip. Wine passes
  * them to Core Audio, which clips them at the device: Paperback's title music reaches 1.33, 2.5 dB over full scale, in
- * 25 of 30 seconds (measured on an M4, highball-db#349), and loud passages sound harsh. After the unit renders, a
+ * 25 of 30 seconds (measured on an M4, TANNINKEEP-db#349), and loud passages sound harsh. After the unit renders, a
  * frame whose peak would pass 0.99 drops the gain at once to just below it, and the gain comes back toward 1 with a
  * 100 ms time constant. Below the threshold the gain is exactly 1, so sound under full scale passes bit for bit.
  *
@@ -22,11 +22,11 @@
  * time, as Windows runs its audio engine. Wine asks for THREAD_PRIORITY_TIME_CRITICAL, which the Wine 10 engines do not
  * pass on to macOS, and Wine 10 yields before each of the clock's sleeps. macOS's sched_yield drops the caller to
  * priority 0 until it runs again, so on a busy Mac the clock woke games late, up to 29 ms, and their sound ran dry
- * (highball#444). The Wine 11 engines run it at a fixed high priority, which a busy Mac still delayed.
+ * (TANNINCITE#444). The Wine 11 engines run it at a fixed high priority, which a busy Mac still delayed.
  *
  * It keeps a game on the Mac's output when the Mac changes it. Wine binds each stream's unit to the device that was the
  * default when the stream opened and never listens for a change, so a game went on playing to the speakers after
- * AirPods connected (highball#460). The library listens for the change and moves each unit that was on Wine's default
+ * AirPods connected (TANNINCITE#460). The library listens for the change and moves each unit that was on Wine's default
  * to the new one, also a stream opened later, because Wine keeps the default its process started with. The device is
  * set on the running unit and the stream goes on after a gap of 0.3 to 0.5 s (measured on Wine 10, AirPods and a
  * MacBook's speakers). A unit on any other device stays there: the game picked it. Microphones stay where they are.
@@ -227,7 +227,7 @@ static void follow_default(AudioUnit unit)
     dispatch_once(&once, ^{
         AudioObjectPropertyAddress a = { kAudioHardwarePropertyDefaultOutputDevice, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain };
         wine_default = default_output();
-        AudioObjectAddPropertyListenerBlock(kAudioObjectSystemObject, &a, dispatch_queue_create("highball.audiofollow", NULL),
+        AudioObjectAddPropertyListenerBlock(kAudioObjectSystemObject, &a, dispatch_queue_create("tannin.audiofollow", NULL),
                                             ^(UInt32 n, const AudioObjectPropertyAddress *addrs) { default_changed(); });
     });
     if (unit_device(unit) != wine_default) return;

@@ -130,7 +130,7 @@ jobs:
     uses: phorus-group/workflows/.github/workflows/mac.app.swift.yml@main
     with:
       working-directory: app
-      products: HighballApp highball
+      products: TanninApp tannin
       test-packages: . CompatCheck
       app-path: dist/Tannin.app
       app-name: Tannin

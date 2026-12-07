@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Cut a Highball release: build+sign+notarize the app, sign the update for Sparkle,
+# Cut a Tannin release: build+sign+notarize the app, sign the update for Sparkle,
 # update appcast.xml, publish the GitHub release.
 # Usage: Scripts/release.sh [--beta|--hotfix] 0.3.1 "One-line summary" [notes-file.md]
 #        Scripts/release.sh --promote 0.3.1     (beta -> stable, phased over seven days)
@@ -42,7 +42,7 @@ PY
 import os, re, xml.dom.minidom
 v = os.environ['HB_VERSION']
 s = open('appcast.xml').read()
-m = re.search(r'(    <item>\n      <title>Highball ' + re.escape(v) + r'</title>.*?</item>)', s, re.S)
+m = re.search(r'(    <item>\n      <title>Tannin ' + re.escape(v) + r'</title>.*?</item>)', s, re.S)
 assert m, f'no appcast item for {v}'
 item = m.group(1)
 assert '<sparkle:channel>beta</sparkle:channel>' in item, f'{v} is not a beta item'
@@ -53,7 +53,7 @@ open('appcast.xml', 'w').write(s.replace(item, new, 1))
 xml.dom.minidom.parse('appcast.xml')
 print(f'appcast: {v} promoted to stable, phased over seven days from now')
 PY
-    gh release edit "v$PV" --prerelease=false --latest --title "Highball $PV"
+    gh release edit "v$PV" --prerelease=false --latest --title "Tannin $PV"
     git add appcast.xml && git commit -m "release: promote v$PV to stable" && git push origin "HEAD:refs/heads/main"
     echo "promoted v$PV"
     exit 0 ;;
@@ -136,22 +136,22 @@ esac
 # recipe with a bare-date lastVerified and the engine it asks for never reached anyone (2026-09-12).
 RECIPES_DIR="../highball-db/recipes"; [ -d "$RECIPES_DIR" ] || RECIPES_DIR=".build/highball-db/recipes"
 if [ -d "$RECIPES_DIR" ]; then
-  swift build -c debug --product highball >/dev/null 2>&1 || { echo "release: debug CLI build failed" >&2; exit 1; }
+  swift build -c debug --product tannin >/dev/null 2>&1 || { echo "release: debug CLI build failed" >&2; exit 1; }
   for f in "$RECIPES_DIR"/launchers/*.json "$RECIPES_DIR"/games/*.json "$RECIPES_DIR"/tweaks/*.json; do
     [ -f "$f" ] || continue
-    .build/debug/highball recipe show "$f" >/dev/null 2>/tmp/hb-recipe-err || { echo "release: the CLI cannot decode $f: $(head -c 300 /tmp/hb-recipe-err)" >&2; exit 1; }
+    .build/debug/tannin recipe show "$f" >/dev/null 2>/tmp/hb-recipe-err || { echo "release: the CLI cannot decode $f: $(head -c 300 /tmp/hb-recipe-err)" >&2; exit 1; }
   done
   echo "release: every recipe in $RECIPES_DIR decodes with this build"
 fi
 Scripts/make-app.sh release "$VERSION"
-ZIP="dist/Highball-$VERSION.zip"
-ditto -c -k --keepParent dist/Highball.app "$ZIP"
+ZIP="dist/Tannin-$VERSION.zip"
+ditto -c -k --keepParent dist/Tannin.app "$ZIP"
 
 # Sparkle EdDSA signature for the appcast.
 SIGN=.build/artifacts/sparkle/Sparkle/bin/sign_update
 ED_ATTRS=$("$SIGN" "$ZIP" | tr -d '\n')   # sparkle:edSignature="…" length="…"
 
-DOWNLOAD_URL="https://github.com/gauthierpiarrette/highball/releases/download/v$VERSION/Highball-$VERSION.zip"
+DOWNLOAD_URL="https://github.com/gauthierpiarrette/highball/releases/download/v$VERSION/Tannin-$VERSION.zip"
 DATE=$(date -R 2>/dev/null || date "+%a, %d %b %Y %H:%M:%S %z")
 
 # Create appcast.xml if missing, then insert the new item after <channel>.
@@ -160,7 +160,7 @@ if [ ! -f appcast.xml ]; then
 <?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
-    <title>Highball</title>
+    <title>Tannin</title>
     <link>https://github.com/gauthierpiarrette/highball</link>
     <description>Run Windows games on Apple Silicon.</description>
   </channel>
@@ -181,7 +181,7 @@ if channel == 'beta':
 elif channel == 'stable':
     extra = '      <sparkle:phasedRolloutInterval>86400</sparkle:phasedRolloutInterval>\n'
 item = f"""    <item>
-      <title>Highball {v}</title>
+      <title>Tannin {v}</title>
       <description><![CDATA[{os.environ['HB_SUMMARY']}]]></description>
       <pubDate>{os.environ['HB_DATE']}</pubDate>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
@@ -200,12 +200,12 @@ PY
 # Sparkle symlinks, which breaks the signature and triggers Gatekeeper's malware warning
 # (proven 2026-08-25, repeated Reddit reports). A DMG has no extraction step to mangle.
 # The zip stays as the Sparkle update enclosure. Landing/README link
-# .../releases/latest/download/Highball.dmg, so the DMG asset name must stay unversioned.
+# .../releases/latest/download/Tannin.dmg, so the DMG asset name must stay unversioned.
 # The window layout (background, icon positions, volume icon) lives in Scripts/make-dmg.sh.
-DMG="dist/Highball.dmg"
+DMG="dist/Tannin.dmg"
 Scripts/make-dmg.sh
 codesign --sign "Developer ID Application: Gauthier PIARRETTE (B95M7DARU4)" --timestamp "$DMG"
-xcrun notarytool submit "$DMG" --keychain-profile highball --wait
+xcrun notarytool submit "$DMG" --keychain-profile tannin --wait
 xcrun stapler staple "$DMG"
 
 # Tag the exact commit this build came from and push it BEFORE gh release create:
@@ -220,7 +220,7 @@ git push origin "HEAD:refs/heads/main" "v$VERSION"
 # and make sure it is published.
 # A beta is a GitHub prerelease and never "latest": the website's latest-download link and the
 # stable appcast item stay on the previous stable until promotion.
-if [ "$CHANNEL" = beta ]; then FLAGS="--prerelease"; TITLE="Highball $VERSION (beta)"; else FLAGS="--latest"; TITLE="Highball $VERSION"; fi
+if [ "$CHANNEL" = beta ]; then FLAGS="--prerelease"; TITLE="Tannin $VERSION (beta)"; else FLAGS="--latest"; TITLE="Tannin $VERSION"; fi
 publish() {
   if gh release view "v$VERSION" >/dev/null 2>&1; then
     gh release upload "v$VERSION" "$ZIP" "$DMG" --clobber
@@ -251,13 +251,13 @@ done
 # Post-publish gate: download the published assets back and verify them exactly as users do.
 # Any failure aborts loudly (set -e) — a release is not done until this passes.
 GATE=$(mktemp -d)
-curl -sL -o "$GATE/app.dmg" "https://github.com/gauthierpiarrette/highball/releases/download/v$VERSION/Highball.dmg"
+curl -sL -o "$GATE/app.dmg" "https://github.com/gauthierpiarrette/highball/releases/download/v$VERSION/Tannin.dmg"
 xcrun stapler validate "$GATE/app.dmg"
 spctl --assess --type open --context context:primary-signature "$GATE/app.dmg"
 curl -sL -o "$GATE/app.zip" "$DOWNLOAD_URL"
 ditto -x -k "$GATE/app.zip" "$GATE/x"
-xcrun stapler validate "$GATE/x/Highball.app"
-spctl --assess --type execute "$GATE/x/Highball.app"
+xcrun stapler validate "$GATE/x/Tannin.app"
+spctl --assess --type execute "$GATE/x/Tannin.app"
 rm -rf "$GATE"
 echo "post-publish verification passed: dmg + zip notarized as downloaded"
 echo "released v$VERSION — appcast live once the push lands"

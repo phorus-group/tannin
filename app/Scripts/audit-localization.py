@@ -29,7 +29,7 @@ def audit():
     dictionaries = {}
     duplicates = {}; mismatches = {}; newlines = {}
     for lang, name in [('zh-Hans', 'Chinese'), ('fr', 'French')]:
-        pairs = PAIR.findall((ROOT / f'Sources/HighballKit/L10n{name}.swift').read_text())
+        pairs = PAIR.findall((ROOT / f'Sources/TanninKit/L10n{name}.swift').read_text())
         counts = collections.Counter(k for k, _ in pairs)
         duplicates[lang] = [k for k, n in counts.items() if n > 1]
         dictionaries[lang] = dict(pairs)

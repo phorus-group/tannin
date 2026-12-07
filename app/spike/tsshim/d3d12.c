@@ -2,7 +2,7 @@
 //
 // D3DMetal 3.0 has no timestamp queries: CreateQueryHeap hands back a heap, then EndQuery and
 // ResolveQueryData for query type 2 log a refusal and do nothing, so a game that times its
-// frames reads garbage and crashes (Guardians of the Galaxy, highball #63). This proxy loads
+// frames reads garbage and crashes (Guardians of the Galaxy, tannin #63). This proxy loads
 // the real D3DMetal d3d12.dll (HB_D3D12_REAL, a Windows path), forwards everything, and after
 // D3D12CreateDevice patches four vtable slots: the device's CreateQueryHeap answers timestamp
 // heaps itself, the command list's EndQuery stamps the CPU clock into that heap, its
@@ -39,13 +39,13 @@ static HINSTANCE self;
 static int dbg, idle;
 static UINT64 qpc_freq;
 // Debug lines go to a file: a GUI-subsystem game started by Steam has no stderr handle on the
-// Windows side, so fprintf(stderr) vanished (The Last Caretaker, 2026-09-19). C:\highball\logs is
-// where Highball keeps the renderers' own logs inside the bottle.
+// Windows side, so fprintf(stderr) vanished (The Last Caretaker, 2026-09-19). C:\tannin\logs is
+// where Tannin keeps the renderers' own logs inside the bottle.
 static FILE *dbg_file;
 static FILE *dbg_out(void)
 {
     if (!dbg_file) {
-        char path[MAX_PATH]; snprintf(path, sizeof path, "C:\\highball\\logs\\tsshim-%lu.log", (unsigned long)GetCurrentProcessId());
+        char path[MAX_PATH]; snprintf(path, sizeof path, "C:\\tannin\\logs\\tsshim-%lu.log", (unsigned long)GetCurrentProcessId());
         dbg_file = fopen(path, "a");
         if (!dbg_file) dbg_file = stderr;
     }
@@ -57,7 +57,7 @@ static CRITICAL_SECTION log_lock; static int log_lock_ready;
     fprintf(f_, "%02u:%02u:%02u.%03u tsshim[%lu]: ", st_.wHour, st_.wMinute, st_.wSecond, st_.wMilliseconds, (unsigned long)GetCurrentThreadId()); fprintf(f_, __VA_ARGS__); fputc('\n', f_); fflush(f_); LeaveCriticalSection(&log_lock); } } while (0)
 
 // Wine tells builtin modules apart by name (the file name on Wine 10, the PE's internal export name
-// on CrossOver's Wine 11), so a second "d3d12.dll" at another path comes back as this shim. Highball
+// on CrossOver's Wine 11), so a second "d3d12.dll" at another path comes back as this shim. Tannin
 // lays the real one out beside the shim as apd12.dll, export name patched to match, with its Mach-O
 // half as x86_64-unix/apd12.so (InstalledEngine.timestampShimDir), and passes the path in
 // HB_D3D12_REAL. The bare-name fallback below is for experiments only.
@@ -320,7 +320,7 @@ static void STDMETHODCALLTYPE hook_CreateDepthStencilView(ID3D12Device *dev, ID3
 //
 // OPTIONS11, 64-bit atomics on descriptor heap resources: D3DMetal 3 answers no on an M1 Pro, and
 // Capcom's RE Engine then refuses the adapter ("unsupported graphics card", the Onimusha: Way of
-// the Sword demo, highball-db#450, and Kunitsu-Gami). A player who patched D3DMetal to answer yes
+// the Sword demo, TANNINKEEP-db#450, and Kunitsu-Gami). A player who patched D3DMetal to answer yes
 // ran the Onimusha demo through its benchmark at 32 fps, so the game does not need the feature to
 // draw. HB_TSSHIM_ATOMIC64=1, set only by such a game's fix, makes the shim answer yes; nothing
 // else changes, and without the variable the answer is D3DMetal's.

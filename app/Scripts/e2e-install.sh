@@ -3,10 +3,10 @@
 # winetricks pin drift broke every fresh install (#27/#28), fresh engines shipped
 # broken runtime symlinks (0.7.9), and the winetricks/bash chain died under SIP (#16).
 # Installs the engine the way a real user gets it — from the BUILT APP BUNDLE's
-# manifest, winetricks fetched live — into an isolated HIGHBALL_HOME, then audits.
+# manifest, winetricks fetched live — into an isolated TANNIN_HOME, then audits.
 #
 # Usage: Scripts/e2e-install.sh [--with-dotnet48] [--db <highball-db checkout>]
-# Env:   HIGHBALL_HOME (default $HOME/hb-e2e). Everything except downloads/ and
+# Env:   TANNIN_HOME (default $HOME/hb-e2e). Everything except downloads/ and
 #        xdg-cache/ is wiped at start; those two persist so CI can cache them
 #        (every reused download is sha256-reverified by the app / by winetricks).
 set -euo pipefail
@@ -22,40 +22,40 @@ while [ $# -gt 0 ]; do
   shift
 done
 
-export HIGHBALL_HOME="${HIGHBALL_HOME:-$HOME/hb-e2e}"
+export TANNIN_HOME="${TANNIN_HOME:-$HOME/hb-e2e}"
 # winetricks caches to ~/Library/Caches otherwise — keep the escape inside the home.
-export XDG_CACHE_HOME="$HIGHBALL_HOME/xdg-cache"
+export XDG_CACHE_HOME="$TANNIN_HOME/xdg-cache"
 step() { echo; echo "=== $1"; }
 
 step "environment"
 df -h / | tail -1
-echo "HIGHBALL_HOME=$HIGHBALL_HOME"
-mkdir -p "$HIGHBALL_HOME/downloads"
-find "$HIGHBALL_HOME" -mindepth 1 -maxdepth 1 ! -name downloads ! -name xdg-cache -exec rm -rf {} +
+echo "TANNIN_HOME=$TANNIN_HOME"
+mkdir -p "$TANNIN_HOME/downloads"
+find "$TANNIN_HOME" -mindepth 1 -maxdepth 1 ! -name downloads ! -name xdg-cache -exec rm -rf {} +
 
 step "build app bundle (debug, ad-hoc signed) — users install from ITS manifest, not the repo's"
 Scripts/make-app.sh debug 0.0.0-e2e
-MANIFEST=dist/Highball.app/Contents/Resources/engine-manifest.json
-for f in "$MANIFEST" dist/Highball.app/Contents/Resources/vcrun2022.json dist/Highball.app/Contents/Resources/dotnet48.json; do
+MANIFEST=dist/Tannin.app/Contents/Resources/engine-manifest.json
+for f in "$MANIFEST" dist/Tannin.app/Contents/Resources/vcrun2022.json dist/Tannin.app/Contents/Resources/dotnet48.json; do
   test -f "$f" || { echo "bundle resource missing: $f"; exit 1; }
 done
 
 step "build CLI (release configuration, like shipped code)"
-swift build -c release --product highball
-HB=.build/release/highball
+swift build -c release --product tannin
+HB=.build/release/tannin
 
 ENGINE_ID=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["id"])' "$MANIFEST")
-ENGINE="$HIGHBALL_HOME/engines/$ENGINE_ID"
-B="$HIGHBALL_HOME/bottles/e2e"
+ENGINE="$TANNIN_HOME/engines/$ENGINE_ID"
+B="$TANNIN_HOME/bottles/e2e"
 echo "engine id: $ENGINE_ID"
 
 step "engine install from the bundled manifest (winetricks fetched live, never cached)"
-rm -f "$HIGHBALL_HOME/downloads/winetricks"   # a cached copy would hide upstream drift
+rm -f "$TANNIN_HOME/downloads/winetricks"   # a cached copy would hide upstream drift
 "$HB" engine install "$MANIFEST" | tr '\r' '\n'
 "$HB" engine list
 "$HB" engine list | grep -q "^$ENGINE_ID" || { echo "engine not listed after install"; exit 1; }
 "$HB" engine list | grep "^$ENGINE_ID" | grep -q "dxvk" || { echo "dxvk renderer missing from listing"; exit 1; }
-rm -f "$HIGHBALL_HOME/downloads/winetricks"   # and keep it out of the CI cache save
+rm -f "$TANNIN_HOME/downloads/winetricks"   # and keep it out of the CI cache save
 
 step "symlink audit (the 0.7.9 staging bug: absolute targets orphaned by the rename)"
 abs=0; broken=0
@@ -98,13 +98,13 @@ echo "wine smoke ok"
 
 step "vcrun2022 recipe (live aka.ms fetch — its sha256 is null by design, Microsoft rotates in place)"
 if [ -z "$DB" ]; then
-  DB="$HIGHBALL_HOME/highball-db"
+  DB="$TANNIN_HOME/highball-db"
   git clone --depth 1 https://github.com/gauthierpiarrette/highball-db.git "$DB"
 fi
 "$HB" recipe apply e2e "$DB/recipes/tweaks/vcrun2022.json"
 test -f "$B/drive_c/windows/system32/vcruntime140.dll" || { echo "vcruntime140 (x64) missing"; exit 1; }
 test -f "$B/drive_c/windows/syswow64/vcruntime140.dll" || { echo "vcruntime140 (x86) missing"; exit 1; }
-# NOTE: 'highball run' exits with the status Wine reports for the program, and reg query exits 1
+# NOTE: 'tannin run' exits with the status Wine reports for the program, and reg query exits 1
 # when the key is missing. `|| true` keeps set -e from aborting before the checks below print its output.
 out=$("$HB" run e2e reg --verbose -- query 'HKLM\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\X64' /v Installed) || true
 echo "$out" | grep -qE 'Installed[[:space:]]+REG_DWORD[[:space:]]+0x1' || { echo "VC++ x64 marker missing:"; echo "$out"; exit 1; }
@@ -125,12 +125,12 @@ step "teardown"
 # Deleting is an assertion, not cleanup. This ran nightly with `|| true` throughout issue #38,
 # where every delete failed and left a half-destroyed bottle behind, and CI never noticed.
 "$HB" bottle delete e2e
-[ -e "$HIGHBALL_HOME/bottles/e2e" ] && { echo "delete left bottles/e2e behind:"; ls -la "$HIGHBALL_HOME/bottles/e2e"; exit 1; }
+[ -e "$TANNIN_HOME/bottles/e2e" ] && { echo "delete left bottles/e2e behind:"; ls -la "$TANNIN_HOME/bottles/e2e"; exit 1; }
 # The name must be reusable, and nothing may be stranded in the trash.
-leftovers=$(ls -A "$HIGHBALL_HOME/.trash" 2>/dev/null || true)
+leftovers=$(ls -A "$TANNIN_HOME/.trash" 2>/dev/null || true)
 [ -n "$leftovers" ] && { echo "delete stranded files in .trash: $leftovers"; exit 1; }
 echo "bottle delete ok"
 "$ENGINE/engine/bin/wineserver" -k 2>/dev/null || true
-rm -rf "$HIGHBALL_HOME/engines/.$ENGINE_ID.partial"
+rm -rf "$TANNIN_HOME/engines/.$ENGINE_ID.partial"
 echo
 echo "E2E PASSED"

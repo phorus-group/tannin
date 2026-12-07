@@ -13,7 +13,7 @@
 # M4 against about 1.3 with DEP on (athei's d3d9stall, 2026-10-03). The edit makes the
 # ProcessExecuteFlags request of NtSetInformationProcess always answer STATUS_ACCESS_DENIED, which
 # is what Windows's AlwaysOn policy answers, so DEP stays on for every process. The same change in
-# source form, for the CrossOver tree, is highball-engine's patches/0013 (engine r17).
+# source form, for the CrossOver tree, is tannin-engine's patches/0013 (engine r17).
 # Usage: Scripts/build-wine10-dep.sh [tag]   -> prints the archive's sha256 and size
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -25,7 +25,7 @@ NTDLL_SHA=8eae29d1f367cdb32932a03b62d8503c7035dc2e783c638fb7bc69be85ab04e2
 OUT=dist/wine10-dep; rm -rf "$OUT"; mkdir -p "$OUT/out" dist
 
 # The engine installer's download cache has the archive on any Mac that installed the default engine.
-ARCHIVE="$HOME/Library/Application Support/Highball/downloads/WS12WineSikarugir10.0_6.tar.xz"
+ARCHIVE="$HOME/Library/Application Support/Tannin/downloads/WS12WineSikarugir10.0_6.tar.xz"
 if [[ ! -f "$ARCHIVE" || "$(shasum -a 256 "$ARCHIVE" | cut -d' ' -f1)" != "$WINE_SHA" ]]; then
   ARCHIVE=dist/WS12WineSikarugir10.0_6.tar.xz
   [[ -f "$ARCHIVE" ]] || curl -fL --retry 3 -o "$ARCHIVE" "$WINE_URL"

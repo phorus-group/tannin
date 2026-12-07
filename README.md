@@ -43,8 +43,7 @@ code goes where.
 
 ## app
 
-The Mac application the player opens, a copy of Highball renamed to Tannin. It installs the
-engine, the Windows store clients and the games, and starts them. GPL 3.0. It builds with
+The Mac application the player opens. It installs the engine and Steam, and starts the games. GPL 3.0. It builds with
 `swift build -c release` in `app`, see [app/README.md](app/README.md).
 
 ## engine-build

@@ -1,0 +1,188 @@
+import SwiftUI
+import TanninKit
+
+struct MainView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        @Bindable var model = model
+        NavigationSplitView {
+            Sidebar().navigationSplitViewColumnWidth(Size.sidebarWidth)
+        } detail: {
+            VStack(spacing: 0) {
+                if model.macSteamOpen && model.steamRunning {
+                    Banner(.warning, title: T("macSteam.warning")) {
+                        Button(T("macSteam.quit")) { model.quitMacSteam() }.buttonStyle(SecondaryButtonStyle())
+                    }
+                    .padding(.horizontal, Space.xl).padding(.top, Space.m)
+                }
+                page.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+            .background(Palette.surface.color)
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { model.addGameOpen = true } label: { Label(T("toolbar.addGame"), systemImage: "plus").labelStyle(.titleAndIcon) }
+                        .keyboardShortcut("n")
+                }
+            }
+            .searchable(text: $model.search, placement: .toolbar, prompt: T("toolbar.search"))
+            .onChange(of: model.search) { _, value in
+                if !value.isEmpty, model.page != .games && model.page != .installed { model.page = .games }
+            }
+        }
+        .tint(Palette.accent.color)
+        .frame(minWidth: Size.windowMin.width, minHeight: Size.windowMin.height)
+        .sheet(isPresented: $model.addGameOpen) { AddGameSheet() }
+        .sheet(isPresented: $model.newBottleOpen) { NewBottleSheet() }
+        .sheet(isPresented: $model.friendsSheetOpen) { FriendsSheet() }
+        .sheet(isPresented: Binding(get: { model.logSubject != nil }, set: { if !$0 { model.logSubject = nil } })) { LogSheet() }
+        .alert(model.bottleToDelete.map { T("bottle.delete.title", $0.name) } ?? "",
+               isPresented: Binding(get: { model.bottleToDelete != nil }, set: { if !$0 { model.bottleToDelete = nil } })) {
+            Button(T("bottle.delete.confirm"), role: .destructive) {
+                if let b = model.bottleToDelete { model.deleteBottle(b) }
+            }
+            Button(T("bottle.delete.cancel"), role: .cancel) {}
+        } message: {
+            Text(model.bottleToDelete.map { T("bottle.delete.body", model.size(of: $0)) } ?? "")
+        }
+        .onAppear { if model.showSetup { openWindow(id: "setup") } }
+        .onChange(of: model.showSetup) { _, show in if show { openWindow(id: "setup") } }
+    }
+
+    @ViewBuilder private var page: some View {
+        switch model.page {
+        case .games: LibraryPage(installedOnly: false)
+        case .installed: LibraryPage(installedOnly: true)
+        case .game(let appid): GamePage(appid: appid)
+        case .steam: SteamPage()
+        case .bottles: BottlesPage()
+        case .bottle(let name): BottlePage(name: name)
+        }
+    }
+}
+
+struct Sidebar: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        List(selection: Binding(get: { sidebarSelection }, set: { if let p = $0 { model.page = p } })) {
+            Section(T("sidebar.section.library")) {
+                Label(T("sidebar.games"), systemImage: "square.grid.2x2").tag(Page.games)
+                Label(T("sidebar.installed"), systemImage: "arrow.down.circle").tag(Page.installed)
+            }
+            Section(T("sidebar.section.stores")) {
+                Label {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(T("sidebar.steam"))
+                        HStack(spacing: Space.xs) {
+                            Circle().fill(model.steamRunning ? Palette.statusWorks.color : Palette.statusUntested.color)
+                                .frame(width: Size.statusDot, height: Size.statusDot)
+                            Text(steamLine).font(TypeStyle.caption).foregroundStyle(Palette.textSecondary.color)
+                        }
+                    }
+                } icon: { Image(systemName: "gamecontroller") }
+                .tag(Page.steam)
+                .accessibilityLabel(T("ax.steamRow", steamLine))
+            }
+            Section(T("sidebar.section.manage")) {
+                Label(T("sidebar.bottles"), systemImage: "shippingbox").tag(Page.bottles)
+            }
+        }
+        .listStyle(.sidebar)
+    }
+
+    private var sidebarSelection: Page? {
+        switch model.page {
+        case .game: .games
+        case .bottle: .bottles
+        default: model.page
+        }
+    }
+
+    private var steamLine: String {
+        model.steamBottle == nil ? T("sidebar.steam.missing") : model.steamRunning ? T("sidebar.steam.running") : T("sidebar.steam.off")
+    }
+}
+
+struct PageTitle: View {
+    let text: String
+    var detail: String? = nil
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+            Text(text).font(TypeStyle.title).foregroundStyle(Palette.textPrimary.color).accessibilityAddTraits(.isHeader)
+            if let detail { Text(detail).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color) }
+        }
+    }
+}
+
+struct LibraryPage: View {
+    @Environment(AppModel.self) private var model
+    let installedOnly: Bool
+
+    var body: some View {
+        let games = model.listedGames.filter { !installedOnly || $0.installed != nil }
+        Group {
+            if model.steamBottle == nil && model.games.isEmpty {
+                EmptyState(symbol: "square.grid.2x2", title: T("library.empty.title"), message: T("library.empty.body")) {
+                    Button(T("library.empty.addProgram")) { model.addGameOpen = true }.buttonStyle(SecondaryButtonStyle())
+                    Button(T("library.empty.installSteam")) { model.setupPage = .steamOffer; model.showSetup = true }.buttonStyle(PrimaryButtonStyle())
+                }
+            } else if !model.search.isEmpty && games.isEmpty {
+                EmptyState(symbol: "magnifyingglass", title: T("library.search.none", model.search), message: T("library.search.hint")) {
+                    Button(T("library.search.add")) { model.addGameOpen = true }.buttonStyle(SecondaryButtonStyle())
+                }
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Space.l) {
+                        if model.steamBottle != nil && model.games.isEmpty {
+                            Banner(.error, title: T("library.error.title"), message: T("library.error.body")) {
+                                Button(T("library.error.openSteam")) { model.openSteam() }.buttonStyle(SecondaryButtonStyle())
+                            }
+                        }
+                        PageTitle(text: installedOnly ? T("library.installed.title") : T("library.title"), detail: T("library.count", games.count))
+                        let hidden = model.games.filter { $0.compat == .notSupported }.count
+                        if !model.showUnsupported && hidden > 0 {
+                            Text(T("library.unsupportedHidden", hidden)).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                        }
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: Size.coverWidth, maximum: Size.coverWidth), spacing: Space.l, alignment: .top)],
+                                  alignment: .leading, spacing: Space.xl) {
+                            ForEach(games) { game in CoverTile(game: game) }
+                        }
+                    }
+                    .padding(Space.xl)
+                }
+            }
+        }
+        .onAppear { model.reloadLibrary() }
+    }
+}
+
+struct CoverTile: View {
+    @Environment(AppModel.self) private var model
+    let game: LibraryGame
+
+    var body: some View {
+        Button { model.page = .game(game.appid) } label: {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Cover(name: game.name, hue: game.hue, art: game.art, dimmed: game.compat == .notSupported)
+                Text(game.name).font(TypeStyle.headline).foregroundStyle(Palette.textPrimary.color).lineLimit(1)
+                StatusBadge(compat: game.compat)
+                Text(installLine).font(TypeStyle.caption).foregroundStyle(Palette.textSecondary.color)
+            }
+            .frame(width: Size.coverWidth, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(T("ax.cover", game.name, game.compat.label, installLine))
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private var installLine: String {
+        if model.runningGames[game.appid] != nil { return T("cover.running") }
+        guard let installed = game.installed else { return T("cover.notInstalled") }
+        return installed.isFullyInstalled ? T("cover.installed") : T("cover.installing", 0)
+    }
+}

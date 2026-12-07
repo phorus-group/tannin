@@ -19,10 +19,10 @@ BOTTLE=rsmoke
 # ENGINE=<id> runs the matrix on that installed engine; default is the newest installed.
 ENGINE="${ENGINE:-}"
 
-swift build --product highball
-HB=.build/debug/highball
+swift build --product tannin
+HB=.build/debug/tannin
 
-DL="$HOME/Library/Application Support/Highball/downloads/Unigine_Heaven-4.0.exe"
+DL="$HOME/Library/Application Support/Tannin/downloads/Unigine_Heaven-4.0.exe"
 if [ ! -f "$DL" ] || [ "$(shasum -a 256 "$DL" | awk '{print $1}')" != "$HEAVEN_SHA" ]; then
   echo "downloading Heaven (~260 MB, one-time)…"
   curl -fSL --retry 3 -o "$DL" "$HEAVEN_URL"
@@ -32,7 +32,7 @@ fi
 "$HB" bottle delete "$BOTTLE" 2>/dev/null || true
 "$HB" bottle create "$BOTTLE" ${ENGINE:+--engine "$ENGINE"}
 "$HB" run "$BOTTLE" "$DL" -- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- || echo "Heaven installer exited $?; checking for Heaven.exe"
-EXE="$HOME/Library/Application Support/Highball/bottles/$BOTTLE/drive_c/Program Files (x86)/Unigine/Heaven Benchmark 4.0/bin/Heaven.exe"
+EXE="$HOME/Library/Application Support/Tannin/bottles/$BOTTLE/drive_c/Program Files (x86)/Unigine/Heaven Benchmark 4.0/bin/Heaven.exe"
 test -f "$EXE" || { echo "Heaven install failed"; exit 1; }
 ARGS_COMMON=(-project_name Heaven -data_path ../ -engine_config ../data/heaven_4.0.cfg
              -system_script heaven/unigine.cpp -sound_app null -video_multisample 0
@@ -91,7 +91,7 @@ run_case "dxmt-d3d9"       dxmt direct3d9  "-"
 "$HB" bottle kill "$BOTTLE" >/dev/null 2>&1 || true
 "$HB" bottle delete "$BOTTLE" || true
 
-ENGINE_ID="${ENGINE:-$(python3 -c "import json,os;print(json.load(open(os.path.expanduser(\"~/Library/Application Support/Highball/bottles/$BOTTLE/bottle.json\")))[\"engineID\"])" 2>/dev/null || "$HB" engine list | head -1 | cut -f1)}"
+ENGINE_ID="${ENGINE:-$(python3 -c "import json,os;print(json.load(open(os.path.expanduser(\"~/Library/Application Support/Tannin/bottles/$BOTTLE/bottle.json\")))[\"engineID\"])" 2>/dev/null || "$HB" engine list | head -1 | cut -f1)}"
 mkdir -p private/render-smoke
 python3 - "$ENGINE_ID" "$ALL" "${RESULTS%,}" <<'PY'
 import json, sys, time

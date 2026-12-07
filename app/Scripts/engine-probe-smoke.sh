@@ -22,7 +22,7 @@
 # Exit 0 when every probe passes, 1 on a wrong value, 3 (skipped) when mingw is absent or the
 # engine cannot be installed. Needs no screen and no sign-in.
 set -u
-HB=${HB:-.build/debug/highball}
+HB=${HB:-.build/debug/tannin}
 OUT=private/engine-probe; mkdir -p "$OUT"
 PROBE=spike/lasterr/lasterr.exe
 if [ ! -x "$PROBE" ] && [ ! -f "$PROBE" ]; then

@@ -10,7 +10,7 @@
 #
 # Why: the 0.8.0 regression (#21) was invisible to every existing check because each one
 # starts from an empty home. Unit tests cover the same contract headlessly
-# (Tests/HighballKitTests/UpgradeInstallTests.swift); this is the end-to-end echo of it.
+# (Tests/TanninKitTests/UpgradeInstallTests.swift); this is the end-to-end echo of it.
 #
 # Usage: Scripts/upgrade-smoke.sh [--screen]
 # Env:   UPGRADE_SMOKE_HOME   (default: $TMPDIR/hb-upgrade-smoke, recreated)
@@ -18,7 +18,7 @@
 #                              app has an engine and skips onboarding; the CLI part never needs it)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-HB="$ROOT/.build/debug/highball"
+HB="$ROOT/.build/debug/tannin"
 [ -x "$HB" ] || swift build --package-path "$ROOT" >/dev/null
 SCREEN=0; [ "${1:-}" = "--screen" ] && SCREEN=1
 H="${UPGRADE_SMOKE_HOME:-${TMPDIR:-/tmp}/hb-upgrade-smoke}"
@@ -64,7 +64,7 @@ JSON
 if [ -n "${UPGRADE_SMOKE_ENGINE:-}" ] && [ -d "$UPGRADE_SMOKE_ENGINE" ]; then
   mkdir -p "$H/engines"; ln -s "$UPGRADE_SMOKE_ENGINE" "$H/engines/$(basename "$UPGRADE_SMOKE_ENGINE")"
 fi
-export HIGHBALL_HOME="$H"
+export TANNIN_HOME="$H"
 
 fail() { echo "UPGRADE SMOKE FAILED: $*" >&2; record false; exit 1; }
 record() {
@@ -84,11 +84,11 @@ echo "$out" | grep -q 'DAMAGED' && fail "environment reported as damaged"
 
 if [ "$SCREEN" = 1 ]; then
   echo "== app: launches on that home and shows a window"
-  APP="$ROOT/dist/Highball.app/Contents/MacOS/Highball"
+  APP="$ROOT/dist/Tannin.app/Contents/MacOS/Tannin"
   [ -x "$APP" ] || "$ROOT/Scripts/make-app.sh" >/dev/null
-  pkill -f "dist/Highball.app/Contents/MacOS/Highball" 2>/dev/null || true; sleep 1
+  pkill -f "dist/Tannin.app/Contents/MacOS/Tannin" 2>/dev/null || true; sleep 1
   "$APP" >/dev/null 2>&1 &
-  sleep 1; pid=$(pgrep -n -f "dist/Highball.app/Contents/MacOS/Highball" || true)
+  sleep 1; pid=$(pgrep -n -f "dist/Tannin.app/Contents/MacOS/Tannin" || true)
   [ -n "$pid" ] || fail "app did not start"
   n=0; win=0
   until [ "$win" -ge 1 ] || [ $n -ge 30 ]; do

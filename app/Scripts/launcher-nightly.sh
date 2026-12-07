@@ -9,11 +9,11 @@
 # owned by one of the environment's processes appeared, how much of it drew (only when the screen
 # is unlocked and this process may capture it; a locked session records "locked", a process
 # without Screen Recording access "no-screen-access", never a verdict), and the process-environment
-# invariant (`highball bottle ps --expect`). Writes private/launcher-nightly/latest.json and one
+# invariant (`tannin bottle ps --expect`). Writes private/launcher-nightly/latest.json and one
 # line per launcher on stdout. Scheduled by Scripts/install-nightly.sh, which runs it from a clone
-# under ~/.highball-nightly. Usage: Scripts/launcher-nightly.sh [--only <id>...]
+# under ~/.tannin-nightly. Usage: Scripts/launcher-nightly.sh [--only <id>...]
 set -u
-HB=${HB:-.build/debug/highball}
+HB=${HB:-.build/debug/tannin}
 DB=${DB:-../highball-db/recipes/launchers}
 OUT=private/launcher-nightly; mkdir -p "$OUT"
 only=(); [ "${1:-}" = "--only" ] && { shift; only=("$@"); }

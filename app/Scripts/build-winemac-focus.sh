@@ -16,7 +16,7 @@ MAC_SHA=4cbf65e363d6d8b5a70dba719b50b811fb4b2705985e93f777c6cb7a12878eb0
 OUT=dist/winemac-focus; rm -rf "$OUT"; mkdir -p "$OUT" dist
 
 # The engine installer's download cache has the archive on any Mac that installed the default engine.
-ARCHIVE="$HOME/Library/Application Support/Highball/downloads/WS12WineSikarugir10.0_6.tar.xz"
+ARCHIVE="$HOME/Library/Application Support/Tannin/downloads/WS12WineSikarugir10.0_6.tar.xz"
 if [[ ! -f "$ARCHIVE" || "$(shasum -a 256 "$ARCHIVE" | cut -d' ' -f1)" != "$WINE_SHA" ]]; then
   ARCHIVE=dist/WS12WineSikarugir10.0_6.tar.xz
   [[ -f "$ARCHIVE" ]] || curl -fL --retry 3 -o "$ARCHIVE" "$WINE_URL"

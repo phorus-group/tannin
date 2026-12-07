@@ -5,7 +5,7 @@
 // zero frames: the reader is created fine, reports its streams as ended on the first read, and
 // the game's movie player moves on as it would after any video. That skips the intro videos
 // RE Engine games play through Media Foundation, which deadlock inside Wine's WMV demuxer on
-// macOS (highball#154, RE Village/2/3/4/7 sit on a black screen at under 1% CPU forever).
+// macOS (TANNINCITE#154, RE Village/2/3/4/7 sit on a black screen at under 1% CPU forever).
 //
 // A reader that merely fails to open (the first version of this stub) is not enough: RE Village
 // then waits on the failed movie forever with the GPU drawing black frames. End-of-stream is what

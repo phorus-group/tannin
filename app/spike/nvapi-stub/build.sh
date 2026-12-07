@@ -9,7 +9,7 @@ OUT="${1:-$(pwd)/build-nvapi-stub}"; mkdir -p "$OUT/pkg"
 CC=/opt/homebrew/bin/i686-w64-mingw32-gcc
 "$CC" -shared -O2 -nostdlib -o "$OUT/pkg/nvapi.dll" "$HERE/nvapi.c" "$HERE/nvapi.def" -Wl,--kill-at -Wl,-e,_DllMain@12 -lkernel32
 python3 "$ROOT/Scripts/mark-builtin.py" "$OUT/pkg/nvapi.dll"
-grep -a -q "HIGHBALL NVAPI stub" "$OUT/pkg/nvapi.dll"
+grep -a -q "TANNIN NVAPI stub" "$OUT/pkg/nvapi.dll"
 NAME="nvapi-stub-2-i386.tar.gz"
 tar -czf "$OUT/$NAME" -C "$OUT/pkg" nvapi.dll
 echo "[nvapi-stub] $OUT/$NAME"; echo "  sha256: $(shasum -a 256 "$OUT/$NAME" | awk '{print $1}')"; echo "  size:   $(stat -f %z "$OUT/$NAME")"

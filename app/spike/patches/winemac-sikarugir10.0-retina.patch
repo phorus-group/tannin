@@ -9,7 +9,7 @@ Measured on an M4 (1920x1080 display, macOS 27.0, 2026-10-06) with a probe on x6
 the same on the default Wine 10 engine: Retina resolution off, every call says 1920x1080. Retina on,
 GetSystemMetrics, EnumDisplaySettings and DESKTOPHORZRES say 3840x2160 and HORZRES/VERTRES say
 7680x4320. Team Fortress 2 centres its window from HORZRES (athei), and Red Dead Redemption 2 at
-1920x1080 fullscreen comes out cropped for a player with Retina on (highball#261).
+1920x1080 fullscreen comes out cropped for a player with Retina on (TANNINCITE#261).
 
 --- a/dlls/winemac.drv/gdi.c
 +++ b/dlls/winemac.drv/gdi.c

@@ -18,7 +18,7 @@ static NvAPI_Status __cdecl stub_GetErrorMessage(NvAPI_Status s, char msg[64]) {
     return NVAPI_OK;
 }
 static NvAPI_Status __cdecl stub_GetInterfaceVersionString(char ver[64]) {
-    copy64(ver, "HIGHBALL NVAPI stub R470");
+    copy64(ver, "TANNIN NVAPI stub R470");
     return NVAPI_OK;
 }
 

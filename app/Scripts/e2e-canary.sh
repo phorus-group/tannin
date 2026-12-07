@@ -57,7 +57,7 @@ staple_check() {  # staple_check <path> <what>
 G=$(mktemp -d); trap 'rm -rf "$G"' EXIT
 
 echo "--- published DMG (the download every new user gets)"
-if curl -fsSL --retry 3 --max-time 900 -o "$G/app.dmg" "https://github.com/$REPO/releases/latest/download/Highball.dmg"; then
+if curl -fsSL --retry 3 --max-time 900 -o "$G/app.dmg" "https://github.com/$REPO/releases/latest/download/Tannin.dmg"; then
   staple_check "$G/app.dmg" "DMG"
   spctl --assess --type open --context context:primary-signature "$G/app.dmg" || { echo "DRIFT: DMG spctl assessment failed"; DRIFT=1; }
 else
@@ -93,14 +93,14 @@ except Exception: pass' "$G/latest-release.json")
 done
 if [ -n "$TAG" ]; then
   VER=${TAG#v}
-  if curl -fsSL --retry 3 --max-time 900 -o "$G/app.zip" "https://github.com/$REPO/releases/download/$TAG/Highball-$VER.zip"; then
+  if curl -fsSL --retry 3 --max-time 900 -o "$G/app.zip" "https://github.com/$REPO/releases/download/$TAG/Tannin-$VER.zip"; then
     # ditto, never unzip: unzip flattens Sparkle's symlinks and manufactures a
     # codesign failure (the proven 2026-08-25 Gatekeeper incident).
     ditto -x -k "$G/app.zip" "$G/x"
-    staple_check "$G/x/Highball.app" "zip app"
-    spctl --assess --type execute "$G/x/Highball.app" || { echo "DRIFT: zip app spctl assessment failed"; DRIFT=1; }
-    if [ -f "$G/x/Highball.app/Contents/Resources/engine-manifest.json" ]; then
-      manifest_sweep "$G/x/Highball.app/Contents/Resources/engine-manifest.json" "released-bundle-$TAG"
+    staple_check "$G/x/Tannin.app" "zip app"
+    spctl --assess --type execute "$G/x/Tannin.app" || { echo "DRIFT: zip app spctl assessment failed"; DRIFT=1; }
+    if [ -f "$G/x/Tannin.app/Contents/Resources/engine-manifest.json" ]; then
+      manifest_sweep "$G/x/Tannin.app/Contents/Resources/engine-manifest.json" "released-bundle-$TAG"
     else
       echo "DRIFT: released bundle carries no engine-manifest.json"; DRIFT=1
     fi

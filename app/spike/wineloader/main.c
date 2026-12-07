@@ -2,7 +2,7 @@
  * Emulator initialisation code
  *
  * Copyright 2000 Alexandre Julliard
- * Copyright 2026 Gauthier Piarrette (the parts marked Highball)
+ * Copyright 2026 Gauthier Piarrette (the parts marked Tannin)
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -20,19 +20,19 @@
  */
 
 /*
- * Highball's Wine loader for arm64 macOS.
+ * Tannin's Wine loader for arm64 macOS.
  *
  * This is Wine 11.18's loader/main.c, the `wine` program that reserves memory, loads ntdll.so and
- * hands over to __wine_main, with two changes, both marked "Highball" below:
+ * hands over to __wine_main, with two changes, both marked "Tannin" below:
  *
  *  1. On arm64 it hands Wine the __PAGEZERO range as its reserved low memory. Linked with a
  *     PAGEZERO of 0x170000000 and the linker's -x86_64_layout_emulation, and signed with Apple's
  *     cross-architecture entitlement, the kernel lets the process map there, which is where 32-bit
- *     and 64-bit Windows programs expect their memory (highball-engine patch 0018 is the same change
+ *     and 64-bit Windows programs expect their memory (TANNINKEEP-engine patch 0018 is the same change
  *     for the engine's own, unsigned loader).
  *
  *  2. It looks for ntdll.so next to the path it was started by, one symlink hop at a time, before
- *     the resolved path. The binary lives sealed and signed inside Highball.app
+ *     the resolved path. The binary lives sealed and signed inside Tannin.app
  *     (Contents/Helpers/WineLoader.app); an arm64 engine points `engine/lib/wine/aarch64-unix/wine`
  *     at it and `engine/bin/wine` at that (EngineStore.linkSignedLoader). Wine's ntdll starts every
  *     child process through the first of those, and the kernel reports the exec path with its
@@ -103,7 +103,7 @@ static void init_reserved_areas(void)
 
 #elif defined(__APPLE__) && defined(__aarch64__)
 
-/* Highball: arm64 macOS has no preloader and a PAGEZERO of 4 GB or more. With the
+/* Tannin: arm64 macOS has no preloader and a PAGEZERO of 4 GB or more. With the
  * cross-architecture entitlement the kernel lets the process map over __PAGEZERO, so hand that
  * range to Wine as its reserved low memory (CrossOver links its loader with a PAGEZERO of about
  * 0x170000000 for the same reason). */
@@ -210,7 +210,7 @@ static const char *get_self_exe(void)
     return NULL;
 }
 
-/* Highball: the directory part of a path, symlinks left alone; NULL for a bare name */
+/* Tannin: the directory part of a path, symlinks left alone; NULL for a bare name */
 static char *plain_dirname( const char *name )
 {
     const char *p = strrchr( name, '/' );
@@ -224,9 +224,9 @@ static char *plain_dirname( const char *name )
     return ret;
 }
 
-/* Highball: ntdll.so beside the path we were started by, then beside each symlink target on the
+/* Tannin: ntdll.so beside the path we were started by, then beside each symlink target on the
  * way to the real file. An engine starts us through engine/bin/wine -> ../lib/wine/aarch64-unix/wine
- * -> Highball.app/Contents/Helpers/WineLoader.app/Contents/MacOS/wine, and ntdll.so sits in the
+ * -> Tannin.app/Contents/Helpers/WineLoader.app/Contents/MacOS/wine, and ntdll.so sits in the
  * middle one; the realpath lookup below would only ever look inside the app bundle. */
 static void *try_dlopen_along_links( const char *argv0 )
 {
@@ -265,7 +265,7 @@ static void *try_dlopen( const char *argv0 )
     void *handle;
 
     if (!argv0) return NULL;
-    if ((handle = try_dlopen_along_links( argv0 ))) return handle;   /* Highball */
+    if ((handle = try_dlopen_along_links( argv0 ))) return handle;   /* Tannin */
     if (!(dir = realpath_dirname( argv0 ))) return NULL;
 
     if ((p = remove_tail( dir, "/loader" )))

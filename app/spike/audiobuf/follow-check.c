@@ -1,4 +1,4 @@
-/* Check for audiobuf's move to the Mac's new output (highball#460). Flips the default output to another device and
+/* Check for audiobuf's move to the Mac's new output (TANNINCITE#460). Flips the default output to another device and
  * back, restores it, and plays silence, so nothing is heard. Needs two output devices.
  * clang -o /tmp/follow-check spike/audiobuf/follow-check.c -framework AudioToolbox -framework CoreAudio
  * DYLD_INSERT_LIBRARIES=dist/audiobuf/libhbaudiobuf.dylib /tmp/follow-check */

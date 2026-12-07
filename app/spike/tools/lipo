@@ -1,5 +1,5 @@
 #!/bin/sh
-# lipo stand-in for winetricks (highball#135, #183, #180).
+# lipo stand-in for winetricks (TANNINCITE#135, #183, #180).
 #
 # winetricks asks `lipo -archs <file>` which architecture Wine is, to pick the right Wine for a
 # 64-bit prefix. /usr/bin/lipo is a stub that needs Xcode's command line tools and an accepted

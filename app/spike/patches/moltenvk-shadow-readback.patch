@@ -6,7 +6,7 @@ index 878c2b7..59a6676 100644
          _queryPool->deferCopyResults(_query, _queryCount, _destBuffer, _destOffset, _destStride, _flags);
      } else {
          _queryPool->encodeCopyResults(cmdEncoder, _query, _queryCount, _destBuffer, _destOffset, _destStride, _flags);
-+        // HIGHBALL shadow-readback: query results copied into a buffer the app reads.
++        // TANNIN shadow-readback: query results copied into a buffer the app reads.
 +        cmdEncoder->recordShadowWrite(_destBuffer, _destBuffer->getMTLBufferOffset() + _destOffset,
 +                                      std::max<VkDeviceSize>(_destStride * _queryCount, 16));
      }
@@ -20,7 +20,7 @@ index a3ef8cb..d5f88a3 100644
  					 destinationOffset: (dstMTLBuffOffset + cpyRgn.dstOffset)
  								  size: cpyRgn.size];
  		}
-+		cmdEncoder->recordShadowWrite(_dstBuffer, dstMTLBuffOffset + cpyRgn.dstOffset, cpyRgn.size);	// HIGHBALL shadow-readback
++		cmdEncoder->recordShadowWrite(_dstBuffer, dstMTLBuffOffset + cpyRgn.dstOffset, cpyRgn.size);	// TANNIN shadow-readback
  	}
  }
  
@@ -28,7 +28,7 @@ index a3ef8cb..d5f88a3 100644
  			blitOptions |= MTLBlitOptionRowLinearPVRTC;
  		}
  
-+		NSUInteger shadowBytesPerImg = bytesPerImg;	// HIGHBALL shadow-readback
++		NSUInteger shadowBytesPerImg = bytesPerImg;	// TANNIN shadow-readback
 +
  		// Don't supply bytes per image if not an arrayed texture
  		if ( !isArrayTexture() ) { bytesPerImg = 0; }
@@ -37,7 +37,7 @@ index a3ef8cb..d5f88a3 100644
                                      options: blitOptions];
              }
          }
-+        // HIGHBALL shadow-readback: an image read back into a buffer (a thumbnail, a screenshot).
++        // TANNIN shadow-readback: an image read back into a buffer (a thumbnail, a screenshot).
 +        if ( !_toImage ) {
 +            cmdEncoder->recordShadowWrite(_buffer, mtlBuffOffset,
 +                                          (VkDeviceSize)shadowBytesPerImg * layCnt * std::max<NSUInteger>(mtlTxtSize.depth, 1));
@@ -49,7 +49,7 @@ index a3ef8cb..d5f88a3 100644
  
  	id<MTLBuffer> dstMTLBuff = _dstBuffer->getMTLBuffer();
  	NSUInteger dstMTLBuffOffset = _dstBuffer->getMTLBufferOffset() + _dstOffset;
-+	cmdEncoder->recordShadowWrite(_dstBuffer, dstMTLBuffOffset, (VkDeviceSize)_wordCount * sizeof(_dataValue));	// HIGHBALL shadow-readback
++	cmdEncoder->recordShadowWrite(_dstBuffer, dstMTLBuffOffset, (VkDeviceSize)_wordCount * sizeof(_dataValue));	// TANNIN shadow-readback
  
  	// Determine the number of full threadgroups we can dispatch to cover the buffer content efficiently.
  	// Some GPU's report different values for max threadgroup width between the pipeline state and device,
@@ -57,7 +57,7 @@ index a3ef8cb..d5f88a3 100644
                        toBuffer: dstMTLBuff
               destinationOffset: dstMTLBuffOffset
                            size: _dataSize];
-+    cmdEncoder->recordShadowWrite(_dstBuffer, dstMTLBuffOffset, _dataSize);	// HIGHBALL shadow-readback
++    cmdEncoder->recordShadowWrite(_dstBuffer, dstMTLBuffOffset, _dataSize);	// TANNIN shadow-readback
  
      // Return the MTLBuffer allocation to the pool once the command buffer is done with it
      [cmdEncoder->_mtlCmdBuffer addCompletedHandler: ^(id<MTLCommandBuffer> mcb) {
@@ -79,7 +79,7 @@ index 2a6dcb8..e16010d 100644
  
  	void syncFences(MVKDevice *device, id<MTLCommandBuffer> mtlCommandBuffer);
 +
-+	// HIGHBALL shadow-readback: ranges this submission's commands write into shadowed host memory,
++	// TANNIN shadow-readback: ranges this submission's commands write into shadowed host memory,
 +	// copied back when it completes. Only a queue submission's context collects them.
 +	bool tracksShadowWrites = false;
 +	std::vector<std::tuple<MVKDeviceMemory*, VkDeviceSize, VkDeviceSize>> shadowWrites;
@@ -91,7 +91,7 @@ index 2a6dcb8..e16010d 100644
  	/** Encode commands from the command buffer onto the Metal command buffer. */
  	void encode(id<MTLCommandBuffer> mtlCmdBuff, MVKCommandEncodingContext* pEncodingContext);
 +
-+	/** HIGHBALL shadow-readback: notes a GPU write into a buffer, at an offset into its MTLBuffer. */
++	/** TANNIN shadow-readback: notes a GPU write into a buffer, at an offset into its MTLBuffer. */
 +	void recordShadowWrite(MVKBuffer* buffer, VkDeviceSize mtlBufferOffset, VkDeviceSize length);
      
      void beginEncoding(id<MTLCommandBuffer> mtlCmdBuff, MVKCommandEncodingContext* pEncodingContext);
@@ -114,7 +114,7 @@ index 707c267..19299a4 100644
      }
  }
 +
-+// HIGHBALL shadow-readback: a write into host memory imported under MVK_SHADOW_IMPORT lands in the
++// TANNIN shadow-readback: a write into host memory imported under MVK_SHADOW_IMPORT lands in the
 +// private MTLBuffer, so the range is kept from the next upload and copied back on completion.
 +void MVKCommandEncoder::recordShadowWrite(MVKBuffer* buffer, VkDeviceSize mtlBufferOffset, VkDeviceSize length) {
 +	if ( !buffer || !_pEncodingContext || !_pEncodingContext->tracksShadowWrites || length == 0 ) { return; }
@@ -128,10 +128,10 @@ index dd05973..dffe530 100644
 --- a/MoltenVK/MoltenVK/GPUObjects/MVKDeviceMemory.h
 +++ b/MoltenVK/MoltenVK/GPUObjects/MVKDeviceMemory.h
 @@ -188,9 +188,17 @@ protected:
- 	// HIGHBALL EXPERIMENT: imported host memory backed by a private copy instead of no-copy.
+ 	// TANNIN EXPERIMENT: imported host memory backed by a private copy instead of no-copy.
  	void* _pShadowHost = nullptr;
  	NSUInteger _shadowLen = 0;
-+	// HIGHBALL shadow-readback: ranges a submission still in flight writes on the GPU. The copy to
++	// TANNIN shadow-readback: ranges a submission still in flight writes on the GPU. The copy to
 +	// the GPU before each submit leaves them alone, and they are copied back to the imported pages
 +	// when that submission completes, before its fence and semaphores are signalled.
 +	std::mutex _shadowRangesLock;
@@ -168,7 +168,7 @@ index 788e553..8756c7b 100644
 +	const uint8_t* src = (const uint8_t*)_pShadowHost;
 +	std::lock_guard<std::mutex> lock(_shadowRangesLock);
 +	if (_pendingGPUWrites.empty()) { memcpy(dst, src, _shadowLen); return; }
-+	// HIGHBALL shadow-readback: copy around the ranges a submission still in flight writes.
++	// TANNIN shadow-readback: copy around the ranges a submission still in flight writes.
 +	auto pending = _pendingGPUWrites;
 +	std::sort(pending.begin(), pending.end());
 +	VkDeviceSize pos = 0;
@@ -186,7 +186,7 @@ index 788e553..8756c7b 100644
 +	length = std::min<VkDeviceSize>(length, _shadowLen - offset);
 +	static std::atomic<bool> logged(false);
 +	if ( !logged.exchange(true) ) {
-+		MVKLogInfo("HIGHBALL shadow-readback: GPU writes into imported host memory are copied back when their submission completes.");
++		MVKLogInfo("TANNIN shadow-readback: GPU writes into imported host memory are copied back when their submission completes.");
 +	}
 +	std::lock_guard<std::mutex> lock(_shadowRangesLock);
 +	_pendingGPUWrites.emplace_back(offset, length);
@@ -219,7 +219,7 @@ index 0ebc336..fce42d5 100644
  // and the app immediately destroys objects. Rare, but it has been encountered.
  void MVKQueueCommandBufferSubmission::finish() {
  
-+	// HIGHBALL shadow-readback: what this submission wrote into shadowed host memory reaches the
++	// TANNIN shadow-readback: what this submission wrote into shadowed host memory reaches the
 +	// imported pages before any fence or semaphore tells the app the work is done.
 +	for (auto& w : _encodingContext.shadowWrites) { std::get<0>(w)->completeGPUWrite(std::get<1>(w), std::get<2>(w)); }
 +	_encodingContext.shadowWrites.clear();
@@ -231,7 +231,7 @@ index 0ebc336..fce42d5 100644
  	_commandUse(cmdUse) {
  	
  	if (_fence) { _fence->retain(); }
-+	_encodingContext.tracksShadowWrites = true;	// HIGHBALL shadow-readback
++	_encodingContext.tracksShadowWrites = true;	// TANNIN shadow-readback
  
  	// pSubmit can be null if just tracking the fence alone
  	if (pSubmit) {
@@ -239,7 +239,7 @@ index 0ebc336..fce42d5 100644
  	_commandUse(cmdUse) {
  	
  	if (_fence) { _fence->retain(); }
-+	_encodingContext.tracksShadowWrites = true;	// HIGHBALL shadow-readback
++	_encodingContext.tracksShadowWrites = true;	// TANNIN shadow-readback
  
      // pSubmit can be null if just tracking the fence alone
      if (pSubmit) {

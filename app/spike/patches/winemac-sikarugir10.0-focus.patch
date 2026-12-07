@@ -1,6 +1,6 @@
 Wine 10.0 Mac driver: give a game its focus back when macOS gives the window focus.
 
-Highball's default engines (x64-sikarugir10.0_6, the main line and the GPTK 4 line) are Gcenx's
+Tannin's default engines (x64-sikarugir10.0_6, the main line and the GPTK 4 line) are Gcenx's
 Sikarugir build of Wine 10.0, which has no public source for this revision, so these changes ship as
 three byte edits to its winemac.so (Scripts/build-winemac-focus.sh makes the file from the published
 tarball and checks every byte it touches). This file is the same change in source form, against
@@ -10,7 +10,7 @@ wine-10.0's dlls/winemac.drv.
    the game a made-up WM_MOUSEACTIVATE with a non-client hit (HTMENU) before activating it. Unity
    treats that as a click that started in the title bar and ignores the focus gain that follows, so
    after Cmd+Tab, a click on another app or a Dock restore the game kept drawing but dropped every
-   click and key (highball#182).
+   click and key (TANNINCITE#182).
 
 2. and 3. cocoa_window.m, makeFocused and windowDidBecomeKey: CrossOver Hack #18896, as CrossOver
    26.3 ships it. When Wine itself made a window key (a game calling SetFocus on a window that is

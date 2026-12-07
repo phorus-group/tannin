@@ -1,8 +1,8 @@
 #!/bin/zsh
-# Assemble dist/Highball.app from the SwiftPM build.
+# Assemble dist/Tannin.app from the SwiftPM build.
 # Usage: Scripts/make-app.sh [debug|release] [version]
 # Signs with Developer ID when available (hardened runtime); notarizes + staples when a
-# notarytool keychain profile named "highball" exists.
+# notarytool keychain profile named "tannin" exists.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 CONFIG="${1:-release}"
@@ -16,7 +16,7 @@ python3 Scripts/audit-localization.py
 # absolute build path of the machine that compiled it, never under Contents/Resources, so an app
 # that reads it runs on the builder's Mac and crashes at launch everywhere else (PR #230,
 # 2026-10-01). App resources go through Bundle.main, from the files this script copies.
-if grep -rq "Bundle\.module" Sources/HighballApp; then echo "error: Sources/HighballApp reads Bundle.module; use Bundle.main and copy the file here" >&2; exit 1; fi
+if grep -rq "Bundle\.module" Sources/TanninApp; then echo "error: Sources/TanninApp reads Bundle.module; use Bundle.main and copy the file here" >&2; exit 1; fi
 # The SDK goes into the link by hand. SwiftPM 6.4's Swift Build links without an SDK version, so the
 # binary recorded its deployment target (14.0) as its SDK, and macOS 26 and later drew the whole app
 # in their compatibility look: a separate solid toolbar instead of the one that sits on the library
@@ -24,12 +24,12 @@ if grep -rq "Bundle\.module" Sources/HighballApp; then echo "error: Sources/High
 # recorded 26.5. Measured 2026-12-04 with Xcode 27.2: a bare SwiftPM package records sdk 14.0, swiftc
 # alone records 27.2, and these flags give SwiftPM's build 27.2.
 SDK_VERSION=$(xcrun --show-sdk-version)
-swift build -c "$CONFIG" --product HighballApp \
+swift build -c "$CONFIG" --product TanninApp \
   -Xlinker -platform_version -Xlinker macos -Xlinker 14.0 -Xlinker "$SDK_VERSION"
 APP=dist/Tannin.app
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 BIN_DIR=$(swift build -c "$CONFIG" --show-bin-path)
-cp "$BIN_DIR/HighballApp" "$APP/Contents/MacOS/Tannin"
+cp "$BIN_DIR/TanninApp" "$APP/Contents/MacOS/Tannin"
 # A release that records an SDK older than 26 looks like a different app on macOS 26 and later.
 LINKED_SDK=$(otool -l "$APP/Contents/MacOS/Tannin" | awk '/LC_BUILD_VERSION/{f=1} f && $1=="sdk"{print $2; exit}')
 echo "linked SDK: ${LINKED_SDK:-none} (Xcode SDK $SDK_VERSION)"
@@ -41,7 +41,7 @@ fi
 SPARKLE_FW=$(ls -d .build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-*/Sparkle.framework | head -1)
 cp -R "$SPARKLE_FW" "$APP/Contents/Frameworks/"
 
-# Highball's signed Wine loader for the arm64 engines (WineLoaderHelper.swift, private/notes/
+# Tannin's signed Wine loader for the arm64 engines (WineLoaderHelper.swift, private/notes/
 # rosetta-transition-plan.md): a helper bundle, app.tannin.WineLoader, whose one binary is built
 # from spike/wineloader. Apple's cross-architecture entitlement is restricted, so the bundle carries
 # the Developer ID provisioning profile from private/signing (gitignored; the account holder made it
@@ -84,7 +84,7 @@ cat > "$HELPER/Contents/Info.plist" <<PLIST
   <key>LSApplicationCategoryType</key><string>public.app-category.games</string>
 </dict></plist>
 PLIST
-LOADER_PROFILE=private/signing/Highball_Wine_Loader_Developer_ID.provisionprofile
+LOADER_PROFILE=private/signing/Tannin_Wine_Loader_Developer_ID.provisionprofile
 if [ -f "$LOADER_PROFILE" ]; then
   cp "$LOADER_PROFILE" "$HELPER/Contents/embedded.provisionprofile"
 else
@@ -103,10 +103,17 @@ cat > dist/wineloader.entitlements <<'ENTITLEMENTS'
 </dict></plist>
 ENTITLEMENTS
 
-# Resources: engine manifest, recipes and DB entries (from highball-db).
-cp spike/engine-manifest.json "$APP/Contents/Resources/engine-manifest.json"
-# Other engines the app can offer (previous ones for rollback, candidates for Advanced).
-if ls spike/engines/*.json >/dev/null 2>&1; then mkdir -p "$APP/Contents/Resources/engines"; cp spike/engines/*.json "$APP/Contents/Resources/engines/"; fi
+if [ -n "${ENGINE_ARCHIVE:-}" ]; then
+  archive="$(cd "$(dirname "$ENGINE_ARCHIVE")" && pwd)/$(basename "$ENGINE_ARCHIVE")"
+  sha="$(shasum -a 256 "$archive" | cut -d' ' -f1)"
+  name="$(basename "$archive" .tar.xz)"
+  jq -n --arg url "file://$archive" --arg sha "$sha" --arg id "x64-${name#tannin-engine-x86_64-}" --arg version "tannin engine ${name#tannin-engine-x86_64-}" \
+    '{id: $id, displayName: $version, arch: "x86_64", minMacOS: "26.0", requires: ["rosetta2"],
+      components: {wine: {kind: "engine", url: $url, sha256: $sha, license: "LGPL-2.1-or-later", extract: {into: "engine"}, version: $version}}}' \
+    > "$APP/Contents/Resources/engine-manifest.json"
+else
+  cp spike/engine-manifest.json "$APP/Contents/Resources/engine-manifest.json"
+fi
 # cabextract for winetricks (the core fonts tweak needs it and macOS has none, highball#96), built
 # from its pinned source by spike/tools/build-cabextract.sh, GPL-3.0-or-later, licence shipped beside it.
 spike/tools/build-cabextract.sh >/dev/null 2>&1 || { echo "error: could not build cabextract (spike/tools/build-cabextract.sh)" >&2; exit 1; }
@@ -117,19 +124,6 @@ cp spike/tools/cabextract.LICENSE "$APP/Contents/Resources/tools/cabextract.LICE
 # Xcode's tools and an accepted Xcode licence, and without them the core fonts step failed
 # (highball#135, #183). A shell script reading the Mach-O header; the bundle's seal covers it.
 cp spike/tools/lipo "$APP/Contents/Resources/tools/lipo"
-# The EpicGamesLauncher.exe stand-in for Rockstar games bought on Epic (highball#93), built from
-# spike/epic-stub/EpicGamesLauncher.c with mingw. A release must carry it; a debug build without
-# mingw goes on without it and the Epic launch path says so in the log.
-if command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1; then
-  spike/epic-stub/build.sh >/dev/null
-  cp spike/epic-stub/EpicGamesLauncher.exe "$APP/Contents/Resources/EpicGamesLauncher.exe"
-  spike/discord-bridge/build.sh
-  cp spike/discord-bridge/highball-discord-bridge.exe "$APP/Contents/Resources/highball-discord-bridge.exe"
-elif [ "$CONFIG" = release ]; then
-  echo "error: release build needs mingw-w64 (brew install mingw-w64) to build spike/epic-stub" >&2; exit 1
-else
-  echo "note: no mingw-w64, the Epic stand-in and Discord pipe bridge are not bundled (debug build)"
-fi
 RECIPES="../compat-data/recipes"
 if [ ! -d "$RECIPES" ]; then
   # Without a sibling checkout the build keeps its own clone in .build, and that clone must be the
@@ -159,7 +153,7 @@ if [ -d "$DBDIR" ]; then mkdir -p "$APP/Contents/Resources/db-games"; cp "$DBDIR
 # 2026-10-19; not looked at on those systems). The checked-in AppIcon.icns (CFBundleIconFile) is a
 # render of the same icon at every size up to 1024 px, for a build without an actool that reads .icon
 # files (CI's Xcode 16); actool's own icns stops at 256. The 512 px png is the copy the app loads
-# itself (the empty environment view, launcher shortcuts in ~/Applications/Highball, the Dock icon of
+# itself (the empty environment view, launcher shortcuts in ~/Applications/Tannin, the Dock icon of
 # a bare SwiftPM run). A release needs Assets.car, so it never ships the flat icon by accident.
 # Xcode 26.6's actool, which builds releases, throws on Icon Composer's newer refraction effect
 # ("features": ["refractivity"], "attempt to insert nil object"), so the icon leaves it out; on
@@ -224,7 +218,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 PLIST
 
 # Hardened-runtime entitlements: Wine processes are children of the app, so TCC attributes
-# their device access to Highball — without audio-input declared, macOS silently denies the
+# their device access to Tannin — without audio-input declared, macOS silently denies the
 # microphone to every game and never shows a prompt (user report, 2026-08-25).
 cat > dist/entitlements.plist <<'ENTITLEMENTS'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -265,21 +259,21 @@ else
 fi
 codesign -dv "$APP" 2>&1 | grep -E "Authority=Developer|flags" | head -2 || true
 
-# Notarize + staple when credentials are stored (xcrun notarytool store-credentials highball ...).
+# Notarize + staple when credentials are stored (xcrun notarytool store-credentials tannin ...).
 # Only a release build is notarized: a debug or e2e bundle is ad-hoc signed and stapling it can
 # fail (error 73, 2026-09-13), and it should never look shippable anyway.
 # The probe talks to Apple, so its failure is not always a missing profile: an expired developer
 # agreement answers 403 here too (2026-10-01), and the old message sent us looking for credentials.
 NOTARY_PROBE=""
-[ "$CONFIG" = release ] && NOTARY_PROBE=$(xcrun notarytool history --keychain-profile highball 2>&1 >/dev/null) && NOTARY_OK=1 || NOTARY_OK=0
+[ "$CONFIG" = release ] && NOTARY_PROBE=$(xcrun notarytool history --keychain-profile tannin 2>&1 >/dev/null) && NOTARY_OK=1 || NOTARY_OK=0
 if [ "$CONFIG" = release ] && [ "$NOTARY_OK" = 1 ]; then
   echo "notarizing…"
-  ditto -c -k --keepParent "$APP" dist/Highball-notarize.zip
-  xcrun notarytool submit dist/Highball-notarize.zip --keychain-profile highball --wait
+  ditto -c -k --keepParent "$APP" dist/Tannin-notarize.zip
+  xcrun notarytool submit dist/Tannin-notarize.zip --keychain-profile tannin --wait
   xcrun stapler staple "$APP"
-  rm dist/Highball-notarize.zip
+  rm dist/Tannin-notarize.zip
   echo "notarized and stapled"
 else
-  echo "note: no notarytool profile 'highball', the application is not notarized"
+  echo "note: no notarytool profile 'tannin', the application is not notarized"
 fi
 echo "built $APP ($VERSION)"

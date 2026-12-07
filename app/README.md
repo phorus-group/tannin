@@ -2,12 +2,8 @@
 
 [![GitHub license](https://img.shields.io/badge/license-GPL%203.0-blue.svg?style=flat)](LICENSE)
 
-The Mac application of tannin, which installs the engine, the Windows store clients and the games,
-and starts them.
-
-The code is a copy of [Highball](https://github.com/gauthierpiarrette/highball) at commit
-`5b3f78f`, with its history, renamed to Tannin with the bundle id `app.tannin.Tannin`. Highball's
-own README is in the history of this folder.
+The Mac application of tannin, which installs the engine and Steam, and starts the games. The
+bundle id is `app.tannin.Tannin`.
 
 ### Table of contents
 
@@ -34,7 +30,9 @@ swift build -c release
 swift test
 ```
 
-`swift test` needs the XCTest module of full Xcode. `Scripts/make-app.sh release <version>` makes
+`swift test` needs the XCTest module of full Xcode. `ENGINE_ARCHIVE=<engine .tar.xz>
+Scripts/make-app.sh` bundles an engine archive built on this Mac, checked by its SHA-256 when the
+app installs it. `Scripts/make-app.sh release <version>` makes
 `dist/Tannin.app` and needs the `actool` of full Xcode for the icon. It reads the public key of the
 update feed from `SPARKLE_PUBLIC_KEY`. Both run on any Mac with full Xcode, and the `app` job of
 `default.yml` runs both on GitHub's `macos-26` runner.
@@ -45,5 +43,4 @@ See [Contributing guidelines](../CONTRIBUTING.md) and [the conventions](docs/con
 
 ## Authors and acknowledgment
 
-Highball is written by Gauthier Piarrette and its contributors. Changes developed and maintained by
-the [Phorus Group](https://phorus.group) team.
+Developed and maintained by the [Phorus Group](https://phorus.group) team.

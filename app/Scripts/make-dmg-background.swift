@@ -1,7 +1,7 @@
-// Renders the background of the Highball disk-image window: warm cream ground, wordmark, and
-// a gold arrow from where Highball.app sits to the Applications folder.
+// Renders the background of the Tannin disk-image window: warm cream ground, wordmark, and
+// a gold arrow from where Tannin.app sits to the Applications folder.
 // The ground is light on purpose: Finder paints icon labels black over a background picture
-// in BOTH light and dark mode (verified on macOS 26), so a dark ground hides "Highball" and
+// in BOTH light and dark mode (verified on macOS 26), so a dark ground hides "Tannin" and
 // "Applications". The geometry (window size, icon centres) must match the icon positions
 // baked into Scripts/dmg/DS_Store — regenerate that with Scripts/dmg-layout.sh when it changes.
 // Usage: swift Scripts/make-dmg-background.swift <out-1x.png> <out-2x.png>
@@ -20,7 +20,7 @@ func color(_ hex: UInt32, _ a: CGFloat = 1) -> NSColor {
     NSColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
             blue: CGFloat(hex & 0xFF) / 255, alpha: a)
 }
-// The app icon's and gethighball.com's palette, on paper instead of charcoal.
+// The app icon's and gettannin.com's palette, on paper instead of charcoal.
 let paperTop: UInt32 = 0xF7F1E5, paperBottom: UInt32 = 0xEEE5D2
 let ink: UInt32 = 0x16110A, mutedInk: UInt32 = 0x75654D, amber: UInt32 = 0xD79A45, amberDeep: UInt32 = 0xB87A2E
 
@@ -95,14 +95,14 @@ func render(scale: CGFloat) -> NSImage {
         ctx.addPath(arrow); ctx.strokePath()
 
         // Wordmark and tagline, top-left. Same rounded heavy face as the app's sidebar.
-        text("Highball", rounded(24, .heavy), color(ink), at: CGPoint(x: 36, y: 28))
+        text("Tannin", rounded(24, .heavy), color(ink), at: CGPoint(x: 36, y: 28))
         text("Run Windows games on Apple Silicon.", rounded(13, .medium), color(mutedInk), at: CGPoint(x: 37, y: 60))
 
         // Instruction, centred under the shelf.
-        text("Drag Highball into Applications", rounded(15, .semibold), color(ink), at: CGPoint(x: W / 2, y: shelfY + 22), align: .center)
+        text("Drag Tannin into Applications", rounded(15, .semibold), color(ink), at: CGPoint(x: W / 2, y: shelfY + 22), align: .center)
         text("then open it from your Applications folder.", rounded(13, .regular), color(mutedInk), at: CGPoint(x: W / 2, y: shelfY + 46), align: .center)
 
-        text("gethighball.com", rounded(11, .medium), color(mutedInk, 0.7), at: CGPoint(x: W - 36, y: contentH - 30), align: .right)
+        text("gettannin.com", rounded(11, .medium), color(mutedInk, 0.7), at: CGPoint(x: W - 36, y: contentH - 30), align: .right)
         return true
     }
 }

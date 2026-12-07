@@ -1,13 +1,13 @@
 #!/bin/zsh
-# Rebuild dist/Highball.app and reopen it when Sources change. A change in the sibling
+# Rebuild dist/Tannin.app and reopen it when Sources change. A change in the sibling
 # highball-db checkout reopens the app without a compile. Steam and Wine stay up.
 # Stop with Ctrl+C. Run from the repository: Scripts/dev.sh
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-APP="$ROOT/dist/Highball.app"
-BIN="$APP/Contents/MacOS/Highball"
+APP="$ROOT/dist/Tannin.app"
+BIN="$APP/Contents/MacOS/Tannin"
 DB="$ROOT/../highball-db"
 STAMP="$ROOT/.build/dev-make-app.stamp"
 pid=""
@@ -57,7 +57,7 @@ wait_until_stable() {
 build_swift() {
   local attempt=1
   while (( attempt <= 6 )); do
-    if swift build -c debug --product HighballApp; then
+    if swift build -c debug --product TanninApp; then
       return 0
     fi
     echo "Build did not finish. Retrying ($attempt/6)…"
@@ -78,7 +78,7 @@ needs_full_assemble() {
 
 install_binary() {
   local built
-  built="$(swift build -c debug --product HighballApp --show-bin-path)/HighballApp"
+  built="$(swift build -c debug --product TanninApp --show-bin-path)/TanninApp"
   cp "$built" "$BIN"
   # The bundle seal breaks when the executable is replaced. Sign locally, with no Apple timestamp.
   codesign --force --sign - "$BIN"
@@ -102,7 +102,7 @@ start_app() {
   if [[ "$mode" == swift ]] && needs_full_assemble; then
     mode=full
   fi
-  echo "Building Highball…"
+  echo "Building Tannin…"
   if [[ "$mode" == full ]]; then
     stop_app
     if ! Scripts/make-app.sh debug; then

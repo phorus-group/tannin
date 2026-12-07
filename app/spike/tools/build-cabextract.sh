@@ -1,12 +1,12 @@
 #!/bin/bash
 # Builds cabextract (GPL-3.0-or-later, https://www.cabextract.org.uk) from its pinned source
 # tarball for the app bundle. winetricks needs it to unpack Microsoft's cabinet installers,
-# the core fonts among them, and macOS does not ship it (highball#96). Output: spike/tools/cabextract.
+# the core fonts among them, and macOS does not ship it (TANNINCITE#96). Output: spike/tools/cabextract.
 set -euo pipefail
 cd "$(dirname "$0")"
 VERSION=1.11
 SHA=b5546db1155e4c718ff3d4b278573604f30dd64c3c5bfd4657cd089b823a3ac6
-# The same tarball under Highball's own release first, the author's site second: the release
+# The same tarball under Tannin's own release first, the author's site second: the release
 # gate died on 2026-09-21 because cabextract.org.uk refused TLS for a while, and a gate must not
 # depend on a site we do not run. Both copies are checked against the pinned hash.
 URLS=("https://github.com/gauthierpiarrette/highball/releases/download/engine-components/cabextract-$VERSION.tar.gz"

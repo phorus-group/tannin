@@ -6,7 +6,7 @@ index ca05b5e..4bbc2e5 100644
  	// might affect the contents of the pipeline cache (mostly MSL content).
  	uint32_t mtlFeatures = 0;
  	mtlFeatures |= _isUsingMetalArgumentBuffers << 0;
-+	// HIGHBALL lenient-interfaces: HB_MVK_LENIENT_INTERFACES=1 changes what a cached vertex shader library
++	// TANNIN lenient-interfaces: HB_MVK_LENIENT_INTERFACES=1 changes what a cached vertex shader library
 +	// records (MVKPipeline.mm), so cache data saved with and without it must not be mixed: a game's cache from
 +	// before the switch would otherwise serve libraries without the placeholders and keep failing pipelines.
 +	const char* hbLenient = getenv("HB_MVK_LENIENT_INTERFACES");
@@ -35,38 +35,38 @@ index 9019727..3804f9c 100644
  using namespace mvk;
  using namespace SPIRV_CROSS_NAMESPACE;
  
-+// HIGHBALL lenient-interfaces: some games build pipelines whose stages disagree in ways Metal refuses and PC
++// TANNIN lenient-interfaces: some games build pipelines whose stages disagree in ways Metal refuses and PC
 +// drivers tolerate. Detroit: Become Human's vertex shaders read attributes the pipeline never describes
 +// ("Vertex attribute in_vfMsBindPosePosition(12) is missing from the vertex descriptor"), and some of its
 +// fragment shaders write float4 into an R32Uint color attachment. MoltenVK then fails the pipeline and the
-+// game stops at the end of its shader preparation or crashes in a scene (highball#125). With
++// game stops at the end of its shader preparation or crashes in a scene (TANNINCITE#125). With
 +// HB_MVK_LENIENT_INTERFACES=1, an attribute the shader reads but the pipeline does not describe reads four bytes
 +// from the start of a vertex buffer the pipeline already uses, and a color attachment whose integer or float
 +// kind differs from the fragment output takes a format of the output's kind and the same size. This is the code
 +// squidbus and alexdremov wrote in KhronosGroup/MoltenVK#2054 and DiAvisoo shipped in MoltenVK-Detroit, with
 +// which players finished the game. It is invalid Vulkan made to work, so it stays off unless a game's recipe
 +// sets the variable; unset, nothing changes.
-+static bool mvkHighballLenientInterfaces() {
++static bool mvkTanninLenientInterfaces() {
 +	static const bool enabled = [] {
 +		const char* val = getenv("HB_MVK_LENIENT_INTERFACES");
 +		bool on = val && val[0] == '1';
 +		if (on) {
 +			MVKBaseObject::reportMessage(nullptr, MVK_CONFIG_LOG_LEVEL_WARNING,
-+										 "HIGHBALL lenient-interfaces: undescribed vertex attributes and color attachments of another kind than the fragment output are allowed (HB_MVK_LENIENT_INTERFACES=1).");
++										 "TANNIN lenient-interfaces: undescribed vertex attributes and color attachments of another kind than the fragment output are allowed (HB_MVK_LENIENT_INTERFACES=1).");
 +		}
 +		return on;
 +	}();
 +	return enabled;
 +}
 +
-+// HIGHBALL lenient-interfaces: adds each vertex input location the shader declares and the pipeline does not
++// TANNIN lenient-interfaces: adds each vertex input location the shader declares and the pipeline does not
 +// describe, before the conversion, which then reports whether the MSL reads it, so addVertexInputToPipeline()
 +// can give it a placeholder. Added before the conversion, the entries are part of the shader library's cache
 +// key, so a later pipeline with the same shader and attributes still finds the converted library.
-+static void mvkHighballAddUndescribedVertexInputs(SPIRVToMSLConversionConfiguration& shaderConfig,
++static void mvkTanninAddUndescribedVertexInputs(SPIRVToMSLConversionConfiguration& shaderConfig,
 +												  MVKShaderModule* vtxModule,
 +												  const VkPipelineShaderStageCreateInfo* pVertexSS) {
-+	if ( !mvkHighballLenientInterfaces() || !vtxModule || !pVertexSS ) { return; }
++	if ( !mvkTanninLenientInterfaces() || !vtxModule || !pVertexSS ) { return; }
 +	MVKSmallVector<SPIRVShaderInterfaceVariable, 32> vtxInputs;
 +	std::string errorLog;
 +	if ( !getShaderInputs(vtxModule->getSPIRV(), spv::ExecutionModelVertex, pVertexSS->pName, vtxInputs, errorLog) ) { return; }
@@ -93,8 +93,8 @@ index 9019727..3804f9c 100644
  
  	// Output
 -	addFragmentOutputToPipeline(plDesc, pCreateInfo);
-+	SPIRVShaderOutputs fragOutputs;	// HIGHBALL lenient-interfaces
-+	if (mvkHighballLenientInterfaces() && pFragmentSS && _fragmentModule) {
++	SPIRVShaderOutputs fragOutputs;	// TANNIN lenient-interfaces
++	if (mvkTanninLenientInterfaces() && pFragmentSS && _fragmentModule) {
 +		getShaderOutputs(_fragmentModule->getSPIRV(), spv::ExecutionModelFragment, pFragmentSS->pName, fragOutputs, errorLog);
 +	}
 +	addFragmentOutputToPipeline(plDesc, pCreateInfo, &fragOutputs);
@@ -106,8 +106,8 @@ index 9019727..3804f9c 100644
  
  	// Output
 -	addFragmentOutputToPipeline(plDesc, pCreateInfo);
-+	SPIRVShaderOutputs fragOutputs;	// HIGHBALL lenient-interfaces
-+	if (mvkHighballLenientInterfaces() && pFragmentSS && _fragmentModule) {
++	SPIRVShaderOutputs fragOutputs;	// TANNIN lenient-interfaces
++	if (mvkTanninLenientInterfaces() && pFragmentSS && _fragmentModule) {
 +		getShaderOutputs(_fragmentModule->getSPIRV(), spv::ExecutionModelFragment, pFragmentSS->pName, fragOutputs, errorLog);
 +	}
 +	addFragmentOutputToPipeline(plDesc, pCreateInfo, &fragOutputs);
@@ -118,7 +118,7 @@ index 9019727..3804f9c 100644
  	shaderConfig.options.mslOptions.disable_rasterization = !_isRasterizing;
  	setEmulatedReversedDepthViewportConfig(shaderConfig, implicit, getPhysicalDevice()->shouldEmulateReversedDepthViewport());
  	addVertexInputToShaderConversionConfig(shaderConfig, pCreateInfo);
-+	mvkHighballAddUndescribedVertexInputs(shaderConfig, _vertexModule, pVertexSS);	// HIGHBALL lenient-interfaces
++	mvkTanninAddUndescribedVertexInputs(shaderConfig, _vertexModule, pVertexSS);	// TANNIN lenient-interfaces
  
  	MVKMTLFunction func = getMTLFunction(shaderConfig, pVertexSS, pVertexFB, _vertexModule, "Vertex");
  	id<MTLFunction> mtlFunc = func.getMTLFunction();
@@ -126,7 +126,7 @@ index 9019727..3804f9c 100644
  	shaderConfig.options.mslOptions.disable_rasterization = true;
  	setEmulatedReversedDepthViewportConfig(shaderConfig, implicit, false);
      addVertexInputToShaderConversionConfig(shaderConfig, pCreateInfo);
-+	mvkHighballAddUndescribedVertexInputs(shaderConfig, _vertexModule, pVertexSS);	// HIGHBALL lenient-interfaces
++	mvkTanninAddUndescribedVertexInputs(shaderConfig, _vertexModule, pVertexSS);	// TANNIN lenient-interfaces
  	addNextStageInputToShaderConversionConfig(shaderConfig, tcInputs);
  
  	// We need to compile this function three times, with no indexing, 16-bit indices, and 32-bit indices.
@@ -134,7 +134,7 @@ index 9019727..3804f9c 100644
      }
  
  	// Vertex attributes
-+	std::vector<uint32_t> boundLocations;	// HIGHBALL lenient-interfaces
++	std::vector<uint32_t> boundLocations;	// TANNIN lenient-interfaces
  	uint32_t vaCnt = pVI->vertexAttributeDescriptionCount;
  	for (uint32_t i = 0; i < vaCnt; i++) {
  		const VkVertexInputAttributeDescription* pVKVA = &pVI->pVertexAttributeDescriptions[i];
@@ -147,10 +147,10 @@ index 9019727..3804f9c 100644
  		}
  	}
  
-+	// HIGHBALL lenient-interfaces: Metal requires every attribute the vertex shader reads to be in the vertex
++	// TANNIN lenient-interfaces: Metal requires every attribute the vertex shader reads to be in the vertex
 +	// descriptor. Describe each one the app left out as four bytes at offset 0 of the first vertex buffer
 +	// the pipeline uses, or of a constant one-byte-stride layout when it uses none.
-+	if (mvkHighballLenientInterfaces()) {
++	if (mvkTanninLenientInterfaces()) {
 +		uint32_t dummyBufferIndex = 0;
 +		bool foundUsedBuffer = false;
 +		for (uint32_t i = 0; i < kMVKMaxBufferCount; i++) {
@@ -200,7 +200,7 @@ index 9019727..3804f9c 100644
  			VkFormat attachFmt = pRendInfo->pColorAttachmentFormats[caIdx];
  			MTLPixelFormat mtlPixFmt = getPixelFormats()->getMTLPixelFormat(attachFmt);
 +
-+			// HIGHBALL lenient-interfaces: Metal refuses a pipeline whose fragment output is float and whose
++			// TANNIN lenient-interfaces: Metal refuses a pipeline whose fragment output is float and whose
 +			// color attachment is an unsigned integer format, or the reverse ("output of type float4 is not
 +			// compatible with a MTLPixelFormatR32Uint color attachment"). Take a format of the output's kind
 +			// with the same bytes per pixel. pFragOutputs is filled only under HB_MVK_LENIENT_INTERFACES=1.
@@ -225,7 +225,7 @@ index 9019727..3804f9c 100644
 +						}
 +					}
 +					if (subFmt != MTLPixelFormatInvalid) {
-+						reportWarning(VK_ERROR_VALIDATION_FAILED, "HIGHBALL lenient-interfaces: fragment output %u does not match the kind of color attachment format %s; using %s.",
++						reportWarning(VK_ERROR_VALIDATION_FAILED, "TANNIN lenient-interfaces: fragment output %u does not match the kind of color attachment format %s; using %s.",
 +									  caLoc, getPixelFormats()->getName(attachFmt), getPixelFormats()->getName(subFmt));
 +						mtlPixFmt = subFmt;
 +					}

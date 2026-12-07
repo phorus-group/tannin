@@ -1,6 +1,6 @@
 #!/bin/zsh
-# Builds Highball's arm64 Wine loader (spike/wineloader/main.c, see the header there) for the signed
-# helper bundle Scripts/make-app.sh puts in Highball.app/Contents/Helpers/WineLoader.app.
+# Builds Tannin's arm64 Wine loader (spike/wineloader/main.c, see the header there) for the signed
+# helper bundle Scripts/make-app.sh puts in Tannin.app/Contents/Helpers/WineLoader.app.
 # Output: .build/wineloader/wine. Needs Xcode 26.4 or later for -x86_64_layout_emulation.
 set -euo pipefail
 cd "$(dirname "$0")/../.."

@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "highball",
+    name: "tannin",
     platforms: [.macOS(.v14)],
     products: [
-        .library(name: "HighballKit", targets: ["HighballKit"]),
-        .executable(name: "highball", targets: ["highball"]),
-        .executable(name: "HighballApp", targets: ["HighballApp"]),
+        .library(name: "TanninKit", targets: ["TanninKit"]),
+        .executable(name: "tannin", targets: ["tannin"]),
+        .executable(name: "TanninApp", targets: ["TanninApp"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.5.0"),
@@ -16,19 +16,19 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "HighballKit",
+            name: "TanninKit",
             dependencies: [.product(name: "CompatData", package: "CompatCheck")],
-            path: "Sources/HighballKit",
+            path: "Sources/TanninKit",
             swiftSettings: [.enableUpcomingFeature("StrictConcurrency")]),
         .executableTarget(
-            name: "highball",
-            dependencies: ["HighballKit", .product(name: "ArgumentParser", package: "swift-argument-parser")],
-            path: "Sources/highball"),
+            name: "tannin",
+            dependencies: ["TanninKit", .product(name: "ArgumentParser", package: "swift-argument-parser")],
+            path: "Sources/tannin"),
         .executableTarget(
-            name: "HighballApp",
-            dependencies: ["HighballKit", .product(name: "Sparkle", package: "Sparkle")],
-            path: "Sources/HighballApp",
+            name: "TanninApp",
+            dependencies: ["TanninKit", .product(name: "Sparkle", package: "Sparkle")],
+            path: "Sources/TanninApp",
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]),
-        .testTarget(name: "HighballKitTests", dependencies: ["HighballKit"], path: "Tests/HighballKitTests"),
+        .testTarget(name: "TanninKitTests", dependencies: ["TanninKit"], path: "Tests/TanninKitTests"),
     ]
 )

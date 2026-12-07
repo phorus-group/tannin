@@ -5,7 +5,7 @@ next to the same exception in native Apple silicon code. They back the report we
 about the hitch Forza Horizon 6 shows about once a second on every Mac we have heard from.
 
 If you play Forza Horizon 6 and see the hitch, the guide at
-https://gethighball.com/docs/rosetta-feedback/ shows how to send Apple a short report that points to ours.
+https://gettannin.com/docs/rosetta-feedback/ shows how to send Apple a short report that points to ours.
 You do not need these programs for that.
 
 ## What they measure
@@ -89,6 +89,6 @@ With busy threads (2026-10-08, same Mac): ud2/SIGILL 31.7 µs with 4 and 27.9 µ
 
 #### Configuration
 
-Mac mini (M4, 2024), 32 GB, macOS 27.0. The game numbers come from Wine 11 (CrossOver 26.3 sources) with Highball, an open source Wine front end.
+Mac mini (M4, 2024), 32 GB, macOS 27.0. The game numbers come from Wine 11 (CrossOver 26.3 sources) with Tannin, an open source Wine front end.
 
 </details>

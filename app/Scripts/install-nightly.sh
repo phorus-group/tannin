@@ -6,15 +6,15 @@
 # The agent does not run from this checkout. A launchd agent cannot read ~/Documents or
 # ~/Desktop (TCC answers "Operation not permitted" to every open, which showed up as zsh's
 # "can't open input file", exit 127, on the first scheduled run), while ~/Library and the rest
-# of the home are readable. So the agent keeps its own clones under ~/.highball-nightly, resets
+# of the home are readable. So the agent keeps its own clones under ~/.tannin-nightly, resets
 # them to origin/main, builds there and runs the nightly from there: it measures what is pushed,
-# not the working tree. Result: ~/.highball-nightly/latest.json, logs in ~/.highball-nightly/log,
-# per-launcher files in ~/.highball-nightly/highball/private/launcher-nightly.
+# not the working tree. Result: ~/.tannin-nightly/latest.json, logs in ~/.tannin-nightly/log,
+# per-launcher files in ~/.tannin-nightly/tannin/private/launcher-nightly.
 # Usage: Scripts/install-nightly.sh [--remove]
 set -eu
-LABEL=com.highball.launcher-nightly
+LABEL=com.tannin.launcher-nightly
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
-NIGHTLY="$HOME/.highball-nightly"
+NIGHTLY="$HOME/.tannin-nightly"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 if [ "${1:-}" = --remove ]; then launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true; rm -f "$PLIST"; echo "removed $LABEL (clones under $NIGHTLY kept)"; exit 0; fi
 APP_URL=$(git -C "$REPO" remote get-url origin 2>/dev/null || echo https://github.com/gauthierpiarrette/highball.git)
@@ -22,7 +22,7 @@ DB_URL=$(git -C "$REPO/../highball-db" remote get-url origin 2>/dev/null || echo
 mkdir -p "$HOME/Library/LaunchAgents" "$NIGHTLY/log"
 cat > "$NIGHTLY/run.sh" <<RUN
 #!/bin/zsh
-# Written by Scripts/install-nightly.sh (Highball). Resets the clones here to origin/main,
+# Written by Scripts/install-nightly.sh (Tannin). Resets the clones here to origin/main,
 # builds, and runs Scripts/launcher-nightly.sh from the app clone; arguments go to the nightly
 # (for instance --only steam). See install-nightly.sh for why this lives outside ~/Documents.
 set -u
@@ -39,8 +39,8 @@ for attempt in \$(seq 1 30); do
   [ "\$attempt" = 30 ] && { echo "nightly: no network after 5 minutes, nothing ran"; exit 1; }
   sleep 10
 done
-sync_repo "$APP_URL" highball && sync_repo "$DB_URL" highball-db || { echo "nightly: clone failed"; exit 1; }
-cd highball || exit 1
+sync_repo "$APP_URL" tannin && sync_repo "$DB_URL" highball-db || { echo "nightly: clone failed"; exit 1; }
+cd tannin || exit 1
 echo "nightly: app \$(git rev-parse --short HEAD), db \$(git -C ../highball-db rev-parse --short HEAD), \$(date '+%F %T')"
 swift build > build.log 2>&1 || { tail -5 build.log; echo "nightly: build failed"; exit 1; }
 Scripts/build-winlist.sh

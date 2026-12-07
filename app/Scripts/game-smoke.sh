@@ -17,8 +17,8 @@
 #        Scripts/game-smoke.sh 730 4465480 (only these appids)
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-HB="$ROOT/.build/debug/highball"; [ -x "$HB" ] || swift build --package-path "$ROOT" >/dev/null
-H="$HOME/Library/Application Support/Highball"
+HB="$ROOT/.build/debug/tannin"; [ -x "$HB" ] || swift build --package-path "$ROOT" >/dev/null
+H="$HOME/Library/Application Support/Tannin"
 ST="$H/bottles/Gaming/drive_c/Program Files (x86)/Steam/steamapps"
 OUT="$ROOT/private/game-smoke"; mkdir -p "$OUT"
 WINLIST="$ROOT/Scripts/winlist"   # CGWindowList helper built by Scripts/build-winlist.sh

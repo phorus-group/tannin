@@ -1,0 +1,324 @@
+import SwiftUI
+import TanninKit
+import UniformTypeIdentifiers
+
+struct GamePage: View {
+    @Environment(AppModel.self) private var model
+    let appid: Int
+
+    var body: some View {
+        if let game = model.game(appid) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Space.l) {
+                    Button { model.page = .games } label: { Label(T("game.back"), systemImage: "chevron.left") }
+                        .buttonStyle(LinkButtonStyle())
+                    HStack(alignment: .top, spacing: Space.xl) {
+                        Cover(name: game.name, hue: game.hue, art: game.art, width: Size.heroCover.width, height: Size.heroCover.height,
+                              dimmed: game.compat == .notSupported)
+                        VStack(alignment: .leading, spacing: Space.m) {
+                            StatusBadge(compat: game.compat)
+                            Text(game.name).font(TypeStyle.largeTitle).foregroundStyle(Palette.textPrimary.color).accessibilityAddTraits(.isHeader)
+                            actions(game)
+                        }
+                    }
+                    if game.compat == .notSupported {
+                        notSupported(game)
+                    } else {
+                        HStack(alignment: .top, spacing: Space.l) {
+                            VStack(alignment: .leading, spacing: Space.l) {
+                                compatCard(game)
+                                friendsCard(game)
+                            }
+                            details(game).frame(width: Size.sideColumn)
+                        }
+                    }
+                }
+                .padding(Space.xl)
+            }
+        } else {
+            EmptyState(symbol: "questionmark", title: T("library.title"), message: "") { EmptyView() }
+        }
+    }
+
+    @ViewBuilder private func actions(_ game: LibraryGame) -> some View {
+        let running = model.runningGames[game.appid]
+        if let running {
+            HStack(spacing: Space.s) {
+                Button(T("game.stop")) { model.stop(game) }.buttonStyle(PrimaryButtonStyle(large: true)).keyboardShortcut(".", modifiers: .command)
+                Text(T("game.running", running.formatted(date: .omitted, time: .shortened))).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                moreMenu(game)
+            }
+            Text(T("game.stop.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+        } else if model.startingGame == game.appid {
+            HStack(spacing: Space.s) {
+                ProgressView().controlSize(.small)
+                VStack(alignment: .leading) {
+                    Text(T("game.starting")).font(TypeStyle.headline)
+                    Text(T("game.starting.detail")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                }
+            }
+        } else if game.compat == .notSupported {
+            EmptyView()
+        } else if let installed = game.installed, installed.isFullyInstalled {
+            HStack(spacing: Space.s) {
+                Button(T("game.play")) { model.play(game, withFriends: false) }
+                    .buttonStyle(PrimaryButtonStyle(large: true)).keyboardShortcut(.defaultAction)
+                moreMenu(game)
+            }
+        } else if game.installed != nil {
+            HStack(spacing: Space.s) {
+                ProgressView().progressViewStyle(.linear).frame(width: Size.inlineProgress)
+                Button(T("game.installing.show")) { model.steamURL("steam://open/downloads") }.buttonStyle(SecondaryButtonStyle())
+            }
+        } else {
+            HStack(spacing: Space.s) {
+                Button(game.compat == .fails ? T("game.fails.install") : T("game.install")) { model.steamURL("steam://install/\(game.appid)") }
+                    .buttonStyle(game.compat == .fails ? AnyButtonStyle(SecondaryButtonStyle(large: true)) : AnyButtonStyle(PrimaryButtonStyle(large: true)))
+                moreMenu(game)
+            }
+            Text(T("game.install.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func moreMenu(_ game: LibraryGame) -> some View {
+        Menu(T("game.more")) {
+            if let folder = game.installed?.installFolder {
+                Button(T("game.menu.files")) { NSWorkspace.shared.activateFileViewerSelecting([folder]) }
+            }
+            Button(T("game.menu.log")) { model.openLog(model.steamBottle?.name ?? AppModel.steamBottleName) }
+            Button(T("game.menu.bottle")) { model.page = .bottle(AppModel.steamBottleName) }
+            Button(T("game.menu.store")) { model.steamURL("steam://store/\(game.appid)") }
+            Button(T("game.menu.report")) { model.reportProblem() }
+            if game.installed != nil { Button(T("game.menu.uninstall")) { model.steamURL("steam://uninstall/\(game.appid)") } }
+        }
+        .fixedSize()
+    }
+
+    private func compatCard(_ game: LibraryGame) -> some View {
+        Card {
+            SectionTitle(text: T("game.compat.title"))
+            switch game.compat {
+            case .works: Text(T("game.compat.works")).font(TypeStyle.body)
+            case .issues: Text(T("game.compat.issues")).font(TypeStyle.body)
+            case .fails: Text(T("game.compat.fails")).font(TypeStyle.body)
+            case .untested, .notSupported:
+                Text(T("game.compat.untested")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
+                Button(T("game.compat.report")) { model.reportProblem() }.buttonStyle(SecondaryButtonStyle())
+            }
+            if let notes = model.entry(game.appid)?.notes, !notes.isEmpty, game.compat != .untested {
+                Text(notes).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color).fixedSize(horizontal: false, vertical: true)
+            }
+            Divider().overlay(Palette.separator.color)
+            SectionTitle(text: T("game.anticheat.title"))
+            Text(antiCheatLine(game)).font(TypeStyle.body)
+        }
+    }
+
+    private func antiCheatLine(_ game: LibraryGame) -> String {
+        guard let name = game.antiCheat else { return T("game.anticheat.none") }
+        return game.kernelAntiCheat ? T("game.anticheat.kernel", name) : T("game.anticheat.user", name)
+    }
+
+    @ViewBuilder private func friendsCard(_ game: LibraryGame) -> some View {
+        Card {
+            SectionTitle(text: T("game.online.title"))
+            if model.runningGames[game.appid] != nil {
+                Text(T("game.online.solo")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(T("game.online.body")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: Space.s) {
+                    if game.installed?.isFullyInstalled == true {
+                        Button(T("game.online.play")) { model.play(game, withFriends: true) }.buttonStyle(SecondaryButtonStyle())
+                    }
+                    Button(T("game.online.friends")) { model.steamURL("steam://open/friends") }.buttonStyle(SecondaryButtonStyle())
+                    Button(T("game.online.guide")) { model.friendsSheetOpen = true }.buttonStyle(LinkButtonStyle())
+                }
+            }
+        }
+    }
+
+    private func details(_ game: LibraryGame) -> some View {
+        Card {
+            SectionTitle(text: T("game.details.title"))
+            InfoRow(label: T("game.details.store"), value: "Steam")
+            if let installed = game.installed, installed.sizeOnDisk > 0 {
+                InfoRow(label: T("game.details.size"), value: AppModel.bytes(installed.sizeOnDisk))
+            }
+            InfoRow(label: T("game.details.bottle"), value: AppModel.steamBottleName)
+            if let renderer = game.renderer {
+                InfoRow(label: T("game.details.graphics"), value: Renderer(rawValue: renderer).map(Renderer.displayName) ?? renderer)
+            }
+        }
+    }
+
+    private func notSupported(_ game: LibraryGame) -> some View {
+        Card {
+            SectionTitle(text: T("game.notSupported.title"))
+            Text(T("game.notSupported.body", game.name, game.antiCheat ?? "")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
+            Divider().overlay(Palette.separator.color)
+            SectionTitle(text: T("game.notSupported.other"))
+            Text(T("game.notSupported.none")).font(TypeStyle.body).foregroundStyle(Palette.textSecondary.color)
+        }
+    }
+}
+
+struct AnyButtonStyle: ButtonStyle {
+    private let make: (Configuration) -> AnyView
+    init<S: ButtonStyle>(_ style: S) { make = { AnyView(style.makeBody(configuration: $0)) } }
+    func makeBody(configuration: Configuration) -> some View { make(configuration) }
+}
+
+struct SteamPage: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Space.l) {
+                HStack(spacing: Space.m) {
+                    Image(systemName: "gamecontroller").font(.system(size: Size.iconMedium)).foregroundStyle(Palette.accent.color)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: Space.xs) {
+                        PageTitle(text: T("steam.title"))
+                        Text(status).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                    }
+                    Spacer()
+                    if model.steamBottle == nil {
+                        Button(T("steam.install")) { model.setupPage = .steamOffer; model.showSetup = true }.buttonStyle(PrimaryButtonStyle())
+                    } else {
+                        if model.steamRunning { Button(T("steam.quit")) { model.stopSteam() }.buttonStyle(SecondaryButtonStyle()) }
+                        Button(T("steam.open")) { model.openSteam() }.buttonStyle(PrimaryButtonStyle())
+                    }
+                }
+                if model.steamBottle == nil {
+                    Text(T("steam.missing.body")).font(TypeStyle.body)
+                } else {
+                    if model.macSteamOpen {
+                        Banner(.warning, title: T("macSteam.warning")) {
+                            Button(T("macSteam.quit")) { model.quitMacSteam() }.buttonStyle(SecondaryButtonStyle())
+                        }
+                    }
+                    Card {
+                        InfoRow(label: T("steam.info.bottle"), value: AppModel.steamBottleName)
+                        InfoRow(label: T("steam.info.games"), value: "\(model.games.filter { $0.installed?.isFullyInstalled == true }.count)")
+                    }
+                    Card {
+                        SectionTitle(text: T("steam.repair"))
+                        Text(T("steam.repair.hint")).font(TypeStyle.body).foregroundStyle(Palette.textSecondary.color)
+                        Button(T("steam.repair")) { model.repairSteam() }.buttonStyle(SecondaryButtonStyle())
+                    }
+                }
+            }
+            .padding(Space.xl)
+        }
+    }
+
+    private var status: String {
+        model.steamBottle == nil ? T("steam.status.missing") : model.steamRunning ? T("steam.status.running") : T("steam.status.off")
+    }
+}
+
+struct BottlesPage: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Space.l) {
+                HStack {
+                    PageTitle(text: T("bottles.title"))
+                    Spacer()
+                    Button(T("bottles.new")) { model.newBottleOpen = true }.buttonStyle(SecondaryButtonStyle())
+                }
+                Text(T("bottles.intro")).font(TypeStyle.body).foregroundStyle(Palette.textSecondary.color)
+                if model.bottles.isEmpty {
+                    EmptyState(symbol: "shippingbox", title: T("bottles.empty.title"), message: T("bottles.empty.body")) { EmptyView() }
+                } else {
+                    Card {
+                        ForEach(model.bottles, id: \.name) { bottle in
+                            Button { model.page = .bottle(bottle.name) } label: {
+                                HStack(spacing: Space.m) {
+                                    Image(systemName: "shippingbox").font(TypeStyle.rowSymbol).foregroundStyle(Palette.accent.color)
+                                    VStack(alignment: .leading, spacing: Space.xs) {
+                                        Text(bottle.name).font(TypeStyle.headline)
+                                        Text(T("bottles.row", bottle.settings.pins.count, model.size(of: bottle)))
+                                            .font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right").foregroundStyle(Palette.textSecondary.color)
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            if bottle.name != model.bottles.last?.name { Divider().overlay(Palette.separator.color) }
+                        }
+                    }
+                }
+            }
+            .padding(Space.xl)
+        }
+    }
+}
+
+struct BottlePage: View {
+    @Environment(AppModel.self) private var model
+    let name: String
+    @State private var choosing = false
+
+    var body: some View {
+        if let bottle = model.bottles.first(where: { $0.name == name }) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Space.l) {
+                    Button { model.page = .bottles } label: { Label(T("bottles.title"), systemImage: "chevron.left") }.buttonStyle(LinkButtonStyle())
+                    HStack {
+                        PageTitle(text: bottle.name)
+                        Spacer()
+                        Button(T("bottle.finder")) { NSWorkspace.shared.activateFileViewerSelecting([bottle.url]) }.buttonStyle(SecondaryButtonStyle())
+                        Button(T("bottle.run")) { choosing = true }.buttonStyle(PrimaryButtonStyle())
+                    }
+                    Card {
+                        SectionTitle(text: T("bottle.programs"))
+                        ForEach(bottle.settings.pins, id: \.id) { pin in Text(pin.name).font(TypeStyle.body) }
+                    }
+                    Card {
+                        SectionTitle(text: T("bottle.settings"))
+                        InfoRow(label: T("bottle.windows"), value: windowsName(bottle.settings.windowsVersion))
+                        InfoRow(label: T("bottle.graphics"), value: T("bottle.graphics.auto"))
+                        Toggle(isOn: Binding(get: { bottle.settings.retinaAt100 }, set: { on in
+                            var b = bottle; b.settings.retinaAt100 = on; try? b.save(); model.reloadBottles()
+                        })) {
+                            VStack(alignment: .leading, spacing: Space.xs) {
+                                Text(T("bottle.retina")).font(TypeStyle.body)
+                                Text(T("bottle.retina.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                            }
+                        }
+                        .toggleStyle(.switch)
+                        InfoRow(label: T("bottle.engine"), value: model.engine(for: bottle)?.manifest.displayName ?? bottle.settings.engineID, mono: true)
+                        InfoRow(label: T("bottle.size"), value: model.size(of: bottle))
+                        InfoRow(label: T("bottle.location"), value: bottle.url.path, mono: true)
+                    }
+                    HStack {
+                        Spacer()
+                        Button(T("bottle.delete")) { model.bottleToDelete = bottle }.buttonStyle(SecondaryButtonStyle(destructive: true))
+                    }
+                }
+                .padding(Space.xl)
+            }
+            .fileImporter(isPresented: $choosing, allowedContentTypes: Self.programTypes) { result in
+                if case .success(let url) = result { model.run(url, in: bottle) }
+            }
+        }
+    }
+
+    static var programTypes: [UTType] {
+        ["exe", "msi", "bat"].compactMap { UTType(filenameExtension: $0) }
+    }
+}
+
+func windowsName(_ version: WindowsVersion) -> String {
+    switch version {
+    case .win7: "Windows 7"
+    case .win8: "Windows 8"
+    case .win81: "Windows 8.1"
+    case .win10: "Windows 10"
+    case .win11: "Windows 11"
+    }
+}

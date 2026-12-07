@@ -16,7 +16,7 @@ Result on Resident Evil Village (Gold Edition demo, D3DMetal, r5), three variant
    streams selected: identical to 2.
 
 So RE Engine's movie player does not skip a movie that cannot be read; it waits for frames. The
-fix for highball#154 is a demuxer that delivers them, i.e. the winegstreamer deadlock itself
+fix for TANNINCITE#154 is a demuxer that delivers them, i.e. the winegstreamer deadlock itself
 (private/drafts/winehq-re-village-wmvcore.md). The stub may still serve a game that handles a
 failed movie gracefully but imports mfreadwrite statically (the Caretaker's mfplat="" trick kills
 such a game at load, as it did here).

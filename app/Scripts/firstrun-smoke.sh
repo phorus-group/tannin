@@ -4,7 +4,7 @@
 # did nothing. Every other check assumes an engine already exists; this one starts from nothing.
 #
 # Installs the engine from the SHIPPED bundled manifest (the exact bytes a real first run pulls)
-# into a throwaway HIGHBALL_HOME and asserts the engine lists. With --screen it also launches the
+# into a throwaway TANNIN_HOME and asserts the engine lists. With --screen it also launches the
 # app on an empty home, confirms it shows onboarding (no engine yet), and — because getStarted
 # then downloads ~250 MB and waits ~90 s for the first boot — leaves that to a human; the
 # headless half is what CI runs. Records private/firstrun-smoke/latest.json.
@@ -12,8 +12,8 @@
 # Usage: Scripts/firstrun-smoke.sh [--screen]
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-HB="$ROOT/.build/debug/highball"; [ -x "$HB" ] || swift build --package-path "$ROOT" >/dev/null
-MAN="$ROOT/dist/Highball.app/Contents/Resources/engine-manifest.json"
+HB="$ROOT/.build/debug/tannin"; [ -x "$HB" ] || swift build --package-path "$ROOT" >/dev/null
+MAN="$ROOT/dist/Tannin.app/Contents/Resources/engine-manifest.json"
 [ -f "$MAN" ] || MAN="$ROOT/spike/engine-manifest.json"
 H="${FIRSTRUN_SMOKE_HOME:-${TMPDIR:-/tmp}/hb-firstrun-smoke}"; rm -rf "$H"; mkdir -p "$H"
 OUT="$ROOT/private/firstrun-smoke"; mkdir -p "$OUT"
@@ -40,17 +40,17 @@ done
 
 echo "== install the engine into an empty home (the first-run download)"
 t0=$(date +%s)
-HIGHBALL_HOME="$H" "$HB" engine install "$MAN" 2>&1 | tail -2 || fail "engine install errored"
+TANNIN_HOME="$H" "$HB" engine install "$MAN" 2>&1 | tail -2 || fail "engine install errored"
 echo "   took $(( $(date +%s) - t0 ))s"
-HIGHBALL_HOME="$H" "$HB" engine list 2>&1 | grep -q . || fail "engine list is empty after install"
-echo "   engine: $(HIGHBALL_HOME="$H" "$HB" engine list 2>&1 | head -1)"
+TANNIN_HOME="$H" "$HB" engine list 2>&1 | grep -q . || fail "engine list is empty after install"
+echo "   engine: $(TANNIN_HOME="$H" "$HB" engine list 2>&1 | head -1)"
 
 if [ "${1:-}" = "--screen" ]; then
-  APP="$ROOT/dist/Highball.app/Contents/MacOS/Highball"; WL="$ROOT/Scripts/winlist"
+  APP="$ROOT/dist/Tannin.app/Contents/MacOS/Tannin"; WL="$ROOT/Scripts/winlist"
   E="$H/empty"; rm -rf "$E"; mkdir -p "$E"       # truly empty: no engine, must show onboarding
-  pkill -f "dist/Highball.app/Contents/MacOS/Highball" 2>/dev/null; sleep 1
-  HIGHBALL_HOME="$E" "$APP" >/dev/null 2>&1 &
-  sleep 1; pid=$(pgrep -n -f "dist/Highball.app/Contents/MacOS/Highball")
+  pkill -f "dist/Tannin.app/Contents/MacOS/Tannin" 2>/dev/null; sleep 1
+  TANNIN_HOME="$E" "$APP" >/dev/null 2>&1 &
+  sleep 1; pid=$(pgrep -n -f "dist/Tannin.app/Contents/MacOS/Tannin")
   n=0; until "$WL" 2>/dev/null | grep -E "pid=$pid" | grep -q on=true || [ $n -ge 20 ]; do sleep 1; n=$((n+1)); done
   sleep 4; id=$("$WL" 2>/dev/null | grep -E "pid=$pid" | grep on=true | head -1 | awk '{print $1}')
   [ -n "$id" ] && screencapture -x -l "$id" "$OUT/onboarding.png" && echo "   onboarding capture: private/firstrun-smoke/onboarding.png (should offer Get Started, not an empty library)"

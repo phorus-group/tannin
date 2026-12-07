@@ -14,7 +14,7 @@
 # signaled grew by one list node per lost race: the pool ran out ("msync: warn: node memory pool
 # exhausted" on every allocation after that) and the wineserver grew until the Mac ran out of
 # memory. The same change in source form, against CrossOver 26.3's newer msync, is
-# highball-engine's patches/0014-msync-unregister-early-return.patch.
+# tannin-engine's patches/0014-msync-unregister-early-return.patch.
 # Usage: Scripts/build-wine10-msync.sh [tag]   -> prints the archive's sha256 and size
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -26,7 +26,7 @@ NTDLL_SHA=8eae29d1f367cdb32932a03b62d8503c7035dc2e783c638fb7bc69be85ab04e2
 OUT=dist/wine10-msync; rm -rf "$OUT"; mkdir -p "$OUT/out" dist
 
 # The engine installer's download cache has the archive on any Mac that installed the default engine.
-ARCHIVE="$HOME/Library/Application Support/Highball/downloads/WS12WineSikarugir10.0_6.tar.xz"
+ARCHIVE="$HOME/Library/Application Support/Tannin/downloads/WS12WineSikarugir10.0_6.tar.xz"
 if [[ ! -f "$ARCHIVE" || "$(shasum -a 256 "$ARCHIVE" | cut -d' ' -f1)" != "$WINE_SHA" ]]; then
   ARCHIVE=dist/WS12WineSikarugir10.0_6.tar.xz
   [[ -f "$ARCHIVE" ]] || curl -fL --retry 3 -o "$ARCHIVE" "$WINE_URL"
