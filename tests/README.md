@@ -3,12 +3,55 @@
 [![GitHub license](https://img.shields.io/badge/license-GPL%203.0-blue.svg?style=flat)](LICENSE)
 
 Scripts that run on phorus group's own test Macs. They install each store client from its recipe,
-run each game of the game list through the checks, and write each result as a record into
-`compat-data`.
+start it, and write each result as a record into `compat-data`.
+
+### Table of contents
+
+- [daily.sh](#dailysh)
+- [Daily run on a test Mac](#daily-run-on-a-test-mac)
+- [Building and contributing](#building-and-contributing)
+- [Authors and acknowledgment](#authors-and-acknowledgment)
+
+## daily.sh
+
+```bash
+tests/daily.sh --engine engine-build/build/stage
+tests/daily.sh --release v2026.12.1-1a2b3c4 --launchers "steam epic-games" --publish
+```
+
+For each launcher recipe in `compat-data/recipes/launchers/`, the script makes a new prefix in
+`tests/.work/<date>/prefixes/`, and runs these checks.
+
+| Check | Passes when |
+|---|---|
+| `wineboot` | `wine wineboot -i` exits 0 |
+| `installer` | Each installer step downloads, matches its SHA-256 when the recipe has one, and exits 0 within 10 minutes |
+| `pin-file` | The file of the recipe's pin exists in the prefix |
+| `pin-runs` | A process of the pin's executable runs `--run-seconds` after the start, 180 by default |
+
+`--release` downloads the engine of that release with `gh`. `--dry-run` checks the arguments and
+the recipes and starts nothing. The script exits 1 when a check fails. More than `MAX_PROCESSES`
+processes with `.exe` in their command line, 20 by default, stop the prefix.
+
+## Daily run on a test Mac
+
+Clone `tannin` to `~/tannin-daily`, sign `gh` in with the token of
+[02-test-accounts.md](docs/conventions/02-test-accounts.md), then load the `launchd` job:
+
+```bash
+cp tests/app.tannin.daily.plist ~/Library/LaunchAgents/
+launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/app.tannin.daily.plist
+```
+
+It runs at 05:00 from the newest release tag and writes its output to `/Users/Shared/tannin-daily.log`.
 
 ## Building and contributing
 
-See [Contributing guidelines](../CONTRIBUTING.md).
+See [Contributing guidelines](../CONTRIBUTING.md) and the conventions:
+
+- [01-runners.md](docs/conventions/01-runners.md)
+- [02-test-accounts.md](docs/conventions/02-test-accounts.md)
+- [03-records.md](docs/conventions/03-records.md)
 
 ## Authors and acknowledgment
 

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>app.tannin.daily</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>-lc</string>
+    <string>cd "$HOME/tannin-daily" &amp;&amp; git fetch -q --tags origin &amp;&amp; tag="$(git tag --list 'v*' --sort=-v:refname | sed -n 1p)" &amp;&amp; git checkout -q "$tag" &amp;&amp; tests/daily.sh --release "$tag" --publish</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>5</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>/Users/Shared/tannin-daily.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/Shared/tannin-daily.log</string>
+</dict>
+</plist>
