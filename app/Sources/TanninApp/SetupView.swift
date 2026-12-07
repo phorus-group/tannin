@@ -166,7 +166,7 @@ private struct ChecksCard: View {
         let c = model.checks()
         VStack(alignment: .leading, spacing: Space.l) {
             Card {
-                row(true, T("setup.checks.macos.ok", c.macOS))
+                row(c.macOSSupported, T("setup.checks.macos.ok", c.macOS))
                 Divider().overlay(Palette.separator.color)
                 if c.needsRosetta {
                     row(c.rosetta, c.rosetta ? T("setup.checks.rosetta.ok") : T("setup.checks.rosetta.missing"))

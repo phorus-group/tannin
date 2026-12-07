@@ -25,7 +25,7 @@ if grep -rq "Bundle\.module" Sources/TanninApp; then echo "error: Sources/Tannin
 SDK_VERSION=$(xcrun --show-sdk-version)
 ARCHS=(--arch arm64 --arch x86_64)
 swift build -c "$CONFIG" "${ARCHS[@]}" --product TanninApp \
-  -Xlinker -platform_version -Xlinker macos -Xlinker 14.0 -Xlinker "$SDK_VERSION"
+  -Xlinker -platform_version -Xlinker macos -Xlinker 27.0 -Xlinker "$SDK_VERSION"
 APP=dist/Tannin.app
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 BIN_DIR=$(swift build -c "$CONFIG" "${ARCHS[@]}" --show-bin-path)
@@ -80,7 +80,7 @@ cat > "$HELPER/Contents/Info.plist" <<PLIST
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
   <key>CFBundleVersion</key><string>${VERSION}</string>
   <key>LSBackgroundOnly</key><true/>
-  <key>LSMinimumSystemVersion</key><string>26.5</string>
+  <key>LSMinimumSystemVersion</key><string>27.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.games</string>
 </dict></plist>
 PLIST
@@ -108,7 +108,7 @@ if [ -n "${ENGINE_ARCHIVE:-}" ]; then
   sha="$(shasum -a 256 "$archive" | cut -d' ' -f1)"
   name="$(basename "$archive" .tar.xz)"
   jq -n --arg url "file://$archive" --arg sha "$sha" --arg id "x64-${name#tannin-engine-x86_64-}" --arg version "tannin engine ${name#tannin-engine-x86_64-}" \
-    '{id: $id, displayName: $version, arch: "x86_64", minMacOS: "26.0", requires: ["rosetta2"],
+    '{id: $id, displayName: $version, arch: "x86_64", minMacOS: "27.0", requires: ["rosetta2"],
       components: {wine: {kind: "engine", url: $url, sha256: $sha, license: "LGPL-2.1-or-later", extract: {into: "engine"}, version: $version}}}' \
     > "$APP/Contents/Resources/engine-manifest.json"
 else
@@ -141,7 +141,7 @@ cp ../compat-data/LICENSE "$APP/Contents/Resources/licenses/compat-data-LICENSE"
 # cannot read .icon files and for the views that draw the icon themselves. A release needs Assets.car.
 cp Resources/AppIcon.icns Resources/AppIcon.png "$APP/Contents/Resources/"
 ICONTMP=$(mktemp -d)
-if xcrun actool "$PWD/Resources/AppIcon.icon" --compile "$ICONTMP" --platform macosx --minimum-deployment-target 14.0 \
+if xcrun actool "$PWD/Resources/AppIcon.icon" --compile "$ICONTMP" --platform macosx --minimum-deployment-target 27.0 \
      --app-icon AppIcon --output-partial-info-plist "$ICONTMP/partial.plist" >"$ICONTMP/actool.log" 2>&1 && [ -f "$ICONTMP/Assets.car" ]; then
   cp "$ICONTMP/Assets.car" "$APP/Contents/Resources/"
 elif [ "$CONFIG" = release ]; then
@@ -165,7 +165,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleVersion</key><string>${VERSION}</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleIconName</key><string>AppIcon</string>
-  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>LSMinimumSystemVersion</key><string>27.0</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>SUFeedURL</key><string>${FEED_URL}</string>
   <key>SUPublicEDKey</key><string>${ED_PUBLIC_KEY}</string>

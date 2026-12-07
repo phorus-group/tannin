@@ -2,6 +2,7 @@ import Foundation
 
 public enum AppSettings {
     public static let domain = "app.tannin.Tannin"
+    public static let minimumMacOS = 27
     public static let startSteamKey = "startSteam"
     public static let quitSteamKey = "quitSteam"
     public static let checkUpdatesKey = "SUEnableAutomaticChecks"

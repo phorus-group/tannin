@@ -61,6 +61,8 @@ and GOG libraries. [app/README.md](app/README.md) describes both.
 
 ### Installing
 
+tannin needs macOS 27 or later.
+
 tannin will not be signed with an Apple Developer ID, and macOS will refuse it on the first start.
 These are the steps of Apple's page [Safely open apps on your Mac](https://support.apple.com/en-us/102445).
 
@@ -85,9 +87,9 @@ brew install --cask tannin
 
 ### The first start
 
-The setup window opens when no engine is installed. It checks the Mac, offers to install Rosetta
-when it is missing, downloads and unpacks the engine, and then offers to install Steam. Installing
-Steam makes the bottle `Steam`, downloads the Steam installer, checks it against the SHA-256 of the
+The setup window opens when no engine is installed. It checks that the Mac runs macOS 27 or
+later, offers to install Rosetta when it is missing, downloads and unpacks the engine, and then
+offers to install Steam. Installing Steam makes the bottle `Steam`, downloads the Steam installer, checks it against the SHA-256 of the
 Steam recipe, runs it, and starts Steam until its window and sign-in appear. Signing in is done in
 the Steam window, with the Steam account.
 

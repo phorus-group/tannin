@@ -33,7 +33,7 @@ public enum MacAppStub {
           <key>CFBundleShortVersionString</key><string>1.0</string>
           <key>CFBundleVersion</key><string>1</string>
           <key>CFBundleIconFile</key><string>icon</string>
-          <key>LSMinimumSystemVersion</key><string>14.0</string>
+          <key>LSMinimumSystemVersion</key><string>27.0</string>
           <key>LSUIElement</key><true/>
         </dict></plist>
         """

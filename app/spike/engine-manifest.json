@@ -2,7 +2,7 @@
   "id": "x64-tannin-2026.12.1",
   "displayName": "tannin engine 2026.12.1",
   "arch": "x86_64",
-  "minMacOS": "26.0",
+  "minMacOS": "27.0",
   "requires": [
     "rosetta2"
   ],

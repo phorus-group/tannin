@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "tannin",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS("27.0")],
     products: [
         .library(name: "TanninKit", targets: ["TanninKit"]),
         .executable(name: "tannin", targets: ["tannin"]),

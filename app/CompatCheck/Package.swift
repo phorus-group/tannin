@@ -4,7 +4,7 @@ import PackageDescription
 
 let package = Package(
     name: "CompatCheck",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS("27.0")],
     products: [
         .library(name: "CompatData", targets: ["CompatData"]),
         .executable(name: "compat-check", targets: ["compat-check"]),
