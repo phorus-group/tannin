@@ -4,6 +4,9 @@ Steps that need a person with owner rights, an account or a password. Each one h
 exact command where a command exists. They are in the order of the milestones of the
 implementation plan.
 
+`PROJECTS` in the commands is the folder with the `tannin` repository and the `tannin-forks`
+folder side by side. From the `tannin` repository, `export PROJECTS="$(cd .. && pwd)"` sets it.
+
 ## Milestone 1
 
 ### Check the name
@@ -23,7 +26,7 @@ Name it `tannin-app`, on the free plan.
 Then, from this Mac, with `gh` signed in as an owner of the organisation:
 
 ```bash
-cd /Users/irios/Documents/projects/tannin
+cd "$PROJECTS"/tannin
 gh repo create tannin-app/tannin --public --source=. --remote=origin --push
 gh api -X PUT repos/tannin-app/tannin/environments/production
 ```
@@ -62,7 +65,7 @@ In the organisation's Actions settings, set "Require approval for all external c
 The required status has to exist once before it can be required, so a pull request runs first:
 
 ```bash
-cd /Users/irios/Documents/projects/tannin
+cd "$PROJECTS"/tannin
 git switch -c feat/first-check
 git commit --allow-empty -m "Run the default workflow once"
 git push -u origin feat/first-check
@@ -118,7 +121,7 @@ Create the public repository `tannin-app/wine` on GitHub, empty, then push every
 Mac:
 
 ```bash
-cd /Users/irios/Documents/projects/tannin-forks/wine
+cd "$PROJECTS"/tannin-forks/wine
 git remote add origin git@github.com:tannin-app/wine.git
 git push origin main upstream codeweavers/26.3.0
 gh repo edit tannin-app/wine --default-branch main
@@ -132,7 +135,7 @@ organisation values.
 Push the branch with `mac.c.make.yml` and `mac.engine.make.yml` and open its pull request:
 
 ```bash
-cd /Users/irios/Documents/projects/tannin-forks/phorus-workflows
+cd "$PROJECTS"/tannin-forks/phorus-workflows
 git push -u origin tannin-mac-workflows
 gh pr create --repo phorus-group/workflows --base main --head tannin-mac-workflows --title "Add macOS workflows for C builds and the Wine engine" --body ""
 ```
@@ -143,7 +146,7 @@ The callers use `@main`. The tannin and wine workflows run only after this pull 
 
 ```bash
 for name in make-build-action mac-sign-action; do
-  cd /Users/irios/Documents/projects/tannin-forks/$name
+  cd "$PROJECTS"/tannin-forks/$name
   gh repo create phorus-group/$name --public --source=. --remote=origin --push
 done
 ```
@@ -186,7 +189,7 @@ The branch `tannin-mac-workflows` of `tannin-forks/phorus-workflows` now also ha
 
 ```bash
 for name in cargo-test-action swift-build-action swift-test-action sparkle-appcast-action homebrew-cask-bump-action; do
-  cd /Users/irios/Documents/projects/tannin-forks/$name
+  cd "$PROJECTS"/tannin-forks/$name
   gh repo create phorus-group/$name --public --source=. --remote=origin --push
 done
 ```
@@ -194,7 +197,7 @@ done
 ### Repository homebrew-tap
 
 ```bash
-cd /Users/irios/Documents/projects/tannin-forks/homebrew-tap
+cd "$PROJECTS"/tannin-forks/homebrew-tap
 gh repo create tannin-app/homebrew-tap --public --source=. --remote=origin --push
 gh api -X PATCH repos/tannin-app/homebrew-tap -f allow_auto_merge=true
 ```
@@ -215,7 +218,7 @@ gh secret set HOMEBREW_TAP_TOKEN --repo tannin-app/tannin --env production
 Generate the key pair on a Mac, from the Sparkle release the app uses:
 
 ```bash
-cd /Users/irios/Documents/projects/tannin-forks/downloads/sparkle
+cd "$PROJECTS"/tannin-forks/downloads/sparkle
 x/bin/generate_keys
 x/bin/generate_keys -x sparkle-private-key.txt
 gh secret set SPARKLE_PRIVATE_KEY --repo tannin-app/tannin --env production < sparkle-private-key.txt
@@ -266,7 +269,7 @@ published release with an engine archive.
 ### First merge of a Wine release
 
 ```bash
-cd /Users/irios/Documents/projects/tannin-forks/wine
+cd "$PROJECTS"/tannin-forks/wine
 git fetch winehq tag <newest wine tag>
 git switch -c merge/<newest wine tag> main
 git merge --no-ff <newest wine tag>
@@ -293,7 +296,7 @@ macOS 27". Installing them needs an administrator password:
 sudo rm -rf /Library/Developer/CommandLineTools
 sudo xcode-select --install
 sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
-brew audit --cask --strict /Users/irios/Documents/projects/tannin-forks/homebrew-tap/Casks/tannin.rb
+brew audit --cask --strict "$PROJECTS"/tannin-forks/homebrew-tap/Casks/tannin.rb
 ```
 
 ### Repositories dxmt and mesa
@@ -305,12 +308,12 @@ to DXMT or Mesa upstream follows that project's own `AGENTS.md`.
 
 ```bash
 for name in dxmt mesa; do
-  cd /Users/irios/Documents/projects/tannin-forks/$name
+  cd "$PROJECTS"/tannin-forks/$name
   gh repo create tannin-app/$name --public --source=. --remote=origin
   git push origin main upstream
   gh repo edit tannin-app/$name --default-branch main
 done
-cd /Users/irios/Documents/projects/tannin-forks/dxmt
+cd "$PROJECTS"/tannin-forks/dxmt
 git push origin mullion
 ```
 
@@ -320,7 +323,7 @@ Mach9. The push of milestone 3 carries it.
 ### Meson action and workflow
 
 ```bash
-cd /Users/irios/Documents/projects/tannin-forks/meson-build-action
+cd "$PROJECTS"/tannin-forks/meson-build-action
 gh repo create phorus-group/meson-build-action --public --source=. --remote=origin --push
 ```
 
@@ -345,13 +348,11 @@ engine, so Steam itself needs the decision below.
 ### Repository wine, arm64 branch
 
 ```bash
-cd /Users/irios/Documents/projects/tannin-forks/wine
+cd "$PROJECTS"/tannin-forks/wine
 git push origin arm64
 ```
 
 ### Decision on the arm64 entitlement
 
-Write down one of the options of
-`/Users/irios/Documents/projects/macos-wine-gaming/docs/without-apple-program.md`. They are the
-64-bit-only engine, friends staying on macOS 27, and a paid membership used only to sign the arm64
-loader.
+Write down one of the options for the arm64 loader. They are the 64-bit-only engine, friends
+staying on macOS 27, and a paid membership used only to sign the arm64 loader.
