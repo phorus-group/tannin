@@ -107,8 +107,11 @@ final class AppModel {
 
     static func gameDirectories() -> [URL] {
         var dirs: [URL] = []
-        if let res = Bundle.main.resourceURL { dirs.append(res.appending(path: "db-games")) }
-        dirs.append(sourceTree.appending(path: "compat-data/games"))
+        if let res = Bundle.main.resourceURL, FileManager.default.fileExists(atPath: res.appending(path: "db-games").path) {
+            dirs.append(res.appending(path: "db-games"))
+        } else {
+            dirs.append(sourceTree.appending(path: "compat-data/games"))
+        }
         return dirs
     }
 
