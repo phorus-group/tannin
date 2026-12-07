@@ -9,15 +9,10 @@ Each file under `.github/workflows/` is a thin caller of a reusable workflow of
 |---|---|---|
 | `default.yml` | Pull request to `main`, push to `main`, published release, by hand | Lists the changed folders, runs the job of each changed folder, then one "Enforce all checks" |
 | `ci-assistant.yml` | `/ci-assistant` comments, Mondays at 06:00 for cleanup, by hand with a run id | The CI assistant |
-
-Four more callers will be added with the work that needs them.
-
-| File | Trigger | What it will do |
-|---|---|---|
-| `draft-release.yml` | By hand | Make a draft release with a CalVer tag |
-| `release-reminder.yml` | Mondays at 09:00 | Post to Slack when unreleased commits wait |
-| `vulnerability.yml` | Daily at 12:00 | Run Trivy over the Swift and Cargo manifests |
-| `upstream-watch.yml` | Mondays at 07:00 | Open an issue for each new upstream release |
+| `draft-release.yml` | By hand | Makes a draft release with a CalVer tag |
+| `release-reminder.yml` | Mondays at 09:00 | Posts to Slack when unreleased commits wait |
+| `vulnerability.yml` | Daily at 12:00 | Runs Trivy over the Swift and Cargo manifests |
+| `upstream-watch.yml` | Mondays at 07:00 | Opens an issue for each new upstream release |
 
 `default.yml` runs a folder job when its folder changed, or when a folder it depends on changed.
 
