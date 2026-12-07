@@ -8,6 +8,7 @@ start it, and write each result as a record into `compat-data`.
 ### Table of contents
 
 - [daily.sh](#dailysh)
+- [layers.sh](#layerssh)
 - [Daily run on a test Mac](#daily-run-on-a-test-mac)
 - [Building and contributing](#building-and-contributing)
 - [Authors and acknowledgment](#authors-and-acknowledgment)
@@ -32,6 +33,21 @@ For each launcher recipe in `compat-data/recipes/launchers/`, the script makes a
 `--release` downloads the engine of that release with `gh`. `--dry-run` checks the arguments and
 the recipes and starts nothing. The script exits 1 when a check fails. More than `MAX_PROCESSES`
 processes with `.exe` in their command line, 20 by default, stop the prefix.
+
+## layers.sh
+
+```bash
+make -C tests/feature-support
+tests/layers.sh --engine engine-build/build/stage --layers "wined3d dxmt"
+```
+
+`feature-support/check-feature-support.c` is a Windows console program built with llvm-mingw. It
+prints the DXGI adapter, the Direct3D 11 feature level, and the Direct3D 12 feature level, shader
+model, tiled resources, resource binding, ray tracing and mesh shader tiers, or the error of each
+device creation, as JSON. `layers.sh` runs it in a new prefix once per DXGI layer, chosen with a
+`WINE_COMPATDB` rule, and writes `compat-data/records/layers/feature-support-<date>.json` with the
+output, the exit code and the compatdb lines of each run. The games of the list and the user's own
+D3DMetal will be added as rows when the game list exists.
 
 ## Daily run on a test Mac
 

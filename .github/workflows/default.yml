@@ -158,7 +158,9 @@ jobs:
     with:
       runs-on: macos-26
       working-directory: tests
-      scripts: daily.sh --release v0.0.0
+      scripts: |
+        daily.sh --release v0.0.0
+        layers.sh --engine engine
       disable-enforce-all-checks: true
 
   enforce-all-checks:

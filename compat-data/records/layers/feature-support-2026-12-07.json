@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-07",
+  "chip": "Apple M2 Pro",
+  "macos": "27.0.1",
+  "engine": "wine-11.23",
+  "program": "tests/feature-support/check-feature-support.exe",
+  "provenance": "tests/layers.sh on a phorus group Mac",
+  "layers": [
+    {
+      "layer": "wined3d",
+      "exit": 0,
+      "output": {
+        "dxgi": {
+          "adapter": "NVIDIA GeForce 8800 GTX",
+          "vendor": "0x10de",
+          "device": "0x0191",
+          "video_memory_mb": 25559
+        },
+        "d3d11": {
+          "feature_level": "10_1"
+        },
+        "d3d12": {
+          "error": "0x80004005"
+        }
+      },
+      "compatdb": [
+        "compatdb: check-feature-support.exe [x86_64]",
+        "compatdb:   dxgi = wined3d, WINE_COMPATDB line 1: <engine>/lib/wine/dxgi/wined3d/x86_64-windows missing, using the default dir",
+        "compatdb:   d3d9 = mtld3d, built-in: <engine>/lib/wine/d3d9/mtld3d/x86_64-windows missing, using the default dir"
+      ]
+    },
+    {
+      "layer": "dxmt",
+      "exit": 0,
+      "output": {
+        "dxgi": {
+          "adapter": "Apple M2 Pro",
+          "vendor": "0x106b",
+          "device": "0x0000",
+          "video_memory_mb": 12779
+        },
+        "d3d11": {
+          "feature_level": "11_1"
+        },
+        "d3d12": {
+          "error": "0x80004002"
+        }
+      },
+      "compatdb": [
+        "compatdb: check-feature-support.exe [x86_64]",
+        "compatdb:   dxgi = dxmt (from <engine>/lib/wine/dxgi/dxmt), WINE_COMPATDB line 1",
+        "compatdb:   d3d9 = mtld3d, built-in: <engine>/lib/wine/d3d9/mtld3d/x86_64-windows missing, using the default dir"
+      ]
+    }
+  ]
+}
