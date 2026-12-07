@@ -1,0 +1,20 @@
+name: "Upstream Watch"
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+jobs:
+  upstream-watch:
+    permissions:
+      issues: write
+    uses: phorus-group/workflows/.github/workflows/upstream-watch.yml@main
+    with:
+      upstreams: |
+        wine https://gitlab.winehq.org/wine/wine.git ^wine-[0-9]+\.[0-9]+$
+        dxmt github:3Shain/dxmt
+        dxvk github:doitsujin/dxvk
+        moltenvk github:KhronosGroup/MoltenVK
+        vkd3d-proton github:HansKristian-Work/vkd3d-proton
+        mesa https://gitlab.freedesktop.org/mesa/mesa.git ^mesa-[0-9]+\.[0-9]+\.[0-9]+$
