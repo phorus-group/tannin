@@ -181,7 +181,7 @@ swift test
 `swift test` needs the XCTest module of full Xcode.
 
 ```bash
-ENGINE_ARCHIVE=<engine .tar.xz> Scripts/make-app.sh
+ENGINE_ARCHIVE=<engine .tar.xz> Scripts/make-app.sh debug
 Scripts/make-app.sh release <version>
 ```
 
