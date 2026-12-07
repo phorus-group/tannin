@@ -18,7 +18,7 @@
     },
     {
       "type": "note",
-      "text": "The game checks for AVX at launch and stops with \"Death Stranding requires a CPU with AVX support\" when Rosetta hides it (highball#107, M5). The recipe advertises AVX to the game. DirectX 12, so D3DMetal. Confirmed by the reporter on an M5 with Highball 0.9.19 (Epic copy)."
+      "text": "The game checks for AVX at launch and stops with \"Death Stranding requires a CPU with AVX support\" when Rosetta hides it (highball#107, M5). The recipe advertises AVX to the game. DirectX 12, so D3DMetal. Confirmed by the reporter on an M5 with version 0.9.19 of the app (Epic copy)."
     }
   ],
   "knownIssues": [
@@ -28,9 +28,9 @@
       "fix": "the recipe advertises AVX to the game (ROSETTA_ADVERTISE_AVX=1), or the Compatibility switch in Environment settings"
     },
     {
-      "symptom": "\"failed to load d3d12.dll\" with exception C06D007F right after the AVX check (reported on an M5, Epic copy, Highball 0.9.15)",
+      "symptom": "\"failed to load d3d12.dll\" with exception C06D007F right after the AVX check (reported on an M5, Epic copy, version 0.9.15 of the app)",
       "cause": "measured on Path of Exile 2 and Hogwarts Legacy the same day: the DirectX 12 timestamp shim numbered its exports from 1 and the game binds D3D12CreateDevice by ordinal 101",
-      "fix": "Highball 0.9.19 and its engines r3 and r9. Confirmed by the reporter"
+      "fix": "version 0.9.19 of the app and its engines r3 and r9. Confirmed by the reporter"
     }
   ],
   "lastVerified": null,

@@ -105,9 +105,6 @@ struct GamePage: View {
                 Text(T("game.compat.untested")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
                 Button(T("game.compat.report")) { model.reportProblem() }.buttonStyle(SecondaryButtonStyle())
             }
-            if let notes = model.entry(game.appid)?.notes, !notes.isEmpty, game.compat != .untested {
-                Text(notes).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color).fixedSize(horizontal: false, vertical: true)
-            }
             Divider().overlay(Palette.separator.color)
             SectionTitle(text: T("game.anticheat.title"))
             Text(antiCheatLine(game)).font(TypeStyle.body)

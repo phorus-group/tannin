@@ -131,13 +131,13 @@
     },
     {
       "symptom": "A game built with newer tools says Visual C++ is missing although Windows components shows it installed",
-      "cause": "an environment that got this component from Highball 0.10.22 or older has 14.44.35211, older than the 14.5x runtime such a game asks for (highball#523)",
+      "cause": "an environment that got this component from version 0.10.22 of the app or older has 14.44.35211, older than the 14.5x runtime such a game asks for (highball#523)",
       "fix": "download aka.ms/vc14/vc_redist.x64.exe, open the environment, choose Run a Windows program and pick that file, then press Play again"
     },
     {
       "symptom": "Install reported as failed with a number like 102, on a bottle where a game or another installer already added VC++",
       "cause": "Microsoft's bundle exits 1638 ('a newer version is already installed'), which POSIX truncates to 102. This recipe pins 14.51.36247, so only a newer runtime already present makes it a no-op.",
-      "fix": "Fixed in Highball 0.7.15: benign installer exit codes are treated as success and the log records the real Windows code. Nothing to do, the runtimes are already there."
+      "fix": "Fixed in version 0.7.15 of the app: benign installer exit codes are treated as success and the log records the real Windows code. Nothing to do, the runtimes are already there."
     }
   ],
   "lastVerified": {

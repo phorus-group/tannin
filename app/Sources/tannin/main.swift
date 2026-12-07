@@ -530,7 +530,7 @@ struct Recipe: AsyncParsableCommand {
 // MARK: - tannin env
 
 struct Env: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(abstract: "Print the environment Gin would use for a bottle (for debugging or a terminal session).")
+    static let configuration = CommandConfiguration(abstract: "Print the environment tannin would use for a bottle (for debugging or a terminal session).")
     @Argument var bottle: String
     @Option var renderer: TanninKit.Renderer?
     func run() async throws {
@@ -662,17 +662,15 @@ struct Report: AsyncParsableCommand {
 
 func loadRecipe(_ idOrPath: String) throws -> TanninKit.Recipe {
     if idOrPath.hasSuffix(".json") { return try TanninKit.Recipe.load(from: URL(fileURLWithPath: idOrPath)) }
-    // Recipes live in the highball-db repo; search a sibling checkout and the legacy in-repo path.
-    let roots = ["../highball-db/recipes", "recipes"]
+    // Recipes are in compat-data/recipes of the tannin repository, next to app/.
+    let roots = ["../compat-data/recipes", "recipes"]
     let candidates = roots.flatMap { root in
         ["launchers", "games", "tweaks"].map { URL(fileURLWithPath: "\(root)/\($0)/\(idOrPath).json") }
     }
     for c in candidates where FileManager.default.fileExists(atPath: c.path) { return try TanninKit.Recipe.load(from: c) }
     throw TanninError.missing("""
-        recipe '\(idOrPath)'. Recipes live in the highball-db repo (CC0). Either:
-          git clone https://github.com/gauthierpiarrette/highball-db ../highball-db
-        and re-run from this directory, or pass a path to a recipe .json directly.
-        (The Tannin app bundles the recipes — this only affects CLI builds from source.)
+        recipe '\(idOrPath)'. Run the command from app/ of the tannin repository, where the recipes
+        are in ../compat-data/recipes, or pass the path of a recipe .json file.
         """)
 }
 

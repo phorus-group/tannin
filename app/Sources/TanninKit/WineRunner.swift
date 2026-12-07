@@ -133,7 +133,7 @@ public struct WineRunner: Sendable {
 
     static func launchHeader(engine: InstalledEngine, bottle: Bottle, renderer: Renderer,
                              env: [String: String], args: [String]) -> String {
-        var out = "# gin \(engine.id) bottle=\(bottle.name) renderer=\(renderer)\n"
+        var out = "# tannin \(engine.id) bottle=\(bottle.name) renderer=\(renderer)\n"
         out += "# wine \(redactedForReport(args).joined(separator: " "))\n"
         out += "# sync=\(Self.effectiveSync(env: env, settings: bottle.settings))"
         out += " winver=\(bottle.settings.windowsVersion.rawValue) dpi=\(bottle.settings.dpiScale)"

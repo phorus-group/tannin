@@ -294,11 +294,11 @@ extension RegressionTests {
         // Where legacy CS:GO's output actually lands: the launcher's log, written before the
         // Repair that follows a fix instruction — so the boot log is the newer of the two.
         let game = paths.logs.appending(path: "2026-08-29T210000Z-CS-steam.exe.log")
-        try ["# gin E bottle=CS renderer=dxvk", "info:  DXVK-Kegworks: v1.10.4-async",
+        try ["# tannin E bottle=CS renderer=dxvk", "info:  DXVK-Kegworks: v1.10.4-async",
              "info:  Game: csgo.exe", "Initializing game data", "# exit=0 (ok) after 300s"]
             .joined(separator: "\n").write(to: game, atomically: true, encoding: .utf8)
         let boot = paths.logs.appending(path: "2026-08-29T211442Z-CS-wineboot.log")
-        try ["# gin E bottle=CS renderer=dxvk", "# wine wineboot -u",
+        try ["# tannin E bottle=CS renderer=dxvk", "# wine wineboot -u",
              "01b4:err:winediag:wined3d_adapter_create Using the Vulkan renderer for d3d10/11 applications.",
              "# exit=0 (ok) after 12s"]
             .joined(separator: "\n").write(to: boot, atomically: true, encoding: .utf8)
@@ -317,7 +317,7 @@ extension RegressionTests {
         let paths = TanninPaths(home: home)
         try paths.ensure()
         defer { try? FileManager.default.removeItem(at: home) }
-        try ["# gin E bottle=CS renderer=dxvk", "# wine wineboot -u",
+        try ["# tannin E bottle=CS renderer=dxvk", "# wine wineboot -u",
              "01b4:err:winediag:wined3d_adapter_create Using the Vulkan renderer",
              "# exit=53 (failed) after 12s"]
             .joined(separator: "\n")
@@ -335,7 +335,7 @@ extension RegressionTests {
 
         let steamLog = dir.appending(path: "2026-08-28T111314Z-play-steam.exe.log")
         try """
-        # gin x64-sikarugir10.0_6-r0 bottle=play renderer=dxvk
+        # tannin x64-sikarugir10.0_6-r0 bottle=play renderer=dxvk
         # wine steam.exe -silent -applaunch 730
         info:  Game: csgo.exe
         info:  DXVK-Kegworks: v1.10.4-async
@@ -348,7 +348,7 @@ extension RegressionTests {
         // Written LAST, so the old newest-non-launcher rule would have picked exactly this.
         let winebootLog = dir.appending(path: "2026-08-28T111500Z-play-wineboot.log")
         try """
-        # gin x64-sikarugir10.0_6-r0 bottle=play renderer=wined3d
+        # tannin x64-sikarugir10.0_6-r0 bottle=play renderer=wined3d
         # wine wineboot -u
         err:kerberos:kerberos_LsaApInitializePackage no Kerberos support, expect problems
         """.write(to: winebootLog, atomically: true, encoding: .utf8)
@@ -372,7 +372,7 @@ extension RegressionTests {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         let game = dir.appending(path: "2026-10-02T101500Z-Games-TS4_x64.exe.log")
-        try "# gin e bottle=Games renderer=dxmt\n# wine TS4_x64.exe\nerr: the launcher crashed\n".write(to: game, atomically: true, encoding: .utf8)
+        try "# tannin e bottle=Games renderer=dxmt\n# wine TS4_x64.exe\nerr: the launcher crashed\n".write(to: game, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(-120)], ofItemAtPath: game.path)
         for chore in ["2026-10-02T101700Z-Games-reg.log", "2026-10-02T101700Z-Games-reg-2.log",
                       "2026-10-02T101701Z-Games-steam-shutdown.log", "2026-10-02T101702Z-Games-winecfg.log"] {
@@ -397,20 +397,20 @@ extension RegressionTests {
             return url
         }
         let backend = "info:  Game: steamsysinfo.exe\ninfo:  DXVK: v3.1.1\n"
-        _ = try write("2026-11-03T211314Z-FH6-steam.exe.log", "# gin arm64-kk-wine11.18-r1 bottle=FH6\n" + backend, 14 * 3600)
-        _ = try write("2026-11-04T063732Z-FH6-steam.exe.log", "# gin arm64-kk-wine11.18-r3 bottle=FH6\n", 4 * 3600)
-        let newest = try write("2026-11-04T110154Z-FH6-steam.exe.log", "# gin arm64-kk-wine11.18-r3 bottle=FH6\n", 60)
+        _ = try write("2026-11-03T211314Z-FH6-steam.exe.log", "# tannin arm64-kk-wine11.18-r1 bottle=FH6\n" + backend, 14 * 3600)
+        _ = try write("2026-11-04T063732Z-FH6-steam.exe.log", "# tannin arm64-kk-wine11.18-r3 bottle=FH6\n", 4 * 3600)
+        let newest = try write("2026-11-04T110154Z-FH6-steam.exe.log", "# tannin arm64-kk-wine11.18-r3 bottle=FH6\n", 60)
         XCTAssertEqual(BugReport.mostInformativeLog(in: [dir])?.url.lastPathComponent, newest.lastPathComponent)
 
         // Within the same sitting the log that recorded the backend still wins.
-        let game = try write("2026-11-04T104000Z-FH6-ForzaHorizon6.exe.log", "# gin arm64-kk-wine11.18-r3 bottle=FH6\n" + backend, 30 * 60)
+        let game = try write("2026-11-04T104000Z-FH6-ForzaHorizon6.exe.log", "# tannin arm64-kk-wine11.18-r3 bottle=FH6\n" + backend, 30 * 60)
         XCTAssertEqual(BugReport.mostInformativeLog(in: [dir])?.url.lastPathComponent, game.lastPathComponent)
     }
 
     // A blind suffix(30) is useless on a wine log: the end is MoltenVK warning spam while the
     // block that identifies the backend sits thousands of lines earlier (6547 of 8185 in #21).
     func testReportDigestKeepsTheBackendBlockBuriedMidLogAndCollapsesSpam() {
-        var lines = ["# gin e bottle=b renderer=dxvk", "# wine steam.exe"]
+        var lines = ["# tannin e bottle=b renderer=dxvk", "# wine steam.exe"]
         lines += (0..<3000).map { "info:  chatter \($0)" }
         lines += ["info:  Game: csgo.exe", "info:  Effective configuration:", "info:    dxvk.enableAsync = False"]
         lines += (0..<200).map { _ in "[mvk-warn] Metal does not support disabling primitive restart." }
@@ -431,7 +431,7 @@ extension RegressionTests {
     // and preserves the MoltenVK tail spam, i.e. exactly the failure it was written to fix.
     // Measured on this machine's real logs: 15 of 411 crossed the cap and 14 lost their header.
     func testOversizedDigestKeepsTheHeadNotJustTheTail() {
-        var lines = ["# gin ENGINE bottle=b renderer=dxvk", "# wine steam.exe -applaunch 730",
+        var lines = ["# tannin ENGINE bottle=b renderer=dxvk", "# wine steam.exe -applaunch 730",
                      "info:  Game: csgo.exe", "info:  Effective configuration:",
                      "info:    dxvk.enableAsync = False"]
         // Distinct long error lines: the real shape that overflows the budget.
@@ -442,7 +442,7 @@ extension RegressionTests {
         XCTAssertGreaterThan(lines.joined(separator: "\n").count, BugReport.maxDigestCharacters,
                              "fixture must actually overflow, or this test is vacuous")
         XCTAssertLessThanOrEqual(digest.count, BugReport.maxDigestCharacters + 200)
-        XCTAssertTrue(digest.contains("# gin ENGINE bottle=b renderer=dxvk"), "launch header must survive truncation")
+        XCTAssertTrue(digest.contains("# tannin ENGINE bottle=b renderer=dxvk"), "launch header must survive truncation")
         XCTAssertTrue(digest.contains("Game: csgo.exe"), "backend banner must survive truncation")
         XCTAssertTrue(digest.contains("dxvk.enableAsync = False"), "effective config must survive truncation")
         XCTAssertTrue(digest.contains("digest lines dropped"), "truncation must be visible, never silent")
@@ -466,7 +466,7 @@ extension RegressionTests {
         try paths.ensure()
         defer { try? FileManager.default.removeItem(at: home) }
         let noisy = (0..<3000).map { "0a0b:err:module:import_dll Library FOO\($0).dll not found" }
-        try (["# gin E bottle=b renderer=dxvk", "info:  Game: csgo.exe"] + noisy)
+        try (["# tannin E bottle=b renderer=dxvk", "info:  Game: csgo.exe"] + noisy)
             .joined(separator: "\n")
             .write(to: paths.logs.appending(path: "2026-08-30T000000Z-b-steam.exe.log"),
                    atomically: true, encoding: .utf8)
@@ -1178,10 +1178,10 @@ extension RegressionTests {
 
     /// highball#618: a long digest lost its end to the URL limit, and the end is the crash.
     func testAReportTooLongForItsURLKeepsBothEnds() throws {
-        let lines = ["# gin engine header"] + (0..<400).map { "0123:err:ole:class \($0) not registered, padded out to make the digest long" } + ["unhandled exception at the very end"]
+        let lines = ["# tannin engine header"] + (0..<400).map { "0123:err:ole:class \($0) not registered, padded out to make the digest long" } + ["unhandled exception at the very end"]
         var text = lines.joined(separator: "\n")
         while text.count > 1500 { text = BugReport.shortened(text) }
-        XCTAssertTrue(text.contains("# gin engine header"))
+        XCTAssertTrue(text.contains("# tannin engine header"))
         XCTAssertTrue(text.contains("unhandled exception at the very end"))
         let few = String(repeating: "x", count: 4000)
         XCTAssertLessThan(BugReport.shortened(few).count, few.count, "a text it can't cut between lines still gets shorter")

@@ -37,7 +37,7 @@ final class LogFilterTests: XCTestCase {
 
     func testDistinctLinesPassThroughUnchanged() {
         var f = LogFilter()
-        let lines = ["# gin header", "a", "b", "a", "b"]
+        let lines = ["# tannin header", "a", "b", "a", "b"]
         XCTAssertEqual(lines.flatMap { f.feed($0) } + f.finish(), lines)
     }
 }

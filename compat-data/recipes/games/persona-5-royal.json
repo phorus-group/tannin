@@ -10,7 +10,7 @@
   "steps": [
     {
       "type": "note",
-      "text": "Reported playing on the CrossOver-tree engine (highball-db#22, M5, macOS 27.0): D3DMetal rated 5 of 5 on r7, DXMT running on r8 at 26 fps in Shibuya at 1280x800 on a throttling Mac. The reporter says the Sikarugir (Wine 10) engines do not run it and that r8 loads more stably than r7, so the recipe asks for r8. Highball asks for Apple's licence the first time D3DMetal is used."
+      "text": "Reported playing on the CrossOver-tree engine (highball-db#22, M5, macOS 27.0): D3DMetal rated 5 of 5 on r7, DXMT running on r8 at 26 fps in Shibuya at 1280x800 on a throttling Mac. The reporter says the Sikarugir (Wine 10) engines do not run it and that r8 loads more stably than r7, so the recipe asks for r8. tannin asks for Apple's licence the first time D3DMetal is used."
     },
     {
       "type": "note",
