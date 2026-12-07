@@ -1,0 +1,5 @@
+{
+  "identifier": "app.tannin.engine",
+  "hardened_runtime": false,
+  "entitlements": []
+}

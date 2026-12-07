@@ -1,0 +1,70 @@
+{
+  "wine": {
+    "kind": "git",
+    "url": "https://github.com/tannin-app/wine.git",
+    "ref": "main",
+    "commit": "def2ce27c3c2be437bc274fb2a636c1804a8e41b",
+    "licence": "LGPL-2.1-or-later",
+    "in_engine": true
+  },
+  "dxmt": {
+    "kind": "archive",
+    "version": "v0.80",
+    "url": "https://github.com/3Shain/dxmt/releases/download/v0.80/dxmt-v0.80-builtin.tar.gz",
+    "sha256": "8f260e36b5739e68f3bad613381441385c4dc7b85b78ba8de653d5a6a264529d",
+    "licence": "MIT",
+    "licence_url": "https://raw.githubusercontent.com/3Shain/dxmt/v0.80/LICENSE",
+    "in_engine": true
+  },
+  "dxvk": {
+    "kind": "archive",
+    "version": "v3.2",
+    "url": "https://github.com/doitsujin/dxvk/releases/download/v3.2/dxvk-3.2.tar.gz",
+    "sha256": "17449ed21602377971289eb2984750699825ac1bac3bbfa2426b2bba0f355692",
+    "licence": "Zlib",
+    "licence_url": "https://raw.githubusercontent.com/doitsujin/dxvk/v3.2/LICENSE",
+    "in_engine": true
+  },
+  "moltenvk": {
+    "kind": "archive",
+    "version": "v1.4.2",
+    "url": "https://github.com/KhronosGroup/MoltenVK/releases/download/v1.4.2/MoltenVK-macos.tar",
+    "sha256": "f95765a6229cb7b915990a2890ce12ebe36a730b021545d3d52ae69ce4c4024e",
+    "licence": "Apache-2.0",
+    "licence_url": "https://raw.githubusercontent.com/KhronosGroup/MoltenVK/v1.4.2/LICENSE",
+    "in_engine": true
+  },
+  "wine-mono": {
+    "kind": "archive",
+    "version": "11.3.0",
+    "url": "https://dl.winehq.org/wine/wine-mono/11.3.0/wine-mono-11.3.0-x86.msi",
+    "sha256": "df2dfc1665c2511882e7cabd56eafd0c0a3d94e5a7e86f969277f6c189d418d3",
+    "licence": "GPL, LGPL and MIT X11 per file",
+    "in_engine": false
+  },
+  "wine-gecko-x86": {
+    "kind": "archive",
+    "version": "2.47.4",
+    "url": "https://dl.winehq.org/wine/wine-gecko/2.47.4/wine-gecko-2.47.4-x86.msi",
+    "sha256": "26cecc47706b091908f7f814bddb074c61beb8063318e9efc5a7f789857793d6",
+    "licence": "not read",
+    "in_engine": false
+  },
+  "wine-gecko-x86_64": {
+    "kind": "archive",
+    "version": "2.47.4",
+    "url": "https://dl.winehq.org/wine/wine-gecko/2.47.4/wine-gecko-2.47.4-x86_64.msi",
+    "sha256": "e590b7d988a32d6aa4cf1d8aa3aa3d33766fdd4cf4c89c2dcc2095ecb28d066f",
+    "licence": "not read",
+    "in_engine": false
+  },
+  "brew": [
+    "bison",
+    "pkg-config",
+    "mingw-w64",
+    "freetype",
+    "gnutls",
+    "sdl2",
+    "molten-vk"
+  ]
+}
