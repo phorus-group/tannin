@@ -1,7 +1,7 @@
 import CompatData
 import Foundation
 
-/// A recipe is declarative data (JSON, CC0 in gin-db) describing how to install and configure
+/// A recipe is declarative data (JSON, CC0 in compat-data) describing how to install and configure
 /// a launcher or game inside a bottle. Steps run in order; each is idempotent where possible.
 public struct Recipe: Codable, Sendable, Identifiable {
     public enum Kind: String, Codable, Sendable { case launcher, game, tweak }

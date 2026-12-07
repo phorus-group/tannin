@@ -25,13 +25,13 @@ public enum Machine {
     }
 }
 
-/// A compatibility report for highball-db, prefilled from a finished session so "how did it go"
+/// A compatibility report for compat-data, prefilled from a finished session so "how did it go"
 /// costs one click and a rating (UX plan §3.5: Tannin asks when you finish, never before).
 /// The rating is the player's to give; nothing here invents one.
 public enum PlayReport {
     public static let template = "report.yml"
 
-    /// The issue URL for highball-db's report form, its fields prefilled by id. Query items use
+    /// The issue URL for the report form of `reportRepo`, its fields prefilled by id. Query items use
     /// the form's field ids, which GitHub reads into the matching inputs. The session line goes to
     /// the form's own Session field, not Notes, so the reporter's words in Notes stay theirs
     /// (highball#347: a prefilled Notes snapped back to the line when edited). The game's name goes

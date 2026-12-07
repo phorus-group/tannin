@@ -172,7 +172,6 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>SUEnableAutomaticChecks</key><true/>
   <key>SUScheduledCheckInterval</key><integer>86400</integer>
   <key>SUEnableInstallerLauncherService</key><false/>
-  <key>NSHumanReadableCopyright</key><string>GPL-3.0 — no paid tier, ever.</string>
   <key>CFBundleURLTypes</key>
   <array><dict>
     <key>CFBundleURLName</key><string>Tannin play link</string>

@@ -4,8 +4,8 @@ import Foundation
 /// GitHub repo that receives community compatibility reports (owner/name).
 public let reportRepo = "tannin-app/tannin"
 
-/// Filesystem layout for everything Gin owns. Mirrors the spike layout under
-/// `~/Library/Application Support/Gin`, overridable with `TANNIN_HOME` for tests.
+/// Filesystem layout for everything tannin owns under `~/Library/Application Support/Tannin`,
+/// overridable with `TANNIN_HOME` for tests.
 public struct TanninPaths: Sendable {
     public let home: URL
     /// A location the user chose that is not there right now (its drive unplugged, #24): the app

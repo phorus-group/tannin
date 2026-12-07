@@ -1,7 +1,7 @@
 import XCTest
 @testable import TanninKit
 
-/// Every recipe and db entry shipped from highball-db must decode with the current
+/// Every recipe and db entry shipped from compat-data must decode with the current
 /// Recipe/GameDBEntry types — this is the drift tripwire between the two repos.
 /// Skips cleanly when the sibling checkout isn't present (e.g. bare CI).
 final class RecipeDBTests: XCTestCase {
