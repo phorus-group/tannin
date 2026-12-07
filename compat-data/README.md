@@ -45,7 +45,7 @@ A recipe has an `id` equal to its file name, a `kind`, a `title` and `steps`. It
   "steps": [
     { "type": "installer", "url": "https://cdn.akamai.steamstatic.com/client/installer/SteamSetup.exe", "arguments": ["/S"], "label": "SteamSetup" }
   ],
-  "lastVerified": { "date": "2026-12-07", "engine": "tannin-engine-x86_64", "macos": "27.0.1", "chip": "Apple M2 Pro" }
+  "lastVerified": { "date": "2026-08-24", "engine": "x64-sikarugir10.0_6-r0", "macos": "14.6", "chip": "Apple M1 Pro" }
 }
 ```
 
