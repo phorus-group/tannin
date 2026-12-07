@@ -53,6 +53,7 @@ download whose SHA-256 differs stops the build.
 | `gnutls`, `libtasn1` | Release archives | LGPL 2.1 or later | Yes |
 | `gmp`, `nettle`, `libunistring` | Release archives | LGPL 3.0 or later, or GPL 2.0 or later | Yes |
 | `winetricks` | Release archive, `src/winetricks` installed as `tools/winetricks` | LGPL 2.1 or later | Yes |
+| `cabextract` | Release archive, built into `Tannin.app` by `app/spike/tools/build-cabextract.sh` | GPL 3.0 or later | No, in `Tannin.app` |
 | `wine-mono` | Release | GPL, LGPL and MIT X11 per file | No |
 | `wine-gecko-x86`, `wine-gecko-x86_64` | Release | Not read | No |
 
@@ -103,15 +104,17 @@ release it is the CalVer tag without the `v` and the commit.
 - `tannin-engine-x86_64-<version>.tar.xz`, signed ad hoc or with the self-signed certificate.
 - The source pack: `SOURCES.md`, the Wine and DXMT source at the built commits, every change since the
   upstream tag as one diff and as patches with their authors and dates, the changed files with the
-  date of their last change, and `licences.tar.xz`.
+  date of their last change, the pinned source archives of FreeType, GMP, Nettle, GnuTLS,
+  libunistring, libtasn1 and winetricks in the engine and of cabextract in `Tannin.app`, and
+  `licences.tar.xz`.
 - `certificate-sha1.txt` and `SHA256SUMS`.
 
 ## LGPL duties
 
-Wine and DXMT are LGPL 2.1 or later. Each release puts the exact source of the Wine and DXMT
-binaries, the licence texts and the list of changed files with dates on the same release page as
-the engine. The
-`.github/` folder and `AGENTS.md` of the fork are left out of the source pack.
+Wine and DXMT are LGPL 2.1 or later, and the other LGPL and GPL components are listed in the pins
+table. Each release puts the exact source of all of them, the licence texts and the list of
+changed files with dates on the same release page as the engine. The `.github/` folder and
+`AGENTS.md` of the fork are left out of the source pack.
 
 ## Conventions
 

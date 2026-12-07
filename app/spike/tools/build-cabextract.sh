@@ -4,9 +4,10 @@
 # the core fonts among them, and macOS does not ship it (TANNINCITE#96). Output: spike/tools/cabextract.
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION=1.11
-SHA=b5546db1155e4c718ff3d4b278573604f30dd64c3c5bfd4657cd089b823a3ac6
-URL="https://www.cabextract.org.uk/cabextract-$VERSION.tar.gz"
+PINS=../../../engine-build/pins.json
+VERSION=$(jq -r .cabextract.version "$PINS")
+SHA=$(jq -r .cabextract.sha256 "$PINS")
+URL=$(jq -r .cabextract.url "$PINS")
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 curl -fsSL --retry 3 --max-time 120 -o "$WORK/src.tar.gz" "$URL"
 echo "$SHA  $WORK/src.tar.gz" | shasum -a 256 -c - >/dev/null || { echo "cabextract $VERSION: $URL does not match $SHA" >&2; exit 1; }
