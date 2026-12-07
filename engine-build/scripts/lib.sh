@@ -18,7 +18,8 @@ engine_version() {
   if [ -n "${ENGINE_VERSION:-}" ]; then
     echo "$ENGINE_VERSION"
   elif [ "${GITHUB_EVENT_NAME:-}" = release ]; then
-    echo "${GITHUB_REF_NAME#v}" | sed 's/-[0-9a-f]*$//'
+    local tag="${GITHUB_REF_NAME#v}"
+    echo "${tag%-*}"
   else
     git -C "$ENGINE_DIR" describe --tags --always 2>/dev/null || echo dev
   fi
