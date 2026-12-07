@@ -806,7 +806,7 @@ public struct Bottle: Sendable {
         let effective = try effectiveRenderer(requested: renderer, engine: engine).renderer
         var env = engine.baseEnvironment()
         env["WINEPREFIX"] = url.path
-        env["WINEDEBUG"] = "fixme-all"
+        env["WINEDEBUG"] = AppSettings.wineDebug(detailed: AppSettings.detailedLogs)
         // Explicit 0s matter: Steam's CEF webhelper hangs under msync/esync on Wine 10 (see recipes/launchers/steam.json).
         switch settings.sync {
         case .none: env["WINEMSYNC"] = "0"; env["WINEESYNC"] = "0"

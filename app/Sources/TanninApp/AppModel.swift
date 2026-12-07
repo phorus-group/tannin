@@ -115,12 +115,54 @@ final class AppModel {
         refreshProcesses()
         reloadLibrary()
         IconFrame.apply()
+        let defaults = AppSettings.defaults
+        let steamInstalled = steamExe.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+        if AppSettings.startsSteam(enabled: defaults.object(forKey: AppSettings.startSteamKey) as? Bool ?? true,
+                                   steamInstalled: steamInstalled, steamRunning: steamRunning, setupOpen: showSetup) {
+            startSteamWindow()
+        }
+        updateGameListIfDue()
+        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.quitSteamIfAsked() }
+        }
         AcceptanceDriver.start(self)
+    }
+
+    func updateGameListIfDue() {
+        let defaults = AppSettings.defaults
+        guard AppSettings.gameListUpdateDue(enabled: defaults.object(forKey: AppSettings.updateGameListKey) as? Bool ?? true,
+                                            last: defaults.object(forKey: AppSettings.gameListCheckedKey) as? Date) else { return }
+        let paths = paths
+        Task.detached {
+            do {
+                try await GameListUpdate.update(paths: paths)
+                await MainActor.run {
+                    AppSettings.defaults.set(Date(), forKey: AppSettings.gameListCheckedKey)
+                    self.gameDB = GameDB(directories: Self.gameDirectories())
+                    self.reloadLibrary()
+                }
+            } catch {
+                await MainActor.run { self.appendLog("note: the compatibility list was not updated: \(error.localizedDescription)") }
+            }
+        }
+    }
+
+    func quitSteamIfAsked() {
+        guard AppSettings.quitsSteam(enabled: AppSettings.defaults.bool(forKey: AppSettings.quitSteamKey), steamRunning: steamRunning),
+              let bottle = steamBottle, let runner = runner(for: bottle) else { return }
+        let done = DispatchSemaphore(value: 0)
+        Task.detached {
+            try? await runner.stopSteam()
+            done.signal()
+        }
+        _ = done.wait(timeout: .now() + 40)
     }
 
     static func gameDirectories() -> [URL] {
         var dirs: [URL] = []
-        if let res = Bundle.main.resourceURL, FileManager.default.fileExists(atPath: res.appending(path: "db-games").path) {
+        if let downloaded = GameListUpdate.gamesDirectory(paths: TanninPaths()) {
+            dirs.append(downloaded)
+        } else if let res = Bundle.main.resourceURL, FileManager.default.fileExists(atPath: res.appending(path: "db-games").path) {
             dirs.append(res.appending(path: "db-games"))
         } else {
             dirs.append(sourceTree.appending(path: "compat-data/games"))

@@ -4,11 +4,11 @@ import TanninKit
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @AppStorage("showUnsupported") private var showUnsupported = true
-    @AppStorage("startSteam") private var startSteam = true
-    @AppStorage("quitSteam") private var quitSteam = false
-    @AppStorage("checkUpdates") private var checkUpdates = true
-    @AppStorage("updateGameList") private var updateGameList = true
-    @AppStorage("detailedLogs") private var detailedLogs = false
+    @AppStorage(AppSettings.startSteamKey) private var startSteam = true
+    @AppStorage(AppSettings.quitSteamKey) private var quitSteam = false
+    @AppStorage(AppSettings.checkUpdatesKey) private var checkUpdates = true
+    @AppStorage(AppSettings.updateGameListKey) private var updateGameList = true
+    @AppStorage(AppSettings.detailedLogsKey) private var detailedLogs = false
     @AppStorage(IconFrame.key) private var iconFrame = true
 
     var body: some View {

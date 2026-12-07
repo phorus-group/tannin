@@ -96,9 +96,14 @@ a bottle the user picks.
 | Tab | Setting | What it does |
 |---|---|---|
 | General | Show unsupported games | Shows or hides the games with kernel-level anti-cheat in the library |
+| General | Start Steam when tannin opens | Opens the Steam window when tannin starts and Steam is installed and not running. On by default |
+| General | Quit Steam when tannin quits | Closes Steam when tannin quits. Off by default |
 | General | Frame the icons of Windows programs | Sets `TANNIN_ICON_FRAME` for the Windows programs tannin starts, which draws a tannin frame around their Dock icon. On by default |
 | Engine | Reinstall Engine | Opens the setup window at the checks page |
 | Engine | View Source Code | Opens the releases page, where each engine has its source |
+| Updates | Check for tannin updates automatically | Lets Sparkle look for a new tannin once a day. On by default |
+| Updates | Update the compatibility list every day | Downloads the `compat-data` archive of the latest release once a day into `compat-data` of the tannin folder, and the library reads the games from it. On by default |
+| Advanced | Write detailed engine logs | Starts Windows programs with `WINEDEBUG=warn+all,fixme+all,+loaddll,+seh` in place of `fixme-all`. Off by default |
 | Advanced | Show Logs in Finder | Opens the logs folder |
 | Advanced | Run Setup Again | Opens the setup window at its first page |
 
