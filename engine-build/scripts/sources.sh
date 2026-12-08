@@ -41,6 +41,7 @@ pack_fork() {
 }
 
 pack_fork wine "${WINE_SOURCE:-$(pin wine url)}"
+pack_fork wine-arm64 "${WINE_ARM64_SOURCE:-${WINE_SOURCE:-$(pin wine-arm64 url)}}"
 pack_fork dxmt "${DXMT_SOURCE:-$(pin dxmt url)}"
 
 for name in $(jq -r 'to_entries[] | select(.value.kind? == "archive" and (.value.in_engine == true or .value.in_app == true) and (.value.licence | test("GPL"))) | .key' "$PINS"); do
@@ -66,7 +67,7 @@ rm -rf "$out/licences"
     echo "| $name | $(pin "$name" version) | \`$(pin "$name" sha256)\` | $(pin "$name" licence) | $source |"
   done
   echo
-  echo "For wine and dxmt, \`<name>-changes-since-<tag>.diff.xz\` has every change of the fork against"
+  echo "For wine, wine-arm64 and dxmt, \`<name>-changes-since-<tag>.diff.xz\` has the changes against"
   echo "the upstream tag, \`<name>-patches-since-<tag>.tar.xz\` the commits on top of it with their"
   echo "authors and dates, and \`<name>-changed-files.tar.xz\` each changed file with the date of its"
   echo "last change. \`licences.tar.xz\` has the engine licence texts. The release's tannin source"
