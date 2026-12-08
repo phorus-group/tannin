@@ -2,6 +2,8 @@
 source "$(dirname "$0")/lib.sh"
 
 version="$(engine_version)"
+tannin_commit="$(git -C "$ENGINE_DIR" rev-parse HEAD)"
+tannin_source="https://github.com/tannin-app/tannin"
 out="$BUILD/sources"
 exclude=(':(exclude).github' ':(exclude)AGENTS.md')
 
@@ -50,11 +52,13 @@ tar -cJf "$out/licences.tar.xz" -C "$out" licences
 rm -rf "$out/licences"
 
 {
-  echo "# Sources of tannin engine $version"
+  echo "# Sources of tannin $version"
   echo
   echo "| Component | Version or commit | SHA-256 of the download | Licence | Source |"
   echo "|---|---|---|---|---|"
   cat "$out/rows.md"
+  echo "| Tannin.app | \`$tannin_commit\` | | GPL-3.0 | [\`app/Sources/TanninApp\`]($tannin_source/tree/$tannin_commit/app/Sources/TanninApp) and the rest of [\`app/\`]($tannin_source/tree/$tannin_commit/app) |"
+  echo "| WineLoader helper | \`$tannin_commit\` | | LGPL-2.1-or-later | [\`app/spike/wineloader/main.c\`]($tannin_source/blob/$tannin_commit/app/spike/wineloader/main.c) |"
   echo "| llvm | \`$(pin llvm ref)\`, \`$(pin llvm commit)\` | | $(pin llvm licence) | $(pin llvm url), linked into \`winemetal.so\` |"
   for name in $(jq -r 'to_entries[] | select(.value.kind? == "archive" and (.value.in_engine == true or .value.in_app == true)) | .key' "$PINS"); do
     source="$(pin "$name" url)"
@@ -65,8 +69,8 @@ rm -rf "$out/licences"
   echo "For wine and dxmt, \`<name>-changes-since-<tag>.diff.xz\` has every change of the fork against"
   echo "the upstream tag, \`<name>-patches-since-<tag>.tar.xz\` the commits on top of it with their"
   echo "authors and dates, and \`<name>-changed-files.tar.xz\` each changed file with the date of its"
-  echo "last change. \`licences.tar.xz\` has the licence texts of the components. cabextract is in"
-  echo "\`Tannin.app\`, the other components are in the engine."
+  echo "last change. \`licences.tar.xz\` has the engine licence texts. The release's tannin source"
+  echo "archive contains the app and its WineLoader helper. cabextract is shipped in \`Tannin.app\`."
 } > "$out/SOURCES.md"
 rm "$out/rows.md"
 ls -1 "$out"
