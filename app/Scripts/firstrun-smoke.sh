@@ -15,7 +15,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 HB="$ROOT/.build/debug/tannin"; [ -x "$HB" ] || swift build --package-path "$ROOT" >/dev/null
 MAN="$ROOT/dist/Tannin.app/Contents/Resources/engine-manifest.json"
 [ -f "$MAN" ] || MAN="$ROOT/spike/engine-manifest.json"
-H="${FIRSTRUN_SMOKE_HOME:-${TMPDIR:-/tmp}/hb-firstrun-smoke}"; rm -rf "$H"; mkdir -p "$H"
+H="${FIRSTRUN_SMOKE_HOME:-${TMPDIR:-/tmp}/tannin-firstrun-smoke}"; rm -rf "$H"; mkdir -p "$H"
 OUT="$ROOT/private/firstrun-smoke"; mkdir -p "$OUT"
 fail(){ echo "FIRSTRUN SMOKE FAILED: $*" >&2; python3 -c "import json,time;json.dump({'passed':False,'epoch':int(time.time()),'date':time.strftime('%Y-%m-%d')},open('$OUT/latest.json','w'))"; exit 1; }
 

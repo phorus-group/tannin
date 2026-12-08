@@ -12,7 +12,7 @@
 # (Tests/TanninKitTests/UpgradeInstallTests.swift); this is the end-to-end echo of it.
 #
 # Usage: Scripts/upgrade-smoke.sh [--screen]
-# Env:   UPGRADE_SMOKE_HOME   (default: $TMPDIR/hb-upgrade-smoke, recreated)
+# Env:   UPGRADE_SMOKE_HOME   (default: $TMPDIR/tannin-upgrade-smoke, recreated)
 #        UPGRADE_SMOKE_ENGINE (optional: path of an installed engine dir to link in, so the
 #                              app has an engine and skips onboarding; the CLI part never needs it)
 set -euo pipefail
@@ -20,7 +20,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 HB="$ROOT/.build/debug/tannin"
 [ -x "$HB" ] || swift build --package-path "$ROOT" >/dev/null
 SCREEN=0; [ "${1:-}" = "--screen" ] && SCREEN=1
-H="${UPGRADE_SMOKE_HOME:-${TMPDIR:-/tmp}/hb-upgrade-smoke}"
+H="${UPGRADE_SMOKE_HOME:-${TMPDIR:-/tmp}/tannin-upgrade-smoke}"
 rm -rf "$H"; mkdir -p "$H/bottles/CS/drive_c/windows"
 STEAM="$H/bottles/CS/drive_c/Program Files (x86)/Steam"
 mkdir -p "$STEAM/steamapps/common/Counter-Strike Source"

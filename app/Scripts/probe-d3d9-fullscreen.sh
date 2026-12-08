@@ -6,7 +6,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 OUT="${PROBE_OUT:-probe-out}"; mkdir -p "$OUT"
-export TANNIN_HOME="${TANNIN_HOME:-$HOME/hb-probe}"
+export TANNIN_HOME="${TANNIN_HOME:-$HOME/tannin-probe}"
 HB=.build/debug/tannin
 HEAVEN_URL="https://assets.unigine.com/d/Unigine_Heaven-4.0.exe"
 HEAVEN_SHA="497865a09af205a7d2e8812bfc2dd54870216cc1e95541b63cef89a4433b0e5f"

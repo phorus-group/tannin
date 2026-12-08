@@ -71,10 +71,10 @@ for n in unit upgrade firstrun launch-window; do [ "${R[$n]}" = pass ] || passed
 json="{"
 for n in ${(k)R}; do json+="\"$n\":{\"result\":\"${R[$n]}\",\"seconds\":${T[$n]}},"; done
 json="${json%,}}"
-HB_JSON="$json" HB_COMMIT="$COMMIT" HB_PASSED="$passed" python3 - "$OUT/latest.json" <<'PY'
+TANNIN_JSON="$json" TANNIN_COMMIT="$COMMIT" TANNIN_PASSED="$passed" python3 - "$OUT/latest.json" <<'PY'
 import json, os, sys, time
-json.dump({"passed": os.environ['HB_PASSED'] == 'true', "epoch": int(time.time()), "date": time.strftime('%Y-%m-%d'),
-           "commit": os.environ['HB_COMMIT'], "required": ["unit", "upgrade", "firstrun", "launch-window"],
-           "checks": json.loads(os.environ['HB_JSON'])}, open(sys.argv[1], 'w'), indent=2)
+json.dump({"passed": os.environ['TANNIN_PASSED'] == 'true', "epoch": int(time.time()), "date": time.strftime('%Y-%m-%d'),
+           "commit": os.environ['TANNIN_COMMIT'], "required": ["unit", "upgrade", "firstrun", "launch-window"],
+           "checks": json.loads(os.environ['TANNIN_JSON'])}, open(sys.argv[1], 'w'), indent=2)
 PY
 if [ $passed = true ]; then echo "GATE PASSED for ${COMMIT:0:7} ($OUT/latest.json)"; else echo "GATE FAILED for ${COMMIT:0:7}: see $OUT/*.log"; exit 1; fi

@@ -6,7 +6,7 @@
 # manifest, winetricks fetched live — into an isolated TANNIN_HOME, then audits.
 #
 # Usage: Scripts/e2e-install.sh [--with-dotnet48] [--db <compat-data folder>]
-# Env:   TANNIN_HOME (default $HOME/hb-e2e). Everything except downloads/ and
+# Env:   TANNIN_HOME (default $HOME/tannin-e2e). Everything except downloads/ and
 #        xdg-cache/ is wiped at start; those two persist so CI can cache them
 #        (every reused download is sha256-reverified by the app / by winetricks).
 set -euo pipefail
@@ -22,7 +22,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 
-export TANNIN_HOME="${TANNIN_HOME:-$HOME/hb-e2e}"
+export TANNIN_HOME="${TANNIN_HOME:-$HOME/tannin-e2e}"
 # winetricks caches to ~/Library/Caches otherwise — keep the escape inside the home.
 export XDG_CACHE_HOME="$TANNIN_HOME/xdg-cache"
 step() { echo; echo "=== $1"; }

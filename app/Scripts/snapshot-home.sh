@@ -9,7 +9,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 V="${1:?version, e.g. 0.9.0}"
 HB=.build/debug/tannin; [ -x "$HB" ] || swift build >/dev/null
-H="${TMPDIR:-/tmp}/hb-snapshot-$V"; rm -rf "$H"; mkdir -p "$H/downloads"
+H="${TMPDIR:-/tmp}/tannin-snapshot-$V"; rm -rf "$H"; mkdir -p "$H/downloads"
 # Reuse cached tarballs so the engine install takes seconds, not minutes.
 for f in "$HOME/Library/Application Support/Tannin/downloads"/*; do [ -f "$f" ] && ln "$f" "$H/downloads/$(basename "$f")" 2>/dev/null || true; done
 TANNIN_HOME="$H" "$HB" engine install spike/engine-manifest.json >/dev/null

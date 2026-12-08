@@ -14,7 +14,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="${1:-$ROOT/dist/Tannin.app}"; BIN="$APP/Contents/MacOS/Tannin"
 [ -x "$BIN" ] || { echo "no app at $APP (run Scripts/make-app.sh)"; exit 2; }
 OUT="$ROOT/private/launch-window-smoke"; mkdir -p "$OUT"
-H="${TMPDIR:-/tmp}/hb-launch-window-smoke"; rm -rf "$H"; mkdir -p "$H"
+H="${TMPDIR:-/tmp}/tannin-launch-window-smoke"; rm -rf "$H"; mkdir -p "$H"
 # Address the test build by pid, never by name: the user's own Tannin may be running too, and
 # a name lookup then talks to the wrong app (2026-09-08: every step came back empty that way).
 pid(){ pgrep -n -f "$BIN"; }
