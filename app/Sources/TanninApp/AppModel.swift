@@ -457,7 +457,9 @@ final class AppModel {
     func game(_ appid: Int) -> LibraryGame? { games.first { $0.appid == appid } }
 
     func play(_ game: LibraryGame, withFriends: Bool) {
-        guard let bottle = steamBottle, let engine = engine(for: bottle), steamExe != nil else { return }
+        guard let cached = steamBottle, steamExe != nil else { return }
+        let bottle = withFriends ? cached : (try? Bottle.load(cached.url)) ?? cached
+        guard let engine = engine(for: bottle) else { return }
         startingGame = game.appid
         let entry = gameDB[game.appid]
         let recipe = (entry?.id).flatMap { try? Self.recipe($0) }.flatMap { $0.kind == .game ? $0 : nil }

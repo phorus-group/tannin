@@ -88,24 +88,31 @@ final class SteamPlayTests: XCTestCase {
         XCTAssertNil(plan.renderer)
     }
 
-    func testPlaySendsRowArgumentsToSteamAfterApplyingTheGameRecipe() async throws {
+    private func launchFixture(applied: Bool) throws -> (TanninPaths, InstalledEngine, Bottle) {
         let paths = TanninPaths(home: root)
         let engine = try engine()
-        var entry = entry
-        entry.renderer = nil
-        entry.launchArgs = ["-test", "two words"]
-        entry.launchArgsMinMacOS = "27.0"
-        var settings = settings(applied: false)
+        var settings = settings(applied: applied)
         settings.renderer = .wined3d
         let bottle = Bottle(url: paths.bottle("Steam"), settings: settings)
         try FileManager.default.createDirectory(at: bottle.driveC, withIntermediateDirectories: true)
+        try bottle.save()
         try FileManager.default.createDirectory(at: engine.wineBinary.deletingLastPathComponent(), withIntermediateDirectories: true)
         try """
         #!/bin/sh
         printf 'arg=<%s>\\n' "$@"
         printf 'recipe=<%s>\\n' "$TEST_VAR"
+        printf 'tweak=<%s>\\n' "$TEST_TWEAK"
         """.write(to: engine.wineBinary, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: engine.wineBinary.path)
+        return (paths, engine, bottle)
+    }
+
+    func testPlaySendsRowArgumentsToSteamAfterApplyingTheGameRecipe() async throws {
+        let (paths, engine, bottle) = try launchFixture(applied: false)
+        var entry = entry
+        entry.renderer = nil
+        entry.launchArgs = ["-test", "two words"]
+        entry.launchArgsMinMacOS = "27.0"
 
         let result = try await SteamPlay.launch(appid: 10, entry: entry, recipe: recipe, paths: paths, engine: engine,
                                                 bottle: bottle, withFriends: false)
@@ -117,9 +124,31 @@ final class SteamPlayTests: XCTestCase {
             "arg=<\(bottle.driveC.appending(path: SteamPlay.steamPath).path)>",
             "arg=<-silent>", "arg=<-applaunch>", "arg=<10>", "arg=<-test>", "arg=<two words>",
         ])
-        let older = SteamPlay.plan(appid: 10, entry: entry, recipe: recipe, settings: settings, engine: engine,
+        let older = SteamPlay.plan(appid: 10, entry: entry, recipe: recipe, settings: bottle.settings, engine: engine,
                                    withFriends: false, osMajor: 26)
         XCTAssertEqual(older.arguments, ["-silent", "-applaunch", "10"])
+    }
+
+    func testPlayAppliesANewTweakWithoutRerunningTheGameRecipe() async throws {
+        let (paths, engine, bottle) = try launchFixture(applied: true)
+        var entry = entry
+        entry.renderer = nil
+        var game = recipe
+        game.steps = [.environment(name: "TEST_VAR", value: "rerun")]
+        game.requires = ["testtweak"]
+        let tweak = try JSONDecoder().decode(Recipe.self, from: Data("""
+            {"id": "testtweak", "kind": "tweak", "title": "testtweak",
+             "steps": [{"type": "environment", "name": "TEST_TWEAK", "value": "2"}]}
+            """.utf8))
+
+        let result = try await SteamPlay.launch(appid: 10, entry: entry, recipe: game, paths: paths, engine: engine,
+                                                bottle: bottle, withFriends: false, resolve: { $0 == tweak.id ? tweak : nil })
+
+        XCTAssertEqual(result.exitStatus, 0)
+        let output = try String(contentsOf: result.log, encoding: .utf8)
+        XCTAssertTrue(output.contains("recipe=<1>"))
+        XCTAssertTrue(output.contains("tweak=<2>"), "The required tweak's setting is missing from Steam's environment")
+        XCTAssertEqual(try Bottle.load(bottle.url).settings.recipes, ["steam", "testgame", "testtweak"])
     }
 
     func testPlayWithFriendsUsesTheSteamWindowSettings() throws {

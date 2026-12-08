@@ -34,10 +34,21 @@ public enum SteamPlay {
                               bottle: Bottle, withFriends: Bool, resolve: (@Sendable (String) -> Recipe?)? = nil,
                               log: (@Sendable (String) -> Void)? = nil) async throws -> LaunchResult {
         var bottle = bottle
-        if let recipe, plan(appid: appid, entry: entry, recipe: recipe, settings: bottle.settings, engine: engine,
-                            withFriends: withFriends).recipeToApply != nil {
+        if let recipe {
+            let initial = plan(appid: appid, entry: entry, recipe: recipe, settings: bottle.settings, engine: engine,
+                               withFriends: withFriends)
+            let pending: [Recipe]
+            if initial.recipeToApply != nil {
+                pending = [recipe]
+            } else if !withFriends, !recipe.isOptIn, let resolve {
+                pending = recipe.missingRequiredTweaks(applied: bottle.settings.recipes, resolve: resolve)
+            } else {
+                pending = []
+            }
             var recipeRunner = RecipeRunner(paths: paths, engine: engine, bottle: bottle)
-            for note in try await recipeRunner.apply(recipe, resolve: resolve, log: log) { log?("note: \(note)") }
+            for item in pending where !recipeRunner.bottle.settings.recipes.contains(item.id) {
+                for note in try await recipeRunner.apply(item, resolve: resolve, log: log) { log?("note: \(note)") }
+            }
             bottle = recipeRunner.bottle
         }
         let plan = plan(appid: appid, entry: entry, recipe: recipe, settings: bottle.settings, engine: engine, withFriends: withFriends)
