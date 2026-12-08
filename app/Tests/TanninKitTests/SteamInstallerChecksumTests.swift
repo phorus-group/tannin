@@ -84,6 +84,19 @@ final class SteamInstallerChecksumTests: XCTestCase {
         XCTAssertEqual(expected, result.pinned)
     }
 
+    func testTheSteamRecipeRefusesAnInstallerValidlySignedBySomeoneElse() async throws {
+        let url = URL(string: "https://downloader.battle.net/download/getInstaller?os=win&installer=Battle.net-Setup.exe")!
+        guard let (download, response) = try? await URLSession.shared.download(from: url),
+              (response as? HTTPURLResponse)?.statusCode == 200 else { throw XCTSkip("Battle.net-Setup.exe could not be downloaded") }
+        let file = root.appending(path: "SteamSetup.exe")
+        try FileManager.default.moveItem(at: download, to: file)
+        let signer = try XCTUnwrap(Authenticode.signerName(of: file), "The other installer must have a valid signature")
+        XCTAssertNotEqual(signer, "Valve Corp.")
+
+        let result = try await apply(installer: file)
+        XCTAssertTrue(isChecksumMismatch(result.error), "the installer ran: \(String(describing: result.error))")
+    }
+
     func testAChangedByteBreaksTheValveSignature() async throws {
         let file = try await valveSetup()
         XCTAssertEqual(Authenticode.signerName(of: file), "Valve Corp.")
