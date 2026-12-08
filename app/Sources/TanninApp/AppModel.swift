@@ -184,9 +184,9 @@ final class AppModel {
         }
 
         let downloaded = GameListUpdate.directory(paths: paths).appending(path: "recipes")
-        if let url = recipeURL(in: downloaded, kinds: ["games", "tweaks"]) {
-            let recipe = try Recipe.load(from: url)
-            if recipe.kind != .launcher { return recipe }
+        if let url = recipeURL(in: downloaded, kinds: ["games", "tweaks"]),
+           let recipe = try? Recipe.load(from: url), recipe.kind != .launcher {
+            return recipe
         }
         if let url = Bundle.main.url(forResource: id, withExtension: "json") { return try Recipe.load(from: url) }
         let source = sourceTree.appending(path: "compat-data/recipes")

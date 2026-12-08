@@ -39,6 +39,22 @@ final class AppModelRecipeTests: XCTestCase {
         XCTAssertEqual(try AppModel.recipe("steam", paths: paths).title, "Steam")
     }
 
+    func testADownloadedRecipeThatDoesNotDecodeFallsBackToTheAppCopy() throws {
+        let paths = TanninPaths(home: try home())
+        defer { try? FileManager.default.removeItem(at: paths.home) }
+        let entry = try JSONDecoder().decode(GameDBEntry.self, from: Data("""
+            {"id": "portal-2", "title": "testgame", "steam_appid": 10, "status": "verified-local"}
+            """.utf8))
+        let recipes = GameListUpdate.directory(paths: paths).appending(path: "recipes/games")
+        try FileManager.default.createDirectory(at: recipes, withIntermediateDirectories: true)
+        try """
+        {"id": "portal-2", "kind": "game", "title": "testrecipe", "provenance": "testsource",
+         "steps": [{"type": "testnewstep"}]}
+        """.write(to: recipes.appending(path: "portal-2.json"), atomically: true, encoding: .utf8)
+
+        XCTAssertEqual(AppModel.gameRecipe(for: entry, paths: paths)?.title, "Portal 2")
+    }
+
     private func home() throws -> URL {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appending(path: ".build/tannin-app-recipes-\(UUID().uuidString)")
