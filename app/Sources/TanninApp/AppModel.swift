@@ -174,13 +174,25 @@ final class AppModel {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().appending(path: "../../..").standardizedFileURL
     }
 
-    nonisolated static func recipe(_ id: String) throws -> Recipe {
-        if let url = Bundle.main.url(forResource: id, withExtension: "json") { return try Recipe.load(from: url) }
-        for kind in ["launchers", "games", "tweaks"] {
-            let url = sourceTree.appending(path: "compat-data/recipes/\(kind)/\(id).json")
-            if FileManager.default.fileExists(atPath: url.path) { return try Recipe.load(from: url) }
+    nonisolated static func recipe(_ id: String, paths: TanninPaths) throws -> Recipe {
+        func recipeURL(in directory: URL) -> URL? {
+            for kind in ["launchers", "games", "tweaks"] {
+                let url = directory.appending(path: "\(kind)/\(id).json")
+                if FileManager.default.fileExists(atPath: url.path) { return url }
+            }
+            return nil
         }
-        return try Recipe.load(from: sourceTree.appending(path: "compat-data/recipes/launchers/\(id).json"))
+
+        let downloaded = GameListUpdate.directory(paths: paths).appending(path: "recipes")
+        if let url = recipeURL(in: downloaded) { return try Recipe.load(from: url) }
+        if let url = Bundle.main.url(forResource: id, withExtension: "json") { return try Recipe.load(from: url) }
+        let source = sourceTree.appending(path: "compat-data/recipes")
+        return try Recipe.load(from: recipeURL(in: source) ?? source.appending(path: "launchers/\(id).json"))
+    }
+
+    nonisolated static func gameRecipe(for entry: GameDBEntry?, paths: TanninPaths) -> Recipe? {
+        guard let entry, let recipe = try? recipe(entry.id, paths: paths), recipe.kind == .game else { return nil }
+        return recipe
     }
 
     static func engineManifestURL() -> URL? {
@@ -309,7 +321,7 @@ final class AppModel {
             }
             reloadBottles()
             steamStep = .fonts
-            let recipe = try Self.recipe("steam")
+            let recipe = try Self.recipe("steam", paths: paths)
             steamStep = .download
             var recipeRunner = RecipeRunner(paths: paths, engine: engine, bottle: bottle)
             let notes = try await recipeRunner.apply(recipe) { line in
@@ -462,13 +474,13 @@ final class AppModel {
         guard let engine = engine(for: bottle) else { return }
         startingGame = game.appid
         let entry = gameDB[game.appid]
-        let recipe = (entry?.id).flatMap { try? Self.recipe($0) }.flatMap { $0.kind == .game ? $0 : nil }
+        let recipe = Self.gameRecipe(for: entry, paths: paths)
         let paths = paths
         Task.detached {
             do {
                 try await SteamPlay.launch(appid: game.appid, entry: entry, recipe: recipe, paths: paths, engine: engine,
                                            bottle: bottle, withFriends: withFriends,
-                                           resolve: { id in try? AppModel.recipe(id) },
+                                           resolve: { id in try? AppModel.recipe(id, paths: paths) },
                                            log: { line in Task { @MainActor in self.appendLog(line) } })
             } catch {
                 await MainActor.run { self.appendLog("error: \(error.localizedDescription)") }

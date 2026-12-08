@@ -1,0 +1,28 @@
+import XCTest
+import TanninKit
+@testable import TanninApp
+
+final class AppModelRecipeTests: XCTestCase {
+    func testPlayLooksUpTheUpdatedGameRecipeByRowID() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appending(path: ".build/tannin-app-recipes-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let paths = TanninPaths(home: root)
+        let entry = try JSONDecoder().decode(GameDBEntry.self, from: Data("""
+            {"id": "portal-2", "title": "testgame", "steam_appid": 10, "status": "verified-local"}
+            """.utf8))
+        let original = try XCTUnwrap(AppModel.gameRecipe(for: entry, paths: paths))
+        XCTAssertEqual(original.id, entry.id)
+        XCTAssertNotEqual(original.title, "testrecipe")
+
+        let recipes = GameListUpdate.directory(paths: paths).appending(path: "recipes/games")
+        try FileManager.default.createDirectory(at: recipes, withIntermediateDirectories: true)
+        let file = recipes.appending(path: "portal-2.json")
+        try """
+        {"id": "portal-2", "kind": "game", "title": "testrecipe", "provenance": "testsource",
+         "steps": [{"type": "note", "text": "testnote"}]}
+        """.write(to: file, atomically: true, encoding: .utf8)
+
+        XCTAssertEqual(AppModel.gameRecipe(for: entry, paths: paths)?.title, "testrecipe")
+    }
+}

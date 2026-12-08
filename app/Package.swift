@@ -30,5 +30,6 @@ let package = Package(
             path: "Sources/TanninApp",
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]),
         .testTarget(name: "TanninKitTests", dependencies: ["TanninKit"], path: "Tests/TanninKitTests"),
+        .testTarget(name: "TanninAppTests", dependencies: ["TanninApp", "TanninKit"], path: "Tests/TanninAppTests"),
     ]
 )
