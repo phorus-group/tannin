@@ -80,6 +80,14 @@ final class SteamPlayTests: XCTestCase {
         XCTAssertNil(plan.renderer)
     }
 
+    func testPlayKeepsAnExplicitBottleRenderer() throws {
+        var settings = settings(applied: true)
+        settings.rendererExplicit = true
+        let plan = SteamPlay.plan(appid: 10, entry: entry, recipe: recipe, settings: settings,
+                                  engine: try engine(), withFriends: false, osMajor: 27)
+        XCTAssertNil(plan.renderer)
+    }
+
     func testPlaySendsRowArgumentsToSteamAfterApplyingTheGameRecipe() async throws {
         let paths = TanninPaths(home: root)
         let engine = try engine()

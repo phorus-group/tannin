@@ -22,7 +22,7 @@ public enum SteamPlay {
             return Plan(stopsClient: false, recipeToApply: recipeToApply, arguments: ["-applaunch", String(appid)],
                         renderer: pin?.renderer, environment: window.merging(scoped) { _, new in new })
         }
-        var renderer = entry?.effectiveRenderer(osMajor: osMajor)
+        var renderer = settings.rendererExplicit ? nil : entry?.effectiveRenderer(osMajor: osMajor)
         if let wanted = renderer, wanted.unavailableReason(in: engine, macOSMajor: osMajor) != nil { renderer = nil }
         let arguments = ["-silent", "-applaunch", String(appid)] + (entry?.effectiveLaunchArgs(osMajor: osMajor) ?? [])
         return Plan(stopsClient: true, recipeToApply: recipeToApply, arguments: arguments,
