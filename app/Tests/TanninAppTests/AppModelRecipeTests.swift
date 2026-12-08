@@ -25,4 +25,22 @@ final class AppModelRecipeTests: XCTestCase {
 
         XCTAssertEqual(AppModel.gameRecipe(for: entry, paths: paths)?.title, "testrecipe")
     }
+
+    func testLauncherRecipesAreReadOnlyFromTheApp() throws {
+        let paths = TanninPaths(home: try home())
+        defer { try? FileManager.default.removeItem(at: paths.home) }
+        let recipes = GameListUpdate.directory(paths: paths).appending(path: "recipes/launchers")
+        try FileManager.default.createDirectory(at: recipes, withIntermediateDirectories: true)
+        try """
+        {"id": "steam", "kind": "launcher", "title": "testrecipe", "provenance": "testsource",
+         "steps": [{"type": "note", "text": "testnote"}]}
+        """.write(to: recipes.appending(path: "steam.json"), atomically: true, encoding: .utf8)
+
+        XCTAssertEqual(try AppModel.recipe("steam", paths: paths).title, "Steam")
+    }
+
+    private func home() throws -> URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appending(path: ".build/tannin-app-recipes-\(UUID().uuidString)")
+    }
 }

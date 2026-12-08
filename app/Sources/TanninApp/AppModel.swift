@@ -175,8 +175,8 @@ final class AppModel {
     }
 
     nonisolated static func recipe(_ id: String, paths: TanninPaths) throws -> Recipe {
-        func recipeURL(in directory: URL) -> URL? {
-            for kind in ["launchers", "games", "tweaks"] {
+        func recipeURL(in directory: URL, kinds: [String] = ["launchers", "games", "tweaks"]) -> URL? {
+            for kind in kinds {
                 let url = directory.appending(path: "\(kind)/\(id).json")
                 if FileManager.default.fileExists(atPath: url.path) { return url }
             }
@@ -184,7 +184,10 @@ final class AppModel {
         }
 
         let downloaded = GameListUpdate.directory(paths: paths).appending(path: "recipes")
-        if let url = recipeURL(in: downloaded) { return try Recipe.load(from: url) }
+        if let url = recipeURL(in: downloaded, kinds: ["games", "tweaks"]) {
+            let recipe = try Recipe.load(from: url)
+            if recipe.kind != .launcher { return recipe }
+        }
         if let url = Bundle.main.url(forResource: id, withExtension: "json") { return try Recipe.load(from: url) }
         let source = sourceTree.appending(path: "compat-data/recipes")
         return try Recipe.load(from: recipeURL(in: source) ?? source.appending(path: "launchers/\(id).json"))
