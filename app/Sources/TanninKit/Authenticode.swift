@@ -216,41 +216,66 @@ public enum Authenticode {
         return SecTrustEvaluateWithError(trust, nil)
     }
 
-    static func peDigest(_ file: [UInt8], digest: Digest) -> Data? {
-        func u16(_ o: Int) -> Int { Int(file[o]) | Int(file[o + 1]) << 8 }
-        func u32(_ o: Int) -> Int { u16(o) | u16(o + 2) << 16 }
-        guard file.count > 0x40 else { return nil }
-        let pe = u32(0x3c)
-        let optional = pe + 24
-        guard optional + 2 <= file.count, file[pe] == 0x50, file[pe + 1] == 0x45 else { return nil }
-        let checksum = optional + 64
-        let directory = optional + (u16(optional) == 0x20b ? 112 : 96) + 32
-        guard directory + 8 <= file.count else { return nil }
-        let tableStart = u32(directory), tableSize = u32(directory + 4)
-        guard tableStart > directory + 8, tableStart + tableSize <= file.count else { return nil }
-        return digest.hash([file[0..<checksum], file[(checksum + 4)..<directory],
-                            file[(directory + 8)..<tableStart], file[(tableStart + tableSize)...]])
+    struct PEImage {
+        let file: [UInt8]
+        let checksum: Int
+        let directory: Int
+        let table: Range<Int>
+
+        init?(_ file: [UInt8]) {
+            func u16(_ o: Int) -> Int { Int(file[o]) | Int(file[o + 1]) << 8 }
+            func u32(_ o: Int) -> Int { u16(o) | u16(o + 2) << 16 }
+            guard file.count > 0x40 else { return nil }
+            let pe = u32(0x3c), optional = pe + 24
+            guard optional + 2 <= file.count, file[pe] == 0x50, file[pe + 1] == 0x45 else { return nil }
+            let directory = optional + (u16(optional) == 0x20b ? 112 : 96) + 32
+            guard directory + 8 <= file.count else { return nil }
+            let tableStart = u32(directory), tableSize = u32(directory + 4)
+            guard tableStart > directory + 8, tableStart + tableSize <= file.count else { return nil }
+            self.file = file
+            self.checksum = optional + 64
+            self.directory = directory
+            self.table = tableStart..<(tableStart + tableSize)
+        }
+
+        var certificate: Data? {
+            let start = table.lowerBound
+            func u16(_ o: Int) -> Int { Int(file[o]) | Int(file[o + 1]) << 8 }
+            guard table.count > 8, u16(start + 6) == 2 else { return nil }
+            let declared = u16(start) | u16(start + 2) << 16
+            guard let length = Authenticode.certificateEntryLength(declared, tableSize: table.count),
+                  let blob = Authenticode.signedDataEnvelope(Array(file[(start + 8)..<table.upperBound])),
+                  blob.count <= length - 8 else { return nil }
+            return blob
+        }
+
+        func hash(_ digest: Digest) -> Data {
+            digest.hash([file[0..<checksum], file[(checksum + 4)..<directory],
+                         file[(directory + 8)..<table.lowerBound], file[table.upperBound...]])
+        }
+    }
+
+    static func certificateEntryLength(_ declared: Int, tableSize: Int) -> Int? {
+        guard declared > 8, declared <= tableSize, tableSize.isMultiple(of: 8),
+              tableSize - declared < 8 else { return nil }
+        return declared
+    }
+
+    static func signedDataEnvelope(_ bytes: [UInt8]) -> Data? {
+        let der = DER(bytes: bytes)
+        guard let content = der.node(at: 0), content.tag == 0x30,
+              bytes.count - content.end < 8, bytes[content.end...].allSatisfy({ $0 == 0 }) else { return nil }
+        return der.whole(content)
     }
 
     public static func signerName(of url: URL) -> String? {
-        guard let file = try? [UInt8](Data(contentsOf: url)) else { return nil }
-        func u16(_ o: Int) -> Int { Int(file[o]) | Int(file[o + 1]) << 8 }
-        func u32(_ o: Int) -> Int { u16(o) | u16(o + 2) << 16 }
-        guard file.count > 0x40 else { return nil }
-        let pe = u32(0x3c), optional = pe + 24
-        guard optional + 2 <= file.count else { return nil }
-        let directory = optional + (u16(optional) == 0x20b ? 112 : 96) + 32
-        guard directory + 8 <= file.count else { return nil }
-        let tableStart = u32(directory), tableSize = u32(directory + 4)
-        guard tableSize > 8, tableStart + tableSize <= file.count, u16(tableStart + 6) == 2 else { return nil }
-        let length = min(u32(tableStart), tableSize)
-        let blob = Data(file[(tableStart + 8)..<(tableStart + length)])
-        guard let signed = verifySignedData(blob) else { return nil }
+        guard let file = try? [UInt8](Data(contentsOf: url)), let image = PEImage(file),
+              let blob = image.certificate, let signed = verifySignedData(blob) else { return nil }
         let der = DER(bytes: [UInt8](signed.content))
         guard let first = der.node(at: 0), let digestInfo = der.node(at: first.end),
               let algorithm = der.children(digestInfo).first, let oid = der.children(algorithm).first,
               let digest = Digest(oid: [UInt8](der.value(oid))), let hashed = der.children(digestInfo).last,
-              peDigest(file, digest: digest) == der.value(hashed) else { return nil }
+              image.hash(digest) == der.value(hashed) else { return nil }
         guard trusted(signed.signer, signed.certificates, at: signed.timestamp ?? Date()) else { return nil }
         var name: CFString?
         SecCertificateCopyCommonName(signed.signer, &name)
