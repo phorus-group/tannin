@@ -1,4 +1,5 @@
 import CryptoKit
+import Security
 import XCTest
 @testable import TanninKit
 
@@ -90,5 +91,25 @@ final class SteamInstallerChecksumTests: XCTestCase {
         bytes[5000] ^= 0xff
         try Data(bytes).write(to: file)
         XCTAssertNil(Authenticode.signerName(of: file))
+    }
+
+    func testInstallerAndTimestampSignersRequireTheirOwnCertificateUsage() async throws {
+        let file = try await valveSetup()
+        let image = try XCTUnwrap(Authenticode.PEImage([UInt8](Data(contentsOf: file))))
+        let blob = try XCTUnwrap(image.certificate)
+        let signed = try XCTUnwrap(Authenticode.verifySignedData(blob))
+        let date = try XCTUnwrap(signed.timestamp)
+        let timestampSigner = try XCTUnwrap(signed.certificates.first { certificate in
+            var name: CFString?
+            SecCertificateCopyCommonName(certificate, &name)
+            return (name as String?) == "DigiCert Timestamp 2023"
+        })
+
+        XCTAssertTrue(Authenticode.trusted(signed.signer, signed.certificates, at: date, usage: .codeSigning))
+        XCTAssertTrue(Authenticode.trusted(timestampSigner, signed.certificates, at: date, usage: .timestamping))
+        XCTAssertFalse(Authenticode.trusted(signed.signer, signed.certificates, at: date, usage: .timestamping),
+                       "The code-signing certificate must not validate a timestamp")
+        XCTAssertFalse(Authenticode.trusted(timestampSigner, signed.certificates, at: date, usage: .codeSigning),
+                       "The time-stamping certificate must not validate code")
     }
 }

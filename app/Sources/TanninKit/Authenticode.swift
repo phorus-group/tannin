@@ -186,7 +186,7 @@ public enum Authenticode {
             if oid == oidTimestampToken {
                 date = timestampDate(der.whole(value), of: check.signature)
             } else if oid == oidCountersignature, let counter = verifySigner(der, value, certificates: certificates, content: check.signature),
-                      let at = counter.signingTime, trusted(counter.signer, certificates, at: at) {
+                      let at = counter.signingTime, trusted(counter.signer, certificates, at: at, usage: .timestamping) {
                 date = at
             }
         }
@@ -204,11 +204,22 @@ public enum Authenticode {
               let digest = Digest(oid: [UInt8](der.value(oid))),
               let hashed = der.children(imprint).last, digest.hash([signature]) == der.value(hashed),
               let node = fields.first(where: { $0.tag == 0x18 }), let date = time(der, node),
-              trusted(signed.signer, signed.certificates, at: date) else { return nil }
+              trusted(signed.signer, signed.certificates, at: date, usage: .timestamping) else { return nil }
         return date
     }
 
-    static func trusted(_ signer: SecCertificate, _ certificates: [SecCertificate], at date: Date) -> Bool {
+    enum CertificateUsage: UInt8 {
+        case codeSigning = 3
+        case timestamping = 8
+
+        var objectIdentifier: Data { Data([0x2b, 0x06, 0x01, 0x05, 0x05, 0x07, 0x03, rawValue]) }
+    }
+
+    static func trusted(_ signer: SecCertificate, _ certificates: [SecCertificate], at date: Date, usage: CertificateUsage) -> Bool {
+        let usageKey = kSecOIDExtendedKeyUsage as String
+        guard let values = SecCertificateCopyValues(signer, [usageKey] as CFArray, nil) as? [String: [String: Any]],
+              let usages = values[usageKey]?[kSecPropertyKeyValue as String] as? [Data],
+              usages.contains(usage.objectIdentifier) else { return false }
         var trust: SecTrust?
         let chain = [signer] + certificates.filter { $0 != signer }
         guard SecTrustCreateWithCertificates(chain as CFArray, SecPolicyCreateBasicX509(), &trust) == errSecSuccess,
@@ -276,7 +287,7 @@ public enum Authenticode {
               let algorithm = der.children(digestInfo).first, let oid = der.children(algorithm).first,
               let digest = Digest(oid: [UInt8](der.value(oid))), let hashed = der.children(digestInfo).last,
               image.hash(digest) == der.value(hashed) else { return nil }
-        guard trusted(signed.signer, signed.certificates, at: signed.timestamp ?? Date()) else { return nil }
+        guard trusted(signed.signer, signed.certificates, at: signed.timestamp ?? Date(), usage: .codeSigning) else { return nil }
         var name: CFString?
         SecCertificateCopyCommonName(signed.signer, &name)
         return name as String?
