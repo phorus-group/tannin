@@ -24,7 +24,8 @@ public enum SteamPlay {
         }
         var renderer = entry?.effectiveRenderer(osMajor: osMajor)
         if let wanted = renderer, wanted.unavailableReason(in: engine, macOSMajor: osMajor) != nil { renderer = nil }
-        return Plan(stopsClient: true, recipeToApply: recipeToApply, arguments: ["-silent", "-applaunch", String(appid)],
+        let arguments = ["-silent", "-applaunch", String(appid)] + (entry?.effectiveLaunchArgs(osMajor: osMajor) ?? [])
+        return Plan(stopsClient: true, recipeToApply: recipeToApply, arguments: arguments,
                     renderer: renderer, environment: scoped)
     }
 

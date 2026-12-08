@@ -5,7 +5,8 @@ final class SteamPlayTests: XCTestCase {
     private var root: URL!
 
     override func setUpWithError() throws {
-        root = FileManager.default.temporaryDirectory.appending(path: "tannin-steamplay-\(UUID().uuidString)")
+        root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appending(path: ".build/tannin-steamplay-\(UUID().uuidString)")
         for name in ["dxmt", "dxvk"] {
             try FileManager.default.createDirectory(at: root.appending(path: "frameworks/renderer/\(name)/wine"), withIntermediateDirectories: true)
         }
@@ -77,6 +78,40 @@ final class SteamPlayTests: XCTestCase {
         let plan = SteamPlay.plan(appid: 10, entry: entry, recipe: recipe, settings: settings(applied: true),
                                   engine: try engine(), withFriends: false, osMajor: 27)
         XCTAssertNil(plan.renderer)
+    }
+
+    func testPlaySendsRowArgumentsToSteamAfterApplyingTheGameRecipe() async throws {
+        let paths = TanninPaths(home: root)
+        let engine = try engine()
+        var entry = entry
+        entry.renderer = nil
+        entry.launchArgs = ["-test", "two words"]
+        entry.launchArgsMinMacOS = "27.0"
+        var settings = settings(applied: false)
+        settings.renderer = .wined3d
+        let bottle = Bottle(url: paths.bottle("Steam"), settings: settings)
+        try FileManager.default.createDirectory(at: bottle.driveC, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: engine.wineBinary.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try """
+        #!/bin/sh
+        printf 'arg=<%s>\\n' "$@"
+        printf 'recipe=<%s>\\n' "$TEST_VAR"
+        """.write(to: engine.wineBinary, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: engine.wineBinary.path)
+
+        let result = try await SteamPlay.launch(appid: 10, entry: entry, recipe: recipe, paths: paths, engine: engine,
+                                                bottle: bottle, withFriends: false)
+
+        XCTAssertEqual(result.exitStatus, 0)
+        let output = try String(contentsOf: result.log, encoding: .utf8)
+        XCTAssertTrue(output.contains("recipe=<1>"), output)
+        XCTAssertEqual(output.split(separator: "\n").filter { $0.hasPrefix("arg=<") }.map(String.init), [
+            "arg=<\(bottle.driveC.appending(path: SteamPlay.steamPath).path)>",
+            "arg=<-silent>", "arg=<-applaunch>", "arg=<10>", "arg=<-test>", "arg=<two words>",
+        ])
+        let older = SteamPlay.plan(appid: 10, entry: entry, recipe: recipe, settings: settings, engine: engine,
+                                   withFriends: false, osMajor: 26)
+        XCTAssertEqual(older.arguments, ["-silent", "-applaunch", "10"])
     }
 
     func testPlayWithFriendsUsesTheSteamWindowSettings() throws {
