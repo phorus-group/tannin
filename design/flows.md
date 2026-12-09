@@ -268,7 +268,7 @@ from Help, Tannin Quick Tour.
    it as the Play button does, and the main window stays closed.
 4. Open Tannin in the same menu brings the main window back.
 
-From Applications. With Show games and stores in Applications on, the player opens a game from
+From Applications. With Keep games and Steam in Applications on, the player opens a game from
 Spotlight or the Apps view of macOS, or drags its app to the Dock. The app opens Tannin in the
 background and Tannin starts the game. A game whose app is not wanted gets its switch turned off
 on the game page, and the Steam page has the same switch for Steam.

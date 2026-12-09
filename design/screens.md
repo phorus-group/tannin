@@ -257,7 +257,7 @@ Toolbar panes with a symbol and a word. The window title is the pane name.
 
 | State | Content |
 |---|---|
-| `settings.general` | Show games that cannot run in Tannin, on. Start Steam when Tannin opens, on. Quit Steam when Tannin quits, off. Frame the icons of Windows programs, on. Show games and stores in Applications, on. Show Tannin in the menu bar, off. Show Tannin in the Dock, on, and disabled while the menu bar icon is off |
+| `settings.general` | Show games that cannot run in Tannin, on. Start Steam when Tannin opens, on. Quit Steam when Tannin quits, off. Show a Tannin frame on Windows program icons, on. Keep games and Steam in Applications, on. Show Tannin in the menu bar, off. Show Tannin in the Dock, on, and disabled while the menu bar icon is off |
 | `settings.engine` | Installed engine with its version and contents, Download the engine again, Source code of this engine |
 | `settings.updates` | Check for Tannin updates automatically, on. Update the game list every day, on. Check now with the last check time. The date of the game list |
 | `settings.advanced` | Write detailed engine logs with its hint, off. Show logs in Finder. Run setup again |

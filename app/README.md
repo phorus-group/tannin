@@ -65,7 +65,7 @@ go to the end of the list, or are hidden with a setting.
 | Compatibility | Whether the game runs, from its game file, and a button to report a problem |
 | Anti-cheat | The game's anti-cheat, and whether it runs in the kernel |
 | Online with friends | Play with Friends starts the game with msync and opens Steam's window. Open Friends List opens Steam's friends list. |
-| Details | The store, the size on disk, the bottle and the graphics layer of the game file, and for an installed game that can run, the Show in Applications switch |
+| Details | The store, the size on disk, the bottle and the graphics layer of the game file, and for an installed game that can run, the Keep in Applications switch |
 | More | Show Game Files in Finder, Show Log, Open Bottle, Open Store Page, Report a Problem, Uninstall in Steam |
 
 A game with kernel-level anti-cheat shows why it is not supported in place of the buttons.
@@ -73,7 +73,7 @@ A game with kernel-level anti-cheat shows why it is not supported in place of th
 ### Steam
 
 The Steam page opens or quits Steam, shows the number of installed games, and has Repair Steam,
-which runs the Steam install again in the same bottle. Its Show in Applications switch is for
+which runs the Steam install again in the same bottle. Its Keep in Applications switch is for
 Steam's app in Applications. A warning with a Quit button shows while Steam for Mac is open, because
 the two clients cannot both connect.
 
@@ -103,8 +103,8 @@ a bottle the user picks.
 | General | Show unsupported games | Shows or hides the games with kernel-level anti-cheat in the library |
 | General | Start Steam when Tannin opens | Opens the Steam window when Tannin starts and Steam is installed and not running. On by default |
 | General | Quit Steam when Tannin quits | Closes Steam when Tannin quits. Off by default |
-| General | Frame the icons of Windows programs | Sets `TANNIN_ICON_FRAME` for the Windows programs Tannin starts, which draws a Tannin frame around their Dock icon, and draws the same frame on the icons of the apps in Applications. On by default |
-| General | Show games and stores in Applications | Keeps an app in Applications for each installed game and for Steam, unless the game's or Steam's own switch is off. On by default |
+| General | Show a Tannin frame on Windows program icons | Sets `TANNIN_ICON_FRAME` for the Windows programs Tannin starts, which draws a Tannin frame around their Dock icon, and draws the same frame on the icons of the apps in Applications. On by default |
+| General | Keep games and Steam in Applications | Keeps an app in Applications for each installed game and for Steam, unless the game's or Steam's own switch is off. On by default |
 | General | Show Tannin in the menu bar | Shows the Tannin icon in the menu bar, and keeps Tannin running when its window closes. Off by default |
 | General | Show Tannin in the Dock | Off, Tannin has no Dock icon while it has no window open. Only with the menu bar icon on. On by default |
 | Engine | Reinstall Engine | Opens the setup window at the checks page |
@@ -150,7 +150,7 @@ token or for a game that is not installed. Tannin writes, renames and removes th
 reads the library and when a switch changes, and does not change other apps in the folder.
 
 An app's icon is the program's own icon, found by `PEIcon` in the game's folder, or the store
-cover cut square, or `steam.exe`'s icon for Steam. With Frame the icons of Windows programs on, it
+cover cut square, or `steam.exe`'s icon for Steam. With Show a Tannin frame on Windows program icons on, it
 is drawn in the frame that the engine draws around a program's Dock icon, and plain with it off.
 
 ### The quick tour
