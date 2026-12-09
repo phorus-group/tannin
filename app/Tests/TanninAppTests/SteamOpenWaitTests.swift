@@ -50,7 +50,7 @@ final class SteamOpenWaitTests: XCTestCase {
         let model = AppModel(paths: paths, startServices: false)
         model.engine = engine
         model.bottles = [bottle]
-        model.refreshProcesses()
+        await model.refreshProcesses()
         XCTAssertTrue(model.steamRunning)
         model.page = .steam
         let open = try XCTUnwrap(model.openSteam())

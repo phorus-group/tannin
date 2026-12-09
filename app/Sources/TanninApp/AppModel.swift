@@ -97,6 +97,7 @@ final class AppModel {
     var logSubject: String?
     var logText = ""
     var addGameOpen = false
+    var addGameTab = 0
     var newBottleOpen = false
     var bottleToDelete: Bottle?
     var friendsSheetOpen = false
@@ -119,9 +120,9 @@ final class AppModel {
             showSetup = true
         }
         poll = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.refreshProcesses() }
+            Task { @MainActor in await self?.refreshProcesses() }
         }
-        refreshProcesses()
+        Task { await refreshProcesses() }
         reloadLibrary()
         IconFrame.apply()
         let defaults = AppSettings.defaults
@@ -350,12 +351,12 @@ final class AppModel {
             startSteamWindow(bottle)
             while !Task.isCancelled {
                 try await Task.sleep(for: .seconds(3))
-                refreshProcesses()
+                await refreshProcesses()
                 if steamWindowReady { setupPage = .signIn; break }
             }
             while !Task.isCancelled {
                 try await Task.sleep(for: .seconds(3))
-                refreshProcesses()
+                await refreshProcesses()
                 if steamSignedIn { setupPage = .done; reloadLibrary(); break }
             }
         } catch is CancellationError {
@@ -405,7 +406,7 @@ final class AppModel {
         guard let bottle = steamBottle, let runner = runner(for: bottle) else { return }
         Task.detached {
             try? await runner.stopSteam()
-            await MainActor.run { self.refreshProcesses() }
+            await self.refreshProcesses()
         }
     }
 
@@ -444,12 +445,18 @@ final class AppModel {
 
     private func runningCommandLines() -> [String] {
         guard let bottle = steamBottle else { return [] }
-        return ProcessTable.processes(ofPrefix: bottle.url).compactMap {
+        return Self.commandLines(ofPrefix: bottle.url)
+    }
+
+    nonisolated private static func commandLines(ofPrefix prefix: URL) -> [String] {
+        ProcessTable.processes(ofPrefix: prefix).compactMap {
             ProcessTable.commandLineAndEnvironment(of: $0)?.arguments.joined(separator: " ")
         }
     }
 
-    func refreshProcesses() {
+    /// Reads the process table and the Steam registry away from the main thread. With a Steam
+    /// bottle a read takes about 200 ms, which held the window still every 3 seconds.
+    func refreshProcesses() async {
         macSteamOpen = !NSRunningApplication.runningApplications(withBundleIdentifier: MacSteam.bundleID).isEmpty
         guard let bottle = steamBottle else {
             steamRunning = false
@@ -458,9 +465,13 @@ final class AppModel {
             steamOpenWaitPage = nil
             return
         }
-        steamRunning = WineRunner.steamIsRunning(inPrefix: bottle.url)
-        steamSignedIn = SteamAccounts.signedIn(bottleURL: bottle.url) != nil
-        let lines = runningCommandLines()
+        let prefix = bottle.url
+        let (running, signedIn, lines) = await Task.detached(priority: .utility) {
+            (WineRunner.steamIsRunning(inPrefix: prefix), SteamAccounts.signedIn(bottleURL: prefix) != nil, Self.commandLines(ofPrefix: prefix))
+        }.value
+        guard steamBottle?.url == prefix else { return }
+        steamRunning = running
+        steamSignedIn = signedIn
         var now: [Int: Date] = [:]
         for game in games {
             guard let folder = game.installed?.installdir, !folder.isEmpty else { continue }
@@ -532,6 +543,11 @@ final class AppModel {
 
     var catalog: [GameDBEntry] { gameDB.byAppID.values.sorted { $0.title.lowercased() < $1.title.lowercased() } }
 
+    func runWindowsProgram() {
+        addGameTab = 1
+        addGameOpen = true
+    }
+
     func entry(_ appid: Int) -> GameDBEntry? { gameDB[appid] }
 
     func game(_ appid: Int) -> LibraryGame? { games.first { $0.appid == appid } }
@@ -595,7 +611,7 @@ final class AppModel {
             ProcessTable.commandLineAndEnvironment(of: pid)?.arguments.joined(separator: " ").contains(folder) == true
         }
         _ = ProcessTable.terminate(pids)
-        refreshProcesses()
+        Task { await refreshProcesses() }
     }
 
     func createBottle(name: String, windows: WindowsVersion) async throws {
