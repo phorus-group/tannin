@@ -61,4 +61,8 @@ final class TourPlacementTests: XCTestCase {
         let full = TourPlacement.place(card: card, around: CGRect(x: 0, y: 0, width: 1100, height: 720), in: bounds, gap: 12, margin: 16)
         XCTAssertEqual(full.side, .centered)
     }
+
+    func testInstalledSteamHasNoTourStop() {
+        XCTAssertEqual(GuidedTour(hasPlayableGame: true, steamInstalled: true).stops, [.library, .addGame, .play, .bottles, .menuBar, .macApps])
+    }
 }

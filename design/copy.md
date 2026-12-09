@@ -618,7 +618,7 @@ The Help menu item follows Apple's "Photos Quick Tour" in the Help menu of Photo
 | `tour.bottles.body` | A bottle is a separate Windows setup with its own programs and settings. |
 | `tour.menuBar.title` | Menu bar |
 | `tour.menuBar.body` | Tannin keeps running in the menu bar when you close its window. |
-| `tour.macApps.title` | Applications |
+| `tour.macApps.title` | Keep games and Steam in Applications |
 | `tour.macApps.body` |  |
 
 ## About window

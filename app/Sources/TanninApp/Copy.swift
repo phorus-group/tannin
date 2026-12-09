@@ -335,7 +335,7 @@ let copyCatalog: [String: String] = [
     "tour.bottles.body": "A bottle is a separate Windows setup with its own programs and settings.",
     "tour.menuBar.title": "Menu bar",
     "tour.menuBar.body": "Tannin keeps running in the menu bar when you close its window.",
-    "tour.macApps.title": "Applications",
+    "tour.macApps.title": "Keep games and Steam in Applications",
     "tour.macApps.body": "",
     "about.copyright": "© 2026 Phorus Group",
     "ax.cover": "%@, %@, %@",

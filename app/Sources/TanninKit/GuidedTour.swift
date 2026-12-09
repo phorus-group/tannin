@@ -10,8 +10,10 @@ public struct GuidedTour: Equatable, Sendable {
     public let stops: [TourStop]
     public private(set) var index = 0
 
-    public init(hasPlayableGame: Bool) {
-        stops = TourStop.allCases.filter { hasPlayableGame || $0 != .play }
+    public init(hasPlayableGame: Bool, steamInstalled: Bool = false) {
+        stops = TourStop.allCases.filter {
+            (hasPlayableGame || $0 != .play) && (!steamInstalled || $0 != .steam)
+        }
     }
 
     public var current: TourStop { stops[index] }

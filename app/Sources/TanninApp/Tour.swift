@@ -10,7 +10,7 @@ extension AppModel {
     var tourInSettings: Bool { tour?.current == .menuBar || tour?.current == .macApps }
 
     func startTour() {
-        tour = GuidedTour(hasPlayableGame: !menuBarInstalled.isEmpty)
+        tour = GuidedTour(hasPlayableGame: !menuBarInstalled.isEmpty, steamInstalled: steamBottle != nil)
         showTourStop()
     }
 

@@ -398,7 +398,7 @@ let copyCatalog: [CopyEntry] = [
     e("tour.bottles.body", "Quick tour", "A bottle is a separate Windows setup with its own programs and settings."),
     e("tour.menuBar.title", "Quick tour", "Menu bar"),
     e("tour.menuBar.body", "Quick tour", "Tannin keeps running in the menu bar when you close its window."),
-    e("tour.macApps.title", "Quick tour", "Applications"),
+    e("tour.macApps.title", "Quick tour", "Keep games and Steam in Applications"),
     e("tour.macApps.body", "Quick tour", ""),
 
     e("about.copyright", "About window", "© 2026 Phorus Group"),
