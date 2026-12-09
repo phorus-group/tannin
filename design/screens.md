@@ -259,15 +259,15 @@ pack of `docs/implementation-plan.md` is.
 
 | Menu | Items |
 |---|---|
-| Tannin | About Tannin, Check for updates, Settings with Command-Comma, Hide Tannin, Quit Tannin with Command-Q |
-| File | Add Game… with Command-N, Run a Windows program with Command-O, Close window with Command-W |
+| Tannin | About Tannin, Check for Updates…, Settings… with Command-Comma, Hide Tannin, Quit Tannin with Command-Q |
+| File | Add Game… with Command-N, Run Windows Program… with Command-O, Close Window with Command-W |
 | Edit | The standard items |
-| View | Show sidebar with Control-Command-S, Games with Command-1, Installed with Command-2, Steam with Command-3, Bottles with Command-4 |
+| View | Show Sidebar with Control-Command-S, Games with Command-1, Installed with Command-2, Steam with Command-3, Bottles with Command-4 |
 | Game | Play with Command-Return, Stop with Command-period, Show Log with Command-L, Open Friends List |
 | Window | The standard items |
-| Help | Tannin help, Opening Tannin the first time, Report a problem |
+| Help | Tannin Help, Opening Tannin for the First Time, Report a Problem |
 
-The menu items use sentence case, as recorded in `log.md`. Game menu items are disabled when no
+The menu items use Apple's title-style capitalization, like the buttons in `copy.md`. Game menu items are disabled when no
 game page is open.
 
 ## Accessibility

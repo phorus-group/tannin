@@ -111,3 +111,6 @@ The findings of `research/round5/design-review.md`, each applied or rebutted.
 - 09:33 Not fixed. `library.unsupportedHidden` has no screen state.
 - 09:33 Not fixed. Prose has ", so the" clauses, and `flows.md` says why its steps are numbered.
 - 09:36 Rendered all screenshots again, 68 states in light and dark. Review fixes done.
+- 2026-12-09 Correction to the 09:06 decision. Buttons and menu items use Apple's title-style
+  capitalization, as `copy.md` has had since the copy loop. Labels, headings and messages use
+  sentence case.
