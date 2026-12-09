@@ -10,6 +10,7 @@ records and reports, as JSON with a schema.
 - [Folders](#folders)
 - [Recipe](#recipe)
 - [Game file](#game-file)
+- [Reports](#reports)
 - [Adding a record](#adding-a-record)
 - [Checking](#checking)
 - [Building and contributing](#building-and-contributing)
@@ -25,9 +26,12 @@ records and reports, as JSON with a schema.
 | `records/` | Test results of Tannin and of the free products | CC0 1.0 |
 | `anticheat/` | `anticheat.json` from Are We Anti-Cheat Yet | MIT, in [anticheat/LICENSE](anticheat/LICENSE) |
 | `schema/` | The JSON schema of recipes and game files | CC0 1.0 |
+| `scripts/` | The report and highball-db scripts of the workflow `player-reports.yml`, with their tests | CC0 1.0 |
 
 `recipes/`, `games/`, `reports/` and `anticheat/` were copied from
-[highball-db](https://github.com/gauthierpiarrette/highball-db) at commit `a2a71d5`. Each copied
+[highball-db](https://github.com/gauthierpiarrette/highball-db) at commit `a2a71d5`. Since then
+`scripts/sync_highball.py` copies the reports and game files that highball-db changed after the
+commit in `highball-db-commit.txt`. Each copied
 recipe has a `provenance` field that names its source file. Each game file keeps the `provenance` of
 highball-db. Nothing was copied from `db/derived/`, which is ODbL.
 
@@ -63,6 +67,28 @@ where its values come from. The example is the start of `games/half-life-2.json`
   "renderer": "wined3d",
   "provenance": "Reported in highball#122, Apple M1, macOS 27, DXVK: playable, ..."
 }
+```
+
+## Reports
+
+`reports/<game id>.jsonl` has one line per report. A line with `source`, such as the one below,
+comes from an issue of this repository and `source` is its link. A line without `source` comes from
+highball-db, and `issue` is the number of a highball-db issue.
+
+```json
+{"issue": 3, "source": "https://github.com/tannin-app/tannin/issues/3", "date": "2026-12-10T09:12:00Z", "title": "Counter-Strike 2", "game_id": "counter-strike-2", "resolved_via": "appid+body-label+title-prefix", "steam_appid": "730", "rating": "4", "renderer": "dxmt", "chip": "Apple M4", "macos": "27.2.1", "model_identifier": null, "engine": "x64-r21", "version": "2026.12.1", "settings": null, "notes": null, "session": null, "issues": null, "ingested_by": "workflow"}
+```
+
+`scripts/ingest_reports.py` writes the lines from the open issues with the label `report`. It reads
+the game from a line `game_id: <id>` in the issue, the Steam app id, the Game or launcher field or
+the issue title, and leaves a field it cannot read as `null`. `scripts/sync_highball.py` takes each
+field of a game file that highball-db changed, unless this folder changed the same field, and
+prints the fields it kept. Both run every day in `player-reports.yml`.
+
+```bash
+python3 compat-data/scripts/ingest_reports.py issues.json compat-data result.json
+python3 compat-data/scripts/sync_highball.py ../highball-db compat-data
+python3 -m unittest discover -s compat-data/scripts/tests
 ```
 
 ## Adding a record

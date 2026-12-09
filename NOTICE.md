@@ -8,7 +8,7 @@ requires, and each copied file keeps its own notice.
 | Project | Licence | Where Tannin uses it |
 |---|---|---|
 | [Highball](https://github.com/gauthierpiarrette/highball) | GPL 3.0 | `app` is a modified version of it, as [app/NOTICE.md](app/NOTICE.md) says |
-| [highball-db](https://github.com/gauthierpiarrette/highball-db) | CC0 1.0 | The recipes, game files and reports of `compat-data` started from it |
+| [highball-db](https://github.com/gauthierpiarrette/highball-db) | CC0 1.0 | The recipes, game files and reports of `compat-data` started from it, and `compat-data/scripts/sync_highball.py` copies its new reports and game files. `compat-data/scripts/ingest_reports.py` is based on its `Scripts/ingest-report.py`, and `.github/ISSUE_TEMPLATE/report.yml` on its report form |
 | [Are We Anti-Cheat Yet](https://github.com/AreWeAntiCheatYet/AreWeAntiCheatYet) | MIT | `compat-data/anticheat/`, with its notice in [compat-data/anticheat/LICENSE](compat-data/anticheat/LICENSE) |
 | [Mach9](https://github.com/athei/mach9) | zlib | `compatdb` is Mach9's `compatdb`, with its notice in [compatdb/LICENSE.mach9](compatdb/LICENSE.mach9) and the changed files in [compatdb/docs/conventions/02-mach9-notice.md](compatdb/docs/conventions/02-mach9-notice.md) |
 

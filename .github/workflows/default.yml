@@ -114,7 +114,7 @@ jobs:
     uses: phorus-group/workflows/.github/workflows/mac.data.swift.yml@main
     with:
       working-directory: compat-data
-      check-command: app/CompatCheck/Tests/run.sh && swift run --package-path app/CompatCheck compat-check compat-data
+      check-command: python3 -m unittest discover -s compat-data/scripts/tests && app/CompatCheck/Tests/run.sh && swift run --package-path app/CompatCheck compat-check compat-data
       archive-name: compat-data
       disable-enforce-all-checks: true
       disable-publish: ${{ github.event_name != 'release' }}
