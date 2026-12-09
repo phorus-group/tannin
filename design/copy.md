@@ -603,21 +603,21 @@ The Help menu item follows Apple's "Photos Quick Tour" in the Help menu of Photo
 | `tour.next` | Next |
 | `tour.done` | Done |
 | `tour.skip` | Skip Tour |
-| `tour.library.title` | Your games |
-| `tour.library.body` | Each cover shows how well the game runs in Tannin. |
-| `tour.addGame.title` | Add Game |
-| `tour.addGame.body` | Search all games to see if one runs before you buy it, or add a Windows program from a file. |
-| `tour.play.title` | Play and Play with Friends |
-| `tour.play.body` | Play starts the game, and Play with Friends keeps the Steam friends list working so you can join or host. |
+| `tour.library.title` | Games |
+| `tour.library.body` | The badge on each cover shows how well the game runs. |
+| `tour.addGame.title` | Add game |
+| `tour.addGame.body` | Search for any game to check if it runs before you buy it. |
+| `tour.play.title` | Play with friends |
+| `tour.play.body` | Use Play with Friends to join or invite friends in Steam. |
 | `tour.steam.title` | Steam |
-| `tour.steam.body` | Open Steam here, or repair it if its window stays black. |
-| `tour.steam.missing` | Install Steam here to see your Steam games in Tannin. |
+| `tour.steam.body` | If the Steam window stays black, click Repair Steam. |
+| `tour.steam.missing` | Install Steam to bring your games into Tannin. |
 | `tour.bottles.title` | Bottles |
-| `tour.bottles.body` | A bottle is a separate Windows setup, and you can run any Windows program in one. |
-| `tour.menuBar.title` | Menu bar icon |
-| `tour.menuBar.body` | Turn this on to start games from the menu bar while the Tannin window is closed. |
-| `tour.macApps.title` | Games in Applications |
-| `tour.macApps.body` | Installed games and Steam get an app in Applications, so you can open them from Spotlight like any Mac app. |
+| `tour.bottles.body` | Run a Windows program from a file in its own bottle. |
+| `tour.menuBar.title` | Show Tannin in the menu bar |
+| `tour.menuBar.body` | Start games from the menu bar while the Tannin window is closed. |
+| `tour.macApps.title` | Keep games and Steam in Applications |
+| `tour.macApps.body` | Open each installed game from Spotlight. |
 
 ## About window
 
