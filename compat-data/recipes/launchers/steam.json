@@ -6,7 +6,7 @@
   "steps": [
     {
       "type": "note",
-      "text": "Play with Friends uses msync for Steam and the game it starts. Wine fixes the sync mode when the prefix's wineserver starts. tannin restarts Steam and the idle wineserver when the running mode differs. The standalone Steam pin sets WINEMSYNC=0 and WINEESYNC=0 for older engines whose Steam window can freeze under msync. Steam build 1794536281 drew its sign-in window under msync on tannin engine x64-r9, Apple M2 Pro, macOS 27.0.1 build 26A434, 2026-12-09."
+      "text": "On engine x64-r9, the Steam window uses the bottle's sync mode, including with existing pins. The Steam recipe sets the bottle to msync. Join Game and accepted invites use the window's sync mode. On older engines the standalone Steam pin keeps sync off because the window can freeze. Games joined from that window can run at a lower frame rate. Play with Friends uses msync for Steam and the game it starts. Steam build 1794536281 drew its sign-in window under msync on x64-r9, Apple M2 Pro, macOS 27.0.1 build 26A434, 2026-12-09."
     },
     {
       "type": "sync",
@@ -54,7 +54,7 @@
     {
       "symptom": "Login window never appears; webhelper.txt says 'killing unresponsive browser'",
       "cause": "On older engines Steam's browser can freeze with msync or esync enabled",
-      "fix": "Stop the game and reopen Steam with the standalone pin"
+      "fix": "On the affected engine, stop the game and reopen Steam with the standalone pin"
     },
     {
       "symptom": "A brand-new client quits about three minutes after its first self-update, before you sign in, leaving an assert dump (BMainLoop appears to have stalled > 15 seconds / fatal stalled cross-thread pipe)",

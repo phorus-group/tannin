@@ -344,6 +344,18 @@ public struct WineRunner: Sendable {
     /// a link the Mac does not see), while `executable` still names the log and the checks.
     @discardableResult
     public func start(_ executable: URL, arguments: [String] = [], renderer: Renderer? = nil, extraEnvironment: [String: String] = [:], workingDirectory: URL? = nil, headerNote: String? = nil, program: String? = nil, requiredSync: SyncMode? = nil, onOutput: (@Sendable (String) -> Void)? = nil) async throws -> LaunchResult {
+        var extraEnvironment = extraEnvironment
+        var requiredSync = requiredSync
+        if Self.isSteamExecutable(executable.path), !arguments.contains("-applaunch"), let windowSync = steamWindowSync {
+            extraEnvironment = steamWindowEnvironment(extraEnvironment)
+            requiredSync = windowSync
+            if let live = runningSteamEnvironment(), SyncMode(environment: live) != windowSync {
+                _ = try await restartSteamIfMismatched(renderer: renderer, extraEnvironment: extraEnvironment)
+                if let live = runningSteamEnvironment(), SyncMode(environment: live) != windowSync {
+                    throw TanninError.failed("Close Steam and any running games in this bottle before opening Steam with \(windowSync.rawValue).")
+                }
+            }
+        }
         // First, while no server holds the hive: the syncs below start the environment's server.
         let linkedSteamView = (try? SteamRegistryView.repair(prefix: bottle.url)) == true
         let prefixVersion = Self.prefixWindowsVersion(prefix: bottle.url)
@@ -559,6 +571,14 @@ public struct WineRunner: Sendable {
     /// Pure: does a command line's program name end in steam.exe (Windows or Unix separators).
     public static func isSteamExecutable(_ argv0: String) -> Bool {
         argv0.replacingOccurrences(of: "\\", with: "/").lowercased().hasSuffix("/steam.exe")
+    }
+
+    private var steamWindowSync: SyncMode? {
+        engine.id == "x64-r9" ? bottle.settings.sync : nil
+    }
+
+    public func steamWindowEnvironment(_ environment: [String: String]) -> [String: String] {
+        environment.merging(steamWindowSync?.environment ?? [:]) { $1 }
     }
 
     /// What a `run <bottle> Steam [args]` should do. A running client stays: a second

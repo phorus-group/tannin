@@ -452,8 +452,8 @@ final class AppModel {
         Task {
             guard !runner.steamGameIsRunning(), startingGame == nil else { return }
             do {
-                let outcome = try await runner.restartSteamIfMismatched(renderer: pin.renderer,
-                                                                        extraEnvironment: pin.environment)
+                let environment = runner.steamWindowEnvironment(pin.environment)
+                let outcome = try await runner.restartSteamIfMismatched(renderer: pin.renderer, extraEnvironment: environment)
                 guard startingGame == nil else { return }
                 switch outcome {
                 case .noClient, .restarted: startSteamWindow(bottle)

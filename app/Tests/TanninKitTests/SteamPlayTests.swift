@@ -152,6 +152,34 @@ final class SteamPlayTests: XCTestCase {
         XCTAssertEqual(try Bottle.load(bottle.url).settings.recipes, ["steam", "testgame", "testtweak"])
     }
 
+    func testSteamWindowUsesBottleSyncOnR9WithAnExistingPin() async throws {
+        let (paths, olderEngine, fixture) = try launchFixture(applied: true)
+        var bottle = fixture
+        let pin = try XCTUnwrap(bottle.settings.pins.first)
+        bottle.settings.environment["WINEMSYNC"] = "0"
+        let executable = bottle.driveC.appending(path: pin.path)
+        try FileManager.default.createDirectory(at: executable.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data().write(to: executable)
+
+        var manifest = olderEngine.manifest
+        manifest.id = "x64-r9"
+        let engine = InstalledEngine(manifest: manifest, root: olderEngine.root)
+        let runner = WineRunner(paths: paths, engine: engine, bottle: bottle)
+        let pinned = try await runner.startResumingKnownSteamCrash(pin: pin)
+        XCTAssertEqual(pinned.result.exitStatus, 0)
+        let pinnedLog = try String(contentsOf: pinned.result.log, encoding: .utf8)
+        XCTAssertTrue(pinnedLog.contains("sync=<1,0>"), "The saved Steam pin must launch with msync: \(pinnedLog)")
+
+        let friends = try await runner.start(executable, arguments: ["steam://open/friends"])
+        XCTAssertEqual(friends.exitStatus, 0)
+        let friendsLog = try String(contentsOf: friends.log, encoding: .utf8)
+        XCTAssertTrue(friendsLog.contains("sync=<1,0>"), "The Friends List must launch with msync: \(friendsLog)")
+
+        let older = try await WineRunner(paths: paths, engine: olderEngine, bottle: bottle).start(pin: pin)
+        XCTAssertEqual(older.exitStatus, 0)
+        XCTAssertTrue(try String(contentsOf: older.log, encoding: .utf8).contains("sync=<0,0>"))
+    }
+
     func testPlayWithFriendsStartsVisibleSteamWithMsync() async throws {
         let (paths, engine, fixture) = try launchFixture(applied: true)
         var bottle = fixture
