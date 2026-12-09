@@ -259,7 +259,7 @@ struct UpscalingSwitch: View {
         .onAppear { model.collectUpscaling(game.appid) }
         .sheet(isPresented: $showingDetails) {
             UpscalingDetailsSheet(title: T("metalFX.details.game.title", game.name),
-                                  rows: MetalFXUpscaling.gameDetails(id, defaults: .standard).map(UpscalingDetailsSheet.rows) ?? [])
+                                  sections: MetalFXUpscaling.gameDetails(id, defaults: .standard).map(UpscalingDetailsSheet.sections) ?? [])
         }
         .alert(T("game.metalFX.calibrate.title", game.name), isPresented: $confirming) {
             Button(T("game.metalFX.calibrate.confirm")) { model.calibrateUpscaling(game) }

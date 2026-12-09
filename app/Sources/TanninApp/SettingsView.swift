@@ -74,7 +74,7 @@ struct SettingsView: View {
                             .disabled(model.measuringMac || !model.upscalingSupported)
                     }
                     .sheet(isPresented: $showingMacDetails) {
-                        UpscalingDetailsSheet(title: T("metalFX.details.mac.title"), rows: macDetails.map(UpscalingDetailsSheet.rows) ?? [])
+                        UpscalingDetailsSheet(title: T("metalFX.details.mac.title"), sections: macDetails.map(UpscalingDetailsSheet.sections) ?? [])
                     }
                 }
             }

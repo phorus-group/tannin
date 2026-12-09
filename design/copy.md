@@ -325,7 +325,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `game.metalFX.calibrate.cancel` | Cancel |
 | `game.metalFX.calibrating` | Calibrating |
 | `game.metalFX.calibrate.stop` | Stop Calibrating |
-| `metalFX.details` | Details |
+| `metalFX.details` | Calibration Details |
 | `metalFX.details.done` | Done |
 | `metalFX.details.mac.title` | Calibration details |
 | `metalFX.details.game.title` | Calibration details for %@ |
@@ -334,24 +334,24 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `metalFX.details.gpu` | GPU |
 | `metalFX.details.screen` | Display |
 | `metalFX.details.screen.value` | %@ at %@ Hz |
-| `metalFX.details.render` | Game resolution |
-| `metalFX.details.output` | Upscaled resolution |
+| `metalFX.details.render` | Upscaled from |
+| `metalFX.details.output` | Upscaled to |
 | `metalFX.details.time` | Upscale time |
 | `metalFX.details.ms` | %@ ms |
 | `metalFX.details.fps` | %@ fps |
-| `metalFX.details.with` | Average with MetalFX |
-| `metalFX.details.without` | Average without MetalFX |
-| `metalFX.details.run.with` | Measurement %@ with MetalFX |
-| `metalFX.details.run.without` | Measurement %@ without MetalFX |
-| `metalFX.details.limit.mac` | Longest upscale time allowed |
-| `metalFX.details.limit.game` | Lowest frame rate allowed |
-| `metalFX.details.limit.game.value` | 97% of the frame rate without MetalFX |
+| `metalFX.details.with` | With MetalFX |
+| `metalFX.details.without` | Without MetalFX |
+| `metalFX.details.run` | Measurement %@ |
+| `metalFX.details.average` | Average |
+| `metalFX.details.limit.mac` | Maximum upscale time |
+| `metalFX.details.limit.game` | Minimum frame rate |
+| `metalFX.details.result` | Calibration result |
 | `metalFX.details.fps2` | %@ and %@ fps |
-| `metalFX.details.decision` | Calibration result |
+| `metalFX.details.decision` | MetalFX |
 | `metalFX.details.on` | On |
 | `metalFX.details.off` | Off |
 | `metalFX.details.notCompared` | Not compared |
-| `metalFX.details.byHand` | Manual setting |
+| `metalFX.details.byHand` | Set manually |
 | `metalFX.details.byHand.no` | No |
 | `metalFX.details.byHand.yes` | Yes |
 | `metalFX.details.unknown` | Not recorded |
