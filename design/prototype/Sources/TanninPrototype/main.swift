@@ -106,7 +106,7 @@ func writeDocs(to dir: URL) throws {
 
     var t = "| Token | Light | Dark | Use |\n|---|---|---|---|\n"
     for c in Palette.all { t += "| `\(c.name)` | `\(hexString(c.light))` | `\(hexString(c.dark))` | \(c.use) |\n" }
-    t += "\n\nContrast of each text colour on each background it is used on, by the WCAG formula. The HIG\nasks for 4.5:1 for text up to 17 pt and 3:1 from 18 pt (`research/hig/accessibility.txt`).\n\n| Text | Background | Light | Dark |\n|---|---|---|---|\n"
+    t += "\n\nContrast of each text colour on each background it is used on, by the WCAG formula. The HIG\nspecifies 4.5:1 for text up to 17 pt and 3:1 from 18 pt. [Apple HIG on accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility)\n\n| Text | Background | Light | Dark |\n|---|---|---|---|\n"
     for (fg, bg) in Palette.contrastPairs {
         let l = contrast(fg.light, bg.light), d = contrast(fg.dark, bg.dark)
         t += "| `\(fg.name)` | `\(bg.name)` | \(String(format: "%.1f", l)):1 | \(String(format: "%.1f", d)):1 |\n"

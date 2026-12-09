@@ -17,7 +17,7 @@
 
 
 Contrast of each text colour on each background it is used on, by the WCAG formula. The HIG
-asks for 4.5:1 for text up to 17 pt and 3:1 from 18 pt (`research/hig/accessibility.txt`).
+specifies 4.5:1 for text up to 17 pt and 3:1 from 18 pt. [Apple HIG on accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility)
 
 | Text | Background | Light | Dark |
 |---|---|---|---|

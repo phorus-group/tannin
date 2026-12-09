@@ -11,8 +11,7 @@ Times are local, EET.
   `docs/online-play.md` and `docs/without-apple-program.md` end to end.
 - 09:01 Cloned shallow copies of `frankea/Whisky`, `gauthierpiarrette/highball`,
   `Heroic-Games-Launcher/HeroicGamesLauncher` and `prateek-srivastav/corkscrew` into
-  `tannin-forks/design-refs/`. Copied the screenshots their repositories ship into
-  `research/repos/`.
+  `tannin-forks/design-refs/`. Copied their published screenshots into the local research archive.
 - 09:02 Window captures of the installed CrossOver failed with "could not create image from
   window", because the shell has no Screen Recording permission for one window. A full screen
   capture works but shows the owner's own Terminal, so it was deleted and the installed apps are
@@ -28,7 +27,7 @@ Times are local, EET.
   `tannin-forks/design-refs/headless-profile`, which opens no window and uses no sign-in.
 - 09:05 HIG pages are rendered by script, so their text was read from Apple's JSON data
   (`developer.apple.com/tutorials/data/design/human-interface-guidelines/<page>.json`), saved
-  with a text extract in `research/hig/`.
+  with a text extract in the local research archive.
 - 09:06 Prototype screenshots. `NSView.cacheDisplay` leaves SwiftUI text and controls out, and
   `CGWindowListCreateImage` returns an empty image without Screen Recording permission. Rendering
   the hosting view's layer tree with `CALayer.render(in:)` gives the full view, so the prototype
@@ -38,13 +37,13 @@ Times are local, EET.
   local comment hook refuses a hand-written file with it. The package was made with that command.
 - 09:06 Decision. Every label, button and heading of tannin uses sentence case. The HIG asks for
   title-style capitalization on buttons ("As with all button titles, use title-style
-  capitalization", `research/hig/alerts.txt`). The owner's writing rules ban title case and come
+  capitalization"). The owner's writing rules ban title case and come
   first in the authority order of the brief. Names of macOS controls, such as Open Anyway and
-  Privacy & Security, are quoted as macOS writes them.
+  Privacy & Security, are quoted as macOS writes them. [Apple HIG on alerts](https://developer.apple.com/design/human-interface-guidelines/alerts)
 - 09:06 Decision. The copy of every screen is kept once, in `prototype/Sources/TanninPrototype/Copy.swift`,
   and `copy.md` is generated from it with `--write-docs`, so the document and the prototype say
   the same thing.
-- 09:22 Research notes written in `research/README.md`. Deleted four web screenshots with nothing
+- 09:22 Wrote notes in the local research archive. Deleted four web screenshots with nothing
   for the design: the CodeWeavers compatibility page showed only a Cloudflare check, and the
   Steam about, Whisky and Highball sites showed only marketing text. Deleted the Whisky debug
   screenshot, which shows Xcode and no Whisky screen.

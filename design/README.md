@@ -10,7 +10,6 @@ The UI design of tannin, with enough detail to build each screen from it.
 | `tokens.md` | Layout, type, colour, light and dark mode, motion, the app icon and accessibility |
 | `tokens-tables.md` | The token values and the contrast table. Generated from the prototype |
 | `screenshots/` | Every state in light and dark mode, `<id>-light.png` and `<id>-dark.png`, the app icon at 1024, and `index.md` |
-| `research/` | Screenshots of the apps looked at, the Apple HIG pages used, and `README.md` with what each one shows |
 | `prototype/` | The SwiftUI package that draws every screen |
 | `log.md` | What was done and decided, in order |
 
@@ -50,8 +49,7 @@ nothing in the prototype.
 
 ## Licence
 
-The design and the prototype are under the Apache License 2.0 of the repository root. The
-screenshots in `research/` show other applications and are the property of their owners.
+The design and the prototype are under the Apache License 2.0 of the repository root.
 
 ## Authors and acknowledgment
 

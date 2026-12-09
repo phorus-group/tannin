@@ -31,9 +31,8 @@ Settings window   General, Engine, Updates, Advanced
 Menu bar          tannin, File, Edit, View, Game, Window, Help
 ```
 
-The sidebar has one level. The HIG sidebar page says to show no more than two levels
-(`research/hig/sidebars.txt`), and that people often hide the bottom of a window, so nothing is at
-the bottom of the sidebar. tannin keeps the last page and the window frame between starts.
+The sidebar has one level and keeps actions away from the bottom. tannin keeps the last page and
+the window frame between starts. [Apple HIG on sidebars](https://developer.apple.com/design/human-interface-guidelines/sidebars)
 
 Steam is the one store in this version, from milestone 4 of `docs/implementation-plan.md`. A new
 store client gets a row under Stores with the same page shape.
@@ -44,7 +43,7 @@ store client gets a row under Stores with the same page shape.
 |---|---|---|
 | Main window | 1100 x 720 at first start, at least 900 x 600 | Yes. Below 1000 pt wide the sidebar hides, as the HIG sidebar page suggests, and View, Show sidebar brings it back |
 | Setup window | 640 x 520 | No |
-| Settings window | 560 wide, height of the pane | No, minimise and zoom dimmed, per `research/hig/settings.txt` |
+| Settings window | 560 wide, height of the pane | No, minimise and zoom dimmed. [Apple HIG on settings](https://developer.apple.com/design/human-interface-guidelines/settings) |
 | Update window | 560 wide | No |
 | Sheets | 560 wide, Add game 600, Log 720, New bottle 420 | No |
 
