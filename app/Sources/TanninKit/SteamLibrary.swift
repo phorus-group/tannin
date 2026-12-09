@@ -286,6 +286,28 @@ public struct GameDBEntry: Codable, Sendable {
     public var verified: VerifiedOn?
     public struct KnownIssue: Codable, Sendable, Equatable {
         public var symptom: String
+        public init(symptom: String) { self.symptom = symptom }
+        /// The symptom as the game page shows it. The data cites the report it came from, such as
+        /// "(M4, Wine 11 r31, highball-db#1400)"; the tracker reference and a date that only dated
+        /// it stay in the data and are left out here.
+        public var shown: String {
+            let reference = try! NSRegularExpression(pattern: #"highball(-db)?#\d"#)
+            let date = try! NSRegularExpression(pattern: #"^\d{4}-\d{2}-\d{2}$"#)
+            let group = try! NSRegularExpression(pattern: #"\s*\(((?:[^()]|\([^()]*\))*)\)"#)
+            func has(_ re: NSRegularExpression, _ text: String) -> Bool {
+                re.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+            }
+            var text = symptom
+            for match in group.matches(in: symptom, range: NSRange(symptom.startIndex..., in: symptom)).reversed() {
+                guard let whole = Range(match.range, in: text), let inner = Range(match.range(at: 1), in: text) else { continue }
+                let parts = text[inner].components(separatedBy: ", ")
+                guard parts.contains(where: { has(reference, $0) }) else { continue }
+                let kept = parts.filter { !has(reference, $0) && !has(date, $0) }
+                let lead = text[whole].prefix { $0.isWhitespace }
+                text.replaceSubrange(whole, with: kept.isEmpty ? "" : "\(lead)(\(kept.joined(separator: ", ")))")
+            }
+            return text
+        }
     }
     public var knownIssues: [KnownIssue]?
     /// Per-renderer outcomes ("works", "fails", ...) with a detail sentence, the data nobody

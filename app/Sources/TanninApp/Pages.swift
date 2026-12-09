@@ -123,7 +123,7 @@ struct GamePage: View {
                 if !T(key).isEmpty { Text(T(key)).font(TypeStyle.body) }
                 if game.compat == .issues {
                     ForEach(Array((model.entry(game.appid)?.knownIssues ?? []).enumerated()), id: \.offset) { _, issue in
-                        Label(issue.symptom, systemImage: "exclamationmark.triangle")
+                        Label(issue.shown, systemImage: "exclamationmark.triangle")
                             .font(TypeStyle.body).foregroundStyle(Palette.textSecondary.color)
                             .fixedSize(horizontal: false, vertical: true)
                     }
