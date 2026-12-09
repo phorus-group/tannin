@@ -3,7 +3,7 @@
     "kind": "git",
     "url": "https://github.com/tannin-app/wine.git",
     "ref": "main",
-    "commit": "4c6f13219ec0f7538fd9629df51959be86b0b63c",
+    "commit": "3dec5a1db9cb5f0b212290828d1fda737526bcd0",
     "licence": "LGPL-2.1-or-later",
     "in_engine": true,
     "tag_match": "wine-*"
@@ -21,7 +21,7 @@
     "kind": "git",
     "url": "https://github.com/tannin-app/dxmt.git",
     "ref": "main",
-    "commit": "168635a0994f0a4e7cafd4f05137a9d2a2c41533",
+    "commit": "47b9f482bbc602dbf5fe0ca2d222487e17ffbad2",
     "licence": "LGPL-2.1-or-later",
     "in_engine": true,
     "tag_match": "v*"
