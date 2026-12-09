@@ -324,6 +324,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `game.metalFX.calibrate.confirm` | Play and Calibrate |
 | `game.metalFX.calibrate.cancel` | Cancel |
 | `game.metalFX.calibrating` | Calibrating |
+| `game.metalFX.calibrating.info` | Tannin measures the frame rate with and without MetalFX while you play. It needs about 2 minutes of steady play, and goes on at the next Play if you quit before. |
 | `game.metalFX.calibrate.stop` | Stop Calibrating |
 | `game.metalFX.status.start` | Measuring starts after %d seconds of play. |
 | `game.metalFX.status.steady` | Waiting for steady play, %d of %d seconds. |
@@ -334,6 +335,16 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `game.metalFX.status.reason.fps` | The last try didn't count because the frame rate changed too much while measuring. |
 | `game.metalFX.status.reason.scene` | The last try didn't count because the game changed scenes while measuring, for example to a menu. |
 | `game.metalFX.status.stopped` | Calibration stopped after %d tries that didn't count. Nothing changed. Tannin tries again the next time you play. |
+| `game.metalFX.status.steady.info` | Tannin waits until the frame rate stays even, so that menus and loading screens don't change the result. |
+| `game.metalFX.status.paused` | Paused while the game is in the background. |
+| `game.metalFX.status.paused.info` | Tannin only measures while you play. Go back to the game and calibration goes on. |
+| `game.metalFX.progress` | Show Progress |
+| `game.metalFX.progress.title` | Calibrating %@ |
+| `game.metalFX.progress.intro` | Tannin compares the frame rate with and without MetalFX while you play. This takes about 2 minutes of steady play. Time with the game in the background doesn't count. |
+| `game.metalFX.progress.measureNow` | Measure Now |
+| `game.metalFX.progress.measureNow.info` | Skips the wait for steady play and starts measuring. Use it when you're playing and the wait doesn't end, for example in a game that puts little load on the graphics. |
+| `game.metalFX.progress.requested` | Measuring starts when you go back to the game. |
+| `game.metalFX.progress.notRunning` | Calibration goes on the next time you play. |
 | `metalFX.details` | Calibration Details |
 | `metalFX.details.done` | Done |
 | `metalFX.details.mac.title` | Calibration details |

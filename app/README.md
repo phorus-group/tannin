@@ -220,11 +220,16 @@ takes the game out of the list. Setting the switch by hand or Stop Calibrating a
 The switch is in `metalFXOverrides`.
 
 From engine r22 DXMT also writes `<program>.state` in that folder once a second while it measures:
-the phase, the seconds waited of 60, the steady seconds of 20, the part of the comparison of 4 and
+the phase, whether the game is in the background, the seconds of play waited of 60, the steady seconds of 20, the part of the comparison of 4 and
 its second of 6, the comparison number, the comparisons that did not count of 6, those that agree
 of 2, and why the last one did not count. `MetalFXUpscaling.status` reads the newest one that is not
-Steam's, and the game page shows it under `game.metalFX.calibrating` once a second while the game
-runs, with a progress bar of the current phase. While a calibrating game runs, the 3 second process
+Steam's, and marks it paused when the file is more than 3 seconds old, since a game that stops
+drawing writes nothing. The game page shows its first line under `game.metalFX.calibrating` once a
+second while the game runs, and Show Progress opens `CalibrationProgressSheet` with every line and a
+progress bar of the current phase. Measure Now there creates `<program>.start` next to the newest
+state file through `MetalFXUpscaling.measureNow`, and DXMT starts a comparison at its next second.
+DXMT measures only while a window of the game's process is in front, so seconds in the background
+restart the current part of a comparison and count toward no wait. While a calibrating game runs, the 3 second process
 poll collects its result and leaves the state file, so the result shows a few seconds after DXMT
 writes it. DXMT deletes the state file with the result and keeps it with `phase stopped` after the
 sixth comparison that did not count. When the session ends that way without a result, the game goes

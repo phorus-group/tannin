@@ -158,6 +158,8 @@ public enum MetalFXUpscaling {
         public var failed = Count(value: 0, limit: 0)
         public var agreed = Count(value: 0, limit: 0)
         public var reason: Reason?
+        public var paused = false
+        public var canMeasureNow: Bool { phase == .start || phase == .steady }
         public var withMetalFX: Bool { window.value == 1 || window.value == window.limit }
         public var progress: Double {
             func part(_ count: Count) -> Double { count.limit > 0 ? min(Double(count.value) / Double(count.limit), 1) : 0 }
@@ -187,12 +189,27 @@ public enum MetalFXUpscaling {
         status.failed = count("failed")
         status.agreed = count("agreed")
         status.reason = fields["reason"].flatMap(CalibrationStatus.Reason.init(rawValue:))
+        status.paused = fields["paused"] == "1"
         return status
     }
 
-    public static func status(appid: Int, bottle: URL) -> CalibrationStatus? {
-        statusFiles(in: folder(bottle: bottle, appid: appid)).lazy
-            .compactMap { (try? String(contentsOf: $0, encoding: .utf8)).flatMap(parseStatus) }.first
+    @discardableResult
+    public static func measureNow(appid: Int, bottle: URL) -> Bool {
+        guard let file = statusFiles(in: folder(bottle: bottle, appid: appid)).first else { return false }
+        return FileManager.default.createFile(atPath: file.deletingPathExtension().appendingPathExtension("start").path, contents: Data())
+    }
+
+    public static func status(appid: Int, bottle: URL, now: Date = Date()) -> CalibrationStatus? {
+        for file in statusFiles(in: folder(bottle: bottle, appid: appid)) {
+            guard var status = (try? String(contentsOf: file, encoding: .utf8)).flatMap(parseStatus) else { continue }
+            if status.phase != .stopped, now.timeIntervalSince(modified(file)) > 3 { status.paused = true }
+            return status
+        }
+        return nil
+    }
+
+    private static func modified(_ url: URL) -> Date {
+        (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
     }
 
     public static func calibrationStopped(_ libraryID: String, defaults: UserDefaults) -> Bool {
@@ -205,7 +222,6 @@ public enum MetalFXUpscaling {
     }
 
     private static func statusFiles(in folder: URL) -> [URL] {
-        func modified(_ url: URL) -> Date { (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast }
         return ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [])
             .filter { $0.pathExtension == "state" && !steamPrograms.contains($0.deletingPathExtension().lastPathComponent.lowercased()) }
             .sorted { modified($0) > modified($1) }

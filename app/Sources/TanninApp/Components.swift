@@ -273,6 +273,17 @@ struct InfoRow: View {
     }
 }
 
+struct InfoTip: View {
+    let text: String
+
+    var body: some View {
+        Image(systemName: "info.circle").font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+            .help(text)
+            .accessibilityElement()
+            .accessibilityLabel(text)
+    }
+}
+
 struct SectionTitle: View {
     let text: String
     var body: some View {

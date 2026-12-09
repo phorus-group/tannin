@@ -261,6 +261,28 @@ final class MetalFXUpscalingTests: XCTestCase {
         XCTAssertFalse(MetalFXUpscaling.calibrationStopped(id, defaults: defaults), "a result is not a stop")
     }
 
+    func testAGameInTheBackgroundShowsAsPausedAndCanBeToldToMeasureNow() throws {
+        XCTAssertEqual(MetalFXUpscaling.parseStatus("phase steady\npaused 1\nsteady 7 20\n")?.paused, true)
+        XCTAssertEqual(MetalFXUpscaling.parseStatus("phase steady\npaused 0\nsteady 7 20\n")?.paused, false)
+        XCTAssertEqual(MetalFXUpscaling.parseStatus("phase steady\npaused 0\n")?.canMeasureNow, true)
+        XCTAssertEqual(MetalFXUpscaling.parseStatus("phase start\npaused 0\n")?.canMeasureNow, true)
+        XCTAssertEqual(MetalFXUpscaling.parseStatus("phase measure\npaused 0\n")?.canMeasureNow, false)
+        XCTAssertEqual(MetalFXUpscaling.parseStatus("phase stopped\npaused 0\n")?.canMeasureNow, false)
+
+        try write("phase steady\npaused 0\nsteady 7 20\n", appid: 10, program: "game.exe", ext: "state")
+        let file = MetalFXUpscaling.folder(bottle: bottle, appid: 10).appending(path: "game.exe.state")
+        let written = try XCTUnwrap(try FileManager.default.attributesOfItem(atPath: file.path)[.modificationDate] as? Date)
+        XCTAssertEqual(MetalFXUpscaling.status(appid: 10, bottle: bottle, now: written.addingTimeInterval(1))?.paused, false)
+        XCTAssertEqual(MetalFXUpscaling.status(appid: 10, bottle: bottle, now: written.addingTimeInterval(5))?.paused, true,
+                       "a game that stopped drawing writes nothing")
+
+        XCTAssertTrue(MetalFXUpscaling.measureNow(appid: 10, bottle: bottle))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: MetalFXUpscaling.folder(bottle: bottle, appid: 10).appending(path: "game.exe.start").path),
+                      "DXMT looks for <program>.start")
+        MetalFXUpscaling.collect(appid: 10, libraryID: "steam:10", bottle: bottle, defaults: defaults)
+        XCTAssertFalse(MetalFXUpscaling.measureNow(appid: 10, bottle: bottle), "nothing to start without a game that measures")
+    }
+
     private func write(_ text: String, appid: Int, program: String, ext: String = "txt") throws {
         let folder = MetalFXUpscaling.folder(bottle: bottle, appid: appid)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
