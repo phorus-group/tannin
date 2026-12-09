@@ -58,6 +58,7 @@ also to play online with friends who are on Windows.
   Spotlight and the Apps view of macOS, with the same frame as in the Dock.
 - Can keep running in the menu bar, with or without its Dock icon, with a menu to play the recent
   and installed games and to open Steam.
+- Shows a quick tour of its main parts once after setup, and again from the Help menu.
 - Updates itself through Sparkle.
 
 The application also has a command line tool, `tannin`, for bottles, engines, recipes and the Epic
@@ -105,6 +106,10 @@ offers to install Steam. Installing Steam makes the bottle `Steam`, downloads th
 checks it against the SHA-256 of the Steam recipe or, for a file that Valve has replaced, checks
 that it has a valid Authenticode signature of Valve Corp., runs it, and starts Steam until its window and sign-in appear. Signing in is done in
 the Steam window, with the Steam account.
+
+When the library opens after setup, a quick tour points at a cover, Add Game, Play and Play
+with Friends, the Steam page, Bottles, and the menu bar and Applications switches in Settings, one
+at a time. Skip Tour ends it, and Help, Tannin Quick Tour shows it again.
 
 Tannin writes the engines, the bottles, the downloads and the logs to
 `~/Library/Application Support/Tannin`.

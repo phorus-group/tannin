@@ -19,6 +19,7 @@ and starts the games. The bundle id is `app.tannin.Tannin`.
   - [Settings](#settings)
   - [The menu bar icon](#the-menu-bar-icon)
   - [Apps in Applications](#apps-in-applications)
+  - [The quick tour](#the-quick-tour)
   - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Using the command line tool](#using-the-command-line-tool)
 - [Where the files are](#where-the-files-are)
@@ -114,8 +115,8 @@ a bottle the user picks.
 | Advanced | Show Logs in Finder | Opens the logs folder |
 | Advanced | Run Setup Again | Opens the setup window at its first page |
 
-The application menu has Check for Updates, through Sparkle. The Help menu opens the steps for the
-first start, and Report a Problem opens a new GitHub issue with the Mac model and the end of the
+The application menu has Check for Updates, through Sparkle. The Help menu has Tannin Quick Tour,
+opens the steps for the first start, and Report a Problem opens a new GitHub issue with the Mac model and the end of the
 log.
 
 ### Keyboard shortcuts
@@ -151,6 +152,27 @@ reads the library and when a switch changes, and does not change other apps in t
 An app's icon is the program's own icon, found by `PEIcon` in the game's folder, or the store
 cover cut square, or `steam.exe`'s icon for Steam. With Frame the icons of Windows programs on, it
 is drawn in the frame that the engine draws around a program's Dock icon, and plain with it off.
+
+### The quick tour
+
+The tour starts by itself the first time the main window shows with setup closed, and from Help,
+Tannin Quick Tour. Each step shows the page of one part and dims the window around it, with a card
+that has the step's title, one sentence, Back, Next and Skip Tour.
+
+| Step | Page | Points at |
+|---|---|---|
+| Your games | Games | The first cover |
+| Add Game | Games | Add Game in the toolbar |
+| Play and Play with Friends | The first installed game that can run | Play and Play with Friends. Left out when no installed game can run |
+| Steam | Steam | The header with Open Steam |
+| Bottles | Bottles | The title and New Bottle |
+| Menu bar icon | Settings, General | Show Tannin in the menu bar |
+| Games in Applications | Settings, General | Keep games and Steam in Applications |
+
+Right Arrow and Return go on, Left Arrow goes back and Escape skips. Done and Skip Tour set
+`tourShown` in the application's defaults, and the tour does not start by itself again. `GuidedTour`
+in `TanninKit` has the steps and where the card goes, and `Tour.swift` draws the tour in a borderless
+window over the main window or Settings, around the views marked with `tourAnchor`.
 
 ## Using the command line tool
 
