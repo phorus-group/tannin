@@ -279,8 +279,11 @@ struct TourOverlay: View {
         VStack(alignment: .leading, spacing: Space.s) {
             Text(T("tour.progress", tour.index + 1, tour.stops.count)).font(TypeStyle.caption).foregroundStyle(Palette.textSecondary.color)
             Text(T(tour.current.titleKey)).font(TypeStyle.headline).foregroundStyle(Palette.textPrimary.color).accessibilityAddTraits(.isHeader)
-            Text(T(tour.current.bodyKey(steamInstalled: model.steamBottle != nil))).font(TypeStyle.body).foregroundStyle(Palette.textPrimary.color)
-                .fixedSize(horizontal: false, vertical: true)
+            let body = T(tour.current.bodyKey(steamInstalled: model.steamBottle != nil))
+            if !body.isEmpty {
+                Text(body).font(TypeStyle.body).foregroundStyle(Palette.textPrimary.color)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             HStack(spacing: Space.s) {
                 if !tour.isLast { Button(T("tour.skip")) { model.endTour() }.buttonStyle(LinkButtonStyle()) }
                 Spacer(minLength: Space.s)

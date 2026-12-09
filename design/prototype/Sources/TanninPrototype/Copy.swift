@@ -386,20 +386,20 @@ let copyCatalog: [CopyEntry] = [
     e("tour.done", "Quick tour", "Done"),
     e("tour.skip", "Quick tour", "Skip Tour"),
     e("tour.library.title", "Quick tour", "Games"),
-    e("tour.library.body", "Quick tour", "The badge on each cover shows how well the game runs."),
+    e("tour.library.body", "Quick tour", "Games you install in Steam appear here."),
     e("tour.addGame.title", "Quick tour", "Add game"),
-    e("tour.addGame.body", "Quick tour", "Find out if a game runs before you buy it."),
+    e("tour.addGame.body", "Quick tour", "Search for a game to see if it runs before you buy it."),
     e("tour.play.title", "Quick tour", "Play with friends"),
-    e("tour.play.body", "Quick tour", "Host a game, then send invites from the Steam friends list."),
+    e("tour.play.body", "Quick tour", "Host a game with the Play with Friends button, then send invites."),
     e("tour.steam.title", "Quick tour", "Steam"),
-    e("tour.steam.body", "Quick tour", "Open Steam to buy and install games."),
-    e("tour.steam.missing", "Quick tour", "Install Steam to buy and play Steam games."),
+    e("tour.steam.body", "Quick tour", ""),
+    e("tour.steam.missing", "Quick tour", "You can install Steam later from the sidebar."),
     e("tour.bottles.title", "Quick tour", "Bottles"),
-    e("tour.bottles.body", "Quick tour", "Run Windows programs outside Steam."),
+    e("tour.bottles.body", "Quick tour", "A bottle is a separate Windows setup with its own programs and settings."),
     e("tour.menuBar.title", "Quick tour", "Menu bar"),
-    e("tour.menuBar.body", "Quick tour", "Start games from the menu bar while the Tannin window is closed."),
-    e("tour.macApps.title", "Quick tour", "Spotlight"),
-    e("tour.macApps.body", "Quick tour", "Open installed games and Steam from Spotlight."),
+    e("tour.menuBar.body", "Quick tour", "Tannin keeps running in the menu bar when you close its window."),
+    e("tour.macApps.title", "Quick tour", "Applications"),
+    e("tour.macApps.body", "Quick tour", ""),
 
     e("about.copyright", "About window", "© 2026 Phorus Group"),
 
@@ -417,7 +417,7 @@ let copyCatalog: [CopyEntry] = [
 let copyNotes: [String: String] = [
     "First open guide": "The steps follow Apple's support page https://support.apple.com/en-us/102445, where the warning comes back with an Open button after the password.",
     "Games, search": "The search pair is the default text of SwiftUI's `ContentUnavailableView.search`, as https://useyourloaf.com/blog/content-unavailable-views/ shows it rendered.",
-    "Quick tour": "The Help menu item follows Apple's \"Photos Quick Tour\" in the Help menu of Photos.",
+    "Quick tour": "Each tour body is the approved text of the screen it points at, word for word: `library.empty.body`, `addGame.search.hint`, `friends.s2`, `setup.steam.offer.note`, `bottles.intro` and `settings.general.menuBar.hint`. A step with nothing more to say than its title has no body.",
 ]
 
 private let copyIndex: [String: String] = Dictionary(uniqueKeysWithValues: copyCatalog.map { ($0.key, $0.text) })

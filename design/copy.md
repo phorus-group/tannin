@@ -594,6 +594,8 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 
 ## Quick tour
 
+Each tour body is the approved text of the screen it points at, word for word: `library.empty.body`, `addGame.search.hint`, `friends.s2`, `setup.steam.offer.note`, `bottles.intro` and `settings.general.menuBar.hint`. A step with nothing more to say than its title has no body.
+
 The Help menu item follows Apple's "Photos Quick Tour" in the Help menu of Photos.
 
 | Key | Text |
@@ -604,20 +606,20 @@ The Help menu item follows Apple's "Photos Quick Tour" in the Help menu of Photo
 | `tour.done` | Done |
 | `tour.skip` | Skip Tour |
 | `tour.library.title` | Games |
-| `tour.library.body` | The badge on each cover shows how well the game runs. |
+| `tour.library.body` | Games you install in Steam appear here. |
 | `tour.addGame.title` | Add game |
-| `tour.addGame.body` | Find out if a game runs before you buy it. |
+| `tour.addGame.body` | Search for a game to see if it runs before you buy it. |
 | `tour.play.title` | Play with friends |
-| `tour.play.body` | Host a game, then send invites from the Steam friends list. |
+| `tour.play.body` | Host a game with the Play with Friends button, then send invites. |
 | `tour.steam.title` | Steam |
-| `tour.steam.body` | Open Steam to buy and install games. |
-| `tour.steam.missing` | Install Steam to buy and play Steam games. |
+| `tour.steam.body` |  |
+| `tour.steam.missing` | You can install Steam later from the sidebar. |
 | `tour.bottles.title` | Bottles |
-| `tour.bottles.body` | Run Windows programs outside Steam. |
+| `tour.bottles.body` | A bottle is a separate Windows setup with its own programs and settings. |
 | `tour.menuBar.title` | Menu bar |
-| `tour.menuBar.body` | Start games from the menu bar while the Tannin window is closed. |
-| `tour.macApps.title` | Spotlight |
-| `tour.macApps.body` | Open installed games and Steam from Spotlight. |
+| `tour.menuBar.body` | Tannin keeps running in the menu bar when you close its window. |
+| `tour.macApps.title` | Applications |
+| `tour.macApps.body` |  |
 
 ## About window
 
