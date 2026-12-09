@@ -1,9 +1,14 @@
+import argparse
 import pathlib
 import re
 import sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
-source = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else root.parent / "design" / "copy.md"
+parser = argparse.ArgumentParser()
+parser.add_argument("source", nargs="?", type=pathlib.Path, default=root.parent / "design" / "copy.md")
+parser.add_argument("--copyright", action="store_true")
+args = parser.parse_args()
+source = args.source
 target = root / "Sources" / "TanninApp" / "Copy.swift"
 prototype = root.parent / "design" / "prototype" / "Sources" / "TanninPrototype" / "Copy.swift"
 
@@ -22,6 +27,13 @@ for line in source.read_text().splitlines():
 
 if not entries:
     sys.exit("no copy entries in " + str(source))
+
+if args.copyright:
+    copyright_text = next((text for key, _, text in entries if key == "about.copyright"), "")
+    if not copyright_text:
+        sys.exit("missing about.copyright in " + str(source))
+    print(copyright_text)
+    sys.exit(0)
 
 
 def swift(text):

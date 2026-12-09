@@ -363,6 +363,8 @@ let copyCatalog: [CopyEntry] = [
     e("menu.game", "Menu bar", "Game"),
     e("menu.checkUpdates", "Menu bar", "Check for Updates…"),
 
+    e("about.copyright", "About window", "© 2026 Phorus Group"),
+
     e("ax.cover", "VoiceOver", "%@, %@, %@"),
     e("ax.badge", "VoiceOver", "Compatibility, %@"),
     e("ax.progress", "VoiceOver", "%@, %d percent"),

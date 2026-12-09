@@ -570,6 +570,12 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `menu.game` | Game |
 | `menu.checkUpdates` | Check for Updates… |
 
+## About window
+
+| Key | Text |
+|---|---|
+| `about.copyright` | © 2026 Phorus Group |
+
 ## VoiceOver
 
 | Key | Text |

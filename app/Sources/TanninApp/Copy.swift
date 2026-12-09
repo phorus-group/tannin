@@ -301,6 +301,7 @@ let copyCatalog: [String: String] = [
     "settings.advanced.setup": "Run Setup Again",
     "menu.game": "Game",
     "menu.checkUpdates": "Check for Updates…",
+    "about.copyright": "© 2026 Phorus Group",
     "ax.cover": "%@, %@, %@",
     "ax.badge": "Compatibility, %@",
     "ax.progress": "%@, %d percent",

@@ -207,6 +207,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict></plist>
 PLIST
 
+COPYRIGHT_TEXT=$(python3 Scripts/copy-from-design.py --copyright)
+plutil -insert NSHumanReadableCopyright -string "$COPYRIGHT_TEXT" "$APP/Contents/Info.plist"
+
 # Hardened-runtime entitlements: Wine processes are children of the app, so TCC attributes
 # their device access to Tannin — without audio-input declared, macOS silently denies the
 # microphone to every game and never shows a prompt (user report, 2026-08-25).
