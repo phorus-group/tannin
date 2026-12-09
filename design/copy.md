@@ -325,6 +325,15 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `game.metalFX.calibrate.cancel` | Cancel |
 | `game.metalFX.calibrating` | Calibrating |
 | `game.metalFX.calibrate.stop` | Stop Calibrating |
+| `game.metalFX.status.start` | Measuring starts after %d seconds of play. |
+| `game.metalFX.status.steady` | Waiting for steady play, %d of %d seconds. |
+| `game.metalFX.status.with` | Measuring with MetalFX, part %d of %d. |
+| `game.metalFX.status.without` | Measuring without MetalFX, part %d of %d. |
+| `game.metalFX.status.results` | %d of %d matching results so far. |
+| `game.metalFX.status.failed` | %d of %d tries didn't count. |
+| `game.metalFX.status.reason.fps` | The last try didn't count because the frame rate changed too much while measuring. |
+| `game.metalFX.status.reason.scene` | The last try didn't count because the game changed scenes while measuring, for example to a menu. |
+| `game.metalFX.status.stopped` | Calibration stopped after %d tries that didn't count. Nothing changed. Tannin tries again the next time you play. |
 | `metalFX.details` | Calibration Details |
 | `metalFX.details.done` | Done |
 | `metalFX.details.mac.title` | Calibration details |

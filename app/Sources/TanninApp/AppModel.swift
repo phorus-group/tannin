@@ -495,6 +495,9 @@ final class AppModel {
         }
         if let starting = startingGame, now[starting] != nil { startingGame = nil }
         for appid in Set(runningGames.keys).subtracting(now.keys) { collectUpscaling(appid) }
+        for appid in now.keys where MetalFXUpscaling.isCalibrating(PlayLink.Target.steam(appid: appid).libraryID, defaults: .standard) {
+            collectUpscaling(appid, removeStatus: false)
+        }
         let finishedFriendsGames = friendsGames.intersection(runningGames.keys).subtracting(now.keys)
         friendsGames.subtract(finishedFriendsGames)
         runningGames = now
@@ -795,13 +798,15 @@ extension AppModel {
                                                defaults: defaults, supported: upscalingSupported, withFriends: withFriends,
                                                logicalMode: WineRunner.appliedScale(bottle.settings).retinaMode == "y")
         if env[MetalFXUpscaling.measureVariable] != nil {
+            MetalFXUpscaling.clearStopped(PlayLink.Target.steam(appid: game.appid).libraryID, defaults: defaults)
+            upscalingRevision += 1
             try? FileManager.default.createDirectory(at: MetalFXUpscaling.folder(bottle: bottle.url, appid: game.appid),
                                                      withIntermediateDirectories: true)
         }
         return env
     }
 
-    func collectUpscaling(_ appid: Int, defaults: UserDefaults = .standard) {
+    func collectUpscaling(_ appid: Int, defaults: UserDefaults = .standard, removeStatus: Bool = true) {
         guard let bottle = steamBottle else { return }
         let screen = NSScreen.screens.first
         let scale = screen?.backingScaleFactor ?? 1
@@ -809,8 +814,11 @@ extension AppModel {
             date: Date(), engine: bottle.settings.engineID, gpu: MTLCreateSystemDefaultDevice()?.name ?? "",
             screen: "\(Int((screen?.frame.width ?? 0) * scale))x\(Int((screen?.frame.height ?? 0) * scale))",
             refreshRate: screen?.maximumFramesPerSecond ?? 0)
-        if MetalFXUpscaling.collect(appid: appid, libraryID: PlayLink.Target.steam(appid: appid).libraryID, bottle: bottle.url,
-                                    defaults: defaults, context: context) != nil {
+        let id = PlayLink.Target.steam(appid: appid).libraryID
+        let stopped = MetalFXUpscaling.calibrationStopped(id, defaults: defaults)
+        if MetalFXUpscaling.collect(appid: appid, libraryID: id, bottle: bottle.url, defaults: defaults, context: context,
+                                    removeStatus: removeStatus) != nil
+            || MetalFXUpscaling.calibrationStopped(id, defaults: defaults) != stopped {
             upscalingRevision += 1
         }
     }

@@ -9,6 +9,7 @@ public enum MetalFXUpscaling {
     public static let overridesKey = "metalFXOverrides"
     public static let gameMeasurementsKey = "metalFXGameMeasurements"
     public static let calibratingKey = "metalFXCalibrating"
+    public static let stoppedKey = "metalFXCalibrationStopped"
     public static let keepVariable = "DXMT_METALFX_MEASURE_KEEP"
     public static let keepRatio = 0.97
     public static let logicalModeVariable = "WINE_LOGICAL_MODE"
@@ -109,16 +110,25 @@ public enum MetalFXUpscaling {
     }
 
     @discardableResult
-    public static func collect(appid: Int, libraryID: String, bottle: URL, defaults: UserDefaults, context: GameContext? = nil) -> GameMeasurement? {
+    public static func collect(appid: Int, libraryID: String, bottle: URL, defaults: UserDefaults, context: GameContext? = nil,
+                               removeStatus: Bool = true) -> GameMeasurement? {
         let folder = folder(bottle: bottle, appid: appid)
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        let readings = files.filter { !steamPrograms.contains($0.deletingPathExtension().lastPathComponent.lowercased()) }
+        let stopped = statusFiles(in: folder).contains {
+            (try? String(contentsOf: $0, encoding: .utf8)).flatMap(parseStatus)?.phase == .stopped
+        }
+        let readings = files.filter { $0.pathExtension == "txt" && !steamPrograms.contains($0.deletingPathExtension().lastPathComponent.lowercased()) }
             .compactMap { file -> (text: String, measurement: GameMeasurement)? in
                 guard let text = try? String(contentsOf: file, encoding: .utf8), let measurement = parse(text) else { return nil }
                 return (text.split(whereSeparator: \.isNewline).joined(separator: "\n") + "\n", measurement)
             }
-        for file in files { try? FileManager.default.removeItem(at: file) }
-        guard let found = readings.first(where: { choice(for: $0.measurement) != nil }) ?? readings.first else { return nil }
+        for file in files where removeStatus || file.pathExtension == "txt" { try? FileManager.default.removeItem(at: file) }
+        guard let found = readings.first(where: { choice(for: $0.measurement) != nil }) ?? readings.first else {
+            if stopped, !calibrationStopped(libraryID, defaults: defaults) {
+                defaults.set((defaults.stringArray(forKey: stoppedKey) ?? []) + [libraryID], forKey: stoppedKey)
+            }
+            return nil
+        }
         var stored = found.text
         if let context {
             stored += "date \(context.date.timeIntervalSince1970)\nengine \(context.engine)\ngpu \(context.gpu)\n"
@@ -129,6 +139,76 @@ public enum MetalFXUpscaling {
         defaults.set(all, forKey: gameMeasurementsKey)
         stopCalibration(libraryID, defaults: defaults)
         return found.measurement
+    }
+
+    public struct CalibrationStatus: Equatable, Sendable {
+        public enum Phase: String, Sendable { case start, steady, measure, stopped }
+        public enum Reason: String, Sendable { case frameRate = "fps", scene }
+        public struct Count: Equatable, Sendable {
+            public var value: Int
+            public var limit: Int
+            public init(value: Int, limit: Int) { self.value = value; self.limit = limit }
+        }
+        public var phase: Phase
+        public var wait = Count(value: 0, limit: 0)
+        public var steady = Count(value: 0, limit: 0)
+        public var window = Count(value: 0, limit: 0)
+        public var second = Count(value: 0, limit: 0)
+        public var run = 0
+        public var failed = Count(value: 0, limit: 0)
+        public var agreed = Count(value: 0, limit: 0)
+        public var reason: Reason?
+        public var withMetalFX: Bool { window.value == 1 || window.value == window.limit }
+        public var progress: Double {
+            func part(_ count: Count) -> Double { count.limit > 0 ? min(Double(count.value) / Double(count.limit), 1) : 0 }
+            switch phase {
+            case .start: return part(wait)
+            case .steady: return part(steady)
+            case .measure:
+                return part(Count(value: max(window.value - 1, 0) * second.limit + second.value, limit: window.limit * second.limit))
+            case .stopped: return 1
+            }
+        }
+    }
+
+    public static func parseStatus(_ text: String) -> CalibrationStatus? {
+        let fields = self.fields(text)
+        guard let phase = fields["phase"].flatMap(CalibrationStatus.Phase.init(rawValue:)) else { return nil }
+        func count(_ key: String) -> CalibrationStatus.Count {
+            let parts = (fields[key] ?? "").split(separator: " ").compactMap { Int($0) }
+            return .init(value: parts.first ?? 0, limit: parts.count > 1 ? parts[1] : 0)
+        }
+        var status = CalibrationStatus(phase: phase)
+        status.wait = count("wait")
+        status.steady = count("steady")
+        status.window = count("window")
+        status.second = count("second")
+        status.run = count("run").value
+        status.failed = count("failed")
+        status.agreed = count("agreed")
+        status.reason = fields["reason"].flatMap(CalibrationStatus.Reason.init(rawValue:))
+        return status
+    }
+
+    public static func status(appid: Int, bottle: URL) -> CalibrationStatus? {
+        statusFiles(in: folder(bottle: bottle, appid: appid)).lazy
+            .compactMap { (try? String(contentsOf: $0, encoding: .utf8)).flatMap(parseStatus) }.first
+    }
+
+    public static func calibrationStopped(_ libraryID: String, defaults: UserDefaults) -> Bool {
+        (defaults.stringArray(forKey: stoppedKey) ?? []).contains(libraryID)
+    }
+
+    public static func clearStopped(_ libraryID: String, defaults: UserDefaults) {
+        guard calibrationStopped(libraryID, defaults: defaults) else { return }
+        defaults.set((defaults.stringArray(forKey: stoppedKey) ?? []).filter { $0 != libraryID }, forKey: stoppedKey)
+    }
+
+    private static func statusFiles(in folder: URL) -> [URL] {
+        func modified(_ url: URL) -> Date { (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast }
+        return ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [])
+            .filter { $0.pathExtension == "state" && !steamPrograms.contains($0.deletingPathExtension().lastPathComponent.lowercased()) }
+            .sorted { modified($0) > modified($1) }
     }
 
     public static func setOverride(_ libraryID: String, on: Bool, defaults: UserDefaults) {
@@ -146,9 +226,11 @@ public enum MetalFXUpscaling {
         measured[libraryID] = nil
         defaults.set(measured, forKey: gameMeasurementsKey)
         defaults.set(Array(Set(calibrating(defaults)).union([libraryID])).sorted(), forKey: calibratingKey)
+        clearStopped(libraryID, defaults: defaults)
     }
 
     public static func stopCalibration(_ libraryID: String, defaults: UserDefaults) {
+        clearStopped(libraryID, defaults: defaults)
         defaults.set(calibrating(defaults).filter { $0 != libraryID }, forKey: calibratingKey)
     }
 

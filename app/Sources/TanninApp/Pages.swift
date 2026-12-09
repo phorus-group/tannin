@@ -243,6 +243,9 @@ struct UpscalingSwitch: View {
             if let note = note(measured, calibrating: calibrating) {
                 Text(note).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color).fixedSize(horizontal: false, vertical: true)
             }
+            if calibrating {
+                CalibrationStatusView(appid: game.appid)
+            }
             HStack(spacing: Space.m) {
                 if calibrating {
                     Button(T("game.metalFX.calibrate.stop")) { model.stopCalibratingUpscaling(game.appid) }.buttonStyle(LinkButtonStyle())
@@ -256,7 +259,7 @@ struct UpscalingSwitch: View {
                 }
             }
         }
-        .onAppear { model.collectUpscaling(game.appid) }
+        .onAppear { model.collectUpscaling(game.appid, removeStatus: model.runningGames[game.appid] == nil) }
         .sheet(isPresented: $showingDetails) {
             UpscalingDetailsSheet(title: T("metalFX.details.game.title", game.name),
                                   sections: MetalFXUpscaling.gameDetails(id, defaults: .standard).map(UpscalingDetailsSheet.sections) ?? [])
@@ -280,6 +283,59 @@ struct UpscalingSwitch: View {
             return T("game.metalFX.full")
         case nil:
             return model.upscalingOn(game.appid) && !T("game.metalFX.lower").isEmpty ? T("game.metalFX.lower") : nil
+        }
+    }
+}
+
+struct CalibrationStatusView: View {
+    @Environment(AppModel.self) private var model
+    let appid: Int
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            let _ = model.upscalingRevision
+            let live = model.runningGames[appid] == nil ? nil : model.steamBottle.flatMap { MetalFXUpscaling.status(appid: appid, bottle: $0.url) }
+            let stopped = live.map { $0.phase == .stopped }
+                ?? MetalFXUpscaling.calibrationStopped(PlayLink.Target.steam(appid: appid).libraryID, defaults: .standard)
+            VStack(alignment: .leading, spacing: Space.xs) {
+                if let live, !stopped {
+                    ProgressView(value: live.progress).progressViewStyle(.linear).tint(Palette.accentFill.color)
+                }
+                ForEach(lines(live, stopped: stopped), id: \.self) { line in
+                    Text(line).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    private func lines(_ status: MetalFXUpscaling.CalibrationStatus?, stopped: Bool) -> [String] {
+        if stopped {
+            return [T("game.metalFX.status.stopped", status?.failed.limit ?? 6), reason(status)].compactMap { $0 }
+        }
+        guard let status else { return [] }
+        var lines: [String] = []
+        switch status.phase {
+        case .start: lines.append(T("game.metalFX.status.start", status.wait.limit))
+        case .steady: lines.append(T("game.metalFX.status.steady", status.steady.value, status.steady.limit))
+        case .measure:
+            lines.append(T(status.withMetalFX ? "game.metalFX.status.with" : "game.metalFX.status.without", status.window.value, status.window.limit))
+        case .stopped: break
+        }
+        if status.phase == .measure || status.agreed.value > 0 || status.failed.value > 0 {
+            lines.append(T("game.metalFX.status.results", status.agreed.value, status.agreed.limit))
+        }
+        if status.failed.value > 0 {
+            lines.append(T("game.metalFX.status.failed", status.failed.value, status.failed.limit))
+            if let reason = reason(status) { lines.append(reason) }
+        }
+        return lines
+    }
+
+    private func reason(_ status: MetalFXUpscaling.CalibrationStatus?) -> String? {
+        switch status?.reason {
+        case .frameRate: T("game.metalFX.status.reason.fps")
+        case .scene: T("game.metalFX.status.reason.scene")
+        case nil: nil
         }
     }
 }

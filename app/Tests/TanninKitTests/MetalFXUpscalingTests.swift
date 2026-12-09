@@ -200,9 +200,70 @@ final class MetalFXUpscalingTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(MetalFXUpscaling.gameDetails(id, defaults: defaults)).setByHand, false)
     }
 
-    private func write(_ text: String, appid: Int, program: String) throws {
+    func testDXMTsStatusFileIsRead() throws {
+        let measuring = try XCTUnwrap(MetalFXUpscaling.parseStatus(
+            "phase measure\r\nwait 60 60\r\nsteady 20 20\r\nwindow 2 4\r\nsecond 3 6\r\nrun 3\r\nfailed 1 6\r\nagreed 1 2\r\nreason scene\r\n"))
+        XCTAssertEqual(measuring.phase, .measure)
+        XCTAssertEqual(measuring.window, .init(value: 2, limit: 4))
+        XCTAssertEqual(measuring.second, .init(value: 3, limit: 6))
+        XCTAssertEqual(measuring.run, 3)
+        XCTAssertEqual(measuring.failed, .init(value: 1, limit: 6))
+        XCTAssertEqual(measuring.agreed, .init(value: 1, limit: 2))
+        XCTAssertEqual(measuring.reason, .scene)
+        XCTAssertFalse(measuring.withMetalFX, "the second and third parts run without MetalFX")
+        XCTAssertEqual(measuring.progress, 9.0 / 24, accuracy: 0.0001)
+
+        let waiting = try XCTUnwrap(MetalFXUpscaling.parseStatus(
+            "phase start\nwait 15 60\nsteady 4 20\nwindow 0 4\nsecond 0 6\nrun 0\nfailed 0 6\nagreed 0 2\n"))
+        XCTAssertEqual(waiting.phase, .start)
+        XCTAssertEqual(waiting.wait, .init(value: 15, limit: 60))
+        XCTAssertNil(waiting.reason)
+        XCTAssertEqual(waiting.progress, 0.25, accuracy: 0.0001)
+        let steady = try XCTUnwrap(MetalFXUpscaling.parseStatus("phase steady\nwait 60 60\nsteady 5 20\nfailed 2 6\nagreed 0 2\nreason fps\n"))
+        XCTAssertEqual(steady.progress, 0.25, accuracy: 0.0001)
+        XCTAssertEqual(steady.reason, .frameRate)
+        XCTAssertEqual(MetalFXUpscaling.parseStatus("phase stopped\nfailed 6 6\nagreed 0 2\nreason fps\n")?.phase, .stopped)
+        XCTAssertNil(MetalFXUpscaling.parseStatus("input 1728x1117\noutput 3456x2234\non 60.0\noff 58.8\n"))
+        XCTAssertNil(MetalFXUpscaling.parseStatus("phase later\n"))
+    }
+
+    func testTheGamePageReadsTheLiveStatusAndKeepsAStop() throws {
+        let id = "steam:10"
+        MetalFXUpscaling.startCalibration(id, defaults: defaults)
+        XCTAssertNil(MetalFXUpscaling.status(appid: 10, bottle: bottle))
+        try write("phase steady\nwait 60 60\nsteady 1 20\nfailed 0 6\nagreed 0 2\n", appid: 10, program: "steamwebhelper.exe", ext: "state")
+        try write("phase steady\nwait 60 60\nsteady 12 20\nfailed 0 6\nagreed 0 2\n", appid: 10, program: "game.exe", ext: "state")
+        XCTAssertEqual(MetalFXUpscaling.status(appid: 10, bottle: bottle)?.steady, .init(value: 12, limit: 20), "Steam's own windows are not the game")
+
+        XCTAssertNil(MetalFXUpscaling.collect(appid: 10, libraryID: id, bottle: bottle, defaults: defaults, removeStatus: false),
+                     "a status file is not a result")
+        XCTAssertNotNil(MetalFXUpscaling.status(appid: 10, bottle: bottle), "collecting while the game runs keeps the status")
+
+        try write("phase stopped\nwait 60 60\nsteady 0 20\nfailed 6 6\nagreed 0 2\nreason fps\n", appid: 10, program: "game.exe", ext: "state")
+        XCTAssertFalse(MetalFXUpscaling.calibrationStopped(id, defaults: defaults))
+        MetalFXUpscaling.collect(appid: 10, libraryID: id, bottle: bottle, defaults: defaults)
+        XCTAssertNil(MetalFXUpscaling.status(appid: 10, bottle: bottle), "the status goes with the session")
+        XCTAssertTrue(MetalFXUpscaling.calibrationStopped(id, defaults: defaults))
+        XCTAssertTrue(MetalFXUpscaling.isCalibrating(id, defaults: defaults), "the next play calibrates again")
+        XCTAssertNil(MetalFXUpscaling.gameMeasurement(id, defaults: defaults), "nothing changed")
+        MetalFXUpscaling.clearStopped(id, defaults: defaults)
+        XCTAssertFalse(MetalFXUpscaling.calibrationStopped(id, defaults: defaults))
+
+        try write("phase stopped\nfailed 6 6\nagreed 0 2\n", appid: 10, program: "game.exe", ext: "state")
+        MetalFXUpscaling.collect(appid: 10, libraryID: id, bottle: bottle, defaults: defaults)
+        MetalFXUpscaling.stopCalibration(id, defaults: defaults)
+        XCTAssertFalse(MetalFXUpscaling.calibrationStopped(id, defaults: defaults), "Stop Calibrating clears the stop")
+
+        MetalFXUpscaling.startCalibration(id, defaults: defaults)
+        try write("phase stopped\nfailed 6 6\nagreed 0 2\n", appid: 10, program: "game.exe", ext: "state")
+        try write("input 1728x1117\noutput 3456x2234\non 60.0\noff 58.8\nruns 2\n", appid: 10, program: "game.exe")
+        MetalFXUpscaling.collect(appid: 10, libraryID: id, bottle: bottle, defaults: defaults)
+        XCTAssertFalse(MetalFXUpscaling.calibrationStopped(id, defaults: defaults), "a result is not a stop")
+    }
+
+    private func write(_ text: String, appid: Int, program: String, ext: String = "txt") throws {
         let folder = MetalFXUpscaling.folder(bottle: bottle, appid: appid)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try text.write(to: folder.appending(path: "\(program).txt"), atomically: true, encoding: .utf8)
+        try text.write(to: folder.appending(path: "\(program).\(ext)"), atomically: true, encoding: .utf8)
     }
 }
