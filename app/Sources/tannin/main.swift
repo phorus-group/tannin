@@ -431,10 +431,11 @@ struct Run: AsyncParsableCommand {
             return b.settings.environment(forGame: db[appid]?.id)
         }()
         if !scoped.isEmpty { print("with the game's own variables: " + scoped.keys.sorted().joined(separator: ", ")) }
-        if steamAppID != nil {
+        let gameSync = steamAppID.map { _ in b.settings.sync }
+        if let gameSync {
             var mode = renderer ?? pin?.renderer
             if pin != nil, let requested = mode, requested.unavailableReason(in: eng) != nil { mode = nil }
-            let extra = (pin?.environment ?? [:]).merging(scoped) { _, new in new }
+            let extra = (pin?.environment ?? [:]).merging(scoped) { $1 }.merging(gameSync.environment) { $1 }
             switch try await runner.restartSteamIfMismatched(renderer: mode, extraEnvironment: extra) {
             case .restarted(let why): print("Restarted Steam: \(why)")
             case .kept(let why, _): print("Kept the running Steam client because a game is open: \(why)")
@@ -451,17 +452,17 @@ struct Run: AsyncParsableCommand {
                 switch WineRunner.steamInvocation(clientRunning: runner.steamIsRunning(), arguments: p.arguments) {
                 case .forward:
                     print("Steam is already running in this bottle; handed it: \(p.arguments.joined(separator: " "))")
-                    if let forwarded = try await runner.forwardToRunningSteam(p.arguments, onOutput: out) { result = forwarded }
-                    else { result = try await runner.start(pin: p, onOutput: out) }
+                    if let forwarded = try await runner.forwardToRunningSteam(p.arguments, requiredSync: gameSync, onOutput: out) { result = forwarded }
+                    else { result = try await runner.start(pin: p, requiredSync: gameSync, onOutput: out) }
                 case .showWindow:
                     print("Steam is already running in this bottle; asked it to show its window")
                     if let shown = try await runner.showRunningSteam(onOutput: out) { result = shown }
                     else { result = try await runner.start(pin: p, onOutput: out) }
                 case .start:
-                    result = try await runner.startResumingKnownSteamCrash(pin: p, onOutput: out ?? { _ in }).result
+                    result = try await runner.startResumingKnownSteamCrash(pin: p, requiredSync: gameSync, onOutput: out ?? { _ in }).result
                 }
             } else {
-                result = try await runner.start(pin: p, onOutput: out)
+                result = try await runner.start(pin: p, requiredSync: gameSync, onOutput: out)
             }
         } else if program.contains(":") || program.contains("\\") {
             let named = b.resolve(windowsPath: program)
@@ -469,18 +470,19 @@ struct Run: AsyncParsableCommand {
             let exe = WineReparsePoint.follow(named, driveC: b.driveC) ?? named
             result = try await runner.start(exe, arguments: arguments, renderer: renderer, extraEnvironment: scoped,
                                             workingDirectory: exe.deletingLastPathComponent(),
-                                            program: exe.path == named.path ? nil : program, onOutput: out)
+                                            program: exe.path == named.path ? nil : program, requiredSync: gameSync, onOutput: out)
         } else if FileManager.default.fileExists(atPath: program) {
             let exe = URL(fileURLWithPath: program)
             result = try await runner.start(exe, arguments: arguments, renderer: renderer, extraEnvironment: scoped,
-                                            workingDirectory: exe.deletingLastPathComponent(), onOutput: out)
+                                            workingDirectory: exe.deletingLastPathComponent(), requiredSync: gameSync, onOutput: out)
         } else {
             // Not a pin, not a Windows path, not a local file: let Wine resolve it (cmd, dxdiag,
             // notepad, anything on the Windows PATH) instead of failing on a made-up unix path.
             if !b.settings.pins.isEmpty {
                 print("note: '\(program)' is not a pin of this bottle (pins: \(b.settings.pins.map(\.name).joined(separator: ", "))) — passing it to Wine as a program name")
             }
-            result = try await runner.run([program] + arguments, renderer: renderer, extraEnvironment: scoped, label: program, onOutput: out)
+            result = try await runner.run([program] + arguments, renderer: renderer, extraEnvironment: scoped,
+                                          label: program, requiredSync: gameSync, onOutput: out)
         }
         if let note = result.note { print("note: \(note)") }
         print("exit=\(result.exitStatus) after \(Int(result.duration))s — log: \(result.log.path)")

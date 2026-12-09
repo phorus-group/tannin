@@ -59,6 +59,6 @@ public enum SteamPlay {
         }
         return try await runner.start(bottle.driveC.appending(path: steamPath), arguments: plan.arguments,
                                       renderer: plan.renderer, extraEnvironment: plan.environment,
-                                      requiredSync: withFriends ? .msync : nil, onOutput: log)
+                                      requiredSync: withFriends ? .msync : bottle.settings.sync, onOutput: log)
     }
 }

@@ -6,7 +6,7 @@
   "steps": [
     {
       "type": "note",
-      "text": "On engine x64-r9, the Steam window uses the bottle's sync mode, including with existing pins. The Steam recipe sets the bottle to msync. Join Game and accepted invites use the window's sync mode. On older engines the standalone Steam pin keeps sync off because the window can freeze. Games joined from that window can run at a lower frame rate. Play with Friends uses msync for Steam and the game it starts. Steam build 1794536281 drew its sign-in window under msync on x64-r9, Apple M2 Pro, macOS 27.0.1 build 26A434, 2026-12-09."
+      "text": "The Steam window uses the bottle's sync mode, which this recipe sets to msync. Join Game and accepted invites inherit that mode. The pin lists a sync-off exception for x64-sikarugir10.0_6-r0 to prevent the browser from freezing. Games joined on that engine can run at a lower frame rate. Play with Friends starts Steam and the game with msync. Steam build 1794536281 drew its sign-in window under msync on x64-r9, Apple M2 Pro, macOS 27.0.1 build 26A434, 2026-12-09."
     },
     {
       "type": "sync",
@@ -30,9 +30,8 @@
         "name": "Steam",
         "path": "Program Files (x86)/Steam/steam.exe",
         "arguments": [],
-        "environment": {
-          "WINEMSYNC": "0",
-          "WINEESYNC": "0"
+        "launcherSyncOverrides": {
+          "x64-sikarugir10.0_6-r0": "none"
         }
       }
     },
@@ -48,7 +47,7 @@
   "knownIssues": [
     {
       "symptom": "Steam window opened after playing a game shows no UI",
-      "cause": "wineserver still running in msync from the game session",
+      "cause": "On an engine with a sync-off window override, the wineserver is still running in msync from the game session",
       "fix": "stop the bottle's processes first"
     },
     {

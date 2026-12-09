@@ -152,6 +152,44 @@ final class SteamPlayTests: XCTestCase {
         XCTAssertEqual(try Bottle.load(bottle.url).settings.recipes, ["steam", "testgame", "testtweak"])
     }
 
+    func testLauncherSyncUsesTheBottleAndCanOverrideItFromTheRecipe() async throws {
+        let (paths, engine, fixture) = try launchFixture(applied: false)
+        var bottle = fixture
+        bottle.settings.sync = .msync
+        let recipe = try JSONDecoder().decode(Recipe.self, from: Data("""
+        {"id":"teststore","kind":"launcher","title":"Test store","steps":[
+          {"type":"pin","pin":{"name":"Store","path":"store.exe","environment":{"WINEMSYNC":"0","WINEESYNC":"0"}}},
+          {"type":"pin","pin":{"name":"Store variant","path":"variant.exe","launcherSyncOverrides":{"\(engine.id)":"esync"}}}
+        ]}
+        """.utf8))
+        let store = bottle.driveC.appending(path: "store.exe")
+        let variant = bottle.driveC.appending(path: "variant.exe")
+        try Data().write(to: store)
+        try Data().write(to: variant)
+        var installer = RecipeRunner(paths: paths, engine: engine, bottle: bottle)
+        _ = try await installer.apply(recipe)
+        let installed = try Bottle.load(bottle.url)
+        let runner = WineRunner(paths: paths, engine: engine, bottle: installed)
+
+        let pin = try XCTUnwrap(installed.settings.pins.first { $0.name == "Store" })
+        let pinned = try await runner.start(pin: pin)
+        XCTAssertEqual(pinned.exitStatus, 0)
+        let pinnedLog = try String(contentsOf: pinned.log, encoding: .utf8)
+        XCTAssertTrue(pinnedLog.contains("sync=<1,0>"), "The launcher pin must use the bottle mode: \(pinnedLog)")
+
+        let direct = try await runner.start(variant)
+        XCTAssertEqual(direct.exitStatus, 0)
+        let directLog = try String(contentsOf: direct.log, encoding: .utf8)
+        XCTAssertTrue(directLog.contains("sync=<0,1>"), "The launcher must use its recipe override: \(directLog)")
+
+        var otherManifest = engine.manifest
+        otherManifest.id = "test-other-engine"
+        let otherEngine = InstalledEngine(manifest: otherManifest, root: engine.root)
+        let other = try await WineRunner(paths: paths, engine: otherEngine, bottle: installed).start(variant)
+        XCTAssertEqual(other.exitStatus, 0)
+        XCTAssertTrue(try String(contentsOf: other.log, encoding: .utf8).contains("sync=<1,0>"))
+    }
+
     func testSteamWindowUsesBottleSyncOnR9WithAnExistingPin() async throws {
         let (paths, olderEngine, fixture) = try launchFixture(applied: true)
         var bottle = fixture
@@ -175,7 +213,9 @@ final class SteamPlayTests: XCTestCase {
         let friendsLog = try String(contentsOf: friends.log, encoding: .utf8)
         XCTAssertTrue(friendsLog.contains("sync=<1,0>"), "The Friends List must launch with msync: \(friendsLog)")
 
-        let older = try await WineRunner(paths: paths, engine: olderEngine, bottle: bottle).start(pin: pin)
+        manifest.id = "x64-sikarugir10.0_6-r0"
+        let legacy = InstalledEngine(manifest: manifest, root: olderEngine.root)
+        let older = try await WineRunner(paths: paths, engine: legacy, bottle: bottle).start(pin: pin)
         XCTAssertEqual(older.exitStatus, 0)
         XCTAssertTrue(try String(contentsOf: older.log, encoding: .utf8).contains("sync=<0,0>"))
     }

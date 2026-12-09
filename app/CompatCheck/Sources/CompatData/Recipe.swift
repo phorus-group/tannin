@@ -37,6 +37,8 @@ public struct Step: Decodable, Sendable {
 
     public let type: String
 
+    private enum SyncMode: String, Decodable { case none, esync, msync }
+
     private struct Key: CodingKey {
         var stringValue: String
         var intValue: Int? { nil }
@@ -55,6 +57,10 @@ public struct Step: Decodable, Sendable {
             throw DecodingError.keyNotFound(
                 Key(stringValue: name),
                 .init(codingPath: container.codingPath, debugDescription: "a '\(type)' step needs '\(name)'"))
+        }
+        if type == "pin" {
+            let pin = try container.nestedContainer(keyedBy: Key.self, forKey: Key(stringValue: "pin"))
+            _ = try pin.decodeIfPresent([String: SyncMode].self, forKey: Key(stringValue: "launcherSyncOverrides"))
         }
     }
 }

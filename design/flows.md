@@ -139,9 +139,9 @@ Steam has one client process per bottle, and its friends list is part of that pr
 Wine sets the sync mode when the bottle's wineserver starts. Steam and the game it starts use
 that mode. The [Steam recipe](../compat-data/recipes/launchers/steam.json) records the window check.
 
-- On x64-r9, the Steam window uses the bottle's sync setting. Steam starts games with msync in
-  the default Steam bottle.
-- On older engines, the standalone Steam pin turns sync off to keep the window responsive.
+- Store launchers use the bottle's sync setting unless their recipe lists an override for the
+  selected engine. Steam starts games with msync in the default Steam bottle on x64-r9.
+- The Steam recipe turns sync off for the standalone window on `x64-sikarugir10.0_6-r0`.
   Games joined from that window can run at a lower frame rate.
 - Play starts Steam silently with the bottle's game settings.
 - Play with Friends starts the game with msync and opens Steam's window. tannin restarts Steam
@@ -153,7 +153,7 @@ Joining a friend who is already playing.
 1. On the game page, `game.online`, the player clicks Open Friends List. tannin runs
    `steam.exe steam://open/friends`.
 2. The player right-clicks the friend and chooses Join Game, or accepts the invite. This is
-   Steam's own window. On x64-r9, the game uses msync with the default bottle setting.
+   Steam's own window. The game inherits the launcher client's sync mode.
 3. tannin sees the game process start and offers Stop.
 
 Hosting or inviting.
@@ -169,8 +169,8 @@ In both cases.
 2. If the game has voice chat, macOS asks for the microphone. The player chooses Allow. The
    engine needs `NSMicrophoneUsageDescription` for this, per `docs/online-play.md`.
 3. If the Steam window freezes during Play with Friends, `game.online.stuck` says to stop the
-   game. When the last game ends, tannin restores Steam's standalone window settings. On
-   x64-r9 this keeps the bottle's sync mode.
+   game. When the last game ends, tannin restores Steam's standalone window settings. The
+   window uses the bottle's sync mode unless the recipe lists an override for that engine.
 
 During a game started with Play, `game.running` says the friends list may not respond and points
 to Play with Friends. How to Join or Host opens `friends.sheet` with these steps for a player who

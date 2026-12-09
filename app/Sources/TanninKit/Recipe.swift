@@ -468,6 +468,15 @@ public struct Recipe: Codable, Sendable, Identifiable {
         }
         return try JSONDecoder.tannin.decode(Recipe.self, from: data)
     }
+
+    static func bundledLauncher(_ id: String) -> Recipe? {
+        guard !id.isEmpty, id == (id as NSString).lastPathComponent, id != ".", id != ".." else { return nil }
+        let source = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appending(path: "../../../compat-data/recipes/launchers/\(id).json").standardizedFileURL
+        let url = Bundle.main.url(forResource: id, withExtension: "json") ?? source
+        guard let recipe = try? load(from: url), recipe.kind == .launcher else { return nil }
+        return recipe
+    }
 }
 
 /// Applies a recipe to a bottle.
@@ -772,7 +781,15 @@ public struct RecipeRunner: Sendable {
                 }
                 log?("copied \(source.lastPathComponent) from the engine to \(to)\(asNative ? " as a native DLL" : "")")
             case let .pin(p):
-                if !bottle.settings.pins.contains(where: { $0.path == p.path }) { bottle.settings.pins.append(p) }
+                var pin = p
+                pin.launcherSyncOverrides = recipe.kind == .launcher ? p.launcherSyncOverrides ?? [:] : nil
+                if let i = bottle.settings.pins.firstIndex(where: { $0.path == pin.path }) {
+                    if let overrides = pin.launcherSyncOverrides {
+                        bottle.settings.pins[i].launcherSyncOverrides = overrides
+                    }
+                } else {
+                    bottle.settings.pins.append(pin)
+                }
                 // The pin is how this game is launched, so the game's variables ride the pin.
                 if recipe.kind == .game, let scoped = bottle.settings.gameEnvironment[recipe.id], !scoped.isEmpty,
                    let i = bottle.settings.pins.firstIndex(where: { $0.path == p.path }) {

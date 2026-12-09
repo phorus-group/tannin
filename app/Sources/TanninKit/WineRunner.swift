@@ -345,15 +345,11 @@ public struct WineRunner: Sendable {
     @discardableResult
     public func start(_ executable: URL, arguments: [String] = [], renderer: Renderer? = nil, extraEnvironment: [String: String] = [:], workingDirectory: URL? = nil, headerNote: String? = nil, program: String? = nil, requiredSync: SyncMode? = nil, onOutput: (@Sendable (String) -> Void)? = nil) async throws -> LaunchResult {
         var extraEnvironment = extraEnvironment
-        var requiredSync = requiredSync
-        if Self.isSteamExecutable(executable.path), !arguments.contains("-applaunch"), let windowSync = steamWindowSync {
-            extraEnvironment = steamWindowEnvironment(extraEnvironment)
-            requiredSync = windowSync
-            if let live = runningSteamEnvironment(), SyncMode(environment: live) != windowSync {
-                _ = try await restartSteamIfMismatched(renderer: renderer, extraEnvironment: extraEnvironment)
-                if let live = runningSteamEnvironment(), SyncMode(environment: live) != windowSync {
-                    throw TanninError.failed("Close Steam and any running games in this bottle before opening Steam with \(windowSync.rawValue).")
-                }
+        let sync = requiredSync ?? launcherSync(for: executable)
+        if let sync {
+            extraEnvironment.merge(sync.environment) { $1 }
+            if Self.isSteamExecutable(executable.path) {
+                try await prepareSteamSync(sync, renderer: renderer, environment: extraEnvironment)
             }
         }
         // First, while no server holds the hive: the syncs below start the environment's server.
@@ -402,7 +398,7 @@ public struct WineRunner: Sendable {
             onOutput?("note: \(rebooted)")
             note = [note, rebooted].compactMap { $0 }.joined(separator: "; ")
         }
-        return try await run([program ?? executable.path] + arguments, renderer: renderer, extraEnvironment: extraEnvironment, label: executable.lastPathComponent, workingDirectory: workingDirectory, headerNote: note, requiredSync: requiredSync, onOutput: onOutput)
+        return try await run([program ?? executable.path] + arguments, renderer: renderer, extraEnvironment: extraEnvironment, label: executable.lastPathComponent, workingDirectory: workingDirectory, headerNote: note, requiredSync: sync, onOutput: onOutput)
     }
 
     /// Restarts the environment's Wine server before a program launch when the server, and so
@@ -437,7 +433,7 @@ public struct WineRunner: Sendable {
 
     /// Runs the pinned program, honouring its own renderer/env/args.
     @discardableResult
-    public func start(pin: Pin, extraEnvironment: [String: String] = [:], onOutput: (@Sendable (String) -> Void)? = nil) async throws -> LaunchResult {
+    public func start(pin: Pin, extraEnvironment: [String: String] = [:], requiredSync: SyncMode? = nil, onOutput: (@Sendable (String) -> Void)? = nil) async throws -> LaunchResult {
         // A program behind a link a Windows installer made (the EA app) is found through Wine's
         // stub. A Mac symlink an older Tannin made beside the stub goes first: Wine took it for a
         // folder and could not remove the link, which stopped the EA app's repair (highball-db#318).
@@ -465,22 +461,23 @@ public struct WineRunner: Sendable {
         let throughLink = exe.path != named.path
         return try await start(exe, arguments: pin.arguments, renderer: renderer, extraEnvironment: env,
                                workingDirectory: exe.deletingLastPathComponent(),
-                               program: throughLink ? WineReparsePoint.windowsPath(for: named, driveC: bottle.driveC) : nil, onOutput: onOutput)
+                               program: throughLink ? WineReparsePoint.windowsPath(for: named, driveC: bottle.driveC) : nil,
+                               requiredSync: requiredSync, onOutput: onOutput)
     }
 
     /// Steam's first self-update sometimes dies at a known Wine WoW64 spot and resumes cleanly
     /// on relaunch (see recipes/launchers/steam.json knownIssues). Launches the pin and, if that
     /// crash marker appears in the output, relaunches once so the update continues by itself.
-    public func startResumingKnownSteamCrash(pin: Pin, extraEnvironment: [String: String] = [:], onOutput: (@Sendable (String) -> Void)? = nil) async throws -> (result: LaunchResult, resumed: Bool) {
+    public func startResumingKnownSteamCrash(pin: Pin, extraEnvironment: [String: String] = [:], requiredSync: SyncMode? = nil, onOutput: (@Sendable (String) -> Void)? = nil) async throws -> (result: LaunchResult, resumed: Bool) {
         let collector = Collector()
         let tap: @Sendable (String) -> Void = { line in collector.append(line); onOutput?(line) }
-        var result = try await start(pin: pin, extraEnvironment: extraEnvironment, onOutput: tap)
+        var result = try await start(pin: pin, extraEnvironment: extraEnvironment, requiredSync: requiredSync, onOutput: tap)
         guard collector.lines.contains(where: { $0.contains("nested exception on signal stack") }) else {
             return (result, false)
         }
         onOutput?("Steam's updater hit a known Wine crash — relaunching so it resumes…")
         try? await Task.sleep(for: .seconds(3))
-        result = try await start(pin: pin, extraEnvironment: extraEnvironment, onOutput: onOutput)
+        result = try await start(pin: pin, extraEnvironment: extraEnvironment, requiredSync: requiredSync, onOutput: onOutput)
         return (result, true)
     }
 
@@ -573,12 +570,21 @@ public struct WineRunner: Sendable {
         argv0.replacingOccurrences(of: "\\", with: "/").lowercased().hasSuffix("/steam.exe")
     }
 
-    private var steamWindowSync: SyncMode? {
-        engine.id == "x64-r9" ? bottle.settings.sync : nil
-    }
-
-    public func steamWindowEnvironment(_ environment: [String: String]) -> [String: String] {
-        environment.merging(steamWindowSync?.environment ?? [:]) { $1 }
+    public func launcherSync(for executable: URL) -> SyncMode? {
+        let drive = bottle.driveC
+        let path = executable.standardizedFileURL.path
+        guard let pin = bottle.settings.pins.first(where: {
+            $0.launchURL(driveC: drive).standardizedFileURL.path.caseInsensitiveCompare(path) == .orderedSame ||
+                $0.executableURL(driveC: drive).standardizedFileURL.path.caseInsensitiveCompare(path) == .orderedSame
+        }) else { return nil }
+        let recipePin = bottle.settings.recipes.lazy.compactMap(Recipe.bundledLauncher).lazy
+            .flatMap(\.steps).compactMap { step -> Pin? in
+                guard case let .pin(candidate) = step,
+                      candidate.path.caseInsensitiveCompare(pin.path) == .orderedSame else { return nil }
+                return candidate
+            }.first
+        guard let overrides = recipePin.map({ $0.launcherSyncOverrides ?? [:] }) ?? pin.launcherSyncOverrides else { return nil }
+        return overrides[engine.id] ?? bottle.settings.sync
     }
 
     /// What a `run <bottle> Steam [args]` should do. A running client stays: a second
@@ -593,10 +599,10 @@ public struct WineRunner: Sendable {
 
     /// Hands a command line to the running Steam client: a second steam.exe forwards it and
     /// exits. Nil when no client runs.
-    public func forwardToRunningSteam(_ arguments: [String], onOutput: (@Sendable (String) -> Void)? = nil) async throws -> LaunchResult? {
+    public func forwardToRunningSteam(_ arguments: [String], requiredSync: SyncMode? = nil, onOutput: (@Sendable (String) -> Void)? = nil) async throws -> LaunchResult? {
         guard steamIsRunning() else { return nil }
         let steam = bottle.driveC.appending(path: "Program Files (x86)/Steam/steam.exe")
-        return try await start(steam, arguments: arguments, onOutput: onOutput)
+        return try await start(steam, arguments: arguments, requiredSync: requiredSync, onOutput: onOutput)
     }
 
     /// If a Steam client is already running in the bottle, asks it to show its window and

@@ -4,7 +4,8 @@
   "title": "Test launcher",
   "steps": [
     { "type": "installer", "url": "https://example.com/setup.exe", "sha256": null, "arguments": ["/S"], "label": "Setup" },
-    { "type": "note", "text": "testnote" }
+    { "type": "note", "text": "testnote" },
+    { "type": "pin", "pin": { "name": "Test launcher", "path": "launcher.exe", "launcherSyncOverrides": { "testengine": "none" } } }
   ],
   "lastVerified": { "date": "2026-12-07", "engine": "testengine" }
 }

@@ -452,7 +452,8 @@ final class AppModel {
         Task {
             guard !runner.steamGameIsRunning(), startingGame == nil else { return }
             do {
-                let environment = runner.steamWindowEnvironment(pin.environment)
+                let sync = runner.launcherSync(for: pin.launchURL(driveC: bottle.driveC))
+                let environment = pin.environment.merging(sync?.environment ?? [:]) { $1 }
                 let outcome = try await runner.restartSteamIfMismatched(renderer: pin.renderer, extraEnvironment: environment)
                 guard startingGame == nil else { return }
                 switch outcome {

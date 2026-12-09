@@ -228,4 +228,12 @@ extension WineRunner {
         for pid in clientPIDs where Darwin.kill(pid, 0) == 0 { Darwin.kill(pid, SIGKILL) }
         for _ in 0..<20 where runningSteamEnvironment() != nil { try await Task.sleep(for: .milliseconds(100)) }
     }
+
+    func prepareSteamSync(_ sync: SyncMode, renderer: Renderer?, environment: [String: String]) async throws {
+        guard let live = runningSteamEnvironment(), SyncMode(environment: live) != sync else { return }
+        _ = try await restartSteamIfMismatched(renderer: renderer, extraEnvironment: environment)
+        if let live = runningSteamEnvironment(), SyncMode(environment: live) != sync {
+            throw TanninError.failed("Close Steam and any running games in this bottle before opening Steam with \(sync.rawValue).")
+        }
+    }
 }

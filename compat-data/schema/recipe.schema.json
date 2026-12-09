@@ -17,6 +17,16 @@
         "properties": {
           "type": {
             "enum": ["installer", "registry", "winetricks", "environment", "renderer", "sync", "winver", "file", "copy", "pin", "note", "dlloverride", "framecap", "dxvkconfig"]
+          },
+          "pin": {
+            "type": "object",
+            "properties": {
+              "launcherSyncOverrides": {
+                "type": "object",
+                "description": "Optional launcher sync modes keyed by exact engine manifest ID",
+                "additionalProperties": { "enum": ["none", "esync", "msync"] }
+              }
+            }
           }
         }
       }
