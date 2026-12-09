@@ -12,11 +12,14 @@ public enum SteamPlay {
     public static let steamPath = "Program Files (x86)/Steam/steam.exe"
 
     public static func plan(appid: Int, entry: GameDBEntry?, recipe: Recipe?, settings: BottleSettings,
-                            engine: InstalledEngine, withFriends: Bool,
+                            engine: InstalledEngine, withFriends: Bool, upscaling: [String: String] = [:],
                             osMajor: Int = Renderer.hostMacOSMajor) -> Plan {
         let recipeToApply = recipe.flatMap { $0.isOptIn || settings.recipes.contains($0.id) ? nil : $0.id }
         var environment = settings.environment(forGame: entry?.id ?? recipe?.id)
         if withFriends { environment.merge(SyncMode.msync.environment) { $1 } }
+        if settings.environment[MetalFXUpscaling.variable] == nil, environment[MetalFXUpscaling.variable] == nil {
+            environment.merge(upscaling) { current, _ in current }
+        }
         var renderer = settings.rendererExplicit ? nil : entry?.effectiveRenderer(osMajor: osMajor)
         if let wanted = renderer, wanted.unavailableReason(in: engine, macOSMajor: osMajor) != nil { renderer = nil }
         let arguments = (withFriends ? [] : ["-silent"]) + ["-applaunch", String(appid)]
@@ -27,7 +30,8 @@ public enum SteamPlay {
 
     @discardableResult
     public static func launch(appid: Int, entry: GameDBEntry?, recipe: Recipe?, paths: TanninPaths, engine: InstalledEngine,
-                              bottle: Bottle, withFriends: Bool, resolve: (@Sendable (String) -> Recipe?)? = nil,
+                              bottle: Bottle, withFriends: Bool, upscaling: [String: String] = [:],
+                              resolve: (@Sendable (String) -> Recipe?)? = nil,
                               log: (@Sendable (String) -> Void)? = nil) async throws -> LaunchResult {
         var bottle = bottle
         if let recipe {
@@ -47,7 +51,8 @@ public enum SteamPlay {
             }
             bottle = recipeRunner.bottle
         }
-        let plan = plan(appid: appid, entry: entry, recipe: recipe, settings: bottle.settings, engine: engine, withFriends: withFriends)
+        let plan = plan(appid: appid, entry: entry, recipe: recipe, settings: bottle.settings, engine: engine, withFriends: withFriends,
+                        upscaling: upscaling)
         let runner = WineRunner(paths: paths, engine: engine, bottle: bottle)
         if plan.stopsClient {
             try await runner.stopSteam()

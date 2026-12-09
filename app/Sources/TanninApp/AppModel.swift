@@ -113,6 +113,9 @@ final class AppModel {
     private var macAppsAgain = false
     var openMainWindow: (() -> Void)?
     private(set) var macAppsRevision = 0
+    private(set) var upscalingRevision = 0
+    private(set) var measuringMac = false
+    let upscalingSupported = MetalFXUpscaling.supported
 
     init(paths: TanninPaths = TanninPaths(), startServices: Bool = true) {
         self.paths = paths
@@ -141,6 +144,7 @@ final class AppModel {
             startSteamWindow()
         }
         updateGameListIfDue()
+        if MetalFXUpscaling.macMeasurement(defaults: .standard) == nil { measureMac() }
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.quitSteamIfAsked() }
         }
@@ -489,6 +493,7 @@ final class AppModel {
             }
         }
         if let starting = startingGame, now[starting] != nil { startingGame = nil }
+        for appid in Set(runningGames.keys).subtracting(now.keys) { collectUpscaling(appid) }
         let finishedFriendsGames = friendsGames.intersection(runningGames.keys).subtracting(now.keys)
         friendsGames.subtract(finishedFriendsGames)
         runningGames = now
@@ -633,10 +638,11 @@ final class AppModel {
         let entry = gameDB[game.appid]
         let recipe = Self.gameRecipe(for: entry, paths: paths)
         let paths = paths
+        let upscaling = upscalingEnvironment(game, in: bottle, withFriends: withFriends)
         return Task.detached {
             do {
                 let result = try await SteamPlay.launch(appid: game.appid, entry: entry, recipe: recipe, paths: paths, engine: engine,
-                                           bottle: bottle, withFriends: withFriends,
+                                           bottle: bottle, withFriends: withFriends, upscaling: upscaling,
                                            resolve: { id in try? AppModel.recipe(id, paths: paths) },
                                            log: { line in Task { @MainActor in self.appendLog(line) } })
                 if result.exitStatus != 0 {
@@ -779,6 +785,72 @@ extension AppModel {
 
     func macAppShown(_ libraryID: String, defaults: UserDefaults = .standard) -> Bool {
         MacApps.shown(libraryID, defaultOn: AppSettings.macAppsShown(defaults), overrides: AppSettings.macAppOverrides(defaults))
+    }
+
+    func upscalingEnvironment(_ game: LibraryGame, in bottle: Bottle, withFriends: Bool, defaults: UserDefaults = .standard) -> [String: String] {
+        collectUpscaling(game.appid, defaults: defaults)
+        guard upscalingApplies(game.appid) else { return [:] }
+        let env = MetalFXUpscaling.environment(libraryID: PlayLink.Target.steam(appid: game.appid).libraryID, appid: game.appid,
+                                               defaults: defaults, supported: upscalingSupported, withFriends: withFriends,
+                                               logicalScale: WineRunner.appliedScale(bottle.settings).retinaMode == "y" ? WineRunner.screenBackingScale() : 1)
+        if env[MetalFXUpscaling.measureVariable] != nil {
+            try? FileManager.default.createDirectory(at: MetalFXUpscaling.folder(bottle: bottle.url, appid: game.appid),
+                                                     withIntermediateDirectories: true)
+        }
+        return env
+    }
+
+    func collectUpscaling(_ appid: Int, defaults: UserDefaults = .standard) {
+        guard let bottle = steamBottle else { return }
+        if MetalFXUpscaling.collect(appid: appid, libraryID: PlayLink.Target.steam(appid: appid).libraryID, bottle: bottle.url,
+                                    defaults: defaults) != nil {
+            upscalingRevision += 1
+        }
+    }
+
+    func upscalingApplies(_ appid: Int) -> Bool {
+        guard upscalingSupported, let bottle = steamBottle else { return false }
+        return MetalFXUpscaling.applies(entry: gameDB[appid], settings: bottle.settings)
+    }
+
+    func upscalingOn(_ appid: Int, defaults: UserDefaults = .standard) -> Bool {
+        MetalFXUpscaling.isOn(PlayLink.Target.steam(appid: appid).libraryID, defaults: defaults, supported: upscalingSupported)
+    }
+
+    func setUpscaling(_ appid: Int, on: Bool, defaults: UserDefaults = .standard) {
+        MetalFXUpscaling.setOverride(PlayLink.Target.steam(appid: appid).libraryID, on: on, defaults: defaults)
+        upscalingRevision += 1
+    }
+
+    func calibrateUpscaling(_ game: LibraryGame, defaults: UserDefaults = .standard) {
+        MetalFXUpscaling.startCalibration(PlayLink.Target.steam(appid: game.appid).libraryID, defaults: defaults)
+        upscalingRevision += 1
+        _ = play(game, withFriends: false)
+    }
+
+    func stopCalibratingUpscaling(_ appid: Int, defaults: UserDefaults = .standard) {
+        MetalFXUpscaling.stopCalibration(PlayLink.Target.steam(appid: appid).libraryID, defaults: defaults)
+        upscalingRevision += 1
+    }
+
+    func setUpscalingDefault(_ on: Bool, defaults: UserDefaults = .standard) {
+        defaults.set(on, forKey: MetalFXUpscaling.settingKey)
+        upscalingRevision += 1
+    }
+
+    func measureMac(defaults: UserDefaults = .standard) {
+        guard upscalingSupported, !measuringMac, let screen = NSScreen.main else { return }
+        let width = Int(screen.frame.width * screen.backingScaleFactor), height = Int(screen.frame.height * screen.backingScaleFactor)
+        let refresh = screen.maximumFramesPerSecond
+        measuringMac = true
+        Task.detached(priority: .utility) {
+            let measurement = MetalFXUpscaling.measure(width: width, height: height, refreshRate: refresh)
+            await MainActor.run {
+                if let measurement { MetalFXUpscaling.save(measurement, defaults: defaults) }
+                self.measuringMac = false
+                self.upscalingRevision += 1
+            }
+        }
     }
 
     func setMacApp(_ libraryID: String, shown: Bool, defaults: UserDefaults = .standard) {

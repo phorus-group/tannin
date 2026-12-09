@@ -312,6 +312,17 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `game.details.graphics` | Graphics |
 | `game.details.graphics.value` | %@ for Direct3D %@ |
 | `game.macApp` | Keep in Applications |
+| `game.metalFX` | Upscale with MetalFX |
+| `game.metalFX.measured` | %@ fps with MetalFX and %@ fps without it on this Mac. |
+| `game.metalFX.full` | The game ran at the full resolution of the screen and there was nothing to compare. Choose a lower resolution in the game's own settings, then calibrate again. |
+| `game.metalFX.lower` | If the game uses the full resolution of the screen anyway, choose a lower one in its own settings. |
+| `game.metalFX.calibrate` | Calibrate |
+| `game.metalFX.calibrate.title` | Calibrate MetalFX for %@? |
+| `game.metalFX.calibrate.body` | Play normally. Calibration starts by itself once the game is under load and skips menus and loading screens. The picture turns a little softer and back a few times. If the game uses the full resolution of the screen, choose a lower one in its own settings. |
+| `game.metalFX.calibrate.confirm` | Play and Calibrate |
+| `game.metalFX.calibrate.cancel` | Cancel |
+| `game.metalFX.calibrating` | Calibrating. Play normally for a few minutes, and Tannin applies the result by itself. |
+| `game.metalFX.calibrate.stop` | Stop Calibrating |
 
 ## Game page, not supported
 
@@ -543,6 +554,12 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `settings.general.menuBar` | Show Tannin in the menu bar |
 | `settings.general.menuBar.hint` | Tannin keeps running in the menu bar when you close its window. |
 | `settings.general.dock` | Show Tannin in the Dock |
+| `settings.general.metalFX` | Upscale games with MetalFX |
+| `settings.general.metalFX.hint` | Games start at a lower resolution and are upscaled to the full resolution of the screen. Calibrate on a game's page checks that the game keeps its frame rate with MetalFX. |
+| `settings.general.metalFX.measured` | This Mac upscales a frame to %@ in %@ ms. |
+| `settings.general.metalFX.measuring` | Measuring this Mac… |
+| `settings.general.metalFX.unsupported` | The graphics of this Mac don't support MetalFX. |
+| `settings.general.metalFX.measure` | Measure Again |
 
 ## Settings, Engine
 

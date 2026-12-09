@@ -51,6 +51,22 @@ struct SettingsView: View {
                 Toggle(T("settings.general.dock"), isOn: Binding(get: { AppSettings.showsDockIcon(menuBarIcon: menuBarIcon, dockSetting: dockIcon) },
                                                                  set: { dockIcon = $0 }))
                     .disabled(!menuBarIcon)
+                Section {
+                    Toggle(isOn: Binding(get: { upscalingOn }, set: { model.setUpscalingDefault($0) })) {
+                        VStack(alignment: .leading, spacing: Space.xs) {
+                            Text(T("settings.general.metalFX"))
+                            Text(T("settings.general.metalFX.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                        }
+                    }
+                    .disabled(!model.upscalingSupported)
+                    HStack(spacing: Space.m) {
+                        Text(upscalingStatus).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                        Spacer(minLength: Space.l)
+                        if model.measuringMac { ProgressView().controlSize(.small) }
+                        Button(T("settings.general.metalFX.measure")) { model.measureMac() }
+                            .disabled(model.measuringMac || !model.upscalingSupported)
+                    }
+                }
             }
             .tabItem { Label(T("settings.general"), systemImage: "gearshape") }
             .tag(SettingsTab.general)
@@ -113,5 +129,18 @@ struct SettingsView: View {
         .frame(width: Size.sheetWidth)
         .fixedSize(horizontal: false, vertical: true)
         .onChange(of: showUnsupported) { _, _ in model.reloadLibrary() }
+    }
+
+    private var upscalingOn: Bool {
+        let _ = model.upscalingRevision
+        return MetalFXUpscaling.isOn(defaults: .standard, supported: model.upscalingSupported)
+    }
+
+    private var upscalingStatus: String {
+        let _ = model.upscalingRevision
+        if !model.upscalingSupported { return T("settings.general.metalFX.unsupported") }
+        if model.measuringMac { return T("settings.general.metalFX.measuring") }
+        guard let measured = MetalFXUpscaling.macMeasurement(defaults: .standard) else { return "" }
+        return T("settings.general.metalFX.measured", "\(measured.width) × \(measured.height)", String(format: "%.1f", measured.milliseconds))
     }
 }

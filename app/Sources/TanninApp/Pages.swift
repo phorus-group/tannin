@@ -182,6 +182,10 @@ struct GamePage: View {
                 if let renderer = game.renderer {
                     InfoRow(label: T("game.details.graphics"), value: Renderer(rawValue: renderer).map(Renderer.displayName) ?? renderer)
                 }
+                if game.installed != nil, model.upscalingApplies(game.appid) {
+                    Divider().overlay(Palette.separator.color)
+                    UpscalingSwitch(game: game)
+                }
                 if model.menuBarInstalled.contains(game) {
                     Divider().overlay(Palette.separator.color)
                     MacAppSwitch(label: T("game.macApp"), libraryID: PlayLink.Target.steam(appid: game.appid).libraryID)
@@ -214,6 +218,56 @@ struct MacAppSwitch: View {
             Spacer(minLength: Space.l)
             Toggle(label, isOn: Binding(get: { model.macAppShown(libraryID) }, set: { model.setMacApp(libraryID, shown: $0) }))
                 .toggleStyle(.switch).labelsHidden()
+        }
+    }
+}
+
+struct UpscalingSwitch: View {
+    @Environment(AppModel.self) private var model
+    @State private var confirming = false
+    let game: LibraryGame
+
+    var body: some View {
+        let _ = model.upscalingRevision
+        let id = PlayLink.Target.steam(appid: game.appid).libraryID
+        let calibrating = MetalFXUpscaling.isCalibrating(id, defaults: .standard)
+        let measured = MetalFXUpscaling.gameMeasurement(id, defaults: .standard)
+        VStack(alignment: .leading, spacing: Space.xs) {
+            HStack(spacing: Space.s) {
+                Text(T("game.metalFX")).font(TypeStyle.body).lineLimit(1).fixedSize()
+                Spacer(minLength: Space.l)
+                Toggle(T("game.metalFX"), isOn: Binding(get: { model.upscalingOn(game.appid) }, set: { model.setUpscaling(game.appid, on: $0) }))
+                    .toggleStyle(.switch).labelsHidden()
+            }
+            if let note = note(measured, calibrating: calibrating) {
+                Text(note).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color).fixedSize(horizontal: false, vertical: true)
+            }
+            if calibrating {
+                Button(T("game.metalFX.calibrate.stop")) { model.stopCalibratingUpscaling(game.appid) }.buttonStyle(LinkButtonStyle())
+            } else {
+                Button(T("game.metalFX.calibrate")) { confirming = true }
+                    .buttonStyle(LinkButtonStyle())
+                    .disabled(game.installed?.isFullyInstalled != true || model.runningGames[game.appid] != nil)
+            }
+        }
+        .onAppear { model.collectUpscaling(game.appid) }
+        .alert(T("game.metalFX.calibrate.title", game.name), isPresented: $confirming) {
+            Button(T("game.metalFX.calibrate.confirm")) { model.calibrateUpscaling(game) }
+            Button(T("game.metalFX.calibrate.cancel"), role: .cancel) {}
+        } message: {
+            Text(T("game.metalFX.calibrate.body"))
+        }
+    }
+
+    private func note(_ measured: MetalFXUpscaling.GameMeasurement?, calibrating: Bool) -> String? {
+        if calibrating { return T("game.metalFX.calibrating") }
+        switch measured {
+        case .upscaled(let with, let without, _, _):
+            return T("game.metalFX.measured", String(format: "%.0f", with), String(format: "%.0f", without))
+        case .fullResolution:
+            return T("game.metalFX.full")
+        case nil:
+            return model.upscalingOn(game.appid) ? T("game.metalFX.lower") : nil
         }
     }
 }
