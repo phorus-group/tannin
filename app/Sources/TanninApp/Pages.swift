@@ -327,10 +327,7 @@ struct BottlePage: View {
                         InfoRow(label: T("bottle.windows"), value: windowsName(bottle.settings.windowsVersion))
                         InfoRow(label: T("bottle.graphics"), value: T("bottle.graphics.auto"))
                         HStack(alignment: .top) {
-                            VStack(alignment: .leading, spacing: Space.xs) {
-                                Text(T("bottle.retina")).font(TypeStyle.body)
-                                Text(T("bottle.retina.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
-                            }
+                            Text(T("bottle.retina")).font(TypeStyle.body)
                             Spacer(minLength: Space.l)
                             Toggle(T("bottle.retina"), isOn: Binding(get: {
                                 bottle.settings.autoScale || bottle.settings.retinaAt100 || bottle.settings.dpiScale > 96

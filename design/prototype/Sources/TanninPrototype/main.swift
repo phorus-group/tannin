@@ -91,7 +91,7 @@ func blend(_ fg: UInt32, over bg: UInt32, alpha: Double) -> UInt32 {
 }
 
 func writeDocs(to dir: URL) throws {
-    var copy = "# Copy\n\nEvery label, message and button of Tannin, by screen. This file is written by the prototype\n(`swift run TanninPrototype --write-docs ..`) from `prototype/Sources/TanninPrototype/Copy.swift`,\nso the prototype shows the same text. `%@` is a value put in at run time, `%d` a number.\nThe app shows the typographic forms of the straight quotes and apostrophes in this file, as macOS does: \\u201C and \\u201D around a quoted value, and \\u2019 in words such as can't.\n\n"
+    var copy = "# Copy\n\nEvery label, message and button of Tannin, by screen. This file is written by the prototype\n(`swift run TanninPrototype --write-docs ..`) from `prototype/Sources/TanninPrototype/Copy.swift`,\nso the prototype shows the same text. `%@` is a value put in at run time, `%d` a number.\nThe app shows the typographic forms of the straight quotes and apostrophes in this file, as macOS does: \\u201C and \\u201D around a quoted value, and \\u2019 in words such as can't.\nButtons carry no ellipsis, the owner's decision of 2026-12-09, because in a toolbar it read as a title cut short. Menu items keep it, as macOS writes them.\n\n"
     var lastScreen = ""
     for entry in copyCatalog {
         if entry.screen != lastScreen {

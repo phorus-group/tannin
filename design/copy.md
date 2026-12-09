@@ -4,6 +4,7 @@ Every label, message and button of Tannin, by screen. This file is written by th
 (`swift run TanninPrototype --write-docs ..`) from `prototype/Sources/TanninPrototype/Copy.swift`,
 so the prototype shows the same text. `%@` is a value put in at run time, `%d` a number.
 The app shows the typographic forms of the straight quotes and apostrophes in this file, as macOS does: \u201C and \u201D around a quoted value, and \u2019 in words such as can't.
+Buttons carry no ellipsis, the owner's decision of 2026-12-09, because in a toolbar it read as a title cut short. Menu items keep it, as macOS writes them.
 
 
 ## Disk image window
@@ -449,8 +450,8 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `bottle.windows` | Windows version |
 | `bottle.graphics` | Graphics |
 | `bottle.graphics.auto` | Automatic |
-| `bottle.retina` | High resolution |
-| `bottle.retina.hint` | Games use the full resolution of the Retina display. |
+| `bottle.retina` | Use high-resolution mode |
+| `bottle.retina.hint` |  |
 | `bottle.engine` | Engine |
 | `bottle.size` | Size on disk |
 | `bottle.location` | Location |
@@ -570,6 +571,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 |---|---|
 | `menu.game` | Game |
 | `menu.checkUpdates` | Check for Updates… |
+| `menu.runProgram` | Run Windows Program… |
 
 ## About window
 
