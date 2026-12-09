@@ -12,7 +12,7 @@ without a kernel driver, as Wine runs them.
 - Windows games with kernel-level anti-cheat are not supported, because Vanguard and Easy Anti-Cheat
   cannot run on the Mac without a bypass or the vendor's yes. The application marks them as not
   supported before a download, and `compat-data` carries no recipe, setting or test for them.
-- Tests of online games use store accounts that the testers accept to risk, because Valve's support
+- Tests of online games use store accounts that the testers agree to risk, because Valve's support
   page says "VAC bans are permanent".
 
 A pull request that breaks one of these rules is closed, whatever else it fixes.

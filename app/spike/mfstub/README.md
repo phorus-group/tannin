@@ -6,13 +6,13 @@ Wine's WMV demuxer. Placed beside the game's executable with a per-program `mfre
 override it loads as native (proven with +loaddll on the RE Village demo, 2026-09-21).
 
 Result on Resident Evil Village (Gold Edition demo, D3DMetal, r5), three variants:
-1. reader creation fails (E_FAIL): the game crashes at once (access violation at re8GEDemo+0x47E18FB,
+1. Reader creation fails (E_FAIL): the game crashes at once (access violation at re8GEDemo+0x47E18FB,
    CrashReport folder written; its crash handler then runs msinfo32, which is the "About System
    Information" window that appears).
-2. reader created, media-type queries fail, ReadSample reports end of stream on stream 0 (sync and
+2. Reader created, media-type queries fail, ReadSample reports end of stream on stream 0 (sync and
    through the async callback): the game draws a black frame at 115 fps and spins at 230% CPU
    forever; keys do nothing.
-3. as 2 with end of stream rotating over stream indices 0..3, "no such stream" for type queries, no
+3. As 2 with end of stream rotating over stream indices 0..3, "no such stream" for type queries, no
    streams selected: identical to 2.
 
 So RE Engine's movie player does not skip a movie that cannot be read; it waits for frames. The

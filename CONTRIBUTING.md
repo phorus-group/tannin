@@ -12,7 +12,7 @@ Submit issues [here](https://github.com/tannin-app/tannin/issues).
 * When submitting a bug report:
     * Test it against the most recently released version. It might have been already fixed.
     * Include the log the application saves, with the engine, recipe and game entry it names.
-    * Explain what behavior you've expected and what you've got.
+    * Explain what behavior you expected and what you got.
 * When submitting a feature request:
     * Explain why you need the feature: what's your use-case.
     * Explaining the problem you face is more important than suggesting a solution.
@@ -39,13 +39,13 @@ so do familiarize yourself with the following guidelines.
     * Fixes that, in addition to directly solving the bug, add a large piece of new functionality or change the existing one, will be considered as features.
 * If you introduce any new features or change the existing behavior:
     * Comment on the existing issue if you want to work on it or create one beforehand.
-      Ensure that the issue describes a problem and a solution that had received a positive feedback.
+      Ensure that the issue describes a problem and a solution that has received positive feedback.
       Propose a solution if there isn't any.
-      PRs with new features, but without a corresponding issue with a positive feedback about the proposed implementation are unlikely to
+      PRs with new features, but without a corresponding issue with positive feedback about the proposed implementation are unlikely to
       be approved.
     * All new or modified features must come with tests.
     * [Contact the maintainers](#contacting-maintainers) to coordinate any big piece of work in advance.
-* Drafts are used to demonstrate a prototype solution and discuss it with the community for further implementation
+* Drafts are used to demonstrate a prototype solution and discuss it with the community for further implementation.
 
 ## Building
 

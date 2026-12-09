@@ -73,7 +73,7 @@ Times are local, EET.
 The findings of `research/round5/design-review.md`, each applied or rebutted.
 
 - 09:33 Applied, blocking. Joining a friend. A game started with Play runs under a Steam process
-  with msync, so the friends list is not offered then, `game.running` says so. Play with friends,
+  with msync, so the friends list is not offered then, and `game.running` says so. Play with friends,
   Join Game and invites run the game under Steam's window settings, shown as the new state
   `game.withFriends` with Open Steam friends and a line for a Steam window that stops responding.
   After every game Tannin restarts Steam with window settings. Two `ASSUMPTION:` lines in

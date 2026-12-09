@@ -13,8 +13,8 @@ also to play online with friends who are on Windows.
 
 ### Notes
 
-> The project will run a vulnerability analysis pipeline regularly,
-> any found vulnerabilities will be fixed as soon as possible.
+> The project will run a vulnerability analysis pipeline regularly.
+> Any vulnerabilities found will be fixed as soon as possible.
 
 > The project dependencies will be regularly updated by [Renovate](https://github.com/phorus-group/renovate).
 
