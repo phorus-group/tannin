@@ -1,0 +1,28 @@
+name: Problem with Tannin
+description: Tannin itself does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Report a Problem in Tannin opens this form with your Mac, the Tannin version and a short log already filled in."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: "What you did, what you expected and what Tannin did."
+    validations:
+      required: true
+  - type: input
+    id: chip
+    attributes:
+      label: Chip and macOS version
+      placeholder: "Apple M1 Pro, macOS 26.1"
+  - type: input
+    id: version
+    attributes:
+      label: Tannin version
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      render: text

@@ -1,0 +1,75 @@
+name: Game report
+description: How a game or store app ran in Tannin
+labels: [report]
+body:
+  - type: markdown
+    attributes:
+      value: "Report a Result in Tannin opens this form with your Mac and the game already filled in. Choose a rating, and add a line on what you saw if it was not perfect."
+  - type: input
+    id: game
+    attributes:
+      label: Game or launcher
+      placeholder: "Elden Ring"
+    validations:
+      required: true
+  - type: input
+    id: steam_appid
+    attributes:
+      label: Steam app id
+      placeholder: "1245620"
+  - type: dropdown
+    id: rating
+    attributes:
+      label: Rating
+      options:
+        - "5 Perfect"
+        - "4 Playable with small problems"
+        - "3 Playable after a change or a fix"
+        - "2 Starts but is not playable"
+        - "1 Does not start"
+    validations:
+      required: true
+  - type: input
+    id: issues
+    attributes:
+      label: What was not perfect?
+      description: "Leave it empty for a 5. For a lower rating, write what you saw, such as a crash at a loading screen or slow frames in towns."
+  - type: input
+    id: renderer
+    attributes:
+      label: Graphics mode
+      description: "One of dxmt, d3dmetal, dxvk or wined3d."
+      placeholder: "dxmt"
+  - type: input
+    id: chip
+    attributes:
+      label: Chip
+      placeholder: "Apple M1 Pro"
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: "26.1"
+  - type: input
+    id: engine
+    attributes:
+      label: Engine id
+  - type: input
+    id: version
+    attributes:
+      label: Tannin version
+  - type: textarea
+    id: settings
+    attributes:
+      label: Environment settings
+      description: "Tannin fills this in with the settings that were changed from their default."
+  - type: input
+    id: session
+    attributes:
+      label: Session
+      description: "Tannin fills this in after you play. Write your own text under Notes."
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: "What you played, for how long, and the frame rate if you saw it."
