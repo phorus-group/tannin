@@ -6,6 +6,7 @@ import TanninKit
 enum Page: Hashable {
     case games, installed, steam, bottles
     case game(Int)
+    case storeGame(Int)
     case bottle(String)
 }
 
@@ -534,6 +535,17 @@ final class AppModel {
     func entry(_ appid: Int) -> GameDBEntry? { gameDB[appid] }
 
     func game(_ appid: Int) -> LibraryGame? { games.first { $0.appid == appid } }
+
+    func storeGame(_ appid: Int) -> LibraryGame? {
+        guard let entry = gameDB[appid] else { return nil }
+        return LibraryGame(appid: appid, name: entry.title, compat: Self.compat(entry), antiCheat: entry.anticheat?.names.first,
+                           kernelAntiCheat: entry.status == "blocked-anticheat", installed: nil, art: nil, renderer: entry.renderer?.rawValue)
+    }
+
+    func openFromAddGame(_ appid: Int) {
+        addGameOpen = false
+        page = game(appid) == nil ? .storeGame(appid) : .game(appid)
+    }
 
     @discardableResult
     func play(_ game: LibraryGame, withFriends: Bool) -> Task<Void, Never>? {

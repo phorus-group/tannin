@@ -1,8 +1,15 @@
+import Sparkle
 import SwiftUI
 import TanninKit
 
+extension EnvironmentValues {
+    @Entry var updater: SPUUpdater?
+}
+
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.updater) private var updater
+    @State private var lastCheck: Date?
     @AppStorage("showUnsupported") private var showUnsupported = true
     @AppStorage(AppSettings.startSteamKey) private var startSteam = true
     @AppStorage(AppSettings.quitSteamKey) private var quitSteam = false
@@ -34,9 +41,12 @@ struct SettingsView: View {
                         Text(T("settings.engine.contents")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
                     }
                 }
-                Button(T("settings.engine.redownload")) { model.setupPage = .checks; model.showSetup = true }
-                Button(T("settings.engine.sources")) {
-                    NSWorkspace.shared.open(URL(string: "https://github.com/\(reportRepo)/releases")!)
+                HStack(spacing: Space.m) {
+                    Button(T("settings.engine.redownload")) { model.setupPage = .checks; model.showSetup = true }
+                    Button(T("settings.engine.sources")) {
+                        NSWorkspace.shared.open(URL(string: "https://github.com/\(reportRepo)/releases")!)
+                    }
+                    .buttonStyle(.link)
                 }
             }
             .tabItem { Label(T("settings.engine"), systemImage: "cpu") }
@@ -44,6 +54,21 @@ struct SettingsView: View {
             Form {
                 Toggle(T("settings.updates.auto"), isOn: $checkUpdates)
                 Toggle(T("settings.updates.data"), isOn: $updateGameList)
+                HStack(spacing: Space.m) {
+                    Button(T("settings.updates.check")) {
+                        updater?.checkForUpdates()
+                        lastCheck = Date()
+                    }
+                    .disabled(updater?.canCheckForUpdates != true)
+                    if let date = lastCheck ?? updater?.lastUpdateCheckDate {
+                        Text(T("settings.updates.last", date.formatted(date: .abbreviated, time: .shortened)))
+                            .font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                    }
+                }
+                if let listDate = AppSettings.defaults.object(forKey: AppSettings.gameListCheckedKey) as? Date {
+                    Text(T("settings.updates.list", listDate.formatted(date: .abbreviated, time: .omitted)))
+                        .font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                }
             }
             .tabItem { Label(T("settings.updates"), systemImage: "arrow.triangle.2.circlepath") }
 
@@ -60,7 +85,9 @@ struct SettingsView: View {
             .tabItem { Label(T("settings.advanced"), systemImage: "wrench.and.screwdriver") }
         }
         .formStyle(.grouped)
+        .scrollDisabled(true)
         .frame(width: Size.sheetWidth)
+        .fixedSize(horizontal: false, vertical: true)
         .onChange(of: showUnsupported) { _, _ in model.reloadLibrary() }
     }
 }

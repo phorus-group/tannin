@@ -50,7 +50,7 @@ struct TanninApp: App {
         .defaultPosition(.center)
 
         Settings {
-            SettingsView().environment(model)
+            SettingsView().environment(model).environment(\.updater, updater.updater)
         }
     }
 

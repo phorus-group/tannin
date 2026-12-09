@@ -5,15 +5,19 @@ import UniformTypeIdentifiers
 struct GamePage: View {
     @Environment(AppModel.self) private var model
     let appid: Int
+    var fromStore = false
 
     var body: some View {
-        if let game = model.game(appid) {
+        if let game = fromStore ? model.storeGame(appid) : model.game(appid) {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.l) {
-                    Button { model.page = .games } label: { Label(T("game.back"), systemImage: "chevron.left") }
+                    Button {
+                        model.page = .games
+                        if fromStore { model.addGameOpen = true }
+                    } label: { Label(fromStore ? T("game.store.back") : T("game.back"), systemImage: "chevron.left") }
                         .buttonStyle(LinkButtonStyle())
                     HStack(alignment: .top, spacing: Space.xl) {
-                        Cover(name: game.name, hue: game.hue, art: game.art, width: Size.heroCover.width, height: Size.heroCover.height,
+                        Cover(name: game.name, hue: game.hue, appid: game.appid, art: game.art, width: Size.heroCover.width, height: Size.heroCover.height,
                               dimmed: game.compat == .notSupported)
                         VStack(alignment: .leading, spacing: Space.m) {
                             StatusBadge(compat: game.compat)
@@ -30,7 +34,7 @@ struct GamePage: View {
                         HStack(alignment: .top, spacing: Space.l) {
                             VStack(alignment: .leading, spacing: Space.l) {
                                 compatCard(game)
-                                friendsCard(game)
+                                if !fromStore { friendsCard(game) }
                             }
                             details(game).frame(width: Size.sideColumn)
                         }
@@ -63,15 +67,27 @@ struct GamePage: View {
             }
         } else if game.compat == .notSupported {
             EmptyView()
+        } else if fromStore {
+            Button(T("game.menu.store")) { model.steamURL("steam://store/\(game.appid)") }.buttonStyle(PrimaryButtonStyle(large: true))
+            Text(T("game.store.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
         } else if let installed = game.installed, installed.isFullyInstalled {
             HStack(spacing: Space.s) {
                 Button(T("game.play")) { model.play(game, withFriends: false) }
                     .buttonStyle(PrimaryButtonStyle(large: true)).keyboardShortcut(.defaultAction)
                 moreMenu(game)
             }
-        } else if game.installed != nil {
-            HStack(spacing: Space.s) {
-                ProgressView().progressViewStyle(.linear).frame(width: Size.inlineProgress)
+        } else if let installed = game.installed {
+            VStack(alignment: .leading, spacing: Space.m) {
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    if let fraction = installed.downloadFraction {
+                        ProgressBar(value: fraction)
+                        Text(T("game.installing", AppModel.bytes(installed.bytesDownloaded), AppModel.bytes(installed.bytesToDownload)))
+                            .font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                    } else {
+                        ProgressView().progressViewStyle(.linear)
+                    }
+                }
+                .frame(width: Size.inlineProgress)
                 Button(T("game.installing.show")) { model.steamURL("steam://open/downloads") }.buttonStyle(SecondaryButtonStyle())
             }
         } else {
@@ -105,6 +121,13 @@ struct GamePage: View {
             case .works, .issues, .fails:
                 let key = game.compat == .works ? "game.compat.works" : game.compat == .issues ? "game.compat.issues" : "game.compat.fails"
                 if !T(key).isEmpty { Text(T(key)).font(TypeStyle.body) }
+                if game.compat == .issues {
+                    ForEach(Array((model.entry(game.appid)?.knownIssues ?? []).enumerated()), id: \.offset) { _, issue in
+                        Label(issue.symptom, systemImage: "exclamationmark.triangle")
+                            .font(TypeStyle.body).foregroundStyle(Palette.textSecondary.color)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             case .untested, .notSupported:
                 if !T("game.compat.untested").isEmpty {
                     Text(T("game.compat.untested")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
@@ -149,12 +172,14 @@ struct GamePage: View {
         Card {
             SectionTitle(text: T("game.details.title"))
             InfoRow(label: T("game.details.store"), value: "Steam")
-            if let installed = game.installed, installed.sizeOnDisk > 0 {
-                InfoRow(label: T("game.details.size"), value: AppModel.bytes(installed.sizeOnDisk))
-            }
-            InfoRow(label: T("game.details.bottle"), value: AppModel.steamBottleName)
-            if let renderer = game.renderer {
-                InfoRow(label: T("game.details.graphics"), value: Renderer(rawValue: renderer).map(Renderer.displayName) ?? renderer)
+            if !fromStore {
+                if let installed = game.installed, installed.sizeOnDisk > 0 {
+                    InfoRow(label: T("game.details.size"), value: AppModel.bytes(installed.sizeOnDisk))
+                }
+                InfoRow(label: T("game.details.bottle"), value: AppModel.steamBottleName)
+                if let renderer = game.renderer {
+                    InfoRow(label: T("game.details.graphics"), value: Renderer(rawValue: renderer).map(Renderer.displayName) ?? renderer)
+                }
             }
         }
     }
@@ -183,7 +208,7 @@ struct SteamPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.l) {
                 HStack(spacing: Space.m) {
-                    Image(systemName: "gamecontroller").font(.system(size: Size.iconMedium)).foregroundStyle(Palette.accent.color)
+                    Image(systemName: "gamecontroller.fill").font(.system(size: Size.iconMedium)).foregroundStyle(Palette.accent.color)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Space.xs) {
                         PageTitle(text: T("steam.title"))
@@ -209,13 +234,21 @@ struct SteamPage: View {
                         }
                     }
                     Card {
+                        if let version = model.steamRoot.flatMap(SteamLibrary.clientVersion) {
+                            InfoRow(label: T("steam.info.version"), value: version, mono: true)
+                        }
                         InfoRow(label: T("steam.info.bottle"), value: AppModel.steamBottleName)
                         InfoRow(label: T("steam.info.games"), value: "\(model.games.filter { $0.installed?.isFullyInstalled == true }.count)")
                     }
                     Card {
-                        SectionTitle(text: T("steam.repair"))
-                        Text(T("steam.repair.hint")).font(TypeStyle.body).foregroundStyle(Palette.textSecondary.color)
-                        Button(T("steam.repair")) { model.repairSteam() }.buttonStyle(SecondaryButtonStyle())
+                        HStack(spacing: Space.l) {
+                            VStack(alignment: .leading, spacing: Space.xs) {
+                                SectionTitle(text: T("steam.repair"))
+                                Text(T("steam.repair.hint")).font(TypeStyle.body).foregroundStyle(Palette.textSecondary.color)
+                            }
+                            Spacer(minLength: 0)
+                            Button(T("steam.repair")) { model.repairSteam() }.buttonStyle(SecondaryButtonStyle())
+                        }
                     }
                 }
             }
@@ -237,7 +270,7 @@ struct BottlesPage: View {
                 HStack {
                     PageTitle(text: T("bottles.title"))
                     Spacer()
-                    Button(T("bottles.new")) { model.newBottleOpen = true }.buttonStyle(SecondaryButtonStyle())
+                    Button { model.newBottleOpen = true } label: { Label(T("bottles.new"), systemImage: "plus") }.buttonStyle(SecondaryButtonStyle())
                 }
                 Text(T("bottles.intro")).font(TypeStyle.body).foregroundStyle(Palette.textSecondary.color)
                 if model.bottles.isEmpty {
@@ -247,7 +280,7 @@ struct BottlesPage: View {
                         ForEach(model.bottles, id: \.name) { bottle in
                             Button { model.page = .bottle(bottle.name) } label: {
                                 HStack(spacing: Space.m) {
-                                    Image(systemName: "shippingbox").font(TypeStyle.rowSymbol).foregroundStyle(Palette.accent.color)
+                                    Image(systemName: "shippingbox.fill").font(TypeStyle.rowSymbol).foregroundStyle(Palette.accent.color)
                                     VStack(alignment: .leading, spacing: Space.xs) {
                                         Text(bottle.name).font(TypeStyle.headline)
                                         Text(bottle.settings.pins.count == 1 ? T("bottles.row.one", model.size(of: bottle)) : T("bottles.row", bottle.settings.pins.count, model.size(of: bottle)))
@@ -280,7 +313,7 @@ struct BottlePage: View {
                 VStack(alignment: .leading, spacing: Space.l) {
                     Button { model.page = .bottles } label: { Label(T("bottles.title"), systemImage: "chevron.left") }.buttonStyle(LinkButtonStyle())
                     HStack {
-                        PageTitle(text: bottle.name)
+                        Text(bottle.name).font(TypeStyle.largeTitle).foregroundStyle(Palette.textPrimary.color).accessibilityAddTraits(.isHeader)
                         Spacer()
                         Button(T("bottle.finder")) { NSWorkspace.shared.activateFileViewerSelecting([bottle.url]) }.buttonStyle(SecondaryButtonStyle())
                         Button(T("bottle.run")) { choosing = true }.buttonStyle(PrimaryButtonStyle())
@@ -293,18 +326,21 @@ struct BottlePage: View {
                         SectionTitle(text: T("bottle.settings"))
                         InfoRow(label: T("bottle.windows"), value: windowsName(bottle.settings.windowsVersion))
                         InfoRow(label: T("bottle.graphics"), value: T("bottle.graphics.auto"))
-                        Toggle(isOn: Binding(get: { bottle.settings.retinaAt100 }, set: { on in
-                            var b = bottle; b.settings.retinaAt100 = on; try? b.save(); model.reloadBottles()
-                        })) {
+                        HStack(alignment: .top) {
                             VStack(alignment: .leading, spacing: Space.xs) {
                                 Text(T("bottle.retina")).font(TypeStyle.body)
                                 Text(T("bottle.retina.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
                             }
+                            Spacer(minLength: Space.l)
+                            Toggle(T("bottle.retina"), isOn: Binding(get: { bottle.settings.retinaAt100 }, set: { on in
+                                var b = bottle; b.settings.retinaAt100 = on; try? b.save(); model.reloadBottles()
+                            }))
+                            .toggleStyle(.switch).labelsHidden()
                         }
-                        .toggleStyle(.switch)
+                        Divider().overlay(Palette.separator.color)
                         InfoRow(label: T("bottle.engine"), value: model.engine(for: bottle)?.manifest.displayName ?? bottle.settings.engineID, mono: true)
                         InfoRow(label: T("bottle.size"), value: model.size(of: bottle))
-                        InfoRow(label: T("bottle.location"), value: bottle.url.path, mono: true)
+                        InfoRow(label: T("bottle.location"), value: (bottle.url.path as NSString).abbreviatingWithTildeInPath, mono: true)
                     }
                     HStack {
                         Spacer()
