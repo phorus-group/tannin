@@ -21,6 +21,9 @@ struct GamePage: View {
                             actions(game)
                         }
                     }
+                    if model.steamOpenWaitPage == .game(appid) {
+                        Banner(.warning, title: T("steam.open.wait"))
+                    }
                     if game.compat == .notSupported {
                         notSupported(game)
                     } else {
@@ -193,6 +196,9 @@ struct SteamPage: View {
                         if model.steamRunning { Button(T("steam.quit")) { model.stopSteam() }.buttonStyle(SecondaryButtonStyle()) }
                         Button(T("steam.open")) { model.openSteam() }.buttonStyle(PrimaryButtonStyle())
                     }
+                }
+                if model.steamOpenWaitPage == .steam {
+                    Banner(.warning, title: T("steam.open.wait"))
                 }
                 if model.steamBottle == nil {
                     if !T("steam.missing.body").isEmpty { Text(T("steam.missing.body")).font(TypeStyle.body) }

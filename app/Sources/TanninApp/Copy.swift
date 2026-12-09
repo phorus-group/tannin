@@ -212,6 +212,7 @@ let copyCatalog: [String: String] = [
     "friends.done": "Done",
     "steam.title": "Steam",
     "steam.status.running": "Steam is running",
+    "steam.open.wait": "Stop the game to open Steam.",
     "steam.status.off": "Steam isn\u{2019}t running",
     "steam.status.missing": "Steam isn\u{2019}t installed",
     "steam.missing.body": "",

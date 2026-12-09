@@ -198,7 +198,7 @@ public struct WineRunner: Sendable {
         let liveSync = ProcessTable.liveServerSync(forPrefix: bottle.url)
         if let requiredSync {
             if let liveSync, liveSync != requiredSync {
-                throw TanninError.failed("Close the programs in this bottle before starting a game with \(requiredSync.rawValue).")
+                throw TanninError.syncModeInUse("Close the programs in this bottle before starting a game with \(requiredSync.rawValue).")
             }
             env.merge(requiredSync.environment) { $1 }
         } else {

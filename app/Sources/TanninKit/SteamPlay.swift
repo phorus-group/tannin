@@ -55,7 +55,7 @@ public enum SteamPlay {
             log?("Restarted Steam: \(why)")
         }
         if withFriends, let live = runner.runningSteamEnvironment(), SyncMode(environment: live) != .msync {
-            throw TanninError.failed("Close Steam and any running games in this bottle before starting a game with msync.")
+            throw TanninError.syncModeInUse("Close Steam and any running games in this bottle before starting a game with msync.")
         }
         return try await runner.start(bottle.driveC.appending(path: steamPath), arguments: plan.arguments,
                                       renderer: plan.renderer, extraEnvironment: plan.environment,

@@ -146,7 +146,7 @@ that mode. The [Steam recipe](../compat-data/recipes/launchers/steam.json) recor
 - Play starts Steam silently with the bottle's game settings.
 - Play with Friends starts the game with msync and opens Steam's window. tannin restarts Steam
   and the idle wineserver if they need new settings. If another game keeps a different sync mode
-  active, the player must close it and try again.
+  active, the game page shows `steam.open.wait`. The player stops that game and tries again.
 
 Joining a friend who is already playing.
 
@@ -235,6 +235,7 @@ The Steam bottle can be deleted like any other. The Steam page then shows `steam
 - `steam.broken` shows when the Steam window stays black, with Repair Steam. `steam.repairing`
   runs the steps again and keeps the games and the sign-in.
 - `steam.macSteam` shows when Steam for Mac runs at the same time.
+- Open Steam shows `steam.open.wait` when a running game prevents Steam from switching sync modes.
 
 ## Settings
 

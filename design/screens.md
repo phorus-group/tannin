@@ -166,6 +166,9 @@ More is a menu with `game.menu.*`. Report a Problem opens the issue page in the 
 Return presses Play when the page shows it. Command-period presses Stop. Play with Friends
 starts the game with msync and opens the Steam window. [Joining a friend](flows.md#joining-a-friend)
 
+If a running game prevents Steam from switching sync modes, Play with Friends and Open Friends
+List show the warning banner `steam.open.wait` above the cards.
+
 The last test line is `game.compat.lastTest` with the date, the Mac and the tannin version from
 the record in `compat-data`. The graphics line reads the layer and the Direct3D version from the
 per-game file.
@@ -199,6 +202,9 @@ cards for the version and for Repair Steam.
 | `steam.repairing` | None | A card with the repair steps and a bar, Repair disabled |
 | `steam.untestedVersion` | Quit Steam, Open Steam | Warning banner `steam.info.untested`, no tested date |
 | `steam.macSteam` | Quit Steam, Open Steam | Warning banner `macSteam.warning` with Quit Steam for Mac |
+
+Open Steam shows the warning banner `steam.open.wait` below the header if a running game prevents
+the sync mode from changing.
 
 tannin detects a black Steam window from the web helper log line "killing unresponsive browser"
 that `docs/steam.md` names. ASSUMPTION: that line is enough. Repair Steam is always on the page,

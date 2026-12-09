@@ -61,8 +61,12 @@ struct LibraryGame: Identifiable, Hashable {
 final class AppModel {
     static let steamBottleName = "Steam"
 
-    let paths = TanninPaths()
-    var page: Page = .games
+    let paths: TanninPaths
+    var page: Page = .games {
+        didSet {
+            if oldValue != page { steamOpenWaitPage = nil }
+        }
+    }
     var search = ""
     var showSetup = false
     var setupPage: SetupPage = .welcome
@@ -78,6 +82,7 @@ final class AppModel {
     var steamDownloadDamaged = false
     var steamStarted: Date?
     var steamRestarted = false
+    private(set) var steamOpenWaitPage: Page?
     private var steamTask: Task<Void, Never>?
 
     var bottles: [Bottle] = []
@@ -99,7 +104,9 @@ final class AppModel {
     private var gameDB = GameDB(directories: [])
     private var poll: Timer?
 
-    init() {
+    init(paths: TanninPaths = TanninPaths(), startServices: Bool = true) {
+        self.paths = paths
+        guard startServices else { return }
         gameDB = GameDB(directories: Self.gameDirectories())
         engine = (try? EngineStore(paths: paths).installedEngines())?.first { $0.isComplete }
         reloadBottles()
@@ -369,22 +376,28 @@ final class AppModel {
             && runningCommandLines().contains { $0.localizedCaseInsensitiveContains("steamwebhelper.exe") }
     }
 
-    func startSteamWindow(_ bottle: Bottle? = nil) {
+    @discardableResult
+    func startSteamWindow(_ bottle: Bottle? = nil, requestedFrom page: Page? = nil) -> Task<Void, Never>? {
         guard let bottle = bottle ?? steamBottle, let runner = runner(for: bottle),
-              let pin = bottle.settings.pins.first(where: { $0.path.lowercased().hasSuffix("steam.exe") }) else { return }
-        Task.detached {
-            let result = try? await runner.startResumingKnownSteamCrash(pin: pin) { line in
-                Task { @MainActor in self.appendLog(line) }
+              let pin = bottle.settings.pins.first(where: { $0.path.lowercased().hasSuffix("steam.exe") }) else { return nil }
+        return Task.detached {
+            do {
+                let result = try await runner.startResumingKnownSteamCrash(pin: pin) { line in
+                    Task { @MainActor in self.appendLog(line) }
+                }
+                if result.resumed { await MainActor.run { self.steamRestarted = true } }
+            } catch {
+                if let page { await self.recordSteamFailure(error, on: page, runner: runner) }
             }
-            await MainActor.run {
-                if result?.resumed == true { self.steamRestarted = true }
-                self.refreshProcesses()
-            }
+            await self.refreshProcesses()
         }
     }
 
-    func openSteam() {
-        if steamRunning { steamURL("steam://open/main") } else { startSteamWindow() }
+    @discardableResult
+    func openSteam() -> Task<Void, Never>? {
+        steamOpenWaitPage = nil
+        if steamRunning { return steamURL("steam://open/main") }
+        return startSteamWindow(requestedFrom: page)
     }
 
     func stopSteam() {
@@ -403,9 +416,25 @@ final class AppModel {
 
     var steamExe: URL? { steamRoot?.appending(path: "steam.exe") }
 
-    func steamURL(_ url: String) {
-        guard let bottle = steamBottle, let runner = runner(for: bottle), let exe = steamExe else { return }
-        Task.detached { _ = try? await runner.start(exe, arguments: [url]) }
+    @discardableResult
+    func steamURL(_ url: String) -> Task<Void, Never>? {
+        guard let bottle = steamBottle, let runner = runner(for: bottle), let exe = steamExe else { return nil }
+        let page = page
+        steamOpenWaitPage = nil
+        return Task.detached {
+            do {
+                try await runner.start(exe, arguments: [url])
+            } catch {
+                await self.recordSteamFailure(error, on: page, runner: runner)
+            }
+        }
+    }
+
+    private func recordSteamFailure(_ error: Error, on page: Page, runner: WineRunner) {
+        appendLog("error: \(error)")
+        if case TanninError.syncModeInUse = error, self.page == page, runner.steamGameIsRunning() {
+            steamOpenWaitPage = page
+        }
     }
 
     func quitMacSteam() {
@@ -425,6 +454,7 @@ final class AppModel {
             steamRunning = false
             steamSignedIn = false
             friendsGames.removeAll()
+            steamOpenWaitPage = nil
             return
         }
         steamRunning = WineRunner.steamIsRunning(inPrefix: bottle.url)
@@ -441,6 +471,9 @@ final class AppModel {
         let finishedFriendsGames = friendsGames.intersection(runningGames.keys).subtracting(now.keys)
         friendsGames.subtract(finishedFriendsGames)
         runningGames = now
+        if steamOpenWaitPage != nil, runner(for: bottle)?.steamGameIsRunning() != true {
+            steamOpenWaitPage = nil
+        }
         if !finishedFriendsGames.isEmpty, now.isEmpty, startingGame == nil {
             restoreSteamWindow(in: bottle)
         }
@@ -502,16 +535,20 @@ final class AppModel {
 
     func game(_ appid: Int) -> LibraryGame? { games.first { $0.appid == appid } }
 
-    func play(_ game: LibraryGame, withFriends: Bool) {
-        guard let cached = steamBottle, steamExe != nil else { return }
+    @discardableResult
+    func play(_ game: LibraryGame, withFriends: Bool) -> Task<Void, Never>? {
+        guard let cached = steamBottle, steamExe != nil else { return nil }
         let bottle = (try? Bottle.load(cached.url)) ?? cached
-        guard let engine = engine(for: bottle) else { return }
+        guard let engine = engine(for: bottle) else { return nil }
         startingGame = game.appid
-        if withFriends { friendsGames.insert(game.appid) }
+        if withFriends {
+            friendsGames.insert(game.appid)
+            steamOpenWaitPage = nil
+        }
         let entry = gameDB[game.appid]
         let recipe = Self.gameRecipe(for: entry, paths: paths)
         let paths = paths
-        Task.detached {
+        return Task.detached {
             do {
                 let result = try await SteamPlay.launch(appid: game.appid, entry: entry, recipe: recipe, paths: paths, engine: engine,
                                            bottle: bottle, withFriends: withFriends,
@@ -523,7 +560,12 @@ final class AppModel {
             } catch {
                 await MainActor.run {
                     self.clearFailedLaunch(game.appid)
-                    self.appendLog("error: \(error)")
+                    if withFriends {
+                        self.recordSteamFailure(error, on: .game(game.appid),
+                                                runner: WineRunner(paths: paths, engine: engine, bottle: bottle))
+                    } else {
+                        self.appendLog("error: \(error)")
+                    }
                 }
             }
         }

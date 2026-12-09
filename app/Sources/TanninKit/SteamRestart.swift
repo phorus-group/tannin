@@ -233,7 +233,7 @@ extension WineRunner {
         guard let live = runningSteamEnvironment(), SyncMode(environment: live) != sync else { return }
         _ = try await restartSteamIfMismatched(renderer: renderer, extraEnvironment: environment)
         if let live = runningSteamEnvironment(), SyncMode(environment: live) != sync {
-            throw TanninError.failed("Close Steam and any running games in this bottle before opening Steam with \(sync.rawValue).")
+            throw TanninError.syncModeInUse("Close Steam and any running games in this bottle before opening Steam with \(sync.rawValue).")
         }
     }
 }

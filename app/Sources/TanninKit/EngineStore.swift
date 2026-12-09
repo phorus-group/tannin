@@ -6,6 +6,7 @@ public enum TanninError: Error, CustomStringConvertible {
     case processFailed(command: String, status: Int32, output: String)
     case missing(String)
     case invalid(String)
+    case syncModeInUse(String)
     /// Wine's own DLLs are gone from an installed engine, so nothing Windows can start in it
     /// (highball#151, #153: an antivirus quarantine emptying parts of Tannin's folder).
     case engineDamaged(engine: String, files: [String])
@@ -23,7 +24,7 @@ public enum TanninError: Error, CustomStringConvertible {
             return "engine \(engine) is missing Wine's own \(files.joined(separator: ", "))"
         case let .missing(what): return "missing: \(what)"
         case let .invalid(what): return "invalid: \(what)"
-        case let .failed(message): return message
+        case let .failed(message), let .syncModeInUse(message): return message
         }
     }
 }

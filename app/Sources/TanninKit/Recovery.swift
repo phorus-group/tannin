@@ -107,7 +107,7 @@ public struct Recovery: Equatable, Sendable {
                             actionTitle: L10n.translate("Repair"), action: .repairBottle)
         case let .missing(what):
             return Recovery(headline: L10n.translate("Something Tannin needs is missing."), meaning: what)
-        case let .invalid(what), let .failed(what):
+        case let .invalid(what), let .failed(what), let .syncModeInUse(what):
             return Recovery(headline: what, meaning: "")
         }
     }

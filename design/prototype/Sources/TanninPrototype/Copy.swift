@@ -255,6 +255,7 @@ let copyCatalog: [CopyEntry] = [
 
     e("steam.title", "Steam page", "Steam"),
     e("steam.status.running", "Steam page", "Steam is running"),
+    e("steam.open.wait", "Steam page", "Stop the game to open Steam."),
     e("steam.status.off", "Steam page", "Steam isn't running"),
     e("steam.status.missing", "Steam page", "Steam isn't installed"),
     e("steam.missing.body", "Steam page", ""),

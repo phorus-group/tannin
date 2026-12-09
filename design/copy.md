@@ -390,6 +390,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 |---|---|
 | `steam.title` | Steam |
 | `steam.status.running` | Steam is running |
+| `steam.open.wait` | Stop the game to open Steam. |
 | `steam.status.off` | Steam isn't running |
 | `steam.status.missing` | Steam isn't installed |
 | `steam.missing.body` |  |
