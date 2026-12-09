@@ -4,8 +4,8 @@
   "steam_appid": 1240440,
   "status": "community",
   "renderer": "d3dmetal",
-  "provenance": "community consensus (AppleGamingWiki / r-macgaming / MacPlay), unverified by Highball",
-  "notes": "campaign reported; multiplayer anticheat risk",
+  "provenance": "Community consensus (AppleGamingWiki / r-macgaming / MacPlay), unverified by Highball",
+  "notes": "Campaign reported; multiplayer anticheat risk",
   "lastVerified": null,
   "anticheat": {
     "names": [

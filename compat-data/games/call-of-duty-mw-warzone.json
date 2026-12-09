@@ -4,7 +4,7 @@
   "steam_appid": 1938090,
   "status": "blocked-anticheat",
   "renderer": null,
-  "provenance": "kernel anti-cheat, structurally impossible under Wine",
+  "provenance": "Kernel anti-cheat, structurally impossible under Wine",
   "notes": "Ricochet kernel driver",
   "lastVerified": null,
   "anticheat": {

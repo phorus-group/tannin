@@ -4,8 +4,8 @@
   "steam_appid": 1888160,
   "status": "community",
   "renderer": "d3dmetal",
-  "provenance": "community consensus (AppleGamingWiki / r-macgaming / MacPlay), unverified by Highball. flacknabe-cpu (highball-db#948, 2026-11-03), Apple M1 Pro, macOS 26.7.2, Highball 0.10.23, engine x64-sikarugir10.0_6-r28, D3DMetal, rated 4 of 5 after 21 minutes: offline with Easy Anti-Cheat skipped by renaming the game's exe, borderless at 1440x810 on low settings with HDR off and the frame rate capped at 30. The garage, AC assembly and missions rendered and played. Without GraphicsConfig.xml the first launch crashed at a macOS resolution of 1800x1169 and worked at 1512x982, and changing display modes in the game sometimes crashed or froze it (details in the report's comment).",
-  "notes": "reported working via GPTK-class stacks. Reported playable on an M1 Pro with D3DMetal, offline with Easy Anti-Cheat skipped, borderless at 1440x810 on low settings. The first launch needs a lower macOS resolution to get through, see the known issues.",
+  "provenance": "Community consensus (AppleGamingWiki / r-macgaming / MacPlay), unverified by Highball. flacknabe-cpu (highball-db#948, 2026-11-03), Apple M1 Pro, macOS 26.7.2, Highball 0.10.23, engine x64-sikarugir10.0_6-r28, D3DMetal, rated 4 of 5 after 21 minutes: offline with Easy Anti-Cheat skipped by renaming the game's exe, borderless at 1440x810 on low settings with HDR off and the frame rate capped at 30. The garage, AC assembly and missions rendered and played. Without GraphicsConfig.xml the first launch crashed at a macOS resolution of 1800x1169 and worked at 1512x982, and changing display modes in the game sometimes crashed or froze it (details in the report's comment).",
+  "notes": "Reported working via GPTK-class stacks. Reported playable on an M1 Pro with D3DMetal, offline with Easy Anti-Cheat skipped, borderless at 1440x810 on low settings. The first launch needs a lower macOS resolution to get through, see the known issues.",
   "lastVerified": null,
   "anticheat": {
     "names": [

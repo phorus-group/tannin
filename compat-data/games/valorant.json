@@ -4,7 +4,7 @@
   "steam_appid": null,
   "status": "blocked-anticheat",
   "renderer": null,
-  "provenance": "kernel anti-cheat, structurally impossible under Wine",
+  "provenance": "Kernel anti-cheat, structurally impossible under Wine",
   "notes": "Riot Vanguard (kernel driver)",
   "lastVerified": null,
   "anticheat": {

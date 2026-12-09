@@ -4,7 +4,7 @@
   "steam_appid": 782330,
   "status": "community",
   "renderer": "dxvk",
-  "provenance": "community consensus (AppleGamingWiki / r-macgaming / MacPlay), unverified by Highball",
+  "provenance": "Community consensus (AppleGamingWiki / r-macgaming / MacPlay), unverified by Highball",
   "notes": "The game draws with Vulkan directly, through MoltenVK, so the graphics mode does not apply. On an M5 Pro with macOS 27.3 and engine x64-crossover26.3-r29 (highball#666, 2026-11-06) the launcher starts, and Play DOOM Eternal stops at the game's GPU check in every mode. Earlier community reports were mixed and are not measured here.",
   "lastVerified": null,
   "knownIssues": [

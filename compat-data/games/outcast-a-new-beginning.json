@@ -5,6 +5,6 @@
   "status": "reported-upstream",
   "renderer": "dxmt",
   "provenance": "DXMT changelog v0.80 (github.com/3Shain/dxmt/releases)",
-  "notes": "highlight outline glitch fixed",
+  "notes": "Highlight outline glitch fixed",
   "lastVerified": null
 }

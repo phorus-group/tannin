@@ -3,7 +3,7 @@
   "title": "CloverPit",
   "steam_appid": 3314790,
   "status": "verified-local",
-  "provenance": "reported by Meshy10 (highball-db#17), Apple silicon, chip not stated, unverified by Highball; reported by Random-Storm (highball-db#385, 2026-10-07), Apple A18 Pro, macOS 27.2, Highball 0.10.10, engine x64-sikarugir10.0_6-r21, DXMT, frame cap 60, rated 4 of 5 after 15 minutes of the full game",
+  "provenance": "Reported by Meshy10 (highball-db#17), Apple silicon, chip not stated, unverified by Highball; reported by Random-Storm (highball-db#385, 2026-10-07), Apple A18 Pro, macOS 27.2, Highball 0.10.10, engine x64-sikarugir10.0_6-r21, DXMT, frame cap 60, rated 4 of 5 after 15 minutes of the full game",
   "notes": "Unity, Direct3D 11. The free demo (Steam 3347820) plays here on DXMT: the language picker, the epilepsy warning, the developers' note, the 3D main menu and the first run's slot-machine scene, all drawing and animating, on an M1 Pro with the default engine. No frame rate was measured. One report says the game freezes on launch in every mode (no chip, engine or log given). The demo's opening is three static screens that each wait for a click, so a game that stops taking mouse input looks frozen there; that matches the input loss reported on M4 Pro, M4 and M5 Macs (highball#182 and others), which does not occur on this M1 Pro. A report with the chip and a log would settle it. A player on an A18 Pro played the full game for 15 minutes on DXMT, with low performance and heavy battery drain (highball-db#385). The launch freeze below predates the input fixes in engines r15 and r16 (highball#182) and has not been reported since.",
   "lastVerified": "2026-09-25",
   "knownIssues": [
