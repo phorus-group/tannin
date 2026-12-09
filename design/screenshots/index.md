@@ -43,7 +43,7 @@
 | `game.online-light.png`, `game.online-dark.png` | Joining a friend | Game page, play with friends card |
 | `game.withFriends-light.png`, `game.withFriends-dark.png` | Joining a friend | Game page, playing with friends |
 | `friends.sheet-light.png`, `friends.sheet-dark.png` | Joining a friend | How joining works |
-| `update.app-light.png`, `update.app-dark.png` | Update | New tannin version |
+| `update.app-light.png`, `update.app-dark.png` | Update | New Tannin version |
 | `update.app.wait-light.png`, `update.app.wait-dark.png` | Update | New version while a game runs |
 | `update.app.failed-light.png`, `update.app.failed-dark.png` | Update | Update signature check failed |
 | `update.engine-light.png`, `update.engine-dark.png` | Update | New engine banner |

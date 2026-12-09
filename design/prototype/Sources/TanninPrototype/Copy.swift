@@ -11,26 +11,26 @@ private func e(_ key: String, _ screen: String, _ text: String) -> CopyEntry {
 }
 
 let copyCatalog: [CopyEntry] = [
-    e("dmg.step1", "Disk image window", "Drag tannin to Applications."),
-    e("dmg.step2", "Disk image window", "Open tannin and click Done on the macOS warning."),
+    e("dmg.step1", "Disk image window", "Drag Tannin to Applications."),
+    e("dmg.step2", "Disk image window", "Open Tannin and click Done on the macOS warning."),
     e("dmg.step3", "Disk image window", "Go to System Settings > Privacy & Security and click Open Anyway."),
 
-    e("openAnyway.title", "First open guide", "Opening tannin for the first time"),
-    e("openAnyway.why", "First open guide", "macOS blocks tannin because Apple hasn't checked it for malware."),
-    e("openAnyway.s1", "First open guide", "Open tannin from Applications and click Done on the macOS warning."),
+    e("openAnyway.title", "First open guide", "Opening Tannin for the first time"),
+    e("openAnyway.why", "First open guide", "macOS blocks Tannin because Apple hasn't checked it for malware."),
+    e("openAnyway.s1", "First open guide", "Open Tannin from Applications and click Done on the macOS warning."),
     e("openAnyway.s2", "First open guide", "In System Settings, click Privacy & Security in the sidebar."),
     e("openAnyway.s3", "First open guide", "Scroll down to Security and click Open Anyway."),
     e("openAnyway.s4", "First open guide", "Enter your login password and click OK."),
     e("openAnyway.after", "First open guide", "Click Open when the warning appears again."),
     e("openAnyway.managed", "First open guide", "If a system administrator manages your Mac, the Open Anyway button may not appear."),
 
-    e("setup.window.title", "Setup window", "Set up tannin"),
+    e("setup.window.title", "Setup window", "Set up Tannin"),
 
-    e("setup.welcome.title", "Setup, welcome", "tannin"),
+    e("setup.welcome.title", "Setup, welcome", "Tannin"),
     e("setup.welcome.body", "Setup, welcome", "Setup downloads the engine and installs Steam in about 30 minutes."),
     e("setup.welcome.time", "Setup, welcome", ""),
     e("setup.welcome.start", "Setup, welcome", "Start Setup"),
-    e("setup.welcome.footnote", "Setup, welcome", "Games with kernel-level anti-cheat don't run in tannin."),
+    e("setup.welcome.footnote", "Setup, welcome", "Games with kernel-level anti-cheat don't run in Tannin."),
 
     e("setup.checks.title", "Setup, checks", "Checking requirements"),
     e("setup.checks.macos.ok", "Setup, checks", "macOS %@"),
@@ -64,7 +64,7 @@ let copyCatalog: [CopyEntry] = [
     e("setup.engine.disk.body", "Setup, engine error", "The engine needs %@ of free space."),
     e("setup.engine.disk.button", "Setup, engine error", "Open Storage Settings…"),
     e("setup.engine.check.title", "Setup, engine error", "The download is damaged"),
-    e("setup.engine.check.body", "Setup, engine error", "tannin deleted the damaged file."),
+    e("setup.engine.check.body", "Setup, engine error", "Tannin deleted the damaged file."),
     e("setup.engine.check.button", "Setup, engine error", "Download Again"),
     e("setup.engine.blocked.title", "Setup, engine error", "macOS blocked part of the engine"),
     e("setup.engine.blocked.body", "Setup, engine error", "Click Open Anyway next to %@ in Privacy & Security."),
@@ -186,7 +186,7 @@ let copyCatalog: [CopyEntry] = [
     e("game.compat.issues", "Game page", "Known problems"),
     e("game.compat.fails", "Game page", ""),
     e("game.compat.untested", "Game page", ""),
-    e("game.compat.lastTest", "Game page", "Last tested %@ on %@ with tannin %@"),
+    e("game.compat.lastTest", "Game page", "Last tested %@ on %@ with Tannin %@"),
     e("game.compat.report", "Game page", "Report a Result"),
     e("game.anticheat.title", "Game page", "Anti-cheat"),
     e("game.anticheat.none", "Game page", "None listed"),
@@ -208,7 +208,7 @@ let copyCatalog: [CopyEntry] = [
     e("game.details.graphics", "Game page", "Graphics"),
     e("game.details.graphics.value", "Game page", "%@ for Direct3D %@"),
 
-    e("game.notSupported.title", "Game page, not supported", "This game doesn't run in tannin"),
+    e("game.notSupported.title", "Game page, not supported", "This game doesn't run in Tannin"),
     e("game.notSupported.body", "Game page, not supported", "%@ uses the kernel-level anti-cheat %@."),
     e("game.notSupported.other", "Game page, not supported", "Other ways to play"),
     e("game.notSupported.mac", "Game page, not supported", "There's a Mac version of %@ in Steam for Mac."),
@@ -318,7 +318,7 @@ let copyCatalog: [CopyEntry] = [
     e("log.close", "Log sheet", "Close"),
 
     e("update.app.title", "Update window", "Update available"),
-    e("update.app.body", "Update window", "tannin %@ is available. Install it now?"),
+    e("update.app.body", "Update window", "Tannin %@ is available. Install it now?"),
     e("update.app.notes", "Update window", "What's new"),
     e("update.app.install", "Update window", "Install and Relaunch"),
     e("update.app.later", "Update window", "Remind Me Later"),
@@ -331,7 +331,7 @@ let copyCatalog: [CopyEntry] = [
     e("update.engine.installing", "Engine update banner", "Installing the new engine"),
 
     e("update.failed.title", "Update error", "Update failed"),
-    e("update.failed.body", "Update error", "tannin couldn't verify the update."),
+    e("update.failed.body", "Update error", "Tannin couldn't verify the update."),
     e("update.failed.web", "Update error", "Open Website"),
 
     e("settings.general", "Settings", "General"),
@@ -340,17 +340,17 @@ let copyCatalog: [CopyEntry] = [
     e("settings.advanced", "Settings", "Advanced"),
 
     e("settings.general.showUnsupported", "Settings, General", "Show unsupported games"),
-    e("settings.general.startSteam", "Settings, General", "Start Steam when tannin opens"),
-    e("settings.general.quitSteam", "Settings, General", "Quit Steam when tannin quits"),
+    e("settings.general.startSteam", "Settings, General", "Start Steam when Tannin opens"),
+    e("settings.general.quitSteam", "Settings, General", "Quit Steam when Tannin quits"),
     e("settings.general.iconFrame", "Settings, General", "Frame the icons of Windows programs"),
-    e("settings.general.iconFrame.hint", "Settings, General", "Windows programs get a tannin frame in the Dock and the app switcher the next time they open."),
+    e("settings.general.iconFrame.hint", "Settings, General", "Windows programs get a Tannin frame in the Dock and the app switcher the next time they open."),
 
     e("settings.engine.installed", "Settings, Engine", "Installed engine"),
     e("settings.engine.contents", "Settings, Engine", "Wine with DXMT, DXVK, and MoltenVK"),
     e("settings.engine.redownload", "Settings, Engine", "Reinstall Engine"),
     e("settings.engine.sources", "Settings, Engine", "View Source Code"),
 
-    e("settings.updates.auto", "Settings, Updates", "Check for tannin updates automatically"),
+    e("settings.updates.auto", "Settings, Updates", "Check for Tannin updates automatically"),
     e("settings.updates.data", "Settings, Updates", "Update the compatibility list every day"),
     e("settings.updates.check", "Settings, Updates", "Check Now"),
     e("settings.updates.last", "Settings, Updates", "Last checked %@"),
@@ -370,7 +370,7 @@ let copyCatalog: [CopyEntry] = [
     e("ax.badge", "VoiceOver", "Compatibility, %@"),
     e("ax.progress", "VoiceOver", "%@, %d percent"),
     e("ax.steamRow", "VoiceOver", "Steam, %@"),
-    e("ax.appIcon", "VoiceOver", "tannin"),
+    e("ax.appIcon", "VoiceOver", "Tannin"),
     e("ax.stepDone", "VoiceOver", "%@, done"),
     e("ax.stepNow", "VoiceOver", "%@, in progress"),
     e("ax.stepNext", "VoiceOver", "%@, not started"),

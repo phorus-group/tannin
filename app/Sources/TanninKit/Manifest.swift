@@ -1,8 +1,8 @@
 import CryptoKit
 import Foundation
 
-/// An engine manifest describes every binary tannin downloads to assemble one engine.
-/// tannin ships manifests, never binaries. See `spike/engine-manifest.json` for the
+/// An engine manifest describes every binary Tannin downloads to assemble one engine.
+/// Tannin ships manifests, never binaries. See `spike/engine-manifest.json` for the
 /// first real one.
 public struct EngineManifest: Codable, Sendable, Identifiable {
     public struct Extract: Codable, Sendable {

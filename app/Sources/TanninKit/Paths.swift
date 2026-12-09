@@ -4,7 +4,7 @@ import Foundation
 /// GitHub repo that receives community compatibility reports (owner/name).
 public let reportRepo = "tannin-app/tannin"
 
-/// Filesystem layout for everything tannin owns under `~/Library/Application Support/Tannin`,
+/// Filesystem layout for everything Tannin owns under `~/Library/Application Support/Tannin`,
 /// overridable with `TANNIN_HOME` for tests.
 public struct TanninPaths: Sendable {
     public let home: URL

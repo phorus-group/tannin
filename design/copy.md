@@ -1,6 +1,6 @@
 # Copy
 
-Every label, message and button of tannin, by screen. This file is written by the prototype
+Every label, message and button of Tannin, by screen. This file is written by the prototype
 (`swift run TanninPrototype --write-docs ..`) from `prototype/Sources/TanninPrototype/Copy.swift`,
 so the prototype shows the same text. `%@` is a value put in at run time, `%d` a number.
 The app shows the typographic forms of the straight quotes and apostrophes in this file, as macOS does: \u201C and \u201D around a quoted value, and \u2019 in words such as can't.
@@ -10,8 +10,8 @@ The app shows the typographic forms of the straight quotes and apostrophes in th
 
 | Key | Text |
 |---|---|
-| `dmg.step1` | Drag tannin to Applications. |
-| `dmg.step2` | Open tannin and click Done on the macOS warning. |
+| `dmg.step1` | Drag Tannin to Applications. |
+| `dmg.step2` | Open Tannin and click Done on the macOS warning. |
 | `dmg.step3` | Go to System Settings > Privacy & Security and click Open Anyway. |
 
 ## First open guide
@@ -20,9 +20,9 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 
 | Key | Text |
 |---|---|
-| `openAnyway.title` | Opening tannin for the first time |
-| `openAnyway.why` | macOS blocks tannin because Apple hasn't checked it for malware. |
-| `openAnyway.s1` | Open tannin from Applications and click Done on the macOS warning. |
+| `openAnyway.title` | Opening Tannin for the first time |
+| `openAnyway.why` | macOS blocks Tannin because Apple hasn't checked it for malware. |
+| `openAnyway.s1` | Open Tannin from Applications and click Done on the macOS warning. |
 | `openAnyway.s2` | In System Settings, click Privacy & Security in the sidebar. |
 | `openAnyway.s3` | Scroll down to Security and click Open Anyway. |
 | `openAnyway.s4` | Enter your login password and click OK. |
@@ -33,17 +33,17 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 
 | Key | Text |
 |---|---|
-| `setup.window.title` | Set up tannin |
+| `setup.window.title` | Set up Tannin |
 
 ## Setup, welcome
 
 | Key | Text |
 |---|---|
-| `setup.welcome.title` | tannin |
+| `setup.welcome.title` | Tannin |
 | `setup.welcome.body` | Setup downloads the engine and installs Steam in about 30 minutes. |
 | `setup.welcome.time` |  |
 | `setup.welcome.start` | Start Setup |
-| `setup.welcome.footnote` | Games with kernel-level anti-cheat don't run in tannin. |
+| `setup.welcome.footnote` | Games with kernel-level anti-cheat don't run in Tannin. |
 
 ## Setup, checks
 
@@ -93,7 +93,7 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 | `setup.engine.disk.body` | The engine needs %@ of free space. |
 | `setup.engine.disk.button` | Open Storage Settings… |
 | `setup.engine.check.title` | The download is damaged |
-| `setup.engine.check.body` | tannin deleted the damaged file. |
+| `setup.engine.check.body` | Tannin deleted the damaged file. |
 | `setup.engine.check.button` | Download Again |
 | `setup.engine.blocked.title` | macOS blocked part of the engine |
 | `setup.engine.blocked.body` | Click Open Anyway next to %@ in Privacy & Security. |
@@ -289,7 +289,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `game.compat.issues` | Known problems |
 | `game.compat.fails` |  |
 | `game.compat.untested` |  |
-| `game.compat.lastTest` | Last tested %@ on %@ with tannin %@ |
+| `game.compat.lastTest` | Last tested %@ on %@ with Tannin %@ |
 | `game.compat.report` | Report a Result |
 | `game.anticheat.title` | Anti-cheat |
 | `game.anticheat.none` | None listed |
@@ -315,7 +315,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 
 | Key | Text |
 |---|---|
-| `game.notSupported.title` | This game doesn't run in tannin |
+| `game.notSupported.title` | This game doesn't run in Tannin |
 | `game.notSupported.body` | %@ uses the kernel-level anti-cheat %@. |
 | `game.notSupported.other` | Other ways to play |
 | `game.notSupported.mac` | There's a Mac version of %@ in Steam for Mac. |
@@ -493,7 +493,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | Key | Text |
 |---|---|
 | `update.app.title` | Update available |
-| `update.app.body` | tannin %@ is available. Install it now? |
+| `update.app.body` | Tannin %@ is available. Install it now? |
 | `update.app.notes` | What's new |
 | `update.app.install` | Install and Relaunch |
 | `update.app.later` | Remind Me Later |
@@ -514,7 +514,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | Key | Text |
 |---|---|
 | `update.failed.title` | Update failed |
-| `update.failed.body` | tannin couldn't verify the update. |
+| `update.failed.body` | Tannin couldn't verify the update. |
 | `update.failed.web` | Open Website |
 
 ## Settings
@@ -531,10 +531,10 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | Key | Text |
 |---|---|
 | `settings.general.showUnsupported` | Show unsupported games |
-| `settings.general.startSteam` | Start Steam when tannin opens |
-| `settings.general.quitSteam` | Quit Steam when tannin quits |
+| `settings.general.startSteam` | Start Steam when Tannin opens |
+| `settings.general.quitSteam` | Quit Steam when Tannin quits |
 | `settings.general.iconFrame` | Frame the icons of Windows programs |
-| `settings.general.iconFrame.hint` | Windows programs get a tannin frame in the Dock and the app switcher the next time they open. |
+| `settings.general.iconFrame.hint` | Windows programs get a Tannin frame in the Dock and the app switcher the next time they open. |
 
 ## Settings, Engine
 
@@ -549,7 +549,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 
 | Key | Text |
 |---|---|
-| `settings.updates.auto` | Check for tannin updates automatically |
+| `settings.updates.auto` | Check for Tannin updates automatically |
 | `settings.updates.data` | Update the compatibility list every day |
 | `settings.updates.check` | Check Now |
 | `settings.updates.last` | Last checked %@ |
@@ -585,7 +585,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `ax.badge` | Compatibility, %@ |
 | `ax.progress` | %@, %d percent |
 | `ax.steamRow` | Steam, %@ |
-| `ax.appIcon` | tannin |
+| `ax.appIcon` | Tannin |
 | `ax.stepDone` | %@, done |
 | `ax.stepNow` | %@, in progress |
 | `ax.stepNext` | %@, not started |

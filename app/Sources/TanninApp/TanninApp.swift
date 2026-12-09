@@ -8,7 +8,7 @@ struct TanninApp: App {
     private let updater = SPUStandardUpdaterController(startingUpdater: !((Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String) ?? "").isEmpty, updaterDelegate: nil, userDriverDelegate: nil)
 
     var body: some Scene {
-        Window("tannin", id: "main") {
+        Window("Tannin", id: "main") {
             MainView().environment(model)
         }
         .defaultSize(width: Size.windowDefault.width, height: Size.windowDefault.height)

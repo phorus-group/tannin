@@ -65,7 +65,7 @@ let shots: [Shot] = [
     s("game.withFriends", "Joining a friend", "Game page, playing with friends", main) { GameScreen(game: Sample.game("lantern"), state: .runningWithFriends) },
     s("friends.sheet", "Joining a friend", "How joining works", main) { FriendsSheet() },
 
-    s("update.app", "Update", "New tannin version", CGSize(width: 560, height: 420)) { UpdateWindow(state: .available) },
+    s("update.app", "Update", "New Tannin version", CGSize(width: 560, height: 420)) { UpdateWindow(state: .available) },
     s("update.app.wait", "Update", "New version while a game runs", CGSize(width: 560, height: 480)) { UpdateWindow(state: .waitingForGame) },
     s("update.app.failed", "Update", "Update signature check failed", CGSize(width: 560, height: 220)) { UpdateWindow(state: .failed) },
     s("update.engine", "Update", "New engine banner", main) { EngineUpdateBanner(installing: false) },

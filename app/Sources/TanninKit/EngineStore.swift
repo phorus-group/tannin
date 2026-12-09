@@ -741,7 +741,7 @@ public struct InstalledEngine: Sendable {
             .first { FileManager.default.fileExists(atPath: $0.path) }
     }
 
-    /// Renderer overlay directory: tannin's own `renderers/<name>` wins over the Template's `frameworks/renderer/<name>`.
+    /// Renderer overlay directory: Tannin's own `renderers/<name>` wins over the Template's `frameworks/renderer/<name>`.
     /// Whether the engine carries a renderer at all, licence aside: D3DMetal ships inside the
     /// runtime template and `rendererDir` hides it until the licence is accepted.
     public func ships(_ name: String) -> Bool {

@@ -281,9 +281,9 @@ struct BottleDetail: View {
                         InfoRow(label: T("bottle.graphics"), value: T("bottle.graphics.auto"))
                         SwitchRow(label: T("bottle.retina"), hint: T("bottle.retina.hint"), on: false)
                         Divider()
-                        InfoRow(label: T("bottle.engine"), value: "tannin engine \(Sample.version)")
+                        InfoRow(label: T("bottle.engine"), value: "Tannin engine \(Sample.version)")
                         InfoRow(label: T("bottle.size"), value: b.size)
-                        InfoRow(label: T("bottle.location"), value: "~/Library/Application Support/tannin/Bottles/Steam", mono: true)
+                        InfoRow(label: T("bottle.location"), value: "~/Library/Application Support/Tannin/bottles/Steam", mono: true)
                     }
                     HStack {
                         Spacer()
@@ -462,7 +462,7 @@ struct SettingsWindow: View {
                         SwitchRow(label: T("settings.general.startSteam"), on: true)
                         SwitchRow(label: T("settings.general.quitSteam"), on: false)
                     case .engine:
-                        InfoRow(label: T("settings.engine.installed"), value: "tannin engine \(Sample.version)")
+                        InfoRow(label: T("settings.engine.installed"), value: "Tannin engine \(Sample.version)")
                         InfoRow(label: "", value: T("settings.engine.contents"))
                         HStack { Button(T("settings.engine.redownload")) {}.buttonStyle(SecondaryButtonStyle()); Button(T("settings.engine.sources")) {}.buttonStyle(LinkButtonStyle()) }
                     case .updates:

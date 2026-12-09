@@ -53,7 +53,7 @@ tar -cJf "$out/licences.tar.xz" -C "$out" licences
 rm -rf "$out/licences"
 
 {
-  echo "# Sources of tannin $version"
+  echo "# Sources of Tannin $version"
   echo
   echo "| Component | Version or commit | SHA-256 of the download | Licence | Source |"
   echo "|---|---|---|---|---|"

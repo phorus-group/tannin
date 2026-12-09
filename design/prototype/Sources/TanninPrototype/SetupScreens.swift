@@ -279,10 +279,10 @@ struct SetupDone: View {
 
 struct DiskImageWindow: View {
     var body: some View {
-        WindowFrame(title: "tannin") {
+        WindowFrame(title: "Tannin") {
             VStack(spacing: Space.xl) {
                 HStack(spacing: Space.xxxl) {
-                    VStack(spacing: Space.s) { AppIcon(size: Size.appIconSetup); Text("tannin").font(TypeStyle.body) }
+                    VStack(spacing: Space.s) { AppIcon(size: Size.appIconSetup); Text("Tannin").font(TypeStyle.body) }
                     Image(systemName: "arrow.right").font(.system(size: Size.iconLarge * 0.6, weight: .semibold)).foregroundStyle(Palette.textSecondary.color)
                     VStack(spacing: Space.s) {
                         Image(systemName: "folder.fill").font(.system(size: Size.appIconSetup * 0.8)).foregroundStyle(Palette.statusInfo.color)
