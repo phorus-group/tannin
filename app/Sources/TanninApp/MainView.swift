@@ -19,7 +19,7 @@ struct MainView: View {
                     ToolbarSpacer(.flexible)
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    Button { model.addGameOpen = true } label: { Label(T("toolbar.addGame"), systemImage: "plus").labelStyle(.titleAndIcon) }
+                    Button { model.addGameOpen = true } label: { Label(T("toolbar.addGame"), systemImage: "plus").labelStyle(.titleAndIcon).fixedSize() }
                         .keyboardShortcut("n")
                 }
             }
