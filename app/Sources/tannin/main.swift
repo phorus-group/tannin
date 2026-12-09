@@ -32,14 +32,14 @@ struct Engine: AsyncParsableCommand {
                 fail("engine '\(engine)' is not installed; `tannin engine list` shows the ids")
             }
             let e = try store.accept(license: license, engine: store.engine(engine))
-            print("accepted \(license) for \(e.id); renderers now: \(TanninKit.Renderer.allCases.filter { $0 == .wined3d || e.rendererDir($0.rawValue) != nil }.map(\.rawValue).joined(separator: ","))")
+            print("Accepted \(license) for \(e.id); renderers now: \(TanninKit.Renderer.allCases.filter { $0 == .wined3d || e.rendererDir($0.rawValue) != nil }.map(\.rawValue).joined(separator: ","))")
         }
     }
 
     struct List: AsyncParsableCommand {
         func run() async throws {
             let engines = try EngineStore().installedEngines()
-            if engines.isEmpty { print("no engines installed — try: tannin engine install spike/engine-manifest.json"); return }
+            if engines.isEmpty { print("No engines installed — try: tannin engine install spike/engine-manifest.json"); return }
             for e in engines {
                 let v = (try? e.wineVersion()) ?? "?"
                 let renderers = TanninKit.Renderer.allCases.compactMap { r -> String? in
@@ -66,7 +66,7 @@ struct Engine: AsyncParsableCommand {
             guard m.runs(onMacOS: EngineManifest.currentMacOS) else {
                 throw TanninError.invalid("\(m.id) needs macOS \(m.minMacOS) or newer; this Mac runs \(EngineManifest.currentMacOS)")
             }
-            print("installing \(m.id): \(m.displayName)")
+            print("Installing \(m.id): \(m.displayName)")
             var accepted: Set<String> = []
             if acceptD3DMetal { accepted.insert("apple-gptk-license-2023-08-17") }
             let engine = try await EngineStore().install(m, accepted: accepted) { name, got, total in
@@ -76,8 +76,8 @@ struct Engine: AsyncParsableCommand {
                 print("\r  \(name): \(mb(got))\(t > 0 ? " / \(mb(t))" : "") MB", terminator: t > 0 && got >= t ? "\n" : "")
                 fflush(stdout)
             }
-            print("installed \(engine.id) at \(engine.root.path)")
-            print("wine: \(try engine.wineVersion())")
+            print("Installed \(engine.id) at \(engine.root.path)")
+            print("Wine: \(try engine.wineVersion())")
         }
     }
 }
@@ -92,7 +92,7 @@ struct Bottle: AsyncParsableCommand {
             let store = BottleStore()
             let bottles = try store.list()
             let damaged = (try? store.damaged()) ?? []
-            if bottles.isEmpty && damaged.isEmpty { print("no bottles"); return }
+            if bottles.isEmpty && damaged.isEmpty { print("No bottles"); return }
             for b in bottles {
                 print("\(b.name)\tengine=\(b.settings.engineID)\trenderer=\(b.settings.renderer.rawValue)\tpins=\(b.settings.pins.count)\trecipes=\(b.settings.recipes.joined(separator: ","))")
             }
@@ -112,13 +112,13 @@ struct Bottle: AsyncParsableCommand {
             let store = EngineStore()
             let eng = try engine.map { try store.engine($0) } ?? EngineStore.defaultEngine(installed: store.installedEngines(), bundledID: nil)
             guard let eng else { fail("no engine installed") }
-            print("creating bottle '\(name)' with \(eng.id) (wineboot takes ~90 s the first time)…")
+            print("Creating bottle '\(name)' with \(eng.id) (wineboot takes ~90 s the first time)…")
             var bottle = try await BottleStore().create(name: name, engine: eng, renderer: renderer)
             if renderer != nil {   // a flag the user typed is an explicit choice (#29)
                 bottle.settings.rendererExplicit = true
                 try bottle.save()
             }
-            print("created \(bottle.url.path)")
+            print("Created \(bottle.url.path)")
             if let recipe {
                 var r = RecipeRunner(engine: eng, bottle: bottle)
                 let notes = try await r.apply(try loadRecipe(recipe), resolve: { try? loadRecipe($0) }) { print($0) }
@@ -137,8 +137,8 @@ struct Bottle: AsyncParsableCommand {
                 try? WineRunner(engine: eng, bottle: b).kill()
             }
             let leftovers = try store.delete(name)
-            print("deleted \(name)")
-            for failure in leftovers { print("left behind: \(failure)") }
+            print("Deleted \(name)")
+            for failure in leftovers { print("Left behind: \(failure)") }
         }
     }
 
@@ -202,7 +202,7 @@ struct Bottle: AsyncParsableCommand {
             default: fail("unknown setting \(setting)")
             }
             try bs.update(b)
-            print("ok")
+            print("OK")
         }
     }
 
@@ -217,7 +217,7 @@ struct Bottle: AsyncParsableCommand {
             try? WineRunner(engine: eng, bottle: b).kill()
             try? await Task.sleep(for: .seconds(1))
             let copy = try bs.duplicate(name, as: newName)
-            print("duplicated '\(name)' → '\(copy.name)'")
+            print("Duplicated '\(name)' → '\(copy.name)'")
         }
     }
 
@@ -233,7 +233,7 @@ struct Bottle: AsyncParsableCommand {
             // The same sequence the app's Repair and an engine switch use, 32-bit check included
             // (#37): wineboot exits 0 even when it skipped building syswow64.
             try await BottleStore.refreshPrefix(runner: runner, bottle: b)
-            print("repaired \(name)")
+            print("Repaired \(name)")
         }
     }
 
@@ -279,7 +279,7 @@ struct Bottle: AsyncParsableCommand {
                 }
                 return (pid, kind, exe, renderer, sync, vars, why)
             }
-            if rows.isEmpty { print("no processes in \(name)"); return }
+            if rows.isEmpty { print("No processes in \(name)"); return }
             for r in rows {
                 print("\(r.0)\t\(r.1)\t\(r.2)\trenderer=\(r.3)\tsync=\(r.4)\(r.5.isEmpty ? "" : "\t" + r.5)\(r.6.map { "\tMISMATCH: " + $0 } ?? "")")
             }
@@ -296,7 +296,7 @@ struct Bottle: AsyncParsableCommand {
             let b = try BottleStore().get(name)
             let eng = try EngineStore().engine(b.settings.engineID)
             let ended = try WineRunner(engine: eng, bottle: b).kill()
-            print(ended.isEmpty ? "stopped \(name)" : "stopped \(name), ended \(ended.count) leftover process\(ended.count == 1 ? "" : "es") the server did not")
+            print(ended.isEmpty ? "Stopped \(name)" : "Stopped \(name), ended \(ended.count) leftover process\(ended.count == 1 ? "" : "es") the server did not")
         }
     }
 }
@@ -312,7 +312,7 @@ struct PinCommand: AsyncParsableCommand {
         subcommands: [List.self, Add.self, Set.self])
 
     struct Add: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(abstract: "Pin a program: a Windows path, a unix path (preinstalled games anywhere on disk), or a drive_c-relative path.")
+        static let configuration = CommandConfiguration(abstract: "Pin a program: a Windows path, a Unix path (preinstalled games anywhere on disk), or a drive_c-relative path.")
         @Argument var bottle: String
         @Argument var name: String
         @Argument var path: String
@@ -335,7 +335,7 @@ struct PinCommand: AsyncParsableCommand {
             let pin = Pin(name: name, path: Pin.storagePath(for: url, driveC: b.driveC))
             b.settings.pins.append(pin)
             try bs.update(b)
-            print("pinned \(name) -> \(pin.path)")
+            print("Pinned \(name) -> \(pin.path)")
         }
     }
 
@@ -343,7 +343,7 @@ struct PinCommand: AsyncParsableCommand {
         @Argument var bottle: String
         func run() async throws {
             let b = try BottleStore().get(bottle)
-            if b.settings.pins.isEmpty { print("no pins in \(b.name)"); return }
+            if b.settings.pins.isEmpty { print("No pins in \(b.name)"); return }
             for p in b.settings.pins {
                 var extras: [String] = []
                 if !p.arguments.isEmpty { extras.append("args=\(ArgumentLine.join(p.arguments))") }
@@ -381,7 +381,7 @@ struct PinCommand: AsyncParsableCommand {
             }
             try bs.update(b)
             let p = b.settings.pins[i]
-            print("ok — \(p.name): args=[\(ArgumentLine.join(p.arguments))] renderer=\(p.renderer?.rawValue ?? "default") env=\(p.environment.count) vars")
+            print("OK — \(p.name): args=[\(ArgumentLine.join(p.arguments))] renderer=\(p.renderer?.rawValue ?? "default") env=\(p.environment.count) vars")
         }
     }
 }
@@ -430,7 +430,7 @@ struct Run: AsyncParsableCommand {
             let db = GameDB(directories: GameDB.defaultDirectories())
             return b.settings.environment(forGame: db[appid]?.id)
         }()
-        if !scoped.isEmpty { print("with the game's own variables: " + scoped.keys.sorted().joined(separator: ", ")) }
+        if !scoped.isEmpty { print("With the game's own variables: " + scoped.keys.sorted().joined(separator: ", ")) }
         let gameSync = steamAppID.map { _ in b.settings.sync }
         if let gameSync {
             var mode = renderer ?? pin?.renderer
@@ -525,7 +525,7 @@ struct Recipe: AsyncParsableCommand {
             let r = try loadRecipe(recipe)
             print("\(r.id) (\(r.kind.rawValue)) — \(r.title)")
             for (i, s) in r.steps.enumerated() { print("  \(i + 1). \(s)") }
-            if let v = r.lastVerified { print("  verified \(v.date) on \(v.engine) / macOS \(v.macos) / \(v.chip): \(v.result)") }
+            if let v = r.lastVerified { print("  Verified \(v.date) on \(v.engine) / macOS \(v.macos) / \(v.chip): \(v.result)") }
         }
     }
 }
@@ -533,7 +533,7 @@ struct Recipe: AsyncParsableCommand {
 // MARK: - tannin env
 
 struct Env: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(abstract: "Print the environment tannin would use for a bottle (for debugging or a terminal session).")
+    static let configuration = CommandConfiguration(abstract: "Print the environment Tannin would use for a bottle (for debugging or a terminal session).")
     @Argument var bottle: String
     @Option var renderer: TanninKit.Renderer?
     func run() async throws {
@@ -591,7 +591,7 @@ struct Verify: AsyncParsableCommand {
             // Compliance guard: never auto-run titles with anti-cheat. Verifying those is a
             // deliberate human decision (--include-anticheat), not something a batch does.
             let skipped = library.filter { db[$0.appid]?.anticheat != nil || db[$0.appid]?.isBlocked == true }
-            if !skipped.isEmpty { print("skipping (anti-cheat): " + skipped.map(\.name).joined(separator: ", ")) }
+            if !skipped.isEmpty { print("Skipping (anti-cheat): " + skipped.map(\.name).joined(separator: ", ")) }
             library.removeAll { db[$0.appid]?.anticheat != nil || db[$0.appid]?.isBlocked == true }
         }
         if library.isEmpty { fail("no installed games matched") }
@@ -601,7 +601,7 @@ struct Verify: AsyncParsableCommand {
             if Renderer.dxmt.availability(in: eng) == .available { rs.append(.dxmt) }
             if eng.rendererDir("d3dmetal") != nil, Renderer.hostHasAppleGPU { rs.append(.d3dmetal) }
         }
-        print("verifying \(library.count) game(s) × \(rs.map(\.rawValue).joined(separator: ",")) — \(seconds)s each; display must stay awake")
+        print("Verifying \(library.count) game(s) × \(rs.map(\.rawValue).joined(separator: ",")) — \(seconds)s each; display must stay awake")
         let verifier = Verifier(engine: eng, bottle: b)
         var results: [VerifyOutcome] = []
         for game in library {
@@ -614,7 +614,7 @@ struct Verify: AsyncParsableCommand {
                 } catch { print("[\(game.name)] \(r.rawValue): error \(error)") }
             }
         }
-        print("\n=== results (also in logs/verify-results.jsonl) ===")
+        print("\n=== Results (also in logs/verify-results.jsonl) ===")
         for o in results { print([o.title, o.renderer.rawValue, o.verdict.rawValue, "\(o.secondsAlive)s"].joined(separator: "  ")) }
         print("\nSubmit interesting rows with: tannin report \(bottle) \"<title>\" --rating N --notes \"…\"")
     }
@@ -657,7 +657,7 @@ struct Report: AsyncParsableCommand {
         let url = comps.url!
         if printOnly { print(url.absoluteString) } else {
             try Shell.run("/usr/bin/open", [url.absoluteString])
-            print("opened issue form in browser")
+            print("Opened the issue form in the browser")
         }
     }
 }
@@ -701,7 +701,7 @@ struct Epic: AsyncParsableCommand {
             let store = EpicStore()
             _ = try await store.ensureInstalled()
             try store.authenticate(code: code)
-            print(store.isAuthenticated ? "signed in" : "sign-in did not complete — try 'tannin epic login' again")
+            print(store.isAuthenticated ? "Signed in" : "Sign-in did not complete — try 'tannin epic login' again")
         }
     }
 
@@ -733,7 +733,7 @@ struct Epic: AsyncParsableCommand {
             let b = try BottleStore().get(bottle)
             let status = try store.install(app, into: b) { print($0) }
             guard status == 0 else { fail("legendary install exited with \(status)") }
-            print("installed \(app) into \(b.name)")
+            print("Installed \(app) into \(b.name)")
         }
     }
 
@@ -794,7 +794,7 @@ struct GOG: AsyncParsableCommand {
                 }
             }
             try store.authenticate(code: code)
-            print("signed in\(store.username.map { " as \($0)" } ?? "")")
+            print("Signed in\(store.username.map { " as \($0)" } ?? "")")
         }
     }
 
@@ -837,10 +837,10 @@ struct GOG: AsyncParsableCommand {
             let eng = try EngineStore().engine(b.settings.engineID)
             let runner = WineRunner(engine: eng, bottle: b)
             try await store.runSetup(game, language: language, runner: runner,
-                                     onStep: { n, total, label in print("setup \(n)/\(total): \(label)") },
-                                     onFailure: { label, code in print("setup: \(label) ended with code \(code); carrying on") })
+                                     onStep: { n, total, label in print("Setup \(n)/\(total): \(label)") },
+                                     onFailure: { label, code in print("Setup: \(label) ended with code \(code); carrying on") })
             GOGStore.recordInstallFiles(for: game, downloadStarted: downloadStart)   // so the app's uninstall keeps what the player adds (#652)
-            print("installed \(game.title) into \(b.name): \(game.folder.path)")
+            print("Installed \(game.title) into \(b.name): \(game.folder.path)")
         }
     }
 
@@ -864,7 +864,7 @@ struct GOG: AsyncParsableCommand {
             var folders: [(GOGSaves.Location, URL)] = []
             if !noSaves, !settings.cloudSavesOff.contains(id), store.isAuthenticated, let client = saves.clientID(for: game), let locations = try? saves.locations(clientID: client) {
                 folders = locations.compactMap { l in GOGSaves.resolve(l.template, game: game, driveC: b.driveC).map { (l, $0) } }
-                for (l, f) in folders { print("saves \(l.name) down: \(Self.describe(saves.sync(game, location: l, folder: f, direction: .download), direction: .download))") }
+                for (l, f) in folders { print("Saves \(l.name) down: \(Self.describe(saves.sync(game, location: l, folder: f, direction: .download), direction: .download))") }
             }
             var comet: Process?
             if !noComet, settings.cometOff[id] == nil, store.isAuthenticated {
@@ -892,13 +892,13 @@ struct GOG: AsyncParsableCommand {
                 try await Task.sleep(for: .seconds(2))
             }
             if handedOver {
-                print("the game is still running (handed over from \(launch.executable.lastPathComponent)); waiting for it to close")
+                print("The game is still running (handed over from \(launch.executable.lastPathComponent)); waiting for it to close")
                 while !SessionWatch.pids(ofPrefix: b.url, markers: markers).isEmpty {
                     try await Task.sleep(for: .seconds(2))
                 }
             }
             GOGComet(store: store).stop(comet)
-            for (l, f) in folders { print("saves \(l.name) up: \(Self.describe(saves.sync(game, location: l, folder: f, direction: .upload), direction: .upload))") }
+            for (l, f) in folders { print("Saves \(l.name) up: \(Self.describe(saves.sync(game, location: l, folder: f, direction: .upload), direction: .upload))") }
         }
 
         static func describe(_ outcome: GOGSaves.Outcome, direction: GOGSaves.Direction) -> String {
@@ -974,7 +974,7 @@ struct QuitCommand: AsyncParsableCommand {
         for b in (try? BottleStore(paths: paths).list()) ?? [] where ProcessTable.liveServer(forPrefix: b.url) != nil {
             guard let eng = try? engines.engine(b.settings.engineID) else { continue }
             _ = try? WineRunner(paths: paths, engine: eng, bottle: b).kill()
-            print("stopped \(b.name)")
+            print("Stopped \(b.name)")
         }
         guard !keepApp else { return }
         let quit = Process()
@@ -1109,14 +1109,14 @@ struct Config: AsyncParsableCommand {
         let paths = TanninPaths()
         guard let setting else {
             print("home: \(paths.home.path)\(TanninPaths.configuredHome() == nil ? " (default)" : " (chosen)")")
-            if let missing = paths.unavailableConfiguredHome { print("chosen location not available right now: \(missing.path); running on the default meanwhile") }
+            if let missing = paths.unavailableConfiguredHome { print("The chosen location is not available right now: \(missing.path); running on the default meanwhile") }
             return
         }
         guard setting == "home" else { throw ValidationError("unknown setting \(setting); only 'home'") }
         if useDefault {
             let target = TanninPaths.defaultHome
             if paths.home.standardizedFileURL != target.standardizedFileURL, paths.hasData {
-                print("moving data back to \(target.path)…"); try moveHomePrinting(from: paths.home, to: target)
+                print("Moving data back to \(target.path)…"); try moveHomePrinting(from: paths.home, to: target)
             }
             try TanninPaths.setConfiguredHome(nil); print("home: \(target.path) (default)"); return
         }
@@ -1125,7 +1125,7 @@ struct Config: AsyncParsableCommand {
         if let why = TanninPaths.locationProblem(target) { throw ValidationError(why) }
         if let warning = TanninPaths.locationWarning(target) { print("warning: \(warning)") }
         if paths.hasData, target.standardizedFileURL != paths.home.standardizedFileURL {
-            print("moving engines, environments and downloads to \(target.path)…")
+            print("Moving engines, environments and downloads to \(target.path)…")
             try moveHomePrinting(from: paths.home, to: target)
         }
         try TanninPaths.setConfiguredHome(target)
