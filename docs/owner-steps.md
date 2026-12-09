@@ -153,19 +153,21 @@ done
 
 ### Signing certificate
 
-Make the self-signed certificate as Corkscrew's `scripts/make-signing-cert.sh` describes, export it
-with its private key as a `.p12`, and set it:
+The certificate "Tannin Code Signing" was made on 2026-12-09 and its SHA-1,
+`E4A3BD8BEB15FB0AF94C9D413C88A1198D1B0B01`, is in the "Installing" section of `README.md`. The `.p12`
+is base64 in the login keychain, service `tannin-github-actions`, account `MAC_SIGNING_CERTIFICATE`,
+and its password under account `MAC_SIGNING_PASSWORD`. These commands pipe the values from the
+keychain into GitHub, without a file or the shell history in between:
 
 ```bash
-base64 -i tannin-signing.p12 | gh secret set MAC_SIGNING_CERTIFICATE --repo tannin-app/tannin --env production
-gh secret set MAC_SIGNING_PASSWORD --repo tannin-app/tannin --env production
+security find-generic-password -s tannin-github-actions -a MAC_SIGNING_CERTIFICATE -w \
+  | gh secret set MAC_SIGNING_CERTIFICATE --repo tannin-app/tannin --env production
+security find-generic-password -s tannin-github-actions -a MAC_SIGNING_PASSWORD -w \
+  | gh secret set MAC_SIGNING_PASSWORD --repo tannin-app/tannin --env production
 ```
 
-Publish its SHA-1 in the "Installing" section of `README.md`:
-
-```bash
-openssl pkcs12 -in tannin-signing.p12 -nokeys -legacy | openssl x509 -noout -fingerprint -sha1
-```
+A new certificate would change every release's designated requirement. Keep a backup of both values
+outside the Mac.
 
 ### First release
 
@@ -215,19 +217,21 @@ gh secret set HOMEBREW_TAP_TOKEN --repo tannin-app/tannin --env production
 
 ### Sparkle keys
 
-Generate the key pair on a Mac, from the Sparkle release the app uses:
+The key pair was made on 2026-12-09 with Sparkle's `generate_keys --account tannin`. Sparkle's
+`sign_update --account tannin` reads the private key from the login keychain. For GitHub the private
+key is also under service `tannin-github-actions`, account `SPARKLE_PRIVATE_KEY`, and the public key
+under account `SPARKLE_PUBLIC_KEY`:
 
 ```bash
-cd "$PROJECTS"/tannin-forks/downloads/sparkle
-x/bin/generate_keys
-x/bin/generate_keys -x sparkle-private-key.txt
-gh secret set SPARKLE_PRIVATE_KEY --repo tannin-app/tannin --env production < sparkle-private-key.txt
-gh variable set SPARKLE_PUBLIC_KEY --repo tannin-app/tannin --body "<public key that generate_keys printed>"
+security find-generic-password -s tannin-github-actions -a SPARKLE_PRIVATE_KEY -w \
+  | gh secret set SPARKLE_PRIVATE_KEY --repo tannin-app/tannin --env production
+gh variable set SPARKLE_PUBLIC_KEY --repo tannin-app/tannin \
+  --body "$(security find-generic-password -s tannin-github-actions -a SPARKLE_PUBLIC_KEY -w)"
 ```
 
-Keep the private key file offline with two people, then delete it from the Mac. Without
-`SPARKLE_PUBLIC_KEY` in the application, `generate_appcast` writes no signature and Sparkle refuses
-every update.
+Keep a backup of the private key outside the Mac. Without it no update can be signed, and installed
+copies stop updating. Without `SPARKLE_PUBLIC_KEY` in the application, `generate_appcast` writes no
+signature and Sparkle refuses every update.
 
 ### Engine manifest of the application
 
