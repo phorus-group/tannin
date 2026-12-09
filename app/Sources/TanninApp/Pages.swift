@@ -105,7 +105,7 @@ struct GamePage: View {
             if let folder = game.installed?.installFolder {
                 Button(T("game.menu.files")) { NSWorkspace.shared.activateFileViewerSelecting([folder]) }
             }
-            Button(T("game.menu.log")) { model.openLog(model.steamBottle?.name ?? AppModel.steamBottleName) }
+            Button(T("game.menu.log")) { model.openLog(model.steamBottle?.name ?? AppModel.steamBottleName, title: game.name) }
             Button(T("game.menu.bottle")) { model.page = .bottle(AppModel.steamBottleName) }
             Button(T("game.menu.store")) { model.steamURL("steam://store/\(game.appid)") }
             Button(T("game.menu.report")) { model.reportProblem() }

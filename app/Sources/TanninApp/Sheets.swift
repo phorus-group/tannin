@@ -202,7 +202,7 @@ struct LogSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.l) {
-            Text(T("log.title", model.logSubject ?? "")).font(TypeStyle.title).accessibilityAddTraits(.isHeader)
+            Text(T("log.title", model.logTitle ?? model.logSubject ?? "")).font(TypeStyle.title).accessibilityAddTraits(.isHeader)
             ScrollViewReader { proxy in
                 ScrollView {
                     Text(model.logText).font(TypeStyle.mono).textSelection(.enabled)

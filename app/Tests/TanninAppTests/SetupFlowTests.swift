@@ -19,3 +19,14 @@ final class SetupFlowTests: XCTestCase {
         XCTAssertEqual(model.setupPage, .steamOffer)
     }
 }
+
+final class LogTitleTests: XCTestCase {
+    @MainActor
+    func testGameLogIsTitledWithTheGameName() {
+        let model = AppModel(paths: TanninPaths(home: FileManager.default.temporaryDirectory.appending(path: "log-\(UUID().uuidString)")), startServices: false)
+        model.openLog("Steam", title: "testgame")
+        XCTAssertEqual(model.logTitle, "testgame")
+        model.openLog("Steam")
+        XCTAssertEqual(model.logTitle, "Steam")
+    }
+}

@@ -33,7 +33,7 @@ struct TanninApp: App {
                     .keyboardShortcut(.return, modifiers: .command).disabled(currentGame == nil)
                 Button(T("game.stop")) { if let g = currentGame { model.stop(g) } }
                     .keyboardShortcut(".", modifiers: .command).disabled(currentGame == nil)
-                Button(T("game.menu.log")) { model.openLog(AppModel.steamBottleName) }
+                Button(T("game.menu.log")) { model.openLog(AppModel.steamBottleName, title: currentGame?.name) }
                     .keyboardShortcut("l").disabled(currentGame == nil)
                 Button(T("game.online.friends")) { model.steamURL("steam://open/friends") }.disabled(currentGame == nil)
             }

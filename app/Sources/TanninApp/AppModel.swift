@@ -95,6 +95,7 @@ final class AppModel {
     private(set) var friendsGames: Set<Int> = []
     var startingGame: Int?
     var logSubject: String?
+    var logTitle: String?
     var logText = ""
     var addGameOpen = false
     var addGameTab = 0
@@ -644,12 +645,13 @@ final class AppModel {
         if logText.count > 400_000 { logText = String(logText.suffix(300_000)) }
     }
 
-    func openLog(_ subject: String) {
+    func openLog(_ subject: String, title: String? = nil) {
         let logs = (try? FileManager.default.contentsOfDirectory(at: paths.logs, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
         if let newest = logs.filter({ $0.lastPathComponent.contains(subject) }).max(by: { $0.modificationDate < $1.modificationDate }),
            let text = try? String(contentsOf: newest, encoding: .utf8) {
             logText = String(text.suffix(300_000))
         }
+        logTitle = title ?? subject
         logSubject = subject
     }
 

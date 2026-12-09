@@ -269,7 +269,7 @@ private struct SteamSteps: View {
                 }
                 if model.setupPage == .steamFailed, let failed = model.steamFailedStep {
                     Banner(.error, title: T("setup.steam.failed.title"), message: failedMessage(failed)) {
-                        Button(T("game.crashed.log")) { model.logSubject = AppModel.steamBottleName }.buttonStyle(SecondaryButtonStyle())
+                        Button(T("game.crashed.log")) { model.openLog(AppModel.steamBottleName) }.buttonStyle(SecondaryButtonStyle())
                     }
                 }
                 ForEach(SteamStep.allCases, id: \.self) { step in
