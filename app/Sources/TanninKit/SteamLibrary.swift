@@ -24,6 +24,12 @@ public struct SteamGame: Identifiable, Sendable, Hashable {
     /// ACF's LastOwner records it; nil when it has none. Who installed it, not who owns it: two
     /// accounts on one Steam may both own a game (SteamAccounts).
     public let lastOwner: UInt64?
+    public var bytesToDownload: Int64 = 0
+    public var bytesDownloaded: Int64 = 0
+
+    public var downloadFraction: Double? {
+        bytesToDownload > 0 ? min(1, Double(bytesDownloaded) / Double(bytesToDownload)) : nil
+    }
 
     public init(appid: Int, name: String, installdir: String, sizeOnDisk: Int64, stateFlags: Int, lastPlayed: Date?,
                 libraryRoot: URL? = nil, launcherPath: String? = nil, lastOwner: UInt64? = nil) {
@@ -105,6 +111,14 @@ public enum SteamLibrary {
     /// the library at all (highball-db#316, a Steam library on /Volumes/MEDIA_DEV). Steam keeps the
     /// list in `config` too, the only copy left where `steamapps` itself can't be read, such as a
     /// Finder alias left in its place (highball#603).
+    public static func clientVersion(steamRoot root: URL) -> String? {
+        for name in ["steam_client_win64.manifest", "steam_client_win32.manifest"] {
+            guard let text = try? String(contentsOf: root.appending(path: "package/\(name)"), encoding: .utf8) else { continue }
+            if let match = text.firstMatch(of: #/"version"\s+"(\d+)"/#) { return String(match.1) }
+        }
+        return nil
+    }
+
     static func libraryFolders(steamRoot root: URL, bottleURL: URL) -> [URL] {
         var folders = [root.standardizedFileURL]
         let lists = ["steamapps/libraryfolders.vdf", "config/libraryfolders.vdf"]
@@ -201,7 +215,7 @@ public enum SteamLibrary {
         }
         guard let appidText = fields["appid"], let appid = Int(appidText), let name = fields["name"] else { return nil }
         let played = TimeInterval(fields["LastPlayed"] ?? "") ?? 0
-        return SteamGame(
+        var game = SteamGame(
             appid: appid,
             name: name,
             installdir: fields["installdir"] ?? "",
@@ -212,6 +226,9 @@ public enum SteamLibrary {
             launcherPath: fields["LauncherPath"],
             lastOwner: UInt64(fields["LastOwner"] ?? "").flatMap { $0 == 0 ? nil : $0 }
         )
+        game.bytesToDownload = Int64(fields["BytesToDownload"] ?? "") ?? 0
+        game.bytesDownloaded = Int64(fields["BytesDownloaded"] ?? "") ?? 0
+        return game
     }
 }
 
@@ -267,6 +284,10 @@ public struct GameDBEntry: Codable, Sendable {
         }
     }
     public var verified: VerifiedOn?
+    public struct KnownIssue: Codable, Sendable, Equatable {
+        public var symptom: String
+    }
+    public var knownIssues: [KnownIssue]?
     /// Per-renderer outcomes ("works", "fails", ...) with a detail sentence, the data nobody
     /// else publishes; the game page shows them under "Why these settings?".
     public struct RendererResult: Codable, Sendable, Equatable {
