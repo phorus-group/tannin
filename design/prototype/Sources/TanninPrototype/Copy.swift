@@ -62,13 +62,13 @@ let copyCatalog: [CopyEntry] = [
     e("setup.engine.retry", "Setup, engine error", "Try Again"),
     e("setup.engine.disk.title", "Setup, engine error", "Not enough free space"),
     e("setup.engine.disk.body", "Setup, engine error", "The engine needs %@ of free space."),
-    e("setup.engine.disk.button", "Setup, engine error", "Open Storage Settings…"),
+    e("setup.engine.disk.button", "Setup, engine error", "Open Storage Settings"),
     e("setup.engine.check.title", "Setup, engine error", "The download is damaged"),
     e("setup.engine.check.body", "Setup, engine error", "Tannin deleted the damaged file."),
     e("setup.engine.check.button", "Setup, engine error", "Download Again"),
     e("setup.engine.blocked.title", "Setup, engine error", "macOS blocked part of the engine"),
     e("setup.engine.blocked.body", "Setup, engine error", "Click Open Anyway next to %@ in Privacy & Security."),
-    e("setup.engine.blocked.button", "Setup, engine error", "Open Privacy & Security…"),
+    e("setup.engine.blocked.button", "Setup, engine error", "Open Privacy & Security"),
     e("setup.engine.blocked.retry", "Setup, engine error", "Check Again"),
 
     e("setup.steam.offer.title", "Setup, Steam", "Install Steam?"),
@@ -135,7 +135,7 @@ let copyCatalog: [CopyEntry] = [
     e("library.empty.title", "Games, empty", "No games"),
     e("library.empty.body", "Games, empty", "Games you install in Steam appear here."),
     e("library.empty.installSteam", "Games, empty", "Install Steam"),
-    e("library.empty.addProgram", "Games, empty", "Add Game…"),
+    e("library.empty.addProgram", "Games, empty", "Add Game"),
 
     e("library.loading", "Games, loading", "Loading library"),
 
@@ -238,10 +238,10 @@ let copyCatalog: [CopyEntry] = [
     e("game.store.back", "Game page", "Add Game"),
 
     e("addGame.program.body", "Add game sheet", "Choose the game's installer or .exe file and the bottle to run it in."),
-    e("addGame.program.choose", "Add game sheet", "Choose File…"),
+    e("addGame.program.choose", "Add game sheet", "Choose File"),
     e("addGame.program.drop", "Add game sheet", "Or drop an .exe or .msi file here"),
     e("addGame.program.bottle", "Add game sheet", "Bottle"),
-    e("addGame.program.newBottle", "Add game sheet", "New Bottle…"),
+    e("addGame.program.newBottle", "Add game sheet", "New Bottle"),
     e("addGame.program.add", "Add game sheet", "Add"),
     e("addGame.cancel", "Add game sheet", "Cancel"),
 
@@ -281,7 +281,7 @@ let copyCatalog: [CopyEntry] = [
     e("bottles.empty.title", "Bottles, empty", "No bottles"),
     e("bottles.empty.body", "Bottles, empty", "Install Steam to create your first bottle."),
 
-    e("bottles.new", "Bottles", "New Bottle…"),
+    e("bottles.new", "Bottles", "New Bottle"),
     e("bottles.row", "Bottles", "%d programs · %@"),
     e("bottles.row.one", "Bottles", "1 program · %@"),
 
@@ -296,7 +296,7 @@ let copyCatalog: [CopyEntry] = [
     e("bottle.size", "Bottle page", "Size on disk"),
     e("bottle.location", "Bottle page", "Location"),
     e("bottle.finder", "Bottle page", "Show in Finder"),
-    e("bottle.run", "Bottle page", "Run Program…"),
+    e("bottle.run", "Bottle page", "Run Program"),
     e("bottle.delete", "Bottle page", "Delete Bottle"),
 
     e("bottle.delete.title", "Delete bottle alert", "Delete the bottle \"%@\"?"),
@@ -312,7 +312,7 @@ let copyCatalog: [CopyEntry] = [
 
     e("log.title", "Log sheet", "%@ log"),
     e("log.copy", "Log sheet", "Copy Log"),
-    e("log.save", "Log sheet", "Save As…"),
+    e("log.save", "Log sheet", "Save Log"),
     e("log.report", "Log sheet", "Report a Problem"),
     e("log.report.hint", "Log sheet", "A GitHub issue opens in your browser with the log and your Mac model already filled in."),
     e("log.close", "Log sheet", "Close"),

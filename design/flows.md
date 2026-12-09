@@ -97,7 +97,7 @@ From the Steam library.
 7. `game.running` while the game process lives, with Stop. The game window is in front.
 8. When the game quits normally, the page goes back to `game.ready`.
 
-Games the player does not have yet. The player clicks Add Game… in the toolbar. `addGame.list`
+Games the player does not have yet. The player clicks Add Game in the toolbar. `addGame.list`
 searches the Tannin game list. Each row shows the status and the anti-cheat line before any
 purchase or download, and a Not supported row says the anti-cheat is kernel level and a Mac
 cannot load it. A click on a row opens the game page. `addGame.game` is the page of a game not
@@ -107,11 +107,11 @@ installs as usual. A Not supported row opens `game.notSupported.other` or
 `game.notSupported.none`, with the reason and Other ways to play, and no Open Store Page.
 
 A Windows program. In `addGame.list` the player switches to From a File, `addGame.program`,
-chooses or drops an `.exe` or `.msi`, picks a bottle or New Bottle…, and clicks Add. Tannin runs it
+chooses or drops an `.exe` or `.msi`, picks a bottle or New Bottle, and clicks Add. Tannin runs it
 in the bottle, and an installed program appears in the library with status Untested.
 
 From an empty library. `library.empty` offers Install Steam, which runs the Steam flow from step
-2, and Add Game….
+2, and Add Game.
 
 Search. A search in the toolbar with no result shows `library.noResults` with Search All Games.
 
@@ -206,7 +206,7 @@ standard window has its own words, and the prototype shows Tannin's words.
 1. The game closes with an error. Tannin sees the process end with a crash code.
 2. The game page shows `game.crashed` with the play time, Show Log and Play Again.
 3. Show Log opens `log.sheet`. It shows Tannin's lines and the engine lines of that run, with
-   Copy Log, Save As…, Report a Problem and Close.
+   Copy Log, Save Log, Report a Problem and Close.
 4. Report a Problem opens a new GitHub issue in the browser, with the log and the Mac model filled
    in. The player reads it and chooses whether to send it. Tannin sends nothing by itself.
 

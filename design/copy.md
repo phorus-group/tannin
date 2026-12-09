@@ -91,13 +91,13 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 | `setup.engine.retry` | Try Again |
 | `setup.engine.disk.title` | Not enough free space |
 | `setup.engine.disk.body` | The engine needs %@ of free space. |
-| `setup.engine.disk.button` | Open Storage Settings… |
+| `setup.engine.disk.button` | Open Storage Settings |
 | `setup.engine.check.title` | The download is damaged |
 | `setup.engine.check.body` | Tannin deleted the damaged file. |
 | `setup.engine.check.button` | Download Again |
 | `setup.engine.blocked.title` | macOS blocked part of the engine |
 | `setup.engine.blocked.body` | Click Open Anyway next to %@ in Privacy & Security. |
-| `setup.engine.blocked.button` | Open Privacy & Security… |
+| `setup.engine.blocked.button` | Open Privacy & Security |
 | `setup.engine.blocked.retry` | Check Again |
 
 ## Setup, Steam
@@ -200,7 +200,7 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 | `library.empty.title` | No games |
 | `library.empty.body` | Games you install in Steam appear here. |
 | `library.empty.installSteam` | Install Steam |
-| `library.empty.addProgram` | Add Game… |
+| `library.empty.addProgram` | Add Game |
 
 ## Games, loading
 
@@ -365,10 +365,10 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | Key | Text |
 |---|---|
 | `addGame.program.body` | Choose the game's installer or .exe file and the bottle to run it in. |
-| `addGame.program.choose` | Choose File… |
+| `addGame.program.choose` | Choose File |
 | `addGame.program.drop` | Or drop an .exe or .msi file here |
 | `addGame.program.bottle` | Bottle |
-| `addGame.program.newBottle` | New Bottle… |
+| `addGame.program.newBottle` | New Bottle |
 | `addGame.program.add` | Add |
 | `addGame.cancel` | Cancel |
 
@@ -436,7 +436,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 
 | Key | Text |
 |---|---|
-| `bottles.new` | New Bottle… |
+| `bottles.new` | New Bottle |
 | `bottles.row` | %d programs · %@ |
 | `bottles.row.one` | 1 program · %@ |
 
@@ -455,7 +455,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `bottle.size` | Size on disk |
 | `bottle.location` | Location |
 | `bottle.finder` | Show in Finder |
-| `bottle.run` | Run Program… |
+| `bottle.run` | Run Program |
 | `bottle.delete` | Delete Bottle |
 
 ## Delete bottle alert
@@ -483,7 +483,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 |---|---|
 | `log.title` | %@ log |
 | `log.copy` | Copy Log |
-| `log.save` | Save As… |
+| `log.save` | Save Log |
 | `log.report` | Report a Problem |
 | `log.report.hint` | A GitHub issue opens in your browser with the log and your Mac model already filled in. |
 | `log.close` | Close |

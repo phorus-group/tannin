@@ -35,12 +35,24 @@ struct AddGameSheet: View {
 
     private var list: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            TextField(T("addGame.search"), text: $query).textFieldStyle(.roundedBorder)
+            HStack(spacing: Space.s) {
+                Image(systemName: "magnifyingglass").foregroundStyle(Palette.textSecondary.color).accessibilityHidden(true)
+                TextField(T("addGame.search"), text: $query).textFieldStyle(.plain)
+            }
+            .padding(.horizontal, Space.m)
+            .frame(minHeight: Size.buttonHeight)
+            .background(RoundedRectangle(cornerRadius: Radius.m).fill(Palette.surface.color))
+            .overlay(RoundedRectangle(cornerRadius: Radius.m).strokeBorder(Palette.separator.color, lineWidth: Stroke.hairline))
             Text(T("addGame.search.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
             List(model.catalog.filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) }, id: \.id) { entry in
                 row(entry)
             }
             .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .background(Palette.surface.color)
+            .clipShape(RoundedRectangle(cornerRadius: Radius.l))
+            .overlay(RoundedRectangle(cornerRadius: Radius.l).strokeBorder(Palette.separator.color, lineWidth: Stroke.hairline))
+            .padding(.top, Space.xs)
         }
     }
 
@@ -49,7 +61,7 @@ struct AddGameSheet: View {
         let owned = entry.steam_appid.flatMap { model.game($0) } != nil
         let kernel = entry.status == "blocked-anticheat"
         return HStack(spacing: Space.m) {
-            Cover(name: entry.title, hue: Double((entry.steam_appid ?? 0) % 997) / 997, width: Size.listCover.width, height: Size.listCover.height, dimmed: kernel)
+            Cover(name: entry.title, hue: Double((entry.steam_appid ?? 0) % 997) / 997, appid: entry.steam_appid, width: Size.listCover.width, height: Size.listCover.height, dimmed: kernel)
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(entry.title).font(TypeStyle.headline)
                 StatusBadge(compat: compat)
@@ -63,8 +75,14 @@ struct AddGameSheet: View {
             } else if !kernel, let appid = entry.steam_appid {
                 Button(T("addGame.row.store")) { model.steamURL("steam://store/\(appid)") }.buttonStyle(SecondaryButtonStyle())
             }
+            if entry.steam_appid != nil {
+                Image(systemName: "chevron.right").foregroundStyle(Palette.textSecondary.color).accessibilityHidden(true)
+            }
         }
         .padding(.vertical, Space.xs)
+        .contentShape(Rectangle())
+        .onTapGesture { if let appid = entry.steam_appid { model.openFromAddGame(appid) } }
+        .accessibilityAction { if let appid = entry.steam_appid { model.openFromAddGame(appid) } }
     }
 
     private func antiCheat(_ entry: GameDBEntry, kernel: Bool) -> String {

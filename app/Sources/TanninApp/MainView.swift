@@ -52,6 +52,7 @@ struct MainView: View {
         case .games: LibraryPage(installedOnly: false)
         case .installed: LibraryPage(installedOnly: true)
         case .game(let appid): GamePage(appid: appid)
+        case .storeGame(let appid): GamePage(appid: appid, fromStore: true)
         case .steam: SteamPage()
         case .bottles: BottlesPage()
         case .bottle(let name): BottlePage(name: name)
@@ -92,7 +93,7 @@ struct Sidebar: View {
 
     private var sidebarSelection: Page? {
         switch model.page {
-        case .game: .games
+        case .game, .storeGame: .games
         case .bottle: .bottles
         default: model.page
         }
@@ -163,8 +164,8 @@ struct CoverTile: View {
     var body: some View {
         Button { model.page = .game(game.appid) } label: {
             VStack(alignment: .leading, spacing: Space.xs) {
-                Cover(name: game.name, hue: game.hue, art: game.art, dimmed: game.compat == .notSupported)
-                Text(game.name).font(TypeStyle.headline).foregroundStyle(Palette.textPrimary.color).lineLimit(1)
+                Cover(name: game.name, hue: game.hue, appid: game.appid, art: game.art, dimmed: game.compat == .notSupported)
+                Text(game.name).font(TypeStyle.headline).foregroundStyle(Palette.textPrimary.color).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 StatusBadge(compat: game.compat)
                 Text(installLine).font(TypeStyle.caption).foregroundStyle(Palette.textSecondary.color)
             }
@@ -172,14 +173,12 @@ struct CoverTile: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(T("ax.cover", game.name, game.compat.label, installLine))
-        .accessibilityAddTraits(.isButton)
     }
 
     private var installLine: String {
         if model.runningGames[game.appid] != nil { return T("cover.running") }
         guard let installed = game.installed else { return T("cover.notInstalled") }
-        return installed.isFullyInstalled ? T("cover.installed") : T("cover.installing", 0)
+        return installed.isFullyInstalled ? T("cover.installed") : T("cover.installing", Int((installed.downloadFraction ?? 0) * 100))
     }
 }

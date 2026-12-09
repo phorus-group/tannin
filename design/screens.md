@@ -22,7 +22,7 @@ Main window
     Library   Games, Installed
     Stores    Steam
     Manage    Bottles
-  Toolbar     Add Game…, Search games
+  Toolbar     Add Game, Search games
   Pages       Games, Installed, Game page, Steam, Bottles, Bottle page
   Sheets      Add game, How joining works, Log, New bottle
   Alert       Delete bottle
@@ -84,9 +84,9 @@ reached, so a setup that is quit continues at that step.
 | `setup.engine.verifying` | Full bar, a small spinner and `setup.engine.verifying`, then `setup.engine.unpacking` | None | `setup.engine.done` |
 | `setup.engine.done` | Check symbol and `setup.engine.done` | Continue | `setup.steam.offer` |
 | `setup.engine.network` | Error banner `setup.engine.network.*`, the bar in grey at the point it stopped | Cancel, Try Again | Resumes the download |
-| `setup.engine.disk` | Error banner `setup.engine.disk.*` with Open Storage Settings… | Cancel, Try Again | Restarts the download |
+| `setup.engine.disk` | Error banner `setup.engine.disk.*` with Open Storage Settings | Cancel, Try Again | Restarts the download |
 | `setup.engine.checksum` | Error banner `setup.engine.check.*` | Cancel, Download Again | Starts the download over |
-| `setup.engine.blocked` | Warning banner `setup.engine.blocked.*` with the file name and Open Privacy & Security… | Check Again | `setup.engine.done` when the file opens |
+| `setup.engine.blocked` | Warning banner `setup.engine.blocked.*` with the file name and Open Privacy & Security | Check Again | `setup.engine.done` when the file opens |
 | `setup.steam.offer` | `setup.steam.offer.*` | Not Now, Install Steam | `setup.done` or `setup.steam.installing` |
 | `setup.steam.installing` | Five steps, done ones with a green check, the running one in bold with the first start note and the run time, a progress bar | Cancel | `setup.steam.signIn` |
 | `setup.steam.restarted` | As above with the info banner `setup.steam.restarted` | Cancel | `setup.steam.signIn` |
@@ -105,8 +105,8 @@ Show the Steam window brings the Steam window to the front and does not skip the
 
 The sidebar is `Size.sidebarWidth` on `Palette.sidebar`. A row has a symbol, a title, and for
 Steam a second line with a dot, green for running and grey otherwise. The selected row has an
-`accent` tinted fill and an `accent` symbol. The toolbar has Add Game… and the search field on the
-right. Command-F puts the cursor in the search field, Command-N opens Add Game….
+`accent` tinted fill and an `accent` symbol. The toolbar has Add Game and the search field on the
+right. Command-F puts the cursor in the search field, Command-N opens Add Game.
 
 Banners sit under the toolbar above the page and stay until their cause is gone.
 
@@ -178,7 +178,7 @@ per-game file.
 | State | Shows |
 |---|---|
 | `addGame.list` | Segmented control All Games and From a File, a search field, `addGame.search.hint`, and a list of rows with a small cover, name, status badge, the anti-cheat line `addGame.row.anticheat.*`, `addGame.row.owned` or Open Store Page, and a chevron. Not supported rows have no Open Store Page. A click or Return on a row opens `addGame.game`, or `game.notSupported.*` for a Not supported game |
-| `addGame.program` | `addGame.program.body`, a dashed drop area with Choose File… and `addGame.program.drop`, and the bottle menu with New Bottle… first. Add stays disabled until a file is chosen |
+| `addGame.program` | `addGame.program.body`, a dashed drop area with Choose File and `addGame.program.drop`, and the bottle menu with New Bottle first. Add stays disabled until a file is chosen |
 
 Escape closes the sheet.
 
@@ -260,7 +260,7 @@ pack of `docs/implementation-plan.md` is.
 | Menu | Items |
 |---|---|
 | Tannin | About Tannin, Check for Updates…, Settings… with Command-Comma, Hide Tannin, Quit Tannin with Command-Q |
-| File | Add Game… with Command-N, Run Windows Program… with Command-O, Close Window with Command-W |
+| File | Add Game with Command-N, Run Windows Program… with Command-O, Close Window with Command-W |
 | Edit | The standard items |
 | View | Show Sidebar with Control-Command-S, Games with Command-1, Installed with Command-2, Steam with Command-3, Bottles with Command-4 |
 | Game | Play with Command-Return, Stop with Command-period, Show Log with Command-L, Open Friends List |
