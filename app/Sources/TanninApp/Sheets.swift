@@ -5,25 +5,25 @@ import UniformTypeIdentifiers
 struct AddGameSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State private var tab = 0
     @State private var query = ""
     @State private var file: URL?
     @State private var bottleName = ""
     @State private var choosing = false
 
     var body: some View {
+        @Bindable var model = model
         VStack(alignment: .leading, spacing: Space.l) {
             Text(T("addGame.title")).font(TypeStyle.title).accessibilityAddTraits(.isHeader)
-            Picker("", selection: $tab) {
+            Picker("", selection: $model.addGameTab) {
                 Text(T("addGame.tab.list")).tag(0)
                 Text(T("addGame.tab.program")).tag(1)
             }
             .pickerStyle(.segmented).labelsHidden()
-            if tab == 0 { list } else { program }
+            if model.addGameTab == 0 { list } else { program }
             HStack {
                 Spacer()
                 Button(T("addGame.cancel")) { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
-                if tab == 1 {
+                if model.addGameTab == 1 {
                     Button(T("addGame.program.add")) { add() }.buttonStyle(PrimaryButtonStyle()).disabled(file == nil).keyboardShortcut(.defaultAction)
                 }
             }

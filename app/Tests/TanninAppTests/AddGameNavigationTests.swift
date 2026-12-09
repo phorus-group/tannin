@@ -11,4 +11,12 @@ final class AddGameNavigationTests: XCTestCase {
         XCTAssertFalse(model.addGameOpen)
         XCTAssertEqual(model.page, .storeGame(730))
     }
+
+    @MainActor
+    func testRunWindowsProgramOpensAddGameOnFromAFile() {
+        let model = AppModel(paths: TanninPaths(home: FileManager.default.temporaryDirectory.appending(path: "addgame-\(UUID().uuidString)")), startServices: false)
+        model.runWindowsProgram()
+        XCTAssertTrue(model.addGameOpen)
+        XCTAssertEqual(model.addGameTab, 1)
+    }
 }

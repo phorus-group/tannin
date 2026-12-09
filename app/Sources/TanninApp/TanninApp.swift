@@ -14,11 +14,13 @@ struct TanninApp: App {
         .defaultSize(width: Size.windowDefault.width, height: Size.windowDefault.height)
         .windowToolbarStyle(.unified(showsTitle: false))
         .commands {
+            SidebarCommands()
             CommandGroup(after: .appInfo) {
                 Button(T("menu.checkUpdates")) { updater.checkForUpdates(nil) }
             }
             CommandGroup(replacing: .newItem) {
                 Button(T("toolbar.addGame")) { model.addGameOpen = true }.keyboardShortcut("n")
+                Button(T("menu.runProgram")) { model.runWindowsProgram() }.keyboardShortcut("o")
             }
             CommandGroup(after: .sidebar) {
                 Button(T("sidebar.games")) { model.page = .games }.keyboardShortcut("1")

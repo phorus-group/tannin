@@ -30,7 +30,7 @@ struct MainView: View {
         }
         .tint(Palette.accent.color)
         .frame(minWidth: Size.windowMin.width, minHeight: Size.windowMin.height)
-        .sheet(isPresented: $model.addGameOpen) { AddGameSheet() }
+        .sheet(isPresented: $model.addGameOpen, onDismiss: { model.addGameTab = 0 }) { AddGameSheet() }
         .sheet(isPresented: $model.newBottleOpen) { NewBottleSheet() }
         .sheet(isPresented: $model.friendsSheetOpen) { FriendsSheet() }
         .sheet(isPresented: Binding(get: { model.logSubject != nil }, set: { if !$0 { model.logSubject = nil } })) { LogSheet() }
