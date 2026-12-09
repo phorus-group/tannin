@@ -74,8 +74,14 @@ These are the steps of Apple's page [Safely open apps on your Mac](https://suppo
 macOS then keeps the application as an exception, and it opens with a double-click. A Mac that an
 employer set to allow App Store apps only will not run tannin.
 
-The releases will be signed with one self-signed certificate. Its SHA-1 will be published here, so
-that a download can be checked against it.
+The releases will be signed with one self-signed certificate, "Tannin Code Signing", with this SHA-1:
+
+```text
+E4A3BD8BEB15FB0AF94C9D413C88A1198D1B0B01
+```
+
+To check a download, run `codesign -d -r- /Applications/Tannin.app`. The line it prints ends with
+`certificate root = H"e4a3bd8beb15fb0af94c9d413c88a1198d1b0b01"`, the same SHA-1 in lower case.
 
 With Homebrew, the application will install from the tap of the
 [homebrew-tap](https://github.com/tannin-app/homebrew-tap) repository:
