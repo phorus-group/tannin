@@ -606,18 +606,18 @@ The Help menu item follows Apple's "Photos Quick Tour" in the Help menu of Photo
 | `tour.library.title` | Games |
 | `tour.library.body` | The badge on each cover shows how well the game runs. |
 | `tour.addGame.title` | Add game |
-| `tour.addGame.body` | It lists every game with how well it runs. |
+| `tour.addGame.body` | Look up games you don't own yet. |
 | `tour.play.title` | Play with friends |
 | `tour.play.body` | Host a game here, then send invites from the friends list. |
 | `tour.steam.title` | Steam |
-| `tour.steam.body` | Steam runs in a bottle of its own. |
+| `tour.steam.body` | Open Steam from this page. |
 | `tour.steam.missing` | Install Steam here to see your Steam games. |
 | `tour.bottles.title` | Bottles |
 | `tour.bottles.body` | Programs you add from a file run in a bottle. |
 | `tour.menuBar.title` | Show Tannin in the menu bar |
 | `tour.menuBar.body` | Start games from the menu bar while the Tannin window is closed. |
 | `tour.macApps.title` | Keep games and Steam in Applications |
-| `tour.macApps.body` | Then open games and Steam from Spotlight. |
+| `tour.macApps.body` | With this on, games and Steam open from Spotlight. |
 
 ## About window
 
