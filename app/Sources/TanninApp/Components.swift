@@ -1,4 +1,5 @@
 import SwiftUI
+import TanninKit
 
 struct PrimaryButtonStyle: ButtonStyle {
     var large = false
@@ -173,26 +174,26 @@ struct StepRow: View {
 struct Cover: View {
     let name: String
     let hue: Double
+    var appid: Int? = nil
     var art: URL? = nil
     var width: CGFloat = Size.coverWidth
     var height: CGFloat = Size.coverHeight
     var dimmed = false
+    @State private var image: NSImage?
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            LinearGradient(colors: [Color(hue: hue, saturation: 0.45, brightness: 0.55), Color(hue: hue, saturation: 0.6, brightness: 0.18)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            if width >= Size.coverWidth / 2 {
-                Text(name)
-                    .font(.system(size: width / 8, weight: .heavy))
-                    .foregroundStyle(.white.opacity(0.92))
-                    .padding(Space.m)
-                    .lineLimit(3)
-            }
-            if let art {
-                AsyncImage(url: art) { phase in
-                    if let image = phase.image { image.resizable().aspectRatio(contentMode: .fill) }
+            if let image = image ?? appid.flatMap(CoverArtStore.shared.cached) {
+                Image(nsImage: image).resizable().aspectRatio(contentMode: .fill).frame(width: width, height: height)
+            } else {
+                LinearGradient(colors: [Color(hue: hue, saturation: 0.45, brightness: 0.55), Color(hue: hue, saturation: 0.6, brightness: 0.18)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                if width >= Size.coverWidth / 2 {
+                    Text(name)
+                        .font(.system(size: width / 8, weight: .heavy))
+                        .foregroundStyle(.white.opacity(0.92))
+                        .padding(Space.m)
+                        .lineLimit(3)
                 }
-                .frame(width: width, height: height)
             }
         }
         .frame(width: width, height: height)
@@ -200,6 +201,38 @@ struct Cover: View {
         .saturation(dimmed ? 0 : 1)
         .opacity(dimmed ? 0.55 : 1)
         .accessibilityHidden(true)
+        .task(id: CoverKey(appid: appid, art: art)) { image = await CoverArtStore.shared.image(appid: appid, local: art) }
+    }
+}
+
+private struct CoverKey: Hashable { let appid: Int?; let art: URL? }
+
+@MainActor
+final class CoverArtStore {
+    static let shared = CoverArtStore()
+    private let art = SteamCoverArt(paths: TanninPaths())
+    private var images: [Int: NSImage] = [:]
+    private var loading: [Int: Task<NSImage?, Never>] = [:]
+    private var missing: Set<Int> = []
+
+    func cached(_ appid: Int) -> NSImage? { images[appid] }
+
+    func image(appid: Int?, local: URL?) async -> NSImage? {
+        if let local, let image = NSImage(contentsOf: local) {
+            if let appid { images[appid] = image }
+            return image
+        }
+        guard let appid, !missing.contains(appid) else { return nil }
+        if let image = images[appid] { return image }
+        let task = loading[appid] ?? Task { [art] in
+            guard let file = await art.file(appid: appid) else { return nil }
+            return NSImage(contentsOf: file)
+        }
+        loading[appid] = task
+        let image = await task.value
+        loading[appid] = nil
+        if let image { images[appid] = image } else { missing.insert(appid) }
+        return image
     }
 }
 
