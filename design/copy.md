@@ -536,8 +536,8 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `settings.general.showUnsupported` | Show unsupported games |
 | `settings.general.startSteam` | Start Steam when Tannin opens |
 | `settings.general.quitSteam` | Quit Steam when Tannin quits |
-| `settings.general.iconFrame` | Mark the Dock icons of Windows programs |
-| `settings.general.iconFrame.hint` | Programs that are already open change the next time you open them. |
+| `settings.general.iconFrame` | Show a Tannin frame on Windows program icons |
+| `settings.general.iconFrame.hint` | Icons change after you quit and reopen a program. |
 | `settings.general.macApps` | Keep games and Steam in Applications |
 | `settings.general.macApps.hint` |  |
 | `settings.general.menuBar` | Show Tannin in the menu bar |
