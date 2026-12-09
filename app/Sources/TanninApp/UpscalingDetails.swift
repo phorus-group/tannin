@@ -33,9 +33,9 @@ struct UpscalingDetailsSheet: View {
          (T("metalFX.details.render"), size(d.width / 2, d.height / 2)),
          (T("metalFX.details.output"), size(d.width, d.height)),
          (T("metalFX.details.time"), T("metalFX.details.ms", String(format: "%.2f", d.milliseconds))),
-         (T("metalFX.details.rule"), T("metalFX.details.rule.mac", String(format: "%.2f", d.limit))),
+         (T("metalFX.details.limit.mac"), T("metalFX.details.ms", String(format: "%.2f", d.limit))),
          (T("metalFX.details.decision"), T(d.on ? "metalFX.details.on" : "metalFX.details.off")),
-         (T("metalFX.details.byHand"), d.changedByHand ? T(d.on ? "metalFX.details.byHand.off" : "metalFX.details.byHand.on") : T("metalFX.details.byHand.no"))]
+         (T("metalFX.details.byHand"), d.changedByHand ? T("metalFX.details.byHand.yes") : T("metalFX.details.byHand.no"))]
     }
 
     static func rows(_ d: MetalFXUpscaling.GameDetails) -> [(String, String)] {
@@ -49,16 +49,16 @@ struct UpscalingDetailsSheet: View {
         ]
         if let output = d.output { rows.append((T("metalFX.details.output"), output.replacingOccurrences(of: "x", with: " × "))) }
         for (index, run) in d.runs.enumerated() {
-            rows.append((T("metalFX.details.run", String(index + 1)),
-                         T("metalFX.details.run.value", fps(run[0]), fps(run[3]), fps(run[1]), fps(run[2]))))
+            rows.append((T("metalFX.details.run.with", String(index + 1)), T("metalFX.details.fps2", fps(run[0]), fps(run[3]))))
+            rows.append((T("metalFX.details.run.without", String(index + 1)), T("metalFX.details.fps2", fps(run[1]), fps(run[2]))))
         }
         if let with = d.with, let without = d.without {
             rows.append((T("metalFX.details.with"), T("metalFX.details.fps", fps(with))))
             rows.append((T("metalFX.details.without"), T("metalFX.details.fps", fps(without))))
         }
-        rows.append((T("metalFX.details.rule"), T("metalFX.details.rule.game")))
+        rows.append((T("metalFX.details.limit.game"), T("metalFX.details.limit.game.value")))
         rows.append((T("metalFX.details.decision"), d.turnedOn.map { T($0 ? "metalFX.details.on" : "metalFX.details.off") } ?? T("metalFX.details.notCompared")))
-        rows.append((T("metalFX.details.byHand"), d.setByHand.map { T($0 ? "metalFX.details.byHand.on" : "metalFX.details.byHand.off") } ?? T("metalFX.details.byHand.no")))
+        rows.append((T("metalFX.details.byHand"), d.setByHand.map { _ in T("metalFX.details.byHand.yes") } ?? T("metalFX.details.byHand.no")))
         return rows
     }
 
