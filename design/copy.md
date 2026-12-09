@@ -311,7 +311,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `game.details.bottle` | Bottle |
 | `game.details.graphics` | Graphics |
 | `game.details.graphics.value` | %@ for Direct3D %@ |
-| `game.macApp` | Add to Applications |
+| `game.macApp` | Keep in Applications |
 
 ## Game page, not supported
 
@@ -404,7 +404,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `steam.info.untested` | This Steam version is untested. |
 | `steam.info.bottle` | Bottle |
 | `steam.info.games` | Games installed |
-| `steam.macApp` | Add to Applications |
+| `steam.macApp` | Keep in Applications |
 
 ## Steam page, error
 
@@ -537,9 +537,9 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `settings.general.startSteam` | Start Steam when Tannin opens |
 | `settings.general.quitSteam` | Quit Steam when Tannin quits |
 | `settings.general.iconFrame` | Frame the icons of Windows programs |
-| `settings.general.iconFrame.hint` | Windows programs get a Tannin frame in the Dock and the app switcher the next time they open. |
-| `settings.general.macApps` | Add games and Steam to Applications |
-| `settings.general.macApps.hint` | You can open them from Launchpad or Spotlight. |
+| `settings.general.iconFrame.hint` | The frame shows in the Dock and the app switcher the next time a program opens. |
+| `settings.general.macApps` | Keep games and Steam in Applications |
+| `settings.general.macApps.hint` |  |
 | `settings.general.menuBar` | Show Tannin in the menu bar |
 | `settings.general.menuBar.hint` | Tannin keeps running in the menu bar when you close its window. |
 | `settings.general.dock` | Show Tannin in the Dock |
@@ -585,7 +585,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | Key | Text |
 |---|---|
 | `menuBar.recent` | Recently Played |
-| `menuBar.play` | Play |
+| `menuBar.play` | Installed Games |
 | `menuBar.openSteam` | Open Steam |
 | `menuBar.open` | Open Tannin |
 | `menuBar.settings` | Settings… |
