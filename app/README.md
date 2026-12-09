@@ -17,6 +17,8 @@ and starts the games. The bundle id is `app.tannin.Tannin`.
   - [Bottles](#bottles)
   - [Adding a game or a program](#adding-a-game-or-a-program)
   - [Settings](#settings)
+  - [The menu bar icon](#the-menu-bar-icon)
+  - [Apps in Applications](#apps-in-applications)
   - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Using the command line tool](#using-the-command-line-tool)
 - [Where the files are](#where-the-files-are)
@@ -57,12 +59,12 @@ go to the end of the list, or are hidden with a setting.
 | Part | What it does |
 |---|---|
 | Install | Opens Steam's install window for the game |
-| Play | Quits Steam and starts the game with `steam.exe -silent -applaunch <app id>` |
+| Play | Starts the game with `steam.exe -silent -applaunch <app id>`, after a Steam restart when the running Steam has other settings than the game needs |
 | Stop | Ends the processes whose command line has the game's folder |
 | Compatibility | Whether the game runs, from its game file, and a button to report a problem |
 | Anti-cheat | The game's anti-cheat, and whether it runs in the kernel |
 | Online with friends | Play with Friends starts the game with msync and opens Steam's window. Open Friends List opens Steam's friends list. |
-| Details | The store, the size on disk, the bottle and the graphics layer of the game file |
+| Details | The store, the size on disk, the bottle and the graphics layer of the game file, and for an installed game that can run, the Show in Applications switch |
 | More | Show Game Files in Finder, Show Log, Open Bottle, Open Store Page, Report a Problem, Uninstall in Steam |
 
 A game with kernel-level anti-cheat shows why it is not supported in place of the buttons.
@@ -70,8 +72,9 @@ A game with kernel-level anti-cheat shows why it is not supported in place of th
 ### Steam
 
 The Steam page opens or quits Steam, shows the number of installed games, and has Repair Steam,
-which runs the Steam install again in the same bottle. A warning with a Quit button shows while
-Steam for Mac is open, because the two clients cannot both connect.
+which runs the Steam install again in the same bottle. Its Show in Applications switch is for
+Steam's app in Applications. A warning with a Quit button shows while Steam for Mac is open, because
+the two clients cannot both connect.
 
 ### Bottles
 
@@ -81,7 +84,8 @@ a name and a Windows version. A bottle's page has:
 - Run Program, for an `.exe`, `.msi` or `.bat` file.
 - Show in Finder.
 - The Windows version, the engine, the size and the folder of the bottle.
-- High resolution, which gives games the full resolution of the Retina display.
+- Use high-resolution mode, on by default, which gives programs the full pixels of the Retina
+  display and sets the Windows scale to match the screen, so they draw sharp at their normal size.
 - Delete, after a confirmation.
 
 ### Adding a game or a program
@@ -98,7 +102,10 @@ a bottle the user picks.
 | General | Show unsupported games | Shows or hides the games with kernel-level anti-cheat in the library |
 | General | Start Steam when Tannin opens | Opens the Steam window when Tannin starts and Steam is installed and not running. On by default |
 | General | Quit Steam when Tannin quits | Closes Steam when Tannin quits. Off by default |
-| General | Frame the icons of Windows programs | Sets `TANNIN_ICON_FRAME` for the Windows programs Tannin starts, which draws a Tannin frame around their Dock icon. On by default |
+| General | Frame the icons of Windows programs | Sets `TANNIN_ICON_FRAME` for the Windows programs Tannin starts, which draws a Tannin frame around their Dock icon, and draws the same frame on the icons of the apps in Applications. On by default |
+| General | Show games and stores in Applications | Keeps an app in Applications for each installed game and for Steam, unless the game's or Steam's own switch is off. On by default |
+| General | Show Tannin in the menu bar | Shows the Tannin icon in the menu bar, and keeps Tannin running when its window closes. Off by default |
+| General | Show Tannin in the Dock | Off, Tannin has no Dock icon while it has no window open. Only with the menu bar icon on. On by default |
 | Engine | Reinstall Engine | Opens the setup window at the checks page |
 | Engine | View Source Code | Opens the releases page, where each engine has its source |
 | Updates | Check for Tannin updates automatically | Lets Sparkle look for a new Tannin once a day. On by default |
@@ -116,10 +123,34 @@ log.
 | Keys | What they do |
 |---|---|
 | Command-N | Add Game |
+| Command-O | Run Windows Program |
+| Control-Command-S | Show or hide the sidebar |
 | Command-1 to Command-4 | Games, Installed, Steam, Bottles |
 | Command-Return | Play the game of the open page |
 | Command-Period | Stop the game of the open page |
 | Command-L | Show the log |
+
+### The menu bar icon
+
+With Show Tannin in the menu bar on, the icon's menu has Recently Played, the last three installed
+games played by Steam's last played date, Play with every installed game that can run, Open Steam,
+Open Tannin, Settings and Quit Tannin. Closing the main window keeps Tannin running. With Show
+Tannin in the Dock off, Tannin uses the accessory activation policy while no window is open, so it
+has no Dock icon and is not in the app switcher, and the regular policy while a window is open, so
+the window has the menu bar and the app switcher.
+
+### Apps in Applications
+
+Tannin keeps one app in `~/Applications/Tannin` for each installed game that can run and one for
+Steam, each made by `MacAppStub` with the bundle id `app.tannin.stub.<library id>`. An app opens a
+`tannin://` link with the install's token through `open -g`. Tannin plays a Steam game for its link,
+opens Steam for `tannin://open/launcher/steam`, and shows the game's page for a link without the
+token or for a game that is not installed. Tannin writes, renames and removes the apps when it
+reads the library and when a switch changes, and does not change other apps in the folder.
+
+An app's icon is the program's own icon, found by `PEIcon` in the game's folder, or the store
+cover cut square, or `steam.exe`'s icon for Steam. With Frame the icons of Windows programs on, it
+is drawn in the frame that the engine draws around a program's Dock icon, and plain with it off.
 
 ## Using the command line tool
 
@@ -166,9 +197,11 @@ Everything Tannin writes is in `~/Library/Application Support/Tannin`, or in the
 | `downloads/` | Downloads |
 | `logs/` | The logs |
 
+The apps for games and stores are in `~/Applications/Tannin`.
+
 | Variable | What it does |
 |---|---|
-| `TANNIN_HOME` | Uses another folder in place of `~/Library/Application Support/Tannin` |
+| `TANNIN_HOME` | Uses another folder in place of `~/Library/Application Support/Tannin`, and `Applications/Tannin` in it in place of `~/Applications/Tannin` |
 | `TANNIN_ENGINE_MANIFEST` | Uses another engine manifest in place of the one in the bundle |
 
 ## Building

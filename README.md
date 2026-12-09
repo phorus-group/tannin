@@ -52,6 +52,12 @@ also to play online with friends who are on Windows.
 - Marks games with kernel-level anti-cheat as not supported before they are downloaded.
 - Draws a frame around the Dock icon of each Windows program it runs, to tell it apart from a Mac
   app. A setting turns the frame off.
+- Names a Windows program in the Dock and the app switcher the way Windows names its taskbar
+  button, and gives all the processes of one program one Dock tile.
+- Puts an app for each installed game and for Steam in `~/Applications/Tannin`, so they open from
+  Spotlight and the Apps view of macOS, with the same frame as in the Dock.
+- Can keep running in the menu bar, with or without its Dock icon, with a menu to play the recent
+  and installed games and to open Steam.
 - Updates itself through Sparkle.
 
 The application also has a command line tool, `tannin`, for bottles, engines, recipes and the Epic
@@ -108,11 +114,19 @@ Tannin writes the engines, the bottles, the downloads and the logs to
 The library shows the games of the signed-in Steam account. A game that is not installed has an
 Install button, which opens Steam's own install dialog. An installed game has two ways to start:
 
-- Play quits Steam and starts it again without its window, with `steam.exe -silent -applaunch <app id>`.
+- Play starts the game with `steam.exe -silent -applaunch <app id>`. When the running Steam has
+  other settings than the game needs, Tannin restarts Steam first.
 - Play with Friends starts the game with msync and opens the Steam window for the friends list
   and invites.
 
 A running game has a Stop button, which ends the processes of the game's folder.
+
+A game also starts from outside the window. Its app in `~/Applications/Tannin` starts it as Play
+does, with Tannin in the background. A setting turns these apps off, and a game's page and the
+Steam page each have their own switch. With Show Tannin in the menu bar on in Settings, the Tannin
+icon in the menu bar lists the games played last and every installed game, and closing the window
+keeps Tannin running there. Show Tannin in the Dock off then keeps Tannin out of the Dock while it
+has no window open.
 
 ## How it works
 
@@ -123,6 +137,13 @@ The engine is Wine from the [wine](https://github.com/tannin-app/wine) fork, bui
 on Apple silicon. [engine-build/README.md](engine-build/README.md) has its contents and its pins,
 and each release will have the exact source of every LGPL part next to the engine.
 
+The fork changes Wine's Mac driver for the Dock and for Steam. The Dock and the app switcher name a
+program from the FileDescription of its version resource, or from its file name when that is
+empty, as Windows names a taskbar button, and a helper whose name starts with its parent's name,
+such as Steam's web helper, shows as the parent. The processes of one program share one Dock tile.
+The views a program draws in its child windows are stacked in the Windows order of those windows,
+which is what lets the Steam store show inside Steam's window.
+
 The application reads `engine-manifest.json` in its bundle, which names the engine archive and its
 SHA-256. A download with another SHA-256 is deleted and refused.
 
@@ -131,6 +152,10 @@ SHA-256. A download with another SHA-256 is deleted and refused.
 A bottle is a Wine prefix, a folder with its own `C:` drive, registry and Windows version, and a
 `bottle.json` with its settings. Steam has its own bottle. Other programs go in bottles that the user
 makes on the Bottles page, with the Windows version of their choice.
+
+High-resolution mode, on by default for each bottle, gives Windows programs the full pixels of a
+Retina display and sets the Windows scale to match the screen, so they draw sharp at their normal
+size.
 
 ### Graphics
 
