@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Metal
 import MetalFX
 
@@ -10,7 +11,7 @@ public enum MetalFXUpscaling {
     public static let calibratingKey = "metalFXCalibrating"
     public static let keepVariable = "DXMT_METALFX_MEASURE_KEEP"
     public static let keepRatio = 0.97
-    public static let logicalScaleVariable = "WINE_LOGICAL_MODE_SCALE"
+    public static let logicalModeVariable = "WINE_LOGICAL_MODE"
     public static let variable = "DXMT_METALFX_SPATIAL_SWAPCHAIN"
     public static let measureVariable = "DXMT_METALFX_MEASURE"
     static let steamPrograms: Set<String> = ["steam.exe", "steamwebhelper.exe", "steamservice.exe"]
@@ -20,8 +21,11 @@ public enum MetalFXUpscaling {
         public var width: Int
         public var height: Int
         public var refreshRate: Int
-        public init(milliseconds: Double, width: Int, height: Int, refreshRate: Int) {
+        public var gpu: String
+        public var date: Date?
+        public init(milliseconds: Double, width: Int, height: Int, refreshRate: Int, gpu: String = "", date: Date? = nil) {
             self.milliseconds = milliseconds; self.width = width; self.height = height; self.refreshRate = refreshRate
+            self.gpu = gpu; self.date = date
         }
     }
 
@@ -39,12 +43,17 @@ public enum MetalFXUpscaling {
         return with >= without * keepRatio
     }
 
-    public static func parse(_ text: String) -> GameMeasurement? {
+    static func fields(_ text: String) -> [String: String] {
         var fields: [String: String] = [:]
-        for line in text.split(separator: "\n") {
+        for line in text.split(whereSeparator: \.isNewline) {
             let parts = line.split(separator: " ", maxSplits: 1).map(String.init)
-            if parts.count == 2 { fields[parts[0]] = parts[1].trimmingCharacters(in: .whitespaces) }
+            if parts.count == 2 { fields[parts[0]] = parts[1].trimmingCharacters(in: .whitespacesAndNewlines) }
         }
+        return fields
+    }
+
+    public static func parse(_ text: String) -> GameMeasurement? {
+        let fields = self.fields(text)
         if let full = fields["full"] { return .fullResolution(full) }
         guard let input = fields["input"], let output = fields["output"],
               let with = fields["on"].flatMap(Double.init), let without = fields["off"].flatMap(Double.init) else { return nil }
@@ -64,10 +73,13 @@ public enum MetalFXUpscaling {
     }
 
     public static func environment(libraryID: String, appid: Int, defaults: UserDefaults, supported: Bool, withFriends: Bool,
-                                   logicalScale: Double = 1) -> [String: String] {
+                                   logicalMode: Bool = false) -> [String: String] {
         guard isOn(libraryID, defaults: defaults, supported: supported) else { return [:] }
         var env = [variable: "auto"]
-        if logicalScale > 1 { env[logicalScaleVariable] = String(format: "%g", logicalScale) }
+        if logicalMode {
+            env[logicalModeVariable] = "1"
+            env["WINE_COMPATDB"] = "exe=steam:\(appid);dpi_aware=false"
+        }
         if !withFriends, isCalibrating(libraryID, defaults: defaults) {
             env[measureVariable] = "C:\\tannin\\metalfx\\\(appid)"
             env[keepVariable] = String(keepRatio)
@@ -80,23 +92,43 @@ public enum MetalFXUpscaling {
         return (wanted ?? settings.renderer) == .dxmt
     }
 
+    private static let supportCache = OSAllocatedUnfairLock(initialState: [String: Bool]())
+
+    public static func engineSupports(engineDir: URL) -> Bool {
+        let dll = engineDir.appending(path: "lib/wine/dxgi/dxmt/x86_64-windows/d3d11.dll")
+        let modified = (try? dll.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?.timeIntervalSince1970 ?? 0
+        let key = "\(dll.path)@\(modified)"
+        if let known = supportCache.withLock({ $0[key] }) { return known }
+        let found = (try? Data(contentsOf: dll, options: .mappedIfSafe))?.range(of: Data(keepVariable.utf8)) != nil
+        supportCache.withLock { $0[key] = found }
+        return found
+    }
+
     public static func folder(bottle: URL, appid: Int) -> URL {
         bottle.appending(path: "drive_c/tannin/metalfx/\(appid)")
     }
 
     @discardableResult
-    public static func collect(appid: Int, libraryID: String, bottle: URL, defaults: UserDefaults) -> GameMeasurement? {
+    public static func collect(appid: Int, libraryID: String, bottle: URL, defaults: UserDefaults, context: GameContext? = nil) -> GameMeasurement? {
         let folder = folder(bottle: bottle, appid: appid)
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
         let readings = files.filter { !steamPrograms.contains($0.deletingPathExtension().lastPathComponent.lowercased()) }
-            .compactMap { (try? String(contentsOf: $0, encoding: .utf8)).flatMap(parse) }
+            .compactMap { file -> (text: String, measurement: GameMeasurement)? in
+                guard let text = try? String(contentsOf: file, encoding: .utf8), let measurement = parse(text) else { return nil }
+                return (text.split(whereSeparator: \.isNewline).joined(separator: "\n") + "\n", measurement)
+            }
         for file in files { try? FileManager.default.removeItem(at: file) }
-        guard let found = readings.first(where: { choice(for: $0) != nil }) ?? readings.first else { return nil }
+        guard let found = readings.first(where: { choice(for: $0.measurement) != nil }) ?? readings.first else { return nil }
+        var stored = found.text
+        if let context {
+            stored += "date \(context.date.timeIntervalSince1970)\nengine \(context.engine)\ngpu \(context.gpu)\n"
+            stored += "screen \(context.screen)\nrefresh \(context.refreshRate)\n"
+        }
         var all = defaults.dictionary(forKey: gameMeasurementsKey) as? [String: String] ?? [:]
-        all[libraryID] = text(found)
+        all[libraryID] = stored
         defaults.set(all, forKey: gameMeasurementsKey)
         stopCalibration(libraryID, defaults: defaults)
-        return found
+        return found.measurement
     }
 
     public static func setOverride(_ libraryID: String, on: Bool, defaults: UserDefaults) {
@@ -124,6 +156,101 @@ public enum MetalFXUpscaling {
         calibrating(defaults).contains(libraryID)
     }
 
+    public struct MacResult: Equatable, Sendable {
+        public var milliseconds: Double
+        public var on: Bool
+    }
+
+    public struct GameResult: Equatable, Sendable {
+        public var with: Double
+        public var without: Double
+        public var turnedOn: Bool?
+        public init(with: Double, without: Double, turnedOn: Bool?) {
+            self.with = with; self.without = without; self.turnedOn = turnedOn
+        }
+    }
+
+    public static func macResult(defaults: UserDefaults) -> MacResult? {
+        macDetails(defaults: defaults).map { MacResult(milliseconds: $0.milliseconds, on: $0.on) }
+    }
+
+    public struct MacDetails: Equatable, Sendable {
+        public var date: Date?
+        public var gpu: String
+        public var width: Int
+        public var height: Int
+        public var refreshRate: Int
+        public var milliseconds: Double
+        public var limit: Double
+        public var on: Bool
+        public var changedByHand: Bool
+    }
+
+    public struct GameContext: Equatable, Sendable {
+        public var date: Date
+        public var engine: String
+        public var gpu: String
+        public var screen: String
+        public var refreshRate: Int
+        public init(date: Date, engine: String, gpu: String, screen: String, refreshRate: Int) {
+            self.date = date; self.engine = engine; self.gpu = gpu; self.screen = screen; self.refreshRate = refreshRate
+        }
+    }
+
+    public struct GameDetails: Equatable, Sendable {
+        public var date: Date?
+        public var engine: String?
+        public var gpu: String?
+        public var screen: String?
+        public var refreshRate: Int?
+        public var input: String
+        public var output: String?
+        public var runs: [[Double]]
+        public var with: Double?
+        public var without: Double?
+        public var turnedOn: Bool?
+        public var setByHand: Bool?
+    }
+
+    public static func macDetails(defaults: UserDefaults) -> MacDetails? {
+        guard let m = macMeasurement(defaults: defaults) else { return nil }
+        let on = choice(for: m)
+        let setting = defaults.object(forKey: settingKey) as? Bool ?? on
+        return MacDetails(date: m.date, gpu: m.gpu, width: m.width, height: m.height, refreshRate: m.refreshRate,
+                          milliseconds: m.milliseconds, limit: 100 / Double(max(m.refreshRate, 1)), on: on, changedByHand: setting != on)
+    }
+
+    public static func gameDetails(_ libraryID: String, defaults: UserDefaults) -> GameDetails? {
+        guard let text = (defaults.dictionary(forKey: gameMeasurementsKey) as? [String: String])?[libraryID],
+              let measurement = parse(text) else { return nil }
+        let fields = self.fields(text)
+        let runs = text.split(whereSeparator: \.isNewline).compactMap { line -> [Double]? in
+            let parts = line.split(separator: " ")
+            guard parts.first == "run" else { return nil }
+            let values = parts.dropFirst().compactMap { Double($0) }
+            return values.count == 4 ? values : nil
+        }
+        var details = GameDetails(date: fields["date"].flatMap(Double.init).map(Date.init(timeIntervalSince1970:)),
+                                  engine: fields["engine"], gpu: fields["gpu"], screen: fields["screen"],
+                                  refreshRate: fields["refresh"].flatMap { Int($0) }, input: "", output: nil, runs: runs,
+                                  with: nil, without: nil, turnedOn: choice(for: measurement), setByHand: overrides(defaults)[libraryID])
+        switch measurement {
+        case .fullResolution(let size):
+            details.input = size
+        case .upscaled(let with, let without, let input, let output):
+            details.input = input
+            details.output = output
+            details.with = with
+            details.without = without
+        }
+        return details
+    }
+
+    public static func gameResult(_ libraryID: String, defaults: UserDefaults) -> GameResult? {
+        guard let d = gameDetails(libraryID, defaults: defaults), let with = d.with, let without = d.without else { return nil }
+        return GameResult(with: with, without: without, turnedOn: d.setByHand == nil ? d.turnedOn : nil)
+    }
+
     public static func isSetByHand(_ libraryID: String, defaults: UserDefaults) -> Bool { overrides(defaults)[libraryID] != nil }
 
     public static func gameMeasurement(_ libraryID: String, defaults: UserDefaults) -> GameMeasurement? {
@@ -133,12 +260,14 @@ public enum MetalFXUpscaling {
     public static func macMeasurement(defaults: UserDefaults) -> MacMeasurement? {
         guard let d = defaults.dictionary(forKey: macMeasurementKey), let ms = d["milliseconds"] as? Double,
               let w = d["width"] as? Int, let h = d["height"] as? Int, let hz = d["refreshRate"] as? Int else { return nil }
-        return MacMeasurement(milliseconds: ms, width: w, height: h, refreshRate: hz)
+        return MacMeasurement(milliseconds: ms, width: w, height: h, refreshRate: hz, gpu: d["gpu"] as? String ?? "", date: d["date"] as? Date)
     }
 
     public static func save(_ measurement: MacMeasurement, defaults: UserDefaults) {
-        defaults.set(["milliseconds": measurement.milliseconds, "width": measurement.width, "height": measurement.height,
-                      "refreshRate": measurement.refreshRate], forKey: macMeasurementKey)
+        var stored: [String: Any] = ["milliseconds": measurement.milliseconds, "width": measurement.width, "height": measurement.height,
+                                     "refreshRate": measurement.refreshRate, "gpu": measurement.gpu]
+        if let date = measurement.date { stored["date"] = date }
+        defaults.set(stored, forKey: macMeasurementKey)
         defaults.set(choice(for: measurement), forKey: settingKey)
     }
 
@@ -177,7 +306,8 @@ public enum MetalFXUpscaling {
             if run >= 10 { times.append((buffer.gpuEndTime - buffer.gpuStartTime) * 1000) }
         }
         times.sort()
-        return MacMeasurement(milliseconds: times[times.count / 2], width: width, height: height, refreshRate: refreshRate)
+        return MacMeasurement(milliseconds: times[times.count / 2], width: width, height: height, refreshRate: refreshRate,
+                              gpu: device.name, date: Date())
     }
 
     private static func calibrating(_ defaults: UserDefaults) -> [String] {
@@ -186,13 +316,5 @@ public enum MetalFXUpscaling {
 
     private static func overrides(_ defaults: UserDefaults) -> [String: Bool] {
         defaults.dictionary(forKey: overridesKey) as? [String: Bool] ?? [:]
-    }
-
-    private static func text(_ measurement: GameMeasurement) -> String {
-        switch measurement {
-        case .fullResolution(let size): return "full \(size)\n"
-        case .upscaled(let with, let without, let input, let output):
-            return "input \(input)\noutput \(output)\non \(with)\noff \(without)\n"
-        }
     }
 }

@@ -35,6 +35,9 @@ final class MetalFXUpscalingTests: XCTestCase {
         XCTAssertEqual(MetalFXUpscaling.parse("input 1728x1117\noutput 3456x2234\non 132.4\noff 190.2\n"),
                        .upscaled(with: 132.4, without: 190.2, input: "1728x1117", output: "3456x2234"))
         XCTAssertEqual(MetalFXUpscaling.parse("full 3456x2234\n"), .fullResolution("3456x2234"))
+        XCTAssertEqual(MetalFXUpscaling.parse("input 1728x1117\r\noutput 3456x2234\r\non 59.3\r\noff 59.9\r\nruns 2\r\n"),
+                       .upscaled(with: 59.3, without: 59.9, input: "1728x1117", output: "3456x2234"),
+                       "DXMT writes the file in text mode, with Windows line ends")
         XCTAssertNil(MetalFXUpscaling.parse("on 1\n"))
     }
 
@@ -93,15 +96,14 @@ final class MetalFXUpscalingTests: XCTestCase {
         XCTAssertEqual(MetalFXUpscaling.environment(libraryID: id, appid: 10, defaults: defaults, supported: true, withFriends: false), measuring)
 
         XCTAssertEqual(MetalFXUpscaling.environment(libraryID: id, appid: 10, defaults: defaults, supported: true, withFriends: true,
-                                                    logicalScale: 2),
-                       ["DXMT_METALFX_SPATIAL_SWAPCHAIN": "auto", "WINE_LOGICAL_MODE_SCALE": "2"])
-        XCTAssertEqual(MetalFXUpscaling.environment(libraryID: id, appid: 10, defaults: defaults, supported: true, withFriends: true,
-                                                    logicalScale: 1.5)["WINE_LOGICAL_MODE_SCALE"], "1.5")
+                                                    logicalMode: true),
+                       ["DXMT_METALFX_SPATIAL_SWAPCHAIN": "auto", "WINE_LOGICAL_MODE": "1",
+                        "WINE_COMPATDB": "exe=steam:10;dpi_aware=false"])
 
         MetalFXUpscaling.stopCalibration(id, defaults: defaults)
         XCTAssertFalse(MetalFXUpscaling.isCalibrating(id, defaults: defaults))
         XCTAssertEqual(MetalFXUpscaling.environment(libraryID: id, appid: 10, defaults: defaults, supported: true, withFriends: false,
-                                                    logicalScale: 2), [:], "a game without upscaling keeps the full mode")
+                                                    logicalMode: true), [:], "a game without upscaling keeps the full mode")
         XCTAssertEqual(MetalFXUpscaling.environment(libraryID: id, appid: 10, defaults: defaults, supported: true, withFriends: false), [:])
 
         MetalFXUpscaling.startCalibration(id, defaults: defaults)
@@ -126,6 +128,76 @@ final class MetalFXUpscalingTests: XCTestCase {
         XCTAssertTrue(MetalFXUpscaling.applies(entry: try entry("d3dmetal"), settings: settings, osMajor: 27))
         settings.renderer = .dxvk
         XCTAssertFalse(MetalFXUpscaling.applies(entry: nil, settings: settings, osMajor: 27))
+    }
+
+    func testOnlyAnEngineWhoseDXMTMeasuresGetsTheControls() throws {
+        let dll = bottle.appending(path: "engine/lib/wine/dxgi/dxmt/x86_64-windows/d3d11.dll")
+        XCTAssertFalse(MetalFXUpscaling.engineSupports(engineDir: bottle.appending(path: "engine")), "no DXMT at all")
+        try FileManager.default.createDirectory(at: dll.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("MZ DXMT_METALFX_SPATIAL_SWAPCHAIN d3d11.metalSpatialUpscaleFactor".utf8).write(to: dll)
+        XCTAssertFalse(MetalFXUpscaling.engineSupports(engineDir: bottle.appending(path: "engine")), "a DXMT that only knows the fixed factor")
+        try Data("MZ DXMT_METALFX_SPATIAL_SWAPCHAIN DXMT_METALFX_MEASURE_KEEP".utf8).write(to: dll)
+        XCTAssertTrue(MetalFXUpscaling.engineSupports(engineDir: bottle.appending(path: "engine")))
+    }
+
+    func testTheResultsSayWhatTheMeasurementDecided() throws {
+        XCTAssertNil(MetalFXUpscaling.macResult(defaults: defaults), "nothing before the first calibration")
+        MetalFXUpscaling.save(.init(milliseconds: 1.38, width: 3456, height: 2234, refreshRate: 120), defaults: defaults)
+        XCTAssertEqual(MetalFXUpscaling.macResult(defaults: defaults)?.milliseconds, 1.38)
+        XCTAssertEqual(MetalFXUpscaling.macResult(defaults: defaults)?.on, false)
+        defaults.set(true, forKey: MetalFXUpscaling.settingKey)
+        XCTAssertEqual(MetalFXUpscaling.macResult(defaults: defaults)?.on, false, "the result is what the calibration chose")
+        MetalFXUpscaling.save(.init(milliseconds: 0.5, width: 3456, height: 2234, refreshRate: 120), defaults: defaults)
+        XCTAssertEqual(MetalFXUpscaling.macResult(defaults: defaults)?.on, true)
+
+        let id = "steam:10"
+        XCTAssertNil(MetalFXUpscaling.gameResult(id, defaults: defaults))
+        MetalFXUpscaling.startCalibration(id, defaults: defaults)
+        try write("input 1728x1117\noutput 3456x2234\non 60.0\noff 58.8\nruns 2\n", appid: 10, program: "game.exe")
+        MetalFXUpscaling.collect(appid: 10, libraryID: id, bottle: bottle, defaults: defaults)
+        XCTAssertEqual(MetalFXUpscaling.gameResult(id, defaults: defaults), .init(with: 60, without: 58.8, turnedOn: true))
+        MetalFXUpscaling.setOverride(id, on: false, defaults: defaults)
+        XCTAssertEqual(MetalFXUpscaling.gameResult(id, defaults: defaults), .init(with: 60, without: 58.8, turnedOn: nil),
+                       "after the switch is set by hand only the numbers stay")
+    }
+
+    func testTheDetailsKeepEverythingTheMeasurementKnows() throws {
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        MetalFXUpscaling.save(.init(milliseconds: 1.38, width: 3456, height: 2234, refreshRate: 120, gpu: "testgpu", date: date), defaults: defaults)
+        let mac = try XCTUnwrap(MetalFXUpscaling.macDetails(defaults: defaults))
+        XCTAssertEqual(mac.gpu, "testgpu")
+        XCTAssertEqual(mac.date, date)
+        XCTAssertEqual(mac.width, 3456)
+        XCTAssertEqual(mac.refreshRate, 120)
+        XCTAssertEqual(mac.limit, 100.0 / 120, accuracy: 0.0001)
+        XCTAssertFalse(mac.on)
+        XCTAssertFalse(mac.changedByHand)
+        defaults.set(true, forKey: MetalFXUpscaling.settingKey)
+        XCTAssertTrue(try XCTUnwrap(MetalFXUpscaling.macDetails(defaults: defaults)).changedByHand)
+
+        let id = "steam:10"
+        MetalFXUpscaling.startCalibration(id, defaults: defaults)
+        try write("input 1728x1117\r\noutput 3456x2234\r\non 60.0\r\noff 58.8\r\nruns 2\r\nrun 59.9 58.7 58.9 60.1\r\nrun 60.0 58.8 58.8 60.0\r\n",
+                  appid: 10, program: "game.exe")
+        MetalFXUpscaling.collect(appid: 10, libraryID: id, bottle: bottle, defaults: defaults,
+                                 context: .init(date: date, engine: "x64-r21", gpu: "testgpu", screen: "3456x2234", refreshRate: 120))
+        let game = try XCTUnwrap(MetalFXUpscaling.gameDetails(id, defaults: defaults))
+        XCTAssertEqual(game.date, date)
+        XCTAssertEqual(game.engine, "x64-r21")
+        XCTAssertEqual(game.gpu, "testgpu")
+        XCTAssertEqual(game.screen, "3456x2234")
+        XCTAssertEqual(game.refreshRate, 120)
+        XCTAssertEqual(game.input, "1728x1117")
+        XCTAssertEqual(game.output, "3456x2234")
+        XCTAssertEqual(game.runs, [[59.9, 58.7, 58.9, 60.1], [60.0, 58.8, 58.8, 60.0]])
+        XCTAssertEqual(game.with, 60.0)
+        XCTAssertEqual(game.without, 58.8)
+        XCTAssertEqual(game.turnedOn, true)
+        XCTAssertNil(game.setByHand)
+        XCTAssertEqual(MetalFXUpscaling.gameMeasurement(id, defaults: defaults),
+                       .upscaled(with: 60, without: 58.8, input: "1728x1117", output: "3456x2234"))
+        MetalFXUpscaling.setOverride(id, on: false, defaults: defaults)
+        XCTAssertEqual(try XCTUnwrap(MetalFXUpscaling.gameDetails(id, defaults: defaults)).setByHand, false)
     }
 
     private func write(_ text: String, appid: Int, program: String) throws {

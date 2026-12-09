@@ -225,6 +225,7 @@ struct MacAppSwitch: View {
 struct UpscalingSwitch: View {
     @Environment(AppModel.self) private var model
     @State private var confirming = false
+    @State private var showingDetails = false
     let game: LibraryGame
 
     var body: some View {
@@ -242,15 +243,24 @@ struct UpscalingSwitch: View {
             if let note = note(measured, calibrating: calibrating) {
                 Text(note).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color).fixedSize(horizontal: false, vertical: true)
             }
-            if calibrating {
-                Button(T("game.metalFX.calibrate.stop")) { model.stopCalibratingUpscaling(game.appid) }.buttonStyle(LinkButtonStyle())
-            } else {
-                Button(T("game.metalFX.calibrate")) { confirming = true }
-                    .buttonStyle(LinkButtonStyle())
-                    .disabled(game.installed?.isFullyInstalled != true || model.runningGames[game.appid] != nil)
+            HStack(spacing: Space.m) {
+                if calibrating {
+                    Button(T("game.metalFX.calibrate.stop")) { model.stopCalibratingUpscaling(game.appid) }.buttonStyle(LinkButtonStyle())
+                } else {
+                    Button(T("game.metalFX.calibrate")) { confirming = true }
+                        .buttonStyle(LinkButtonStyle())
+                        .disabled(game.installed?.isFullyInstalled != true || model.runningGames[game.appid] != nil)
+                }
+                if measured != nil {
+                    Button(T("metalFX.details")) { showingDetails = true }.buttonStyle(LinkButtonStyle())
+                }
             }
         }
         .onAppear { model.collectUpscaling(game.appid) }
+        .sheet(isPresented: $showingDetails) {
+            UpscalingDetailsSheet(title: T("metalFX.details.game.title", game.name),
+                                  rows: MetalFXUpscaling.gameDetails(id, defaults: .standard).map(UpscalingDetailsSheet.rows) ?? [])
+        }
         .alert(T("game.metalFX.calibrate.title", game.name), isPresented: $confirming) {
             Button(T("game.metalFX.calibrate.confirm")) { model.calibrateUpscaling(game) }
             Button(T("game.metalFX.calibrate.cancel"), role: .cancel) {}
@@ -262,12 +272,14 @@ struct UpscalingSwitch: View {
     private func note(_ measured: MetalFXUpscaling.GameMeasurement?, calibrating: Bool) -> String? {
         if calibrating { return T("game.metalFX.calibrating") }
         switch measured {
-        case .upscaled(let with, let without, _, _):
-            return T("game.metalFX.measured", String(format: "%.0f", with), String(format: "%.0f", without))
+        case .upscaled:
+            guard let result = MetalFXUpscaling.gameResult(PlayLink.Target.steam(appid: game.appid).libraryID, defaults: .standard) else { return nil }
+            let key = result.turnedOn.map { $0 ? "game.metalFX.result.on" : "game.metalFX.result.off" } ?? "game.metalFX.result"
+            return T(key, String(format: "%.0f", result.with), String(format: "%.0f", result.without))
         case .fullResolution:
             return T("game.metalFX.full")
         case nil:
-            return model.upscalingOn(game.appid) ? T("game.metalFX.lower") : nil
+            return model.upscalingOn(game.appid) && !T("game.metalFX.lower").isEmpty ? T("game.metalFX.lower") : nil
         }
     }
 }

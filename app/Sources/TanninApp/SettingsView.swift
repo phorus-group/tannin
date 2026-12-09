@@ -20,6 +20,7 @@ struct SettingsView: View {
     @AppStorage(AppSettings.menuBarIconKey) private var menuBarIcon = false
     @AppStorage(AppSettings.dockIconKey) private var dockIcon = true
     @AppStorage(AppSettings.macAppsShownKey) private var macApps = true
+    @State private var showingMacDetails = false
 
     var body: some View {
         @Bindable var model = model
@@ -55,16 +56,25 @@ struct SettingsView: View {
                     Toggle(isOn: Binding(get: { upscalingOn }, set: { model.setUpscalingDefault($0) })) {
                         VStack(alignment: .leading, spacing: Space.xs) {
                             Text(T("settings.general.metalFX"))
-                            Text(T("settings.general.metalFX.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                            if !T("settings.general.metalFX.hint").isEmpty {
+                                Text(T("settings.general.metalFX.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                            }
                         }
                     }
                     .disabled(!model.upscalingSupported)
                     HStack(spacing: Space.m) {
                         Text(upscalingStatus).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                            .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: Space.l)
                         if model.measuringMac { ProgressView().controlSize(.small) }
+                        if macDetails != nil, !model.measuringMac {
+                            Button(T("metalFX.details")) { showingMacDetails = true }
+                        }
                         Button(T("settings.general.metalFX.measure")) { model.measureMac() }
                             .disabled(model.measuringMac || !model.upscalingSupported)
+                    }
+                    .sheet(isPresented: $showingMacDetails) {
+                        UpscalingDetailsSheet(title: T("metalFX.details.mac.title"), rows: macDetails.map(UpscalingDetailsSheet.rows) ?? [])
                     }
                 }
             }
@@ -140,7 +150,12 @@ struct SettingsView: View {
         let _ = model.upscalingRevision
         if !model.upscalingSupported { return T("settings.general.metalFX.unsupported") }
         if model.measuringMac { return T("settings.general.metalFX.measuring") }
-        guard let measured = MetalFXUpscaling.macMeasurement(defaults: .standard) else { return "" }
-        return T("settings.general.metalFX.measured", "\(measured.width) × \(measured.height)", String(format: "%.1f", measured.milliseconds))
+        guard let result = MetalFXUpscaling.macResult(defaults: .standard) else { return "" }
+        return T(result.on ? "settings.general.metalFX.result.on" : "settings.general.metalFX.result.off", String(format: "%.1f", result.milliseconds))
+    }
+
+    private var macDetails: MetalFXUpscaling.MacDetails? {
+        let _ = model.upscalingRevision
+        return MetalFXUpscaling.macDetails(defaults: .standard)
     }
 }

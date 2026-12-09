@@ -1,4 +1,5 @@
 import AppKit
+import Metal
 import Foundation
 import Observation
 import TanninKit
@@ -792,7 +793,7 @@ extension AppModel {
         guard upscalingApplies(game.appid) else { return [:] }
         let env = MetalFXUpscaling.environment(libraryID: PlayLink.Target.steam(appid: game.appid).libraryID, appid: game.appid,
                                                defaults: defaults, supported: upscalingSupported, withFriends: withFriends,
-                                               logicalScale: WineRunner.appliedScale(bottle.settings).retinaMode == "y" ? WineRunner.screenBackingScale() : 1)
+                                               logicalMode: WineRunner.appliedScale(bottle.settings).retinaMode == "y")
         if env[MetalFXUpscaling.measureVariable] != nil {
             try? FileManager.default.createDirectory(at: MetalFXUpscaling.folder(bottle: bottle.url, appid: game.appid),
                                                      withIntermediateDirectories: true)
@@ -802,14 +803,21 @@ extension AppModel {
 
     func collectUpscaling(_ appid: Int, defaults: UserDefaults = .standard) {
         guard let bottle = steamBottle else { return }
+        let screen = NSScreen.screens.first
+        let scale = screen?.backingScaleFactor ?? 1
+        let context = MetalFXUpscaling.GameContext(
+            date: Date(), engine: bottle.settings.engineID, gpu: MTLCreateSystemDefaultDevice()?.name ?? "",
+            screen: "\(Int((screen?.frame.width ?? 0) * scale))x\(Int((screen?.frame.height ?? 0) * scale))",
+            refreshRate: screen?.maximumFramesPerSecond ?? 0)
         if MetalFXUpscaling.collect(appid: appid, libraryID: PlayLink.Target.steam(appid: appid).libraryID, bottle: bottle.url,
-                                    defaults: defaults) != nil {
+                                    defaults: defaults, context: context) != nil {
             upscalingRevision += 1
         }
     }
 
     func upscalingApplies(_ appid: Int) -> Bool {
-        guard upscalingSupported, let bottle = steamBottle else { return false }
+        guard upscalingSupported, let bottle = steamBottle, let engine = engine(for: bottle),
+              MetalFXUpscaling.engineSupports(engineDir: engine.engineDir) else { return false }
         return MetalFXUpscaling.applies(entry: gameDB[appid], settings: bottle.settings)
     }
 
@@ -839,7 +847,7 @@ extension AppModel {
     }
 
     func measureMac(defaults: UserDefaults = .standard) {
-        guard upscalingSupported, !measuringMac, let screen = NSScreen.main else { return }
+        guard upscalingSupported, !measuringMac, let screen = NSScreen.screens.first else { return }
         let width = Int(screen.frame.width * screen.backingScaleFactor), height = Int(screen.frame.height * screen.backingScaleFactor)
         let refresh = screen.maximumFramesPerSecond
         measuringMac = true
