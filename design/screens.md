@@ -166,12 +166,19 @@ The Details card of an installed game that starts on DXMT has the switch `game.m
 whose graphics support MetalFX, with the link Calibrate, `game.metalFX.calibrate`, under it. The switch
 follows what the player set on it, then the calibration of the game on this Mac, then the general
 switch `settings.general.metalFX`. Under it one line in `TypeStyle.callout`:
-`game.metalFX.calibrating` with Stop Calibrating while the game is calibrating, and under it, while
-the game runs, a linear progress bar of the current phase and the live state of the calibration, read
-once a second: `game.metalFX.status.start`, `.steady`, `.with` or `.without`, then `.results` once a
+`game.metalFX.calibrating` with an info icon of `.calibrating.info`, Show Progress and Stop Calibrating
+while the game is calibrating, and under it, while the game runs, the first line of the live state,
+read once a second. Show Progress opens the sheet `game.metalFX.progress.title` with
+`.progress.intro`, a linear progress bar of the current phase and every line of the state:
+`game.metalFX.status.paused` with an info icon while the game is in the background,
+`game.metalFX.status.start`, `.steady` with an info icon, `.with` or `.without`, then `.results` once a
 comparison started, and `.failed` with `.reason.fps` or `.reason.scene` after a comparison that did
-not count. `game.metalFX.status.stopped` replaces them, with no bar, after six comparisons that did
-not count, and stays after the game quits until the next Play. Otherwise the line is
+not count. Measure Now with an info icon is enabled during the waits and adds
+`game.metalFX.progress.requested`, and Done closes the sheet. Without a running game the sheet shows
+`game.metalFX.progress.notRunning`. `game.metalFX.status.stopped` replaces the lines, with no bar,
+after six comparisons that did not count, and stays after the game quits until the next Play. An info
+icon is `info.circle` in `TypeStyle.callout`, its text shows as a help tag on hover and is its
+VoiceOver label. Otherwise the line is
 `game.metalFX.result.on` or `.off` with the two frame rates and what Tannin decided, `game.metalFX.result`
 with the frame rates only once the switch was set by hand, or `game.metalFX.full` when the calibration
 found the game at the full resolution of the screen. Details…, `metalFX.details`, next to Calibrate

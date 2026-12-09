@@ -189,10 +189,14 @@ Calibrate on a game's page starts the game, waits for steady play under load, an
 rate with and without MetalFX until two comparisons agree. The game keeps MetalFX when it keeps at
 least 97% of its frame rate, and the result applies at once in the running game. Nothing is measured
 in a game until the player chooses Calibrate. The game page shows the frame rates and the decision,
-with Details… for every run. While the game calibrates, its page shows each step as it happens:
-the wait for the first minute and for steady play, which part of a comparison runs, the comparisons
-that agree so far and the ones that did not count with the reason. After six comparisons that did
-not count the page says that calibration stopped and nothing changed, and the next Play tries again.
+with Details… for every run. While the game calibrates, its page shows the current step, and Show
+Progress opens a window with each step as it happens: the wait for the first minute and for steady
+play, which part of a comparison runs, the comparisons that agree so far and the ones that did not
+count with the reason. Time with the game in the background does not count and shows as paused.
+Measure Now in that window skips the wait for a game that never loads the graphics enough to start
+by itself. After six comparisons that did not count the page says that calibration stopped and
+nothing changed, and the next Play tries again. Info icons next to these lines explain them when
+the pointer rests on them.
 The switch on the game page sets it by hand. It applies to games
 started from Tannin, with Play, from the menu bar or from their apps in Applications. Games with
 DLSS use the bottle's DLSS switch instead, which hands DLSS to MetalFX's temporal scaler.
