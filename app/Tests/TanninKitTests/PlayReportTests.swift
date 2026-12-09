@@ -30,6 +30,13 @@ final class PlayReportTests: XCTestCase {
         XCTAssertFalse(names.contains("renderer"))
     }
 
+    func testReportWithoutASessionLeavesTheSessionEmpty() throws {
+        let url = PlayReport.url(title: "X", appid: 1, renderer: "dxmt", chip: "c", macos: "m", engine: "e", minutes: nil)
+        let names = Set(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.map(\.name) ?? [])
+        XCTAssertFalse(names.contains("session"))
+        XCTAssertTrue(names.contains("game"))
+    }
+
     func testSettingsSummaryListsWhatWasChosen() {
         var s = BottleSettings(name: "Gaming", engineID: "e")
         XCTAssertEqual(PlayReport.settingsSummary(s), "mode dxmt, sync msync, Windows win10, scale 96 dpi",

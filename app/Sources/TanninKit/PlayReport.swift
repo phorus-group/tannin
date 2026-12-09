@@ -40,7 +40,8 @@ public enum PlayReport {
     /// so the required field stayed empty and players typed "Steam" or "Game" into it (found by
     /// MagnusPladsen, highball-db#629).
     public static func url(title: String, appid: Int?, renderer: String?, chip: String, macos: String,
-                           engine: String, minutes: Int, version: String? = nil, settings: String? = nil) -> URL {
+                           engine: String, minutes: Int?, version: String? = nil, settings: String? = nil,
+                           notes: String? = nil) -> URL {
         var comps = URLComponents(string: "https://github.com/tannin-app/tannin/issues/new")!
         var items = [URLQueryItem(name: "template", value: template),
                      URLQueryItem(name: "title", value: title),
@@ -51,8 +52,9 @@ public enum PlayReport {
         if let settings, !settings.isEmpty { items.append(URLQueryItem(name: "settings", value: settings)) }
         items += [URLQueryItem(name: "chip", value: chip),
                   URLQueryItem(name: "macos", value: macos),
-                  URLQueryItem(name: "engine", value: engine),
-                  URLQueryItem(name: "session", value: "Played for \(minutes) min through Tannin.")]
+                  URLQueryItem(name: "engine", value: engine)]
+        if let minutes { items.append(URLQueryItem(name: "session", value: "Played for \(minutes) min through Tannin.")) }
+        if let notes, !notes.isEmpty { items.append(URLQueryItem(name: "notes", value: notes)) }
         comps.queryItems = items
         return comps.url!
     }

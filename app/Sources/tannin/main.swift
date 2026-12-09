@@ -618,48 +618,27 @@ struct Verify: AsyncParsableCommand {
         }
         print("\n=== Results (also in logs/verify-results.jsonl) ===")
         for o in results { print([o.title, o.renderer.rawValue, o.verdict.rawValue, "\(o.secondsAlive)s"].joined(separator: "  ")) }
-        print("\nSubmit interesting rows with: tannin report \(bottle) \"<title>\" --rating N --notes \"…\"")
+        print("\nSubmit interesting rows with: tannin report \(bottle) \"<title>\" --notes \"…\"")
     }
 }
 
 // MARK: - tannin report
 
 struct Report: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(abstract: "Generate a compatibility report and open a pre-filled GitHub issue.")
+    static let configuration = CommandConfiguration(abstract: "Open the report form of a game in the browser, with this Mac and the bottle filled in.")
     @Argument var bottle: String
     @Argument(help: "What you ran (game or launcher name).") var title: String
-    @Option(help: "Rating 1-5.") var rating: Int = 3
     @Option(help: "Free-text notes.") var notes: String = ""
     @Flag(help: "Print the issue URL instead of opening the browser.") var printOnly = false
 
     func run() async throws {
         let b = try BottleStore().get(bottle)
-        let hw = (try? Shell.capture("/usr/sbin/sysctl", ["-n", "machdep.cpu.brand_string"]).trimmingCharacters(in: .whitespacesAndNewlines)) ?? "unknown"
-        let os = (try? Shell.capture("/usr/bin/sw_vers", ["-productVersion"]).trimmingCharacters(in: .whitespacesAndNewlines)) ?? "unknown"
-        let body = """
-        ### Compatibility report
-        | field | value |
-        |---|---|
-        | title | \(title) |
-        | rating | \(rating)/5 |
-        | chip | \(hw) |
-        | macOS | \(os) |
-        | engine | \(b.settings.engineID) |
-        | renderer | \(b.settings.renderer.rawValue) |
-        | sync | \(b.settings.sync.rawValue) |
-
-        \(notes)
-        """
-        var comps = URLComponents(string: "https://github.com/\(TanninKit.reportRepo)/issues/new")!
-        comps.queryItems = [
-            .init(name: "labels", value: "report"),
-            .init(name: "title", value: "[report] \(title) — \(rating)/5"),
-            .init(name: "body", value: body),
-        ]
-        let url = comps.url!
+        let url = PlayReport.url(title: title, appid: nil, renderer: b.settings.renderer.rawValue, chip: Machine.chip(),
+                                 macos: Machine.macOSVersion(), engine: b.settings.engineID, minutes: nil,
+                                 settings: PlayReport.settingsSummary(b.settings), notes: notes)
         if printOnly { print(url.absoluteString) } else {
             try Shell.run("/usr/bin/open", [url.absoluteString])
-            print("Opened the issue form in the browser")
+            print("Opened the report form in the browser. Choose a rating there.")
         }
     }
 }
