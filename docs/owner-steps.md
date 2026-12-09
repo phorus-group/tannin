@@ -34,7 +34,7 @@ gh api -X PUT repos/tannin-app/tannin/environments/production
 ### Slack channels, variables and secrets
 
 Create three Slack channels for Tannin, for failures, releases and vulnerabilities, invite the
-phorus group bot, and set their ids:
+Phorus Group bot, and set their ids:
 
 ```bash
 gh variable set SLACK_FAILURE_CHANNEL --repo tannin-app/tannin --body "<failures channel id>"
@@ -105,10 +105,10 @@ CrossOver 26.3 record per game is not made.
 
 ### Steam client runs that need a person
 
-The frankea Whisky fork and Highball bring no Wine inside the application, and hadron runs games
+The frankea Whisky fork and Highball bring no Wine inside the application, and Hadron runs games
 through the Mac Steam client. For each, open the application from `~/Applications/tannin-tests/`,
 let it set up its engine, install the Windows Steam client through it, and write down whether the
-sign-in window appears. hadron needs a Steam sign-in with an account the tester accepts to risk.
+sign-in window appears. Hadron needs a Steam sign-in with an account the tester accepts to risk.
 Add each result to `compat-data/records/free-products/steam-2026-12-07.json`.
 
 The game list runs of each product wait for the game list of milestone 1.
@@ -130,7 +130,7 @@ gh repo edit tannin-app/wine --default-branch main
 Set the Slack and CI assistant variables and secrets of milestone 1 on `wine` as well, or as
 organisation values.
 
-### Workflows of phorus group
+### Workflows of Phorus Group
 
 Push the branch with `mac.c.make.yml` and `mac.engine.make.yml` and open its pull request:
 
@@ -305,7 +305,7 @@ brew audit --cask --strict "$PROJECTS"/tannin-forks/homebrew-tap/Casks/tannin.rb
 
 ### Repositories dxmt and mesa
 
-`tannin-app/dxmt` and `tannin-app/mesa` are phorus group's own forks, and nothing from them is sent
+`tannin-app/dxmt` and `tannin-app/mesa` are Phorus Group's own forks, and nothing from them is sent
 upstream. Their commits have no AI attribution trailer. Code changes in the forks are allowed,
 because the ban in DXMT's `AGENTS.md` is on code for contributions to upstream DXMT. A change sent
 to DXMT or Mesa upstream follows that project's own `AGENTS.md`.

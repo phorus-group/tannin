@@ -6,7 +6,7 @@ The per-process rule library that Wine's `ntdll` loads in every process before a
 runs, to apply the settings of a game.
 
 The code is Mach9's `compatdb` at commit `1081db4` of https://github.com/athei/mach9, with its zlib
-notice in [LICENSE.mach9](LICENSE.mach9). The files changed by phorus group are listed in
+notice in [LICENSE.mach9](LICENSE.mach9). The files changed by Phorus Group are listed in
 [02-mach9-notice.md](docs/conventions/02-mach9-notice.md).
 
 ### Table of contents

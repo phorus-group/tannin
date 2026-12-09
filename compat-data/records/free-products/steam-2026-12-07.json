@@ -40,10 +40,10 @@
       "detail": "The application has no Wine inside it: find for bin/wine and wine64 in the bundle found none. The engine comes through the application, which was not opened for this run."
     },
     {
-      "product": "hadron",
+      "product": "Hadron",
       "version": "0.4.1",
       "install": "not run",
-      "detail": "hadron runs games through the Mac Steam client, which needs a Steam sign-in."
+      "detail": "Hadron runs games through the Mac Steam client, which needs a Steam sign-in."
     }
   ]
 }

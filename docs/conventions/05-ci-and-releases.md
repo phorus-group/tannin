@@ -3,7 +3,7 @@
 ## Workflows
 
 Each file under `.github/workflows/` is a thin caller of a reusable workflow of
-`phorus-group/workflows` at `@main`, as in every phorus group repository.
+`phorus-group/workflows` at `@main`, as in every Phorus Group repository.
 
 | File | Trigger | What it does |
 |---|---|---|
@@ -67,5 +67,5 @@ replaced and users would install the next version by hand.
 ## Test computers
 
 GitHub's pages recommend self-hosted runners for private repositories only, so Tannin registers
-none. A phorus group test Mac runs `tests/daily.sh` from `launchd`, from a checkout of the newest
+none. A Phorus Group test Mac runs `tests/daily.sh` from `launchd`, from a checkout of the newest
 release tag, and opens a pull request with its results.

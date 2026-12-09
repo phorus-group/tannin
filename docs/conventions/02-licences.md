@@ -6,7 +6,7 @@ Each folder has its own `LICENSE`, listed in [01-repositories.md](01-repositorie
 
 - Code moves from one folder to another only when the licences of both folders allow it. GPL 3.0
   code never moves into `engine-build`, `compatdb` or `compat-data`.
-- A copied file keeps its copyright and licence notice, and is marked as changed when phorus group
+- A copied file keeps its copyright and licence notice, and is marked as changed when Phorus Group
   changes it. The zlib licence of Mach9's code says "Altered source versions must be plainly marked
   as such".
 - Each changed LGPL file has a notice with the date of the change.

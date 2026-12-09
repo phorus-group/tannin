@@ -10,6 +10,6 @@
   "nativeMac": {
     "available": true,
     "where": "Steam, Mac App Store, GOG, Epic",
-    "note": "The Ultimate Edition has a native Apple Silicon build (macOS 15.5, M1, 16 GB RAM) released 17 July 2025. It will beat the Windows build through a translation layer."
+    "note": "The Ultimate Edition has a native Apple silicon build (macOS 15.5, M1, 16 GB RAM) released 17 July 2025. It will beat the Windows build through a translation layer."
   }
 }

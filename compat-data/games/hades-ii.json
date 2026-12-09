@@ -10,6 +10,6 @@
   "nativeMac": {
     "available": true,
     "where": "Steam",
-    "note": "Native Apple Silicon build, macOS 12 and M1 or later."
+    "note": "Native Apple silicon build, macOS 12 and M1 or later."
   }
 }

@@ -178,7 +178,7 @@ cannot run on the Mac without a bypass or the vendor's yes.
 | [engine-build](engine-build/README.md) | The build scripts of the engine and the pins of every component | LGPL 2.1 or later | `make -C engine-build deps package` |
 | [compatdb](compatdb/README.md) | The rule library for each process, Mach9's `compatdb` | zlib | `cargo build --release` in `compatdb` |
 | [compat-data](compat-data/README.md) | Install recipes, game files, reports and test records, as JSON with a schema | CC0 1.0, and MIT for `anticheat/` | `swift run --package-path app/CompatCheck compat-check compat-data` checks it |
-| [tests](tests/README.md) | Scripts that run the store clients and games on phorus group's test Macs | GPL 3.0 | |
+| [tests](tests/README.md) | Scripts that run the store clients and games on Phorus Group's test Macs | GPL 3.0 | |
 | [design](design/README.md) | The UI design, with a SwiftUI prototype of every screen | Apache 2.0 | `swift build` in `design/prototype` |
 | `docs`, `.github` and the root files | The conventions, the owner steps and the workflows | Apache 2.0 | |
 

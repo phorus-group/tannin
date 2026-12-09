@@ -4,7 +4,7 @@
   "macos": "27.0.1",
   "engine": "wine-11.23",
   "program": "tests/feature-support/check-feature-support.exe",
-  "provenance": "tests/layers.sh on a phorus group Mac",
+  "provenance": "tests/layers.sh on a Phorus Group Mac",
   "layers": [
     {
       "layer": "wined3d",

@@ -96,7 +96,7 @@ func render(scale: CGFloat) -> NSImage {
 
         // Wordmark and tagline, top-left. Same rounded heavy face as the app's sidebar.
         text("Tannin", rounded(24, .heavy), color(ink), at: CGPoint(x: 36, y: 28))
-        text("Run Windows games on Apple Silicon.", rounded(13, .medium), color(mutedInk), at: CGPoint(x: 37, y: 60))
+        text("Run Windows games on Apple silicon.", rounded(13, .medium), color(mutedInk), at: CGPoint(x: 37, y: 60))
 
         // Instruction, centred under the shelf.
         text("Drag Tannin into Applications", rounded(15, .semibold), color(ink), at: CGPoint(x: W / 2, y: shelfY + 22), align: .center)

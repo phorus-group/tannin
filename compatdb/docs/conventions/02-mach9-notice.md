@@ -5,9 +5,9 @@ be misrepresented as being the original software" and "This notice may not be re
 from any source distribution".
 
 - `LICENSE.mach9` is Mach9's `LICENSE` and is never changed.
-- `LICENSE` is the zlib notice of phorus group for its own changes.
-- `README.md` and `docs/` are phorus group's own files.
-- Every file changed by phorus group is listed below with the date and what changed. A file that is
+- `LICENSE` is the zlib notice of Phorus Group for its own changes.
+- `README.md` and `docs/` are Phorus Group's own files.
+- Every file changed by Phorus Group is listed below with the date and what changed. A file that is
   not listed is Mach9's file as it was at commit `1081db4`.
 
 | File | Date | Change |

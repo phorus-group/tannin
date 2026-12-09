@@ -10,7 +10,7 @@ copied from its disk image to a folder of test applications, here `~/Application
 | Highball | `v0.10.29` | `gh release download v0.10.29 -R gauthierpiarrette/highball -p 'Highball.dmg'` | None |
 | Corkscrew | `v1.0.4` | `gh release download v1.0.4 -R prateek-srivastav/corkscrew -p 'Corkscrew-1.0.4.dmg*'`, then `shasum -a 256 -c Corkscrew-1.0.4.dmg.sha256` | `Contents/Resources/EnginePack/corkscrew-engine-26.3.0-8.tar.xz`, x86_64 |
 | Mach9 | `v0.6.0` | `gh release download v0.6.0 -R athei/mach9 -p 'Mach9.dmg'` | `Contents/Resources/wine`, arm64 |
-| hadron | `v0.4.1` | `gh release download v0.4.1 -R Broyojo/hadron -p 'Hadron-0.4.1.dmg'` | `Contents/SharedSupport/runtime` |
+| Hadron | `v0.4.1` | `gh release download v0.4.1 -R Broyojo/hadron -p 'Hadron-0.4.1.dmg'` | `Contents/SharedSupport/runtime` |
 
 Copy the application out of each disk image:
 
@@ -40,7 +40,7 @@ This method starts the engine without the product's own Steam steps. A product t
 around the client, such as Corkscrew's web helper wrapper, is measured without them, and its
 record names that as the cause.
 
-The Whisky fork and Highball have no engine inside the application, and hadron runs games through
+The Whisky fork and Highball have no engine inside the application, and Hadron runs games through
 the Mac Steam client, which needs a sign-in. Their runs need the application opened and used by a
 person.
 

@@ -43,7 +43,7 @@ requires, and each copied file keeps its own notice.
 | [Wine Mono](https://gitlab.winehq.org/mono/wine-mono) and [Wine Gecko](https://gitlab.winehq.org/wine/wine-gecko) | Their own licences | Wine downloads them into a bottle when a program needs .NET or a web view |
 | [Legendary](https://github.com/derrod/legendary), [gogdl](https://github.com/Heroic-Games-Launcher/heroic-gogdl) and [comet](https://github.com/imLinguin/comet) | GPL 3.0 | The `tannin` tool downloads them from their releases for the Epic and GOG libraries |
 
-## Forks of phorus group
+## Forks of Phorus Group
 
 | Fork | Upstream | Licence |
 |---|---|---|

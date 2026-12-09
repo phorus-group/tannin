@@ -2,7 +2,7 @@
 
 [![GitHub license](https://img.shields.io/badge/license-GPL%203.0-blue.svg?style=flat)](LICENSE)
 
-Scripts that run on phorus group's own test Macs. They install each store client from its recipe,
+Scripts that run on Phorus Group's own test Macs. They install each store client from its recipe,
 start it, and write each result as a record into `compat-data`.
 
 ### Table of contents

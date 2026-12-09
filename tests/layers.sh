@@ -86,7 +86,7 @@ for layer in layers:
     rows.append({"layer": layer, "exit": status, "output": output, "compatdb": log[start:start + 3]})
 json.dump({"date": date, "chip": chip, "macos": macos, "engine": engine,
            "program": "tests/feature-support/check-feature-support.exe",
-           "provenance": "tests/layers.sh on a phorus group Mac", "layers": rows},
+           "provenance": "tests/layers.sh on a Phorus Group Mac", "layers": rows},
           open(record, "w"), indent=2)
 open(record, "a").write("\n")
 PY

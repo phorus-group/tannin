@@ -10,7 +10,7 @@
   "nativeMac": {
     "available": true,
     "where": "Steam",
-    "note": "Native Apple Silicon build."
+    "note": "Native Apple silicon build."
   },
   "knownIssues": []
 }
