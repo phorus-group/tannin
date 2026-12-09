@@ -1,7 +1,8 @@
 import CryptoKit
 import Foundation
 
-public enum TanninError: Error, CustomStringConvertible {
+public enum TanninError: LocalizedError, CustomStringConvertible {
+    public var errorDescription: String? { description }
     case checksumMismatch(file: String, expected: String, actual: String)
     case processFailed(command: String, status: Int32, output: String)
     case missing(String)
