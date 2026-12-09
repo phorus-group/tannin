@@ -6,7 +6,7 @@
   "renderer": null,
   "anticheat": null,
   "provenance": "Reported by Raymond-Weng (highball-db#137, 2026-09-19): rated 5, perfect, Apple M4, macOS 27.0, engine x64-sikarugir10.0_6-r3, Highball 0.9.19, 8 minutes played through Highball. Renderer not stated. Not run here.",
-  "notes": "Reported perfect after an eight-minute session on an M4; the renderer used, frame rate and longer play are not recorded yet.",
+  "notes": "The game was reported to be perfect after an eight-minute session on an M4. The renderer used, frame rate and longer play are not recorded yet.",
   "knownIssues": [],
   "launchArgs": null,
   "lastVerified": null,

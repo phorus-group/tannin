@@ -11,7 +11,7 @@
     {
       "symptom": "Play DOOM Eternal stops with _gpu_validation.reason_vendor_not_recon, \"Unknown GPU vendor Apple M5 Pro\" (highball#666).",
       "cause": "The game checks the GPU's maker before it draws and accepts the PC makers it knows. MoltenVK reports Apple's vendor ID.",
-      "fix": "none yet. Reporting another maker from MoltenVK is the likely route, not tried here."
+      "fix": "There is no fix yet. Reporting another maker from MoltenVK is the likely route, not tried here."
     }
   ]
 }

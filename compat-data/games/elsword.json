@@ -6,12 +6,12 @@
   "renderer": "dxmt",
   "anticheat": null,
   "provenance": "Reported by lucasaarch (highball-db#491, 2026-10-14) as Elsword (INT), Apple M4, macOS 27.2, Highball 0.10.15, engine x64-sikarugir10.0_6-r26, DXMT, recipes vcrun2022, corefonts and steam, rated 5 of 5 after 79 minutes. The report had no app id; 237310 is Steam's listing for Elsword. Not verified by the maintainer.",
-  "notes": "Reported perfect on DXMT on the default engine in the game's DirectX 9 mode. Its DirectX 11 mode does not work for the reporter.",
+  "notes": "The game was reported to be perfect on DXMT on the default engine in the game's DirectX 9 mode. Its DirectX 11 mode does not work for the reporter.",
   "knownIssues": [
     {
-      "symptom": "The game's DirectX 11 mode does not work, DirectX 9 does",
+      "symptom": "The game's DirectX 11 mode does not work. DirectX 9 works.",
       "cause": "not diagnosed",
-      "fix": "keep the game on its DirectX 9 mode"
+      "fix": "Keep the game in its DirectX 9 mode."
     }
   ],
   "launchArgs": null,

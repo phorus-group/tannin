@@ -6,10 +6,10 @@
   "renderer": null,
   "anticheat": null,
   "provenance": "Reported by kakapiilub (highball-db#61, 2026-09-15), Apple M5, macOS 26.6.2, Highball 0.9.19, the Wine 11 engine x64-crossover26.3-r8: launches but is not playable, textures and assets do not load. No log came with it, and the thread closed after a month without a reply (2026-10-19). Not verified by the maintainer.",
-  "notes": "Launches without its textures and assets for the one report so far, on an early Wine 11 engine (r8). Not diagnosed, and not tried on a current engine.",
+  "notes": "The only report so far says the game launches without its textures and assets on an early Wine 11 engine (r8). The issue has not been diagnosed, and the game has not been tried on a current engine.",
   "knownIssues": [
     {
-      "symptom": "Launches, but textures and assets do not load",
+      "symptom": "The game launches without loading its textures and assets.",
       "cause": "not diagnosed (no log)",
       "fix": "none known. Untested on current engines"
     }

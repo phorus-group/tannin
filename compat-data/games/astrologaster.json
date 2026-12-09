@@ -9,9 +9,9 @@
   "notes": "Steam has a Mac version too, which the reporter found broken (they are working with the developer). The Windows version through Highball starts but hangs on Loading after New Game or Continue, which matches a hang Windows players describe in the game's Steam discussions, so it may not be Highball's. The developer reproduced the hang and ties it to macOS 27 (highball-db#479, 2026-10-14). Since then the developer has fixed the Mac version, which is the way to play it now (the reporter, 2026-10-19). ProtonDB reports the Windows version running on Linux, so the Loading hang looks specific to Wine on macOS.",
   "knownIssues": [
     {
-      "symptom": "Stuck on Loading after starting or continuing a game",
-      "cause": "not diagnosed; Windows players report the same hang in the game's Steam discussions",
-      "fix": "play the Mac version from Steam, which the developer fixed in October 2026"
+      "symptom": "The game gets stuck on Loading after starting or continuing a game.",
+      "cause": "The cause was not diagnosed. Windows players report the same hang in the game's Steam discussions.",
+      "fix": "Play the Mac version from Steam, which the developer fixed in October 2026."
     }
   ],
   "launchArgs": null,

@@ -5,7 +5,7 @@
   "status": "blocked-anticheat",
   "renderer": null,
   "provenance": "Kernel anti-cheat, structurally impossible under Wine",
-  "notes": "EA AntiCheat kernel",
+  "notes": "The game uses the EA AntiCheat kernel driver.",
   "lastVerified": null,
   "anticheat": {
     "names": [

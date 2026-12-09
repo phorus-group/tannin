@@ -6,7 +6,7 @@
   "renderer": "dxmt",
   "anticheat": null,
   "provenance": "Reported by albertr-01 (highball-db#129, 2026-09-19): rated 3, playable with workarounds, DXMT, Apple M1 Pro, macOS 27.0, engine x64-sikarugir10.0_6-r3, Highball 0.9.19, 33 minutes played through Highball. The workarounds were not described. Not run here.",
-  "notes": "One report of a 33-minute session on DXMT that needed unspecified workarounds. What had to be worked around, the frame rate and longer play are not recorded yet.",
+  "notes": "One player reported a 33-minute session on DXMT that needed unspecified workarounds. The problems that needed workarounds, the frame rate and results from longer sessions have yet to be recorded.",
   "knownIssues": [],
   "launchArgs": null,
   "lastVerified": null,

@@ -5,7 +5,7 @@
   "status": "blocked-anticheat",
   "renderer": null,
   "provenance": "Kernel anti-cheat, structurally impossible under Wine",
-  "notes": "Easy Anti-Cheat kernel mode; Epic explicitly does not support Wine",
+  "notes": "The game uses Easy Anti-Cheat in kernel mode. Epic explicitly does not support Wine.",
   "lastVerified": null,
   "anticheat": {
     "names": [

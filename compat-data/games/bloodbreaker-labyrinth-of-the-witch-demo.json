@@ -6,12 +6,12 @@
   "renderer": "dxmt",
   "anticheat": null,
   "provenance": "Reported by udance4ever (highball-db#343, 2026-10-05), Apple M1, macOS 27.0.1, Highball 0.10.8, engine x64-sikarugir10.0_6-r21, D3DMetal, rated 4 of 5 after 5 minutes. Not verified by the maintainer.",
-  "notes": "Reported playable on D3DMetal, where four GameMaker error boxes come up before the game starts and the game plays after OK on each. On an M4 the demo started on DXMT went straight to its Choose a Language screen with no box, while D3DMetal stopped at the first box, so DXMT is the mode to use. The game itself was not played here. The full game is a separate Steam app (3530380), not tested.",
+  "notes": "The game was reported to be playable on D3DMetal, where four GameMaker error boxes come up before the game starts and the game plays after you click OK on each one. On an M4, starting the demo on DXMT took it straight to its Choose a Language screen with no box, while D3DMetal stopped at the first box, so DXMT is the mode to use. The game itself was not played here. The full game is a separate Steam app (3530380). The full game was not tested.",
   "knownIssues": [
     {
       "symptom": "Four boxes saying 'Win32 function failed: HRESULT 0x80070057' from GR_D3D_Device->CheckMultisampleQualityLevels before the game starts",
-      "cause": "The game is made with GameMaker, whose runner shows every failed graphics query in a box. Asked for 8 or more samples, D3DMetal answers Direct3D 11's multisample quality query with E_INVALIDARG, where Windows, DXMT and DXVK answer success with zero quality levels (measured on an M4 with engine r21, 2026-10-05)",
-      "fix": "Set the game to DXMT on its page, which goes straight to the game (seen on an M4). On D3DMetal, press OK on each box and the game starts and plays (highball-db#343)"
+      "cause": "The game is made with GameMaker, whose runner shows every failed graphics query in a box. Asked for 8 or more samples, D3DMetal returns E_INVALIDARG for Direct3D 11's multisample quality query. Windows, DXMT and DXVK return success with zero quality levels (measured on an M4 with engine r21, 2026-10-05).",
+      "fix": "Set the game to DXMT on its page. It then goes straight to the game (seen on an M4). On D3DMetal, press OK on each box and the game starts and plays (highball-db#343)."
     }
   ],
   "launchArgs": null,

@@ -6,11 +6,11 @@
   "renderer": null,
   "anticheat": null,
   "provenance": "Reported by DipeshMajithia (highball#438, 2026-10-22), Apple M1 Pro, macOS 27.0.1, Highball 0.10.22, engine x64-sikarugir10.0_6-r28, DXMT environment, msync: playable, not smooth. Not verified by the maintainer.",
-  "notes": "Reported playable on an M1 Pro with the default engine and DXMT: it starts smooth, then the picture and the sound lag. The game starts through Ubisoft Connect. No frame rate or settings were given and nothing was measured here.",
+  "notes": "The game was reported to be playable on an M1 Pro with the default engine and DXMT: it starts smoothly, and then the picture and the sound lag. The game starts through Ubisoft Connect. No frame rate or settings were given and nothing was measured here.",
   "knownIssues": [
     {
       "symptom": "Frame and sound lag after a smooth start (reported on an M1 Pro, macOS 27.0.1, DXMT, engine r28)",
-      "cause": "not measured. Both lagging together usually means the CPU is the limit",
+      "cause": "The cause was not measured. Picture and sound lagging together usually mean the CPU is the limit.",
       "fix": "none known"
     }
   ],

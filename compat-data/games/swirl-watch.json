@@ -6,12 +6,12 @@
   "renderer": null,
   "anticheat": null,
   "provenance": "Reported by haniotak (highball-db#1634, 2026-12-04), Apple M1 Pro, macOS 27.3, Highball 0.10.29, engine x64-sikarugir10.0_6-r30, DXMT, rated 4 of 5 after 1 minute: with the Steam id given and the steam and vcrun2022 recipes. Fullscreen was laggy, and Emulate display mode changes helped. Not verified by the maintainer.",
-  "notes": "Sleeper Games' 2023 stealth action roguelite set on a gas giant. Its store page asks for OpenGL, so the graphics mode most likely doesn't apply (not checked). Reported playable on an M1 Pro on the default engine r30, fullscreen laggy until Emulate display mode changes was turned on.",
+  "notes": "Sleeper Games set this 2023 stealth action roguelite on a gas giant. Its store page asks for OpenGL, so the graphics mode most likely doesn't apply (not checked). The game was reported to be playable on an M1 Pro on the default engine r30. Fullscreen was laggy until the player turned on Emulate display mode changes.",
   "knownIssues": [
     {
-      "symptom": "Fullscreen is laggy (M1 Pro, Wine 10 r30, highball-db#1634)",
+      "symptom": "Fullscreen is laggy (M1 Pro, Wine 10 r30, highball-db#1634).",
       "cause": "not diagnosed",
-      "fix": "turn on Emulate display mode changes, which helped the player"
+      "fix": "Turn on Emulate display mode changes, which helped the player."
     }
   ],
   "launchArgs": null,

@@ -6,7 +6,7 @@
   "renderer": "dxmt",
   "anticheat": null,
   "provenance": "Reported by brabecmatyas (highball-db#263, 2026-09-30), Apple M1 Pro, macOS 27.0.1, Highball 0.9.39, engine x64-sikarugir10.0_6-r11, DXMT, recipe steam, rated 4 of 5 after 126 minutes. The minor issues were not described. Not verified by the maintainer.",
-  "notes": "Reported playable on DXMT on an M1 Pro with the default engine r11 over a 126 minute session. Nothing was measured here.",
+  "notes": "The game was reported to be playable on DXMT on an M1 Pro with the default engine r11 over a 126-minute session. Nothing was measured here.",
   "knownIssues": [],
   "launchArgs": null,
   "lastVerified": null

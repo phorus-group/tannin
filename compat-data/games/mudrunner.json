@@ -3,13 +3,13 @@
   "knownIssues": [
     {
       "symptom": "A minor visual glitch on the mud.",
-      "cause": "not established. Reported once, on an M1 Pro under DXMT, and not reproduced here.",
+      "cause": "The cause was not established. The glitch was reported once on an M1 Pro under DXMT and was not reproduced here.",
       "fix": "none known."
     },
     {
       "symptom": "Some stutter at the start of the game.",
-      "cause": "not established. The reporter thinks it is the first time things are drawn, which is usually shader compilation.",
-      "fix": "none needed if it settles, which the reporter's 54-minute session suggests."
+      "cause": "The cause was not established. The reporter thinks it is the first time things are drawn, which is usually shader compilation.",
+      "fix": "No fix is needed if the stutter settles, as the reporter's 54-minute session suggests it does."
     }
   ],
   "launchArgs": null,
@@ -20,5 +20,5 @@
   "status": "community",
   "renderer": "dxmt",
   "provenance": "Reported by gelarr (highball-db#203, 2026-09-24) on the Epic copy, Apple M1 Pro, macOS 26.5, Highball 0.9.23, engine x64-sikarugir10.0_6-r3, DXMT, rated 4 of 5 after 54 minutes. Not verified by the maintainer.",
-  "notes": "Reported playable on DXMT on an M1 Pro after 54 minutes, with a minor visual glitch on the mud and some stutter at the start. The report was made on the Epic copy, so the Steam copy has not been reported. No frame rate was given and nothing was measured here."
+  "notes": "The game was reported to be playable on DXMT on an M1 Pro after 54 minutes, with a minor visual glitch on the mud and some stutter at the start. The report was made on the Epic copy, so the Steam copy has not been reported. No frame rate was given and nothing was measured here."
 }

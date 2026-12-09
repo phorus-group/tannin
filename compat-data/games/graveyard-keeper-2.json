@@ -6,12 +6,12 @@
   "renderer": "d3dmetal",
   "anticheat": null,
   "provenance": "Reported by JarlaxleXenocide (highball-db#237, 2026-09-27), Apple M5 Pro, macOS 26.6.2, Highball 0.9.38, engine x64-sikarugir10.0_6-r9, environment in D3DMetal mode with the vcrun2022 recipe, rated 4 of 5 after 10 minutes. Not verified by the maintainer.",
-  "notes": "Released September 2026. Reported playable on D3DMetal with minor frame drops while exploring the world; the reporter found DXVK much worse, with serious frame drops. Nothing was measured here.",
+  "notes": "The game was released in September 2026. The game was reported to be playable on D3DMetal with minor frame drops while exploring the world. The reporter found DXVK much worse, with serious frame drops. Nothing was measured here.",
   "knownIssues": [
     {
       "symptom": "Minor frame drops and stutter while exploring the world (reported on an M5 Pro, D3DMetal, engine r9).",
       "cause": "not measured.",
-      "fix": "none known. DXVK is worse for it, per the same report."
+      "fix": "No fix is known. DXVK is worse for it, per the same report."
     }
   ],
   "rendererResults": {

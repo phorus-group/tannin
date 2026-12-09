@@ -5,7 +5,7 @@
   "status": "blocked-anticheat",
   "renderer": null,
   "provenance": "Kernel anti-cheat, structurally impossible under Wine",
-  "notes": "Riot Vanguard (kernel driver)",
+  "notes": "The game uses Riot Vanguard, a kernel driver.",
   "lastVerified": null,
   "anticheat": {
     "names": [

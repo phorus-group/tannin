@@ -5,7 +5,7 @@
   "status": "blocked-anticheat",
   "renderer": null,
   "provenance": "Kernel anti-cheat, structurally impossible under Wine",
-  "notes": "EAC; Linux/Mac support explicitly dropped by Respawn in 2024",
+  "notes": "Anti-cheat: EAC. Respawn explicitly dropped Linux and Mac support in 2024.",
   "lastVerified": null,
   "anticheat": {
     "names": [
