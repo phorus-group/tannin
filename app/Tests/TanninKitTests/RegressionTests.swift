@@ -107,6 +107,30 @@ final class RegressionTests: EnglishCopyTestCase {
         XCTAssertEqual(WineRunner.dpiRegistry(for: 999).retinaMode, "y")
     }
 
+    // Every bottle takes its scale from the screen unless one was set by hand: 2x pixels and
+    // LogPixels 192 on a Retina screen, so programs draw sharp at their normal size, and 1x at 96
+    // on a 1x screen. A bottle saved with the old 96 default follows the screen; one with a scale
+    // or Retina pixels chosen by hand keeps them.
+    func testScaleFollowsTheScreenUnlessSetByHand() throws {
+        let old = try JSONDecoder().decode(BottleSettings.self, from: Data(#"{"name":"a","engineID":"e","dpiScale":96}"#.utf8))
+        XCTAssertTrue(old.autoScale)
+        XCTAssertEqual(WineRunner.displayRegistry(for: old, backingScale: 2).retinaMode, "y")
+        XCTAssertEqual(WineRunner.displayRegistry(for: old, backingScale: 2).logPixels, 192)
+        XCTAssertEqual(WineRunner.displayRegistry(for: old, backingScale: 1).retinaMode, "n")
+        XCTAssertEqual(WineRunner.displayRegistry(for: old, backingScale: 1).logPixels, 96)
+        let byHand = try JSONDecoder().decode(BottleSettings.self, from: Data(#"{"name":"a","engineID":"e","dpiScale":144}"#.utf8))
+        XCTAssertFalse(byHand.autoScale)
+        XCTAssertEqual(WineRunner.displayRegistry(for: byHand, backingScale: 2).logPixels, 144)
+        let halfSize = try JSONDecoder().decode(BottleSettings.self, from: Data(#"{"name":"a","engineID":"e","dpiScale":96,"retinaAt100":true}"#.utf8))
+        XCTAssertFalse(halfSize.autoScale)
+        XCTAssertEqual(WineRunner.displayRegistry(for: halfSize, backingScale: 2).logPixels, 96)
+        var off = old
+        off.autoScale = false
+        let back = try JSONDecoder().decode(BottleSettings.self, from: JSONEncoder().encode(off))
+        XCTAssertFalse(back.autoScale, "the choice survives a save")
+        XCTAssertEqual(WineRunner.displayRegistry(for: back, backingScale: 2).retinaMode, "n")
+    }
+
     // A player whose game scales its own interface with Windows found even 125% too big and
     // wanted native pixels at 100% (2026-09-29). The switch turns Retina on at 100% and leaves
     // every other mapping, and every bottle that never set it, exactly as before.
@@ -118,6 +142,7 @@ final class RegressionTests: EnglishCopyTestCase {
         XCTAssertFalse(old.retinaAt100, "a bottle that never set it stays at 1x")
         var on = old
         on.retinaAt100 = true
+        on.autoScale = false
         let back = try JSONDecoder().decode(BottleSettings.self, from: JSONEncoder().encode(on))
         XCTAssertTrue(back.retinaAt100, "the choice survives a save")
         XCTAssertTrue(PlayReport.settingsSummary(back).contains("Retina pixels at 100%"))

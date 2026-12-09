@@ -483,6 +483,13 @@ public struct BottleSettings: Codable, Sendable {
     /// interface grows with the Windows scaling wants exactly that: the display's full pixel count
     /// with nothing scaled up (a player at 2294x1490 found even 125% too big, 2026-09-29).
     public var retinaAt100: Bool = false
+    /// Takes the scale from the screen at each launch: Retina pixels and LogPixels 96 times the
+    /// screen's backing scale, so programs draw sharp at their normal size on a Retina screen.
+    /// `dpiScale` and `retinaAt100` apply only when this is off. A bottle saved before this setting
+    /// existed follows the screen unless it carries a scale or Retina pixels chosen by hand.
+    public var autoScale: Bool = true
+    /// The RetinaMode and LogPixels last written to the prefix registry, as "y,192".
+    public var scaleSynced: String?
     /// Extra WINEDLLOVERRIDES entries, e.g. "version=n,b" for Cyber Engine Tweaks. Appended to
     /// whatever the renderer sets, semicolon separated.
     public var dllOverrides: String = ""
@@ -518,7 +525,7 @@ public struct BottleSettings: Codable, Sendable {
     public var recipes: [String] = []
     public var created: Date = Date()
 
-    enum CodingKeys: String, CodingKey { case formatVersion, name, engineID, renderer, rendererExplicit, windowsVersion, sync, metalHUD, advertiseAVX, dxvkAsync, dlssEnabled, fpsCap, frameGen, frameGenAdaptive, frameGenFlowScale, frameGenPerformance, frameGenForceVsync, commandIsControl, commandIsControlSynced, dpiScale, retinaAt100, dllOverrides, dxvkAppConfig, dllOverridesSynced, engineAppDefaultsSynced, keepFilesInside, externalDrives, environment, gameEnvironment, pins, recipes, created }
+    enum CodingKeys: String, CodingKey { case formatVersion, name, engineID, renderer, rendererExplicit, windowsVersion, sync, metalHUD, advertiseAVX, dxvkAsync, dlssEnabled, fpsCap, frameGen, frameGenAdaptive, frameGenFlowScale, frameGenPerformance, frameGenForceVsync, commandIsControl, commandIsControlSynced, dpiScale, retinaAt100, autoScale, scaleSynced, dllOverrides, dxvkAppConfig, dllOverridesSynced, engineAppDefaultsSynced, keepFilesInside, externalDrives, environment, gameEnvironment, pins, recipes, created }
 
     /// The variables `gameID`'s recipe scoped to it; empty for a game without any, or with no id.
     public func environment(forGame gameID: String?) -> [String: String] {
@@ -569,6 +576,8 @@ public struct BottleSettings: Codable, Sendable {
             dpiScale = legacyRetina == true ? 192 : 96
         }
         retinaAt100 = try c.decodeIfPresent(Bool.self, forKey: .retinaAt100) ?? false
+        autoScale = try c.decodeIfPresent(Bool.self, forKey: .autoScale) ?? (dpiScale == 96 && !retinaAt100)
+        scaleSynced = try c.decodeIfPresent(String.self, forKey: .scaleSynced)
         dllOverrides = try c.decodeIfPresent(String.self, forKey: .dllOverrides) ?? ""
         dllOverridesSynced = try c.decodeIfPresent(String.self, forKey: .dllOverridesSynced)
         engineAppDefaultsSynced = try c.decodeIfPresent(String.self, forKey: .engineAppDefaultsSynced)

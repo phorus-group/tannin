@@ -1,4 +1,5 @@
 import Foundation
+import CoreGraphics
 
 public struct LaunchResult: Sendable {
     public let exitStatus: Int32
@@ -136,8 +137,9 @@ public struct WineRunner: Sendable {
         var out = "# tannin \(engine.id) bottle=\(bottle.name) renderer=\(renderer)\n"
         out += "# wine \(redactedForReport(args).joined(separator: " "))\n"
         out += "# sync=\(Self.effectiveSync(env: env, settings: bottle.settings))"
-        out += " winver=\(bottle.settings.windowsVersion.rawValue) dpi=\(bottle.settings.dpiScale)"
-        if bottle.settings.retinaAt100 && bottle.settings.dpiScale <= 96 { out += " retina" }
+        let scale = appliedScale((try? Bottle.load(bottle.url))?.settings ?? bottle.settings)
+        out += " winver=\(bottle.settings.windowsVersion.rawValue) dpi=\(scale.logPixels)"
+        if scale.retinaMode == "y" { out += " retina" }
         out += " dxvkAsync=\(bottle.settings.dxvkAsync)"
         switch bottle.frameGenStatus(engine: engine, environment: env) {
         case .off: out += " frameGen=off\n"
@@ -354,6 +356,7 @@ public struct WineRunner: Sendable {
         }
         // First, while no server holds the hive: the syncs below start the environment's server.
         let linkedSteamView = (try? SteamRegistryView.repair(prefix: bottle.url)) == true
+        await syncDisplayScale()
         let prefixVersion = Self.prefixWindowsVersion(prefix: bottle.url)
         await syncMacFontSubstitutes()
         await syncDllOverridesRegistry()
@@ -785,6 +788,46 @@ public struct WineRunner: Sendable {
     public static func dpiRegistry(for logPixels: Int, retinaAt100: Bool = false) -> (retinaMode: String, logPixels: Int) {
         let clamped = min(max(logPixels, 96), 240)
         return (clamped > 96 || retinaAt100 ? "y" : "n", clamped)
+    }
+
+    /// The registry values a launch wants: from the screen's backing scale for a bottle on
+    /// `autoScale`, from the bottle's own scale otherwise.
+    public static func displayRegistry(for settings: BottleSettings, backingScale: Double) -> (retinaMode: String, logPixels: Int) {
+        guard settings.autoScale else { return dpiRegistry(for: settings.dpiScale, retinaAt100: settings.retinaAt100) }
+        return dpiRegistry(for: Int((96 * backingScale).rounded()))
+    }
+
+    /// The scale the prefix registry has: the last value written for a bottle on `autoScale`,
+    /// the bottle's own scale otherwise.
+    public static func appliedScale(_ settings: BottleSettings) -> (retinaMode: String, logPixels: Int) {
+        let synced = (settings.scaleSynced ?? "").split(separator: ",")
+        guard settings.autoScale else { return dpiRegistry(for: settings.dpiScale, retinaAt100: settings.retinaAt100) }
+        guard synced.count == 2, let px = Int(synced[1]) else { return dpiRegistry(for: 96) }
+        return (String(synced[0]), px)
+    }
+
+    /// Pixels per point of the main display, the one with the menu bar. 1 when it cannot be read.
+    public static func screenBackingScale() -> Double {
+        let display = CGMainDisplayID()
+        guard let mode = CGDisplayCopyDisplayMode(display), mode.width > 0 else { return 1 }
+        return Double(mode.pixelWidth) / Double(mode.width)
+    }
+
+    /// Writes the scale `displayRegistry` wants when it differs from what the prefix has. Wine
+    /// reads RetinaMode once per process and wants it the same for every process in the prefix,
+    /// so the write waits while a server is running, and the next launch with nothing running
+    /// applies it.
+    public func syncDisplayScale() async {
+        let v = Self.displayRegistry(for: bottle.settings, backingScale: Self.screenBackingScale())
+        let wanted = "\(v.retinaMode),\(v.logPixels)"
+        guard wanted != bottle.settings.scaleSynced, ProcessTable.liveServer(forPrefix: bottle.url) == nil else { return }
+        let writes = [[#"HKCU\Software\Wine\Mac Driver"#, "RetinaMode", "REG_SZ", v.retinaMode],
+                      [#"HKCU\Control Panel\Desktop"#, "LogPixels", "REG_DWORD", String(v.logPixels)]]
+        for w in writes {
+            let status = try? await run(["reg", "add", w[0], "/v", w[1], "/t", w[2], "/d", w[3], "/f"], renderer: .wined3d, label: "reg").exitStatus
+            guard status == 0 else { return }
+        }
+        markSynced { $0.scaleSynced = wanted }
     }
 
     public func setDpi(logPixels: Int, retinaAt100: Bool = false) async throws {

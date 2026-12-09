@@ -293,8 +293,14 @@ struct BottlePage: View {
                         SectionTitle(text: T("bottle.settings"))
                         InfoRow(label: T("bottle.windows"), value: windowsName(bottle.settings.windowsVersion))
                         InfoRow(label: T("bottle.graphics"), value: T("bottle.graphics.auto"))
-                        Toggle(isOn: Binding(get: { bottle.settings.retinaAt100 }, set: { on in
-                            var b = bottle; b.settings.retinaAt100 = on; try? b.save(); model.reloadBottles()
+                        Toggle(isOn: Binding(get: {
+                            bottle.settings.autoScale || bottle.settings.retinaAt100 || bottle.settings.dpiScale > 96
+                        }, set: { on in
+                            var b = bottle
+                            b.settings.autoScale = on
+                            b.settings.retinaAt100 = false
+                            if !on { b.settings.dpiScale = 96 }
+                            try? b.save(); model.reloadBottles()
                         })) {
                             VStack(alignment: .leading, spacing: Space.xs) {
                                 Text(T("bottle.retina")).font(TypeStyle.body)

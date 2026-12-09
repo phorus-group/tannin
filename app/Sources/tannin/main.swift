@@ -189,12 +189,14 @@ struct Bottle: AsyncParsableCommand {
             case "dpi":
                 guard let scale = Int(value) else { fail("dpi expects a number (96..240; 96 = 100%, 192 = 200%)") }
                 b.settings.dpiScale = scale
+                b.settings.autoScale = false
                 let eng = try EngineStore().engine(b.settings.engineID)
                 try await WineRunner(engine: eng, bottle: b).setDpi(logPixels: scale, retinaAt100: b.settings.retinaAt100)
             case "retina":
                 // Native Retina pixels at 100% scaling too (above 100% they are always on).
                 let on = (value == "1" || value == "true" || value == "on")
                 b.settings.retinaAt100 = on
+                b.settings.autoScale = false
                 let eng = try EngineStore().engine(b.settings.engineID)
                 try await WineRunner(engine: eng, bottle: b).setDpi(logPixels: b.settings.dpiScale, retinaAt100: on)
             case "env":
