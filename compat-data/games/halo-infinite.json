@@ -5,7 +5,7 @@
   "status": "community",
   "renderer": "d3dmetal",
   "provenance": "Community consensus (AppleGamingWiki / r-macgaming / MacPlay), unverified by Highball",
-  "notes": "Campaign reported; multiplayer anticheat risk",
+  "notes": "The campaign was reported to work. Multiplayer carries an anti-cheat risk.",
   "lastVerified": null,
   "anticheat": {
     "names": [

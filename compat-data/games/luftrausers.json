@@ -4,6 +4,6 @@
   "steam_appid": 233150,
   "status": "community",
   "provenance": "Reported by HappySmurfday (highball-db#16), Apple silicon, chip not stated, unverified by Highball",
-  "notes": "Plays. Reported as playing fine. The reporter did not say which chip, macOS version, engine or graphics mode, and no frame rate was measured, so this row records that it works and nothing more. Not tried here.",
+  "notes": "The game was reported to run well. The reporter did not say which chip, macOS version, engine or graphics mode, and no frame rate was measured, so this row records that it works and nothing more. The game was not tried here.",
   "lastVerified": null
 }

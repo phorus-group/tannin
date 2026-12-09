@@ -5,7 +5,7 @@
   "status": "blocked-anticheat",
   "renderer": null,
   "provenance": "Are We Anti-Cheat Yet? (MIT) — kernel anti-cheat vendor; structurally impossible under Wine on macOS",
-  "notes": "Anti-cheat: Ricochet. Linux/Proton status 'Denied' does not apply to macOS.",
+  "notes": "Anti-cheat: RICOCHET. Linux/Proton status 'Denied' does not apply to macOS.",
   "anticheat": {
     "names": [
       "Ricochet"

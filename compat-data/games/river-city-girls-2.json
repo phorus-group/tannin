@@ -6,11 +6,11 @@
   "renderer": null,
   "anticheat": null,
   "provenance": "Reported by kunalchandan (highball#825, 2026-11-29), Apple M5 Pro, macOS 26.7.1, Highball 0.10.29, engine x64-sikarugir10.0_6-r30, DXMT, the Epic copy: the opening and the video after character select stay black. Gameplay was not reached. Not verified by the maintainer.",
-  "notes": "WayForward's 2022 beat 'em up. One report from the Epic copy on the default engine, with its videos black.",
+  "notes": "WayForward released this beat 'em up in 2022. One player reported that videos stayed black in the Epic copy on the default engine.",
   "knownIssues": [
     {
-      "symptom": "The opening and the video after character select stay black (M5 Pro, Wine 10 r30, DXMT, highball#825)",
-      "cause": "not diagnosed. Most likely the video playback, a guess",
+      "symptom": "The opening and the video after character select stay black (M5 Pro, Wine 10 r30, DXMT, highball#825).",
+      "cause": "The issue has not been diagnosed. Video playback is the suspected cause.",
       "fix": "none tested yet"
     }
   ],

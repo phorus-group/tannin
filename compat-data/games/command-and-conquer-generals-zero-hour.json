@@ -10,7 +10,7 @@
   "knownIssues": [
     {
       "symptom": "'DirectX 8 or later required' at start (reported on an M2 Pro, macOS 27.0.1)",
-      "cause": "the game cannot use the resolution it picked on a Mac screen",
+      "cause": "The game cannot use the resolution it picked on a Mac screen.",
       "fix": "Resolution = 1280 720 in Options.ini, untested here"
     }
   ],

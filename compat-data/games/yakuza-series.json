@@ -5,6 +5,6 @@
   "status": "reported-upstream",
   "renderer": "dxmt",
   "provenance": "DXMT changelog v0.80 (github.com/3Shain/dxmt/releases)",
-  "notes": "Resolution-change crash fixed",
+  "notes": "A crash when changing resolution was fixed.",
   "lastVerified": null
 }

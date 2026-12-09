@@ -5,7 +5,7 @@
   "status": "blocked-anticheat",
   "renderer": null,
   "provenance": "Kernel anti-cheat, structurally impossible under Wine",
-  "notes": "BattlEye kernel; account ban risk",
+  "notes": "The game uses the BattlEye kernel driver. There is a risk of an account ban.",
   "lastVerified": null,
   "anticheat": {
     "names": [

@@ -5,7 +5,7 @@
   "status": "blocked-anticheat",
   "renderer": null,
   "provenance": "Kernel anti-cheat, structurally impossible under Wine",
-  "notes": "EAC kernel on Windows build",
+  "notes": "The Windows build uses kernel-level EAC.",
   "lastVerified": null,
   "anticheat": {
     "names": [

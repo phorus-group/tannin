@@ -6,12 +6,12 @@
   "renderer": "d3dmetal",
   "anticheat": null,
   "provenance": "Reported by udance4ever (highball-db#341, 2026-10-05), Apple M1, macOS 27.0.1, Highball 0.10.8, engine x64-sikarugir10.0_6-r21, D3DMetal, rated 4 of 5 after 9 minutes, through the first wave of puzzles. Not verified by the maintainer.",
-  "notes": "Reported playable on D3DMetal (free to play). Between puzzle waves a subtitled narration plays over a black background, which looks like a video that does not show.",
+  "notes": "The game was reported to be playable on D3DMetal (free to play). Between puzzle waves, a subtitled narration plays over a black background, which looks like a video that does not show.",
   "knownIssues": [
     {
       "symptom": "Black background with subtitled narration between puzzle waves",
-      "cause": "Not diagnosed, likely a game video that does not show",
-      "fix": "None needed to play, the puzzles continue (highball-db#341)"
+      "cause": "The cause was not diagnosed. A game video likely fails to appear.",
+      "fix": "No fix is needed to play. The puzzles continue (highball-db#341)."
     }
   ],
   "launchArgs": null,

@@ -9,14 +9,14 @@
   "lastVerified": null,
   "knownIssues": [
     {
-      "symptom": "With a controller, after bringing up the Steam overlay and going back, the game keeps switching to mouse input (M4 Pro, DXMT)",
+      "symptom": "When the player uses a controller and returns from the Steam overlay, the game keeps switching to mouse input (M4 Pro, DXMT).",
       "cause": "not diagnosed",
       "fix": "none known"
     },
     {
-      "symptom": "A DualSense isn't seen by the game (M4, DXMT, Wine 10 r28)",
+      "symptom": "A DualSense isn't seen by the game (M4, DXMT, Wine 10 r28).",
       "cause": "not diagnosed",
-      "fix": "none known. Untested: turning on Steam Input for the game in Steam"
+      "fix": "No fix is known. Turning on Steam Input for the game in Steam has not been tested."
     }
   ]
 }

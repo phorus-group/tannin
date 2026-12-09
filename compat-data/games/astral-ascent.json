@@ -4,6 +4,6 @@
   "steam_appid": 1280930,
   "status": "community",
   "provenance": "Reported by kandzsem (highball-db#18), Apple silicon, chip not stated, unverified by Highball",
-  "notes": "Plays. Reported as a smooth 60 fps in gameplay, with drops to about 25 fps during the intro and cutscenes, and a DualShock 4 controller working. The reporter did not say which chip, macOS version, engine or graphics mode. Not tried here.",
+  "notes": "Plays. The game reportedly runs at a smooth 60 fps during gameplay, with drops to about 25 fps during the intro and cutscenes, and a DualShock 4 controller working. The reporter did not say which chip, macOS version, engine or graphics mode. The game was not tried here.",
   "lastVerified": null
 }

@@ -5,7 +5,7 @@
   "status": "blocked-anticheat",
   "renderer": null,
   "provenance": "Kernel anti-cheat, structurally impossible under Wine",
-  "notes": "Ricochet kernel driver",
+  "notes": "The game uses the RICOCHET kernel driver.",
   "lastVerified": null,
   "anticheat": {
     "names": [

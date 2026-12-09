@@ -5,7 +5,7 @@
   "status": "blocked-anticheat",
   "renderer": null,
   "provenance": "Kernel anti-cheat, structurally impossible under Wine",
-  "notes": "Riot Vanguard since 2024",
+  "notes": "The game has used Riot Vanguard since 2024.",
   "lastVerified": null,
   "anticheat": {
     "names": [

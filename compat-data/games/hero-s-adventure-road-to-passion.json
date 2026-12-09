@@ -6,7 +6,7 @@
   "renderer": "dxmt",
   "anticheat": null,
   "provenance": "Reported by w8079 (highball-db#392, 2026-10-08), Apple M4, macOS 27.0.1, Highball 0.10.10, engine x64-crossover26.3-r19, the environment in DXMT mode, rated 5 of 5 after 8 minutes. Not verified by the maintainer.",
-  "notes": "Reported perfect on DXMT, the default mode, over 8 minutes on an M4 in full screen: 160 fps throughout, the display's refresh rate, walking a town, in dialogue and encounter screens and on the map. Unity (IL2CPP), 64-bit, Direct3D 11. No measurement here yet.",
+  "notes": "The game was reported to be perfect on DXMT, the default mode, over 8 minutes on an M4 in full screen: 160 fps throughout, the display's refresh rate, walking through a town, in dialogue and encounter screens and on the map. This is a 64-bit Unity (IL2CPP) game that uses Direct3D 11. There is no measurement here yet.",
   "knownIssues": [],
   "launchArgs": null,
   "lastVerified": null
