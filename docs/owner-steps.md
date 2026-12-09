@@ -342,8 +342,8 @@ D3DMetal on a test Mac.
 The milestone check needs a 64-bit game of the list in the arm64 engine, and the games need a
 store account. Install a 64-bit game of the list with a test account, start it in the arm64
 engine, and check that `ps -o flags= -p <pid>` of its Wine process does not have `0x20000`
-set. The Windows Steam installer, `SteamSetup.exe`, is 32-bit and does not start in the arm64
-engine, so Steam itself needs the decision below.
+set. The Windows Steam installer, `SteamSetup.exe`, is 32-bit and uses the x86_64 engine through
+Rosetta.
 
 ### Repository wine, arm64 branch
 
@@ -354,5 +354,4 @@ git push origin arm64
 
 ### Decision on the arm64 entitlement
 
-Write down one of the options for the arm64 loader. They are the 64-bit-only engine, friends
-staying on macOS 27, and a paid membership used only to sign the arm64 loader.
+The project will stay on free Apple developer access.
