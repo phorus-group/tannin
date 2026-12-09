@@ -71,6 +71,7 @@ Errors during steps 3 and 4.
 6. The player signs in in the Steam window. Tannin sees the signed-in account in Steam's
    `loginusers.vdf` and moves on.
 7. `setup.done`. Open the library goes to `library.loading`, then `library.loaded`.
+8. The quick tour starts over the library. [The quick tour](#the-quick-tour)
 
 Errors. Any step that fails shows `setup.steam.failed` with the step name, Show Log, Try Again
 and Skip Steam. Show Log opens `log.sheet` for the Steam bottle. A Steam installer whose SHA-256
@@ -243,6 +244,19 @@ The Steam bottle can be deleted like any other. The Steam page then shows `steam
 2. The window opens on `settings.general`. The title is the name of the pane.
 3. The toolbar switches between General, Engine, Updates and Advanced. Each switch applies at once.
 4. Run setup again in `settings.advanced` opens `setup.welcome` and keeps bottles and games.
+
+## The quick tour
+
+1. The main window shows for the first time with setup closed, and the tour starts after a
+   second. Each step shows its page and dims the rest of the window.
+2. The player reads the card and clicks Next, or presses Return or Right Arrow. Back or Left Arrow
+   goes to the step before.
+3. The steps are `tour.library`, `tour.addGame`, `tour.play`, `tour.steam` and `tour.bottles` in the
+   main window, then Settings opens on General for `tour.menuBar` and `tour.macApps`.
+4. Done on the last step ends the tour. The main window shows Games and Settings stays open.
+
+Skip Tour or Escape ends the tour at any step. After Done or Skip Tour the tour starts again only
+from Help, Tannin Quick Tour.
 
 ## Playing from the menu bar or Applications
 

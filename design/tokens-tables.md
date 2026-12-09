@@ -119,6 +119,7 @@ specifies 4.5:1 for text up to 17 pt and 3:1 from 18 pt. [Apple HIG on accessibi
 | `Size.listCover` | 40 x 60 pt | Cover in a list row of Add game |
 | `Size.logHeight` | 220 pt | Visible part of the log in the log sheet |
 | `Size.alertWidth` | 300 pt | Delete bottle alert |
+| `Size.tourCard` | 320 pt | Card of a quick tour step |
 
 
 | Token | Duration | Use |

@@ -103,6 +103,8 @@ final class AppModel {
     var bottleToDelete: Bottle?
     var friendsSheetOpen = false
     var lastMessage: String?
+    var tour: GuidedTour?
+    var settingsTab: SettingsTab = .general
 
     private var gameDB = GameDB(directories: [])
     private var poll: Timer?

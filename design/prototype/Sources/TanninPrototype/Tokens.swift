@@ -134,6 +134,7 @@ enum Size {
     static let listCover = CGSize(width: 40, height: 60)
     static let logHeight: CGFloat = 220
     static let alertWidth: CGFloat = 300
+    static let tourCard: CGFloat = 320
 
     static let all: [(String, String, String)] = [
         ("windowMin", "900 x 600", "Smallest main window"),
@@ -164,6 +165,7 @@ enum Size {
         ("listCover", "40 x 60", "Cover in a list row of Add game"),
         ("logHeight", "220", "Visible part of the log in the log sheet"),
         ("alertWidth", "300", "Delete bottle alert"),
+        ("tourCard", "320", "Card of a quick tour step"),
     ]
 }
 

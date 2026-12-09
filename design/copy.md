@@ -579,6 +579,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `menu.game` | Game |
 | `menu.checkUpdates` | Check for Updates… |
 | `menu.runProgram` | Run Windows Program… |
+| `menu.tour` | Tannin Quick Tour |
 
 ## Menu bar icon
 
@@ -590,6 +591,33 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `menuBar.open` | Open Tannin |
 | `menuBar.settings` | Settings… |
 | `menuBar.quit` | Quit Tannin |
+
+## Quick tour
+
+The Help menu item follows Apple's "Photos Quick Tour" in the Help menu of Photos.
+
+| Key | Text |
+|---|---|
+| `tour.progress` | %d of %d |
+| `tour.back` | Back |
+| `tour.next` | Next |
+| `tour.done` | Done |
+| `tour.skip` | Skip Tour |
+| `tour.library.title` | Your games |
+| `tour.library.body` | Each cover shows how well the game runs in Tannin. |
+| `tour.addGame.title` | Add Game |
+| `tour.addGame.body` | Search all games to see if one runs before you buy it, or add a Windows program from a file. |
+| `tour.play.title` | Play and Play with Friends |
+| `tour.play.body` | Play starts the game, and Play with Friends keeps the Steam friends list working so you can join or host. |
+| `tour.steam.title` | Steam |
+| `tour.steam.body` | Open Steam here, or repair it if its window stays black. |
+| `tour.steam.missing` | Install Steam here to see your Steam games in Tannin. |
+| `tour.bottles.title` | Bottles |
+| `tour.bottles.body` | A bottle is a separate Windows setup, and you can run any Windows program in one. |
+| `tour.menuBar.title` | Menu bar icon |
+| `tour.menuBar.body` | Turn this on to start games from the menu bar while the Tannin window is closed. |
+| `tour.macApps.title` | Games in Applications |
+| `tour.macApps.body` | Installed games and Steam get an app in Applications, so you can open them from Spotlight like any Mac app. |
 
 ## About window
 

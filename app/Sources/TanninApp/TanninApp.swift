@@ -41,6 +41,11 @@ struct TanninApp: App {
                 Button(T("game.online.friends")) { model.steamURL("steam://open/friends") }.disabled(currentGame == nil)
             }
             CommandGroup(replacing: .help) {
+                Button(T("menu.tour")) {
+                    model.showMainWindow()
+                    model.startTour()
+                }
+                .disabled(model.showSetup)
                 Button(T("openAnyway.title")) {
                     NSWorkspace.shared.open(URL(string: "https://github.com/\(reportRepo)#installing")!)
                 }

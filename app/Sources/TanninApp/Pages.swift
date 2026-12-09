@@ -74,6 +74,7 @@ struct GamePage: View {
             HStack(spacing: Space.s) {
                 Button(T("game.play")) { model.play(game, withFriends: false) }
                     .buttonStyle(PrimaryButtonStyle(large: true)).keyboardShortcut(.defaultAction)
+                    .tourAnchor(.play)
                 moreMenu(game)
             }
         } else if let installed = game.installed {
@@ -160,6 +161,7 @@ struct GamePage: View {
                 HStack(spacing: Space.s) {
                     if game.installed?.isFullyInstalled == true, model.startingGame != game.appid {
                         Button(T("game.online.play")) { model.play(game, withFriends: true) }.buttonStyle(SecondaryButtonStyle())
+                            .tourAnchor(.play)
                     }
                     Button(T("game.online.friends")) { model.steamURL("steam://open/friends") }.buttonStyle(SecondaryButtonStyle())
                     Button(T("game.online.guide")) { model.friendsSheetOpen = true }.buttonStyle(LinkButtonStyle())
@@ -243,6 +245,7 @@ struct SteamPage: View {
                         Button(T("steam.open")) { model.openSteam() }.buttonStyle(PrimaryButtonStyle())
                     }
                 }
+                .tourAnchor(.steam)
                 if model.steamOpenWaitPage == .steam {
                     Banner(.warning, title: T("steam.open.wait"))
                 }
@@ -290,12 +293,15 @@ struct BottlesPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.l) {
-                HStack {
-                    PageTitle(text: T("bottles.title"))
-                    Spacer()
-                    Button { model.newBottleOpen = true } label: { Label(T("bottles.new"), systemImage: "plus") }.buttonStyle(SecondaryButtonStyle())
+                VStack(alignment: .leading, spacing: Space.l) {
+                    HStack {
+                        PageTitle(text: T("bottles.title"))
+                        Spacer()
+                        Button { model.newBottleOpen = true } label: { Label(T("bottles.new"), systemImage: "plus") }.buttonStyle(SecondaryButtonStyle())
+                    }
+                    Text(T("bottles.intro")).font(TypeStyle.body).foregroundStyle(Palette.textSecondary.color)
                 }
-                Text(T("bottles.intro")).font(TypeStyle.body).foregroundStyle(Palette.textSecondary.color)
+                .tourAnchor(.bottles)
                 if model.bottles.isEmpty {
                     EmptyState(symbol: "shippingbox", title: T("bottles.empty.title"), message: T("bottles.empty.body")) { EmptyView() }
                 } else {

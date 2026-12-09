@@ -371,6 +371,7 @@ let copyCatalog: [CopyEntry] = [
     e("menu.game", "Menu bar", "Game"),
     e("menu.checkUpdates", "Menu bar", "Check for Updates…"),
     e("menu.runProgram", "Menu bar", "Run Windows Program…"),
+    e("menu.tour", "Menu bar", "Tannin Quick Tour"),
 
     e("menuBar.recent", "Menu bar icon", "Recently Played"),
     e("menuBar.play", "Menu bar icon", "Installed Games"),
@@ -378,6 +379,27 @@ let copyCatalog: [CopyEntry] = [
     e("menuBar.open", "Menu bar icon", "Open Tannin"),
     e("menuBar.settings", "Menu bar icon", "Settings…"),
     e("menuBar.quit", "Menu bar icon", "Quit Tannin"),
+
+    e("tour.progress", "Quick tour", "%d of %d"),
+    e("tour.back", "Quick tour", "Back"),
+    e("tour.next", "Quick tour", "Next"),
+    e("tour.done", "Quick tour", "Done"),
+    e("tour.skip", "Quick tour", "Skip Tour"),
+    e("tour.library.title", "Quick tour", "Your games"),
+    e("tour.library.body", "Quick tour", "Each cover shows how well the game runs in Tannin."),
+    e("tour.addGame.title", "Quick tour", "Add Game"),
+    e("tour.addGame.body", "Quick tour", "Search all games to see if one runs before you buy it, or add a Windows program from a file."),
+    e("tour.play.title", "Quick tour", "Play and Play with Friends"),
+    e("tour.play.body", "Quick tour", "Play starts the game, and Play with Friends keeps the Steam friends list working so you can join or host."),
+    e("tour.steam.title", "Quick tour", "Steam"),
+    e("tour.steam.body", "Quick tour", "Open Steam here, or repair it if its window stays black."),
+    e("tour.steam.missing", "Quick tour", "Install Steam here to see your Steam games in Tannin."),
+    e("tour.bottles.title", "Quick tour", "Bottles"),
+    e("tour.bottles.body", "Quick tour", "A bottle is a separate Windows setup, and you can run any Windows program in one."),
+    e("tour.menuBar.title", "Quick tour", "Menu bar icon"),
+    e("tour.menuBar.body", "Quick tour", "Turn this on to start games from the menu bar while the Tannin window is closed."),
+    e("tour.macApps.title", "Quick tour", "Games in Applications"),
+    e("tour.macApps.body", "Quick tour", "Installed games and Steam get an app in Applications, so you can open them from Spotlight like any Mac app."),
 
     e("about.copyright", "About window", "© 2026 Phorus Group"),
 
@@ -395,6 +417,7 @@ let copyCatalog: [CopyEntry] = [
 let copyNotes: [String: String] = [
     "First open guide": "The steps follow Apple's support page https://support.apple.com/en-us/102445, where the warning comes back with an Open button after the password.",
     "Games, search": "The search pair is the default text of SwiftUI's `ContentUnavailableView.search`, as https://useyourloaf.com/blog/content-unavailable-views/ shows it rendered.",
+    "Quick tour": "The Help menu item follows Apple's \"Photos Quick Tour\" in the Help menu of Photos.",
 ]
 
 private let copyIndex: [String: String] = Dictionary(uniqueKeysWithValues: copyCatalog.map { ($0.key, $0.text) })

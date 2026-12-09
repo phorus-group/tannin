@@ -22,7 +22,8 @@ struct SettingsView: View {
     @AppStorage(AppSettings.macAppsShownKey) private var macApps = true
 
     var body: some View {
-        TabView {
+        @Bindable var model = model
+        TabView(selection: $model.settingsTab) {
             Form {
                 Toggle(T("settings.general.showUnsupported"), isOn: $showUnsupported)
                 Toggle(T("settings.general.startSteam"), isOn: $startSteam)
@@ -39,17 +40,20 @@ struct SettingsView: View {
                 }
                 Toggle(T("settings.general.macApps"), isOn: $macApps)
                 .onChange(of: macApps) { _, _ in model.syncMacApps() }
+                .tourAnchor(.macApps)
                 Toggle(isOn: $menuBarIcon) {
                     VStack(alignment: .leading, spacing: Space.xs) {
                         Text(T("settings.general.menuBar"))
                         Text(T("settings.general.menuBar.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
                     }
                 }
+                .tourAnchor(.menuBar)
                 Toggle(T("settings.general.dock"), isOn: Binding(get: { AppSettings.showsDockIcon(menuBarIcon: menuBarIcon, dockSetting: dockIcon) },
                                                                  set: { dockIcon = $0 }))
                     .disabled(!menuBarIcon)
             }
             .tabItem { Label(T("settings.general"), systemImage: "gearshape") }
+            .tag(SettingsTab.general)
 
             Form {
                 LabeledContent(T("settings.engine.installed")) {
@@ -67,6 +71,7 @@ struct SettingsView: View {
                 }
             }
             .tabItem { Label(T("settings.engine"), systemImage: "cpu") }
+            .tag(SettingsTab.engine)
 
             Form {
                 Toggle(T("settings.updates.auto"), isOn: $checkUpdates)
@@ -88,6 +93,7 @@ struct SettingsView: View {
                 }
             }
             .tabItem { Label(T("settings.updates"), systemImage: "arrow.triangle.2.circlepath") }
+            .tag(SettingsTab.updates)
 
             Form {
                 Toggle(isOn: $detailedLogs) {
@@ -100,6 +106,7 @@ struct SettingsView: View {
                 Button(T("settings.advanced.setup")) { model.setupPage = .welcome; model.showSetup = true }
             }
             .tabItem { Label(T("settings.advanced"), systemImage: "wrench.and.screwdriver") }
+            .tag(SettingsTab.advanced)
         }
         .formStyle(.grouped)
         .scrollDisabled(true)

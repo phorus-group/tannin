@@ -4,6 +4,7 @@ import TanninKit
 struct MainView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         @Bindable var model = model
@@ -21,6 +22,7 @@ struct MainView: View {
                 ToolbarItem(placement: .primaryAction) {
                     Button { model.addGameOpen = true } label: { Label(T("toolbar.addGame"), systemImage: "plus").labelStyle(.titleAndIcon).fixedSize() }
                         .keyboardShortcut("n")
+                        .tourAnchor(.addGame)
                 }
             }
             .searchable(text: $model.search, placement: .toolbar, prompt: T("toolbar.search"))
@@ -45,9 +47,21 @@ struct MainView: View {
         }
         .onAppear {
             model.openMainWindow = { openWindow(id: "main") }
+            TourController.shared.openSettings = { openSettings() }
             if model.showSetup { openWindow(id: "setup") }
+            startTourIfDue()
         }
-        .onChange(of: model.showSetup) { _, show in if show { openWindow(id: "setup") } }
+        .onChange(of: model.showSetup) { _, show in if show { openWindow(id: "setup") } else { startTourIfDue() } }
+        .onChange(of: model.tour) { _, _ in TourController.shared.follow(model) }
+    }
+
+    private func startTourIfDue() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            guard model.tour == nil,
+                  GuidedTour.startsAutomatically(shown: UserDefaults.standard.bool(forKey: GuidedTour.shownKey), setupOpen: model.showSetup)
+            else { return }
+            model.startTour()
+        }
     }
 
     @ViewBuilder private var page: some View {
@@ -130,6 +144,7 @@ struct LibraryPage: View {
                     Button(T("library.empty.addProgram")) { model.addGameOpen = true }.buttonStyle(SecondaryButtonStyle())
                     Button(T("library.empty.installSteam")) { model.setupPage = .steamOffer; model.showSetup = true }.buttonStyle(PrimaryButtonStyle())
                 }
+                .tourAnchor(.library)
             } else if !model.search.isEmpty && games.isEmpty {
                 EmptyState(symbol: "magnifyingglass", title: T("library.search.none", model.search), message: T("library.search.hint")) {
                     Button(T("library.search.add")) { model.addGameOpen = true }.buttonStyle(SecondaryButtonStyle())
@@ -149,7 +164,9 @@ struct LibraryPage: View {
                         }
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: Size.coverWidth, maximum: Size.coverWidth), spacing: Space.l, alignment: .top)],
                                   alignment: .leading, spacing: Space.xl) {
-                            ForEach(games) { game in CoverTile(game: game) }
+                            ForEach(games) { game in
+                                CoverTile(game: game).background { if game.id == games.first?.id { TourAnchor(stop: .library) } }
+                            }
                         }
                     }
                     .padding(Space.xl)

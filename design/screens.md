@@ -30,6 +30,7 @@ Update window
 Settings window   General, Engine, Updates, Advanced
 Menu bar          Tannin, File, Edit, View, Game, Window, Help
 Menu bar icon     Recently Played, Play, Open Steam, Open Tannin, Settings, Quit Tannin
+Quick tour        over the main window and the Settings window
 Applications      an app for each installed game and for Steam, in ~/Applications/Tannin
 ```
 
@@ -274,7 +275,7 @@ pack of `docs/implementation-plan.md` is.
 | View | Show Sidebar with Control-Command-S, Games with Command-1, Installed with Command-2, Steam with Command-3, Bottles with Command-4 |
 | Game | Play with Command-Return, Stop with Command-period, Show Log with Command-L, Open Friends List |
 | Window | The standard items |
-| Help | Tannin Help, Opening Tannin for the First Time, Report a Problem |
+| Help | Tannin Quick Tour, Opening Tannin for the First Time, Report a Problem |
 
 The menu items use Apple's title-style capitalization, like the buttons in `copy.md`. Game menu items are disabled when no
 game page is open.
@@ -298,6 +299,35 @@ macOS colours it for a light or dark menu bar. VoiceOver reads `ax.menuBar`. A c
 With the menu bar icon on, closing the main window keeps Tannin running. With
 `settings.general.dock` off as well, Tannin has no Dock icon while it shows no window, and gets
 its Dock icon, its menus and its place in the app switcher back while a window is open.
+
+## Quick tour
+
+The tour shows the main parts of Tannin one at a time. It comes after launch, is short and can be
+skipped, as the HIG onboarding page asks. [Apple HIG on onboarding](https://developer.apple.com/design/human-interface-guidelines/onboarding)
+It runs by itself once, the first time the main window shows while setup is closed, and again
+from Help, Tannin Quick Tour, the name Photos gives its own tour in its Help menu. Done on the last
+step and Skip Tour both mark it as seen, so it never starts by itself again.
+
+A step dims the window and leaves a rounded hole around the control it names. Beside the hole a
+card of `Size.tourCard` on `surfaceRaised` with an arrow toward the hole shows `tour.progress`,
+the step title and one sentence, Skip Tour on the left, and Back and Next on the right. Next reads
+Done on the last step, and the last step has no Skip Tour. The card sits below the control, or
+above, or beside it, whichever fits in the window, and for two controls next to the upper one. A click on the dimmed part does nothing.
+Right Arrow and Return go to the next step, Left Arrow goes back, Escape skips the tour.
+
+| Step | Shows | Points at |
+|---|---|---|
+| `tour.library` | Games | The first cover, or the empty state |
+| `tour.addGame` | Games | Add Game in the toolbar |
+| `tour.play` | The page of the first installed game that can run, by name | Play and Play with Friends. Left out when no installed game can run |
+| `tour.steam` | Steam | The header with Open Steam, with `tour.steam.missing` when Steam is not installed |
+| `tour.bottles` | Bottles | The title, New Bottle and `bottles.intro` |
+| `tour.menuBar` | Settings, General | The switch `settings.general.menuBar` |
+| `tour.macApps` | Settings, General | The switch `settings.general.macApps` |
+
+Tannin opens Settings for the last two steps, and Back from `tour.menuBar` closes it again. When
+the tour ends the main window shows Games, and Settings stays open. With Reduce Motion the hole
+moves between steps without animation.
 
 ## Apps in Applications
 
