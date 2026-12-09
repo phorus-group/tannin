@@ -1,7 +1,7 @@
 import Foundation
 
 /// "Make a Mac app": a real, tiny app bundle in ~/Applications/Tannin named after the game,
-/// with its cover as the icon, whose only job is to open one play URL and exit. Locally created,
+/// with the program's icon or its cover as the icon, whose only job is to open one play URL and exit. Locally created,
 /// ad-hoc signed with the system's codesign, so it has a stable identity and no quarantine flag.
 /// Nothing touches the Dock's preferences: the person drags it there like any app (UX plan §3.9).
 public enum MacAppStub {
@@ -17,7 +17,7 @@ public enum MacAppStub {
         return cleaned.isEmpty ? "Tannin game" : String(cleaned.prefix(60))
     }
 
-    public static func infoPlist(appName rawName: String, bundleID: String) -> String {
+    public static func infoPlist(appName rawName: String, bundleID: String, link: URL? = nil, framed: Bool? = nil) -> String {
         // A title is text, not markup: "Mount & Blade II" left a bare ampersand in the plist,
         // which plutil rejects and macOS cannot read the app's name or executable from.
         let appName = xmlEscaped(rawName)
@@ -34,7 +34,7 @@ public enum MacAppStub {
           <key>CFBundleVersion</key><string>1</string>
           <key>CFBundleIconFile</key><string>icon</string>
           <key>LSMinimumSystemVersion</key><string>27.0</string>
-          <key>LSUIElement</key><true/>
+          <key>LSUIElement</key><true/>\(link.map { "\n  <key>TanninLink</key><string>\(xmlEscaped($0.absoluteString))</string>" } ?? "")\(framed.map { "\n  <key>TanninIconFrame</key><\($0)/>" } ?? "")
         </dict></plist>
         """
     }
@@ -78,20 +78,35 @@ public enum MacAppStub {
     }
 
     public static func write(title: String, libraryID: String, url: URL, cover: URL?, icon: URL? = nil) throws -> URL {
+        try write(title: title, libraryID: libraryID, url: url, in: folder(), framed: nil) { contents in
+            if let icon { try? makeIcon(from: icon, to: contents.appending(path: "Resources/icon.icns")) }
+            else if let cover { try? makeIcon(from: cover, to: contents.appending(path: "Resources/icon.icns")) }
+        }
+    }
+
+    public static func write(title: String, libraryID: String, url: URL, in folder: URL, iconPNG: Data?, framed: Bool) throws -> URL {
+        try write(title: title, libraryID: libraryID, url: url, in: folder, framed: framed) { contents in
+            guard let iconPNG else { return }
+            let work = FileManager.default.temporaryDirectory.appending(path: "tannin-icon-\(UUID().uuidString).png")
+            defer { try? FileManager.default.removeItem(at: work) }
+            try? iconPNG.write(to: work)
+            try? makeIcon(from: work, to: contents.appending(path: "Resources/icon.icns"))
+        }
+    }
+
+    private static func write(title: String, libraryID: String, url: URL, in folder: URL, framed: Bool?, icon: (URL) -> Void) throws -> URL {
         let fm = FileManager.default
         let name = appName(for: title)
-        let app = folder().appending(path: "\(name).app", directoryHint: .isDirectory)
+        let app = folder.appending(path: "\(name).app", directoryHint: .isDirectory)
         let contents = app.appending(path: "Contents", directoryHint: .isDirectory)
         try? fm.removeItem(at: app)
         try fm.createDirectory(at: contents.appending(path: "MacOS"), withIntermediateDirectories: true)
         try fm.createDirectory(at: contents.appending(path: "Resources"), withIntermediateDirectories: true)
-        try infoPlist(appName: name, bundleID: bundleID(for: libraryID)).write(to: contents.appending(path: "Info.plist"), atomically: true, encoding: .utf8)
+        try infoPlist(appName: name, bundleID: bundleID(for: libraryID), link: framed == nil ? nil : url, framed: framed).write(to: contents.appending(path: "Info.plist"), atomically: true, encoding: .utf8)
         let script = contents.appending(path: "MacOS/launch")
         try launchScript(url: url).write(to: script, atomically: true, encoding: .utf8)
         try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
-        // The program's own icon when it has one (item 8), else the cover cropped square.
-        if let icon { try? makeIcon(from: icon, to: contents.appending(path: "Resources/icon.icns")) }
-        else if let cover { try? makeIcon(from: cover, to: contents.appending(path: "Resources/icon.icns")) }
+        icon(contents)
         // Ad-hoc signature: a stable identity for macOS, no certificate needed for a local file.
         _ = try? Shell.run("/usr/bin/codesign", ["--force", "--sign", "-", app.path])
         return app

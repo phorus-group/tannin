@@ -207,6 +207,7 @@ let copyCatalog: [CopyEntry] = [
     e("game.details.bottle", "Game page", "Bottle"),
     e("game.details.graphics", "Game page", "Graphics"),
     e("game.details.graphics.value", "Game page", "%@ for Direct3D %@"),
+    e("game.macApp", "Game page", "Show in Applications"),
 
     e("game.notSupported.title", "Game page, not supported", "This game doesn't run in Tannin"),
     e("game.notSupported.body", "Game page, not supported", "%@ uses the kernel-level anti-cheat %@."),
@@ -267,6 +268,7 @@ let copyCatalog: [CopyEntry] = [
     e("steam.info.untested", "Steam page", "This Steam version is untested."),
     e("steam.info.bottle", "Steam page", "Bottle"),
     e("steam.info.games", "Steam page", "Games installed"),
+    e("steam.macApp", "Steam page", "Show in Applications"),
 
     e("steam.broken.title", "Steam page, error", "Steam shows a black window"),
     e("steam.broken.body", "Steam page, error", ""),
@@ -343,7 +345,12 @@ let copyCatalog: [CopyEntry] = [
     e("settings.general.startSteam", "Settings, General", "Start Steam when Tannin opens"),
     e("settings.general.quitSteam", "Settings, General", "Quit Steam when Tannin quits"),
     e("settings.general.iconFrame", "Settings, General", "Frame the icons of Windows programs"),
-    e("settings.general.iconFrame.hint", "Settings, General", "Windows programs get a Tannin frame in the Dock and the app switcher the next time they open."),
+    e("settings.general.iconFrame.hint", "Settings, General", "Windows programs get a Tannin frame in the Dock and the app switcher the next time they open. The apps in Applications change at once."),
+    e("settings.general.macApps", "Settings, General", "Show games and stores in Applications"),
+    e("settings.general.macApps.hint", "Settings, General", "Each installed game and Steam get an app in the Applications folder of your home folder. A game's page and the Steam page each have their own switch."),
+    e("settings.general.menuBar", "Settings, General", "Show Tannin in the menu bar"),
+    e("settings.general.menuBar.hint", "Settings, General", "Tannin keeps running in the menu bar when you close its window."),
+    e("settings.general.dock", "Settings, General", "Show Tannin in the Dock"),
 
     e("settings.engine.installed", "Settings, Engine", "Installed engine"),
     e("settings.engine.contents", "Settings, Engine", "Wine with DXMT, DXVK, and MoltenVK"),
@@ -365,6 +372,13 @@ let copyCatalog: [CopyEntry] = [
     e("menu.checkUpdates", "Menu bar", "Check for Updates…"),
     e("menu.runProgram", "Menu bar", "Run Windows Program…"),
 
+    e("menuBar.recent", "Menu bar icon", "Recently Played"),
+    e("menuBar.play", "Menu bar icon", "Play"),
+    e("menuBar.openSteam", "Menu bar icon", "Open Steam"),
+    e("menuBar.open", "Menu bar icon", "Open Tannin"),
+    e("menuBar.settings", "Menu bar icon", "Settings…"),
+    e("menuBar.quit", "Menu bar icon", "Quit Tannin"),
+
     e("about.copyright", "About window", "© 2026 Phorus Group"),
 
     e("ax.cover", "VoiceOver", "%@, %@, %@"),
@@ -372,6 +386,7 @@ let copyCatalog: [CopyEntry] = [
     e("ax.progress", "VoiceOver", "%@, %d percent"),
     e("ax.steamRow", "VoiceOver", "Steam, %@"),
     e("ax.appIcon", "VoiceOver", "Tannin"),
+    e("ax.menuBar", "VoiceOver", "Tannin"),
     e("ax.stepDone", "VoiceOver", "%@, done"),
     e("ax.stepNow", "VoiceOver", "%@, in progress"),
     e("ax.stepNext", "VoiceOver", "%@, not started"),

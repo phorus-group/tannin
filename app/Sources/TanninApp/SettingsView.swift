@@ -17,6 +17,9 @@ struct SettingsView: View {
     @AppStorage(AppSettings.updateGameListKey) private var updateGameList = true
     @AppStorage(AppSettings.detailedLogsKey) private var detailedLogs = false
     @AppStorage(IconFrame.key) private var iconFrame = true
+    @AppStorage(AppSettings.menuBarIconKey) private var menuBarIcon = false
+    @AppStorage(AppSettings.dockIconKey) private var dockIcon = true
+    @AppStorage(AppSettings.macAppsShownKey) private var macApps = true
 
     var body: some View {
         TabView {
@@ -30,7 +33,26 @@ struct SettingsView: View {
                         Text(T("settings.general.iconFrame.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
                     }
                 }
-                .onChange(of: iconFrame) { _, _ in IconFrame.apply() }
+                .onChange(of: iconFrame) { _, _ in
+                    IconFrame.apply()
+                    model.syncMacApps()
+                }
+                Toggle(isOn: $macApps) {
+                    VStack(alignment: .leading, spacing: Space.xs) {
+                        Text(T("settings.general.macApps"))
+                        Text(T("settings.general.macApps.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                    }
+                }
+                .onChange(of: macApps) { _, _ in model.syncMacApps() }
+                Toggle(isOn: $menuBarIcon) {
+                    VStack(alignment: .leading, spacing: Space.xs) {
+                        Text(T("settings.general.menuBar"))
+                        Text(T("settings.general.menuBar.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                    }
+                }
+                Toggle(T("settings.general.dock"), isOn: Binding(get: { AppSettings.showsDockIcon(menuBarIcon: menuBarIcon, dockSetting: dockIcon) },
+                                                                 set: { dockIcon = $0 }))
+                    .disabled(!menuBarIcon)
             }
             .tabItem { Label(T("settings.general"), systemImage: "gearshape") }
 

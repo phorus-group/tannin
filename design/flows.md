@@ -243,3 +243,18 @@ The Steam bottle can be deleted like any other. The Steam page then shows `steam
 2. The window opens on `settings.general`. The title is the name of the pane.
 3. The toolbar switches between General, Engine, Updates and Advanced. Each switch applies at once.
 4. Run setup again in `settings.advanced` opens `setup.welcome` and keeps bottles and games.
+
+## Playing from the menu bar or Applications
+
+1. The player turns on Show Tannin in the menu bar in `settings.general`. The Tannin icon appears
+   in the menu bar. To keep Tannin out of the Dock, the player also turns off Show Tannin in the
+   Dock.
+2. The player closes the main window. Tannin keeps running in the menu bar.
+3. The player clicks the icon and chooses a game under Recently Played or in Play. Tannin starts
+   it as the Play button does, and the main window stays closed.
+4. Open Tannin in the same menu brings the main window back.
+
+From Applications. With Show games and stores in Applications on, the player opens a game from
+Spotlight or the Apps view of macOS, or drags its app to the Dock. The app opens Tannin in the
+background and Tannin starts the game. A game whose app is not wanted gets its switch turned off
+on the game page, and the Steam page has the same switch for Steam.

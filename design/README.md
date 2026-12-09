@@ -4,8 +4,8 @@ The UI design of Tannin, with enough detail to build each screen from it.
 
 | Path | Contents |
 |---|---|
-| `flows.md` | The ten user flows as ordered steps, each step naming a screen state |
-| `screens.md` | Every window, screen and state, with its content, buttons, keyboard keys and data source, the menu bar and the accessibility rules |
+| `flows.md` | The user flows as ordered steps, each step naming a screen state |
+| `screens.md` | Every window, screen and state, with its content, buttons, keyboard keys and data source, the menu bar, the menu bar icon, the apps in Applications and the accessibility rules |
 | `copy.md` | Every label, message, button and VoiceOver label, by key. Generated from the prototype |
 | `tokens.md` | Layout, type, colour, light and dark mode, motion, the app icon and accessibility |
 | `tokens-tables.md` | The token values and the contrast table. Generated from the prototype |

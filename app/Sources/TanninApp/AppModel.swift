@@ -106,9 +106,15 @@ final class AppModel {
 
     private var gameDB = GameDB(directories: [])
     private var poll: Timer?
+    private let servicesStarted: Bool
+    private var macAppsTask: Task<Void, Never>?
+    private var macAppsAgain = false
+    var openMainWindow: (() -> Void)?
+    private(set) var macAppsRevision = 0
 
     init(paths: TanninPaths = TanninPaths(), startServices: Bool = true) {
         self.paths = paths
+        self.servicesStarted = startServices
         guard startServices else { return }
         gameDB = GameDB(directories: Self.gameDirectories())
         engine = (try? EngineStore(paths: paths).installedEngines())?.first { $0.isComplete }
@@ -524,6 +530,50 @@ final class AppModel {
                                renderer: entry?.renderer?.rawValue)
         }
         .sorted { ($0.compat == .notSupported ? 1 : 0, $0.name.lowercased()) < ($1.compat == .notSupported ? 1 : 0, $1.name.lowercased()) }
+        syncMacApps()
+    }
+
+    func syncMacApps() {
+        guard servicesStarted else { return }
+        guard macAppsTask == nil else { macAppsAgain = true; return }
+        let steam = steamExe.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
+        let wanted = macAppEntries(defaults: .standard, steamExe: steam)
+        let framed = IconFrame.isOn
+        macAppsTask = Task.detached(priority: .utility) {
+            let result = Result { try MacApps.sync(wanted: wanted, framed: framed, folder: MacApps.folder()) }
+            await MainActor.run {
+                if case .failure(let error) = result { self.appendLog("error: the apps in Applications were not updated: \(error.localizedDescription)") }
+                self.macAppsTask = nil
+                if self.macAppsAgain {
+                    self.macAppsAgain = false
+                    self.syncMacApps()
+                }
+            }
+        }
+    }
+
+    func showMainWindow() {
+        NSApp.setActivationPolicy(.regular)
+        if let openMainWindow {
+            openMainWindow()
+        } else {
+            NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true }?.makeKeyAndOrderFront(nil)
+        }
+        NSApp.activate()
+    }
+
+    func handle(_ url: URL) {
+        switch linkAction(url) {
+        case .play(let appid):
+            if let game = game(appid) { play(game, withFriends: false) }
+        case .showGame(let appid):
+            page = .game(appid)
+            showMainWindow()
+        case .openSteam:
+            openSteam()
+        case nil:
+            appendLog("note: Tannin cannot open \(url.absoluteString)")
+        }
     }
 
     static func compat(_ entry: GameDBEntry?) -> Compat {
@@ -668,6 +718,73 @@ final class AppModel {
         var bytes = [CChar](repeating: 0, count: size)
         sysctlbyname("hw.model", &bytes, &size, nil, 0)
         return String(cString: bytes)
+    }
+}
+
+enum LinkAction: Equatable {
+    case play(Int), showGame(Int), openSteam
+}
+
+extension AppModel {
+    var menuBarInstalled: [LibraryGame] {
+        games.filter { $0.installed?.isFullyInstalled == true && $0.compat != .notSupported }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    var menuBarRecent: [LibraryGame] {
+        Array(menuBarInstalled.filter { $0.installed?.lastPlayed != nil }
+            .sorted { ($0.installed?.lastPlayed ?? .distantPast) > ($1.installed?.lastPlayed ?? .distantPast) }
+            .prefix(3))
+    }
+
+    func linkAction(_ url: URL) -> LinkAction? {
+        guard let request = PlayLink.parse(url) else { return nil }
+        switch request.target {
+        case .steam(let appid):
+            guard let game = game(appid) else { return nil }
+            let trusted = request.token == PlayLink.token(in: paths)
+            return trusted && menuBarInstalled.contains(game) ? .play(appid) : .showGame(appid)
+        case .launcher(let id) where id == "steam":
+            return .openSteam
+        default:
+            return nil
+        }
+    }
+
+    func macAppEntries(defaults: UserDefaults, steamExe: URL?) -> [MacApps.Entry] {
+        let on = AppSettings.macAppsShown(defaults)
+        let overrides = AppSettings.macAppOverrides(defaults)
+        let token = PlayLink.token(in: paths)
+        var entries: [MacApps.Entry] = []
+        let steam = PlayLink.Target.launcher(id: "steam")
+        if let steamExe, MacApps.shown(steam.libraryID, defaultOn: on, overrides: overrides) {
+            entries.append(MacApps.Entry(libraryID: steam.libraryID, title: T("sidebar.steam"), link: PlayLink.url(for: steam, token: token),
+                                         program: steamExe, cover: nil))
+        }
+        for game in menuBarInstalled.sorted(by: { $0.appid < $1.appid }) {
+            let target = PlayLink.Target.steam(appid: game.appid)
+            guard MacApps.shown(target.libraryID, defaultOn: on, overrides: overrides) else { continue }
+            entries.append(MacApps.Entry(libraryID: target.libraryID, title: game.name, link: PlayLink.url(for: target, token: token),
+                                         program: game.installed?.installFolder, cover: game.art ?? cachedCover(game.appid)))
+        }
+        return entries
+    }
+
+    private func cachedCover(_ appid: Int) -> URL? {
+        let file = SteamCoverArt(paths: paths).cachedFile(appid: appid)
+        return FileManager.default.fileExists(atPath: file.path) ? file : nil
+    }
+
+    func macAppShown(_ libraryID: String, defaults: UserDefaults = .standard) -> Bool {
+        MacApps.shown(libraryID, defaultOn: AppSettings.macAppsShown(defaults), overrides: AppSettings.macAppOverrides(defaults))
+    }
+
+    func setMacApp(_ libraryID: String, shown: Bool, defaults: UserDefaults = .standard) {
+        var overrides = AppSettings.macAppOverrides(defaults)
+        overrides[libraryID] = shown
+        defaults.set(overrides, forKey: AppSettings.macAppOverridesKey)
+        macAppsRevision += 1
+        syncMacApps()
     }
 }
 

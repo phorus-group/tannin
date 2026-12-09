@@ -10,6 +10,28 @@ public enum AppSettings {
     public static let detailedLogsKey = "detailedLogs"
     public static let gameListCheckedKey = "gameListChecked"
 
+    public static let menuBarIconKey = "menuBarIcon"
+    public static let dockIconKey = "dockIcon"
+    public static let macAppsShownKey = "macAppsShown"
+    public static let macAppOverridesKey = "macAppOverrides"
+
+    public enum ActivationPolicy: Equatable, Sendable { case regular, accessory }
+
+    public static func menuBarIcon(_ defaults: UserDefaults) -> Bool { defaults.bool(forKey: menuBarIconKey) }
+    public static func dockIcon(_ defaults: UserDefaults) -> Bool { defaults.object(forKey: dockIconKey) as? Bool ?? true }
+    public static func macAppsShown(_ defaults: UserDefaults) -> Bool { defaults.object(forKey: macAppsShownKey) as? Bool ?? true }
+    public static func macAppOverrides(_ defaults: UserDefaults) -> [String: Bool] {
+        defaults.dictionary(forKey: macAppOverridesKey) as? [String: Bool] ?? [:]
+    }
+
+    public static func showsDockIcon(menuBarIcon: Bool, dockSetting: Bool) -> Bool { !menuBarIcon || dockSetting }
+
+    public static func activationPolicy(menuBarIcon: Bool, dockSetting: Bool, mainWindowOpen: Bool) -> ActivationPolicy {
+        showsDockIcon(menuBarIcon: menuBarIcon, dockSetting: dockSetting) || mainWindowOpen ? .regular : .accessory
+    }
+
+    public static func quitsWithLastWindow(menuBarIcon: Bool) -> Bool { !menuBarIcon }
+
     public static var defaults: UserDefaults {
         Bundle.main.bundleIdentifier == domain ? .standard : (UserDefaults(suiteName: domain) ?? .standard)
     }

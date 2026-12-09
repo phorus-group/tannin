@@ -4,7 +4,9 @@ import TanninKit
 
 @main
 struct TanninApp: App {
-    @State private var model = AppModel()
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @AppStorage(AppSettings.menuBarIconKey) private var menuBarIcon = false
+    private var model: AppModel { delegate.model }
     private let updater = SPUStandardUpdaterController(startingUpdater: !((Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String) ?? "").isEmpty, updaterDelegate: nil, userDriverDelegate: nil)
 
     var body: some Scene {
@@ -13,6 +15,7 @@ struct TanninApp: App {
         }
         .defaultSize(width: Size.windowDefault.width, height: Size.windowDefault.height)
         .windowToolbarStyle(.unified(showsTitle: false))
+        .handlesExternalEvents(matching: [])
         .commands {
             SidebarCommands()
             CommandGroup(after: .appInfo) {
@@ -50,10 +53,18 @@ struct TanninApp: App {
         }
         .windowResizability(.contentSize)
         .defaultPosition(.center)
+        .handlesExternalEvents(matching: [])
 
         Settings {
             SettingsView().environment(model).environment(\.updater, updater.updater)
         }
+
+        MenuBarExtra(isInserted: $menuBarIcon) {
+            MenuBarMenu().environment(model)
+        } label: {
+            MenuBarLabel().environment(model)
+        }
+        .menuBarExtraStyle(.menu)
     }
 
     private var currentGame: LibraryGame? {

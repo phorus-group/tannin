@@ -180,6 +180,10 @@ struct GamePage: View {
                 if let renderer = game.renderer {
                     InfoRow(label: T("game.details.graphics"), value: Renderer(rawValue: renderer).map(Renderer.displayName) ?? renderer)
                 }
+                if model.menuBarInstalled.contains(game) {
+                    Divider().overlay(Palette.separator.color)
+                    MacAppSwitch(label: T("game.macApp"), libraryID: PlayLink.Target.steam(appid: game.appid).libraryID)
+                }
             }
         }
     }
@@ -191,6 +195,23 @@ struct GamePage: View {
             Divider().overlay(Palette.separator.color)
             SectionTitle(text: T("game.notSupported.other"))
             Text(T("game.notSupported.none")).font(TypeStyle.body).foregroundStyle(Palette.textSecondary.color)
+        }
+    }
+}
+
+struct MacAppSwitch: View {
+    @Environment(AppModel.self) private var model
+    @AppStorage(AppSettings.macAppsShownKey) private var macApps = true
+    let label: String
+    let libraryID: String
+
+    var body: some View {
+        let _ = (macApps, model.macAppsRevision)
+        HStack {
+            Text(label).font(TypeStyle.body)
+            Spacer(minLength: Space.l)
+            Toggle(label, isOn: Binding(get: { model.macAppShown(libraryID) }, set: { model.setMacApp(libraryID, shown: $0) }))
+                .toggleStyle(.switch).labelsHidden()
         }
     }
 }
@@ -239,6 +260,8 @@ struct SteamPage: View {
                         }
                         InfoRow(label: T("steam.info.bottle"), value: AppModel.steamBottleName)
                         InfoRow(label: T("steam.info.games"), value: "\(model.games.filter { $0.installed?.isFullyInstalled == true }.count)")
+                        Divider().overlay(Palette.separator.color)
+                        MacAppSwitch(label: T("steam.macApp"), libraryID: PlayLink.Target.launcher(id: "steam").libraryID)
                     }
                     Card {
                         HStack(spacing: Space.l) {

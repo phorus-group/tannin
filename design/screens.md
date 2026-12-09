@@ -29,6 +29,8 @@ Main window
 Update window
 Settings window   General, Engine, Updates, Advanced
 Menu bar          Tannin, File, Edit, View, Game, Window, Help
+Menu bar icon     Recently Played, Play, Open Steam, Open Tannin, Settings, Quit Tannin
+Applications      an app for each installed game and for Steam, in ~/Applications/Tannin
 ```
 
 The sidebar has one level and keeps actions away from the bottom. Tannin keeps the last page and
@@ -159,6 +161,10 @@ Multiplayer on the left, Details on the right.
 | `game.online` | As `game.ready` | The Multiplayer card with Play with Friends, Open Friends List and How to Join or Host |
 | `addGame.game` | Open Store Page and `game.store.hint`. The back link says Add Game | Compatibility with the anti-cheat line, and Details with the store only. No Multiplayer card |
 
+The Details card of an installed game that can run ends with the switch `game.macApp`. It follows
+the general switch `settings.general.macApps` until the player sets it, and then keeps the
+player's choice. [Apps in Applications](#apps-in-applications)
+
 More is a menu with `game.menu.*`. Report a Problem opens the issue page in the browser as in
 `log.sheet`. Uninstall in Steam opens Steam's uninstall dialog with
 `steam.exe steam://uninstall/<appid>`.
@@ -202,6 +208,9 @@ cards for the version and for Repair Steam.
 | `steam.repairing` | None | A card with the repair steps and a bar, Repair disabled |
 | `steam.untestedVersion` | Quit Steam, Open Steam | Warning banner `steam.info.untested`, no tested date |
 | `steam.macSteam` | Quit Steam, Open Steam | Warning banner `macSteam.warning` with Quit Steam for Mac |
+
+The version card ends with the switch `steam.macApp` for Steam's app in Applications. It follows
+the general switch the same way as a game's.
 
 Open Steam shows the warning banner `steam.open.wait` below the header if a running game prevents
 the sync mode from changing.
@@ -247,7 +256,7 @@ Toolbar panes with a symbol and a word. The window title is the pane name.
 
 | State | Content |
 |---|---|
-| `settings.general` | Show games that cannot run in Tannin, on. Start Steam when Tannin opens, on. Quit Steam when Tannin quits, off |
+| `settings.general` | Show games that cannot run in Tannin, on. Start Steam when Tannin opens, on. Quit Steam when Tannin quits, off. Frame the icons of Windows programs, on. Show games and stores in Applications, on. Show Tannin in the menu bar, off. Show Tannin in the Dock, on, and disabled while the menu bar icon is off |
 | `settings.engine` | Installed engine with its version and contents, Download the engine again, Source code of this engine |
 | `settings.updates` | Check for Tannin updates automatically, on. Update the game list every day, on. Check now with the last check time. The date of the game list |
 | `settings.advanced` | Write detailed engine logs with its hint, off. Show logs in Finder. Run setup again |
@@ -269,6 +278,39 @@ pack of `docs/implementation-plan.md` is.
 
 The menu items use Apple's title-style capitalization, like the buttons in `copy.md`. Game menu items are disabled when no
 game page is open.
+
+## Menu bar icon
+
+Shown while `settings.general.menuBar` is on, which is off at first, because the HIG leaves that
+choice to the player. [Apple HIG on the menu bar](https://developer.apple.com/design/human-interface-guidelines/the-menu-bar)
+The icon is the drop of the app icon with the play triangle cut out, drawn as a template image so
+macOS colours it for a light or dark menu bar. VoiceOver reads `ax.menuBar`. A click opens a menu.
+
+| Item | Shows | Action |
+|---|---|---|
+| `menuBar.recent` | A section header and up to three installed games that can run, newest play first, by Steam's last played date. Hidden when no game was played | Plays the game, as Play on its page |
+| `menuBar.play` | A submenu of every installed game that can run, by name. Disabled when there is none | Plays the game |
+| `menuBar.openSteam` | Shown when Steam is installed | As Open Steam on the Steam page |
+| `menuBar.open` | | Opens the main window and brings Tannin to the front |
+| `menuBar.settings` | Command-Comma | Opens Settings in front |
+| `menuBar.quit` | Command-Q | Quits Tannin. Steam and the games keep running unless Quit Steam when Tannin quits is on |
+
+With the menu bar icon on, closing the main window keeps Tannin running. With
+`settings.general.dock` off as well, Tannin has no Dock icon while it shows no window, and gets
+its Dock icon, its menus and its place in the app switcher back while a window is open.
+
+## Apps in Applications
+
+Tannin keeps a small app in `~/Applications/Tannin` for each installed game that can run, and one
+for Steam while Steam is installed, so they show in the Apps view of macOS, in Spotlight and in
+Finder. An app opens a play link in Tannin, which starts the game in the background as Play does,
+or opens Steam. An app follows the switches of `settings.general.macApps`, `game.macApp` and
+`steam.macApp`. Tannin adds, renames and removes the apps when the library or a switch changes.
+
+The icon is the program's own icon, or the store cover cut square when the program has none. With
+`settings.general.iconFrame` on, the icon sits in the same Tannin frame the engine draws around the
+program's Dock icon, and with it off the icon is plain, as in the Dock. Tannin draws the icons again
+when that switch changes.
 
 ## Accessibility
 

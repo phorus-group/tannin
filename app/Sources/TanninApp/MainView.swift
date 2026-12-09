@@ -43,7 +43,10 @@ struct MainView: View {
         } message: {
             Text(model.bottleToDelete == nil ? "" : T("bottle.delete.body"))
         }
-        .onAppear { if model.showSetup { openWindow(id: "setup") } }
+        .onAppear {
+            model.openMainWindow = { openWindow(id: "main") }
+            if model.showSetup { openWindow(id: "setup") }
+        }
         .onChange(of: model.showSetup) { _, show in if show { openWindow(id: "setup") } }
     }
 
