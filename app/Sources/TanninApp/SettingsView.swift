@@ -37,12 +37,7 @@ struct SettingsView: View {
                     IconFrame.apply()
                     model.syncMacApps()
                 }
-                Toggle(isOn: $macApps) {
-                    VStack(alignment: .leading, spacing: Space.xs) {
-                        Text(T("settings.general.macApps"))
-                        Text(T("settings.general.macApps.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
-                    }
-                }
+                Toggle(T("settings.general.macApps"), isOn: $macApps)
                 .onChange(of: macApps) { _, _ in model.syncMacApps() }
                 Toggle(isOn: $menuBarIcon) {
                     VStack(alignment: .leading, spacing: Space.xs) {
