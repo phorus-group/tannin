@@ -2,7 +2,7 @@
 
 [![GitHub license](https://img.shields.io/badge/license-LGPL%202.1%20or%20later-blue.svg?style=flat)](LICENSE)
 
-Build scripts of the tannin engine, Wine with its graphics layers, for x86_64.
+Build scripts of the Tannin engine, Wine with its graphics layers, for x86_64.
 
 ---
 

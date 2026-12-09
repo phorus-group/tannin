@@ -11,7 +11,7 @@ folder side by side. From the `tannin` repository, `export PROJECTS="$(cd .. && 
 
 ### Check the name
 
-Run the USPTO and EUIPO searches for "tannin" in classes 9 and 41 before the organisation is
+Run the USPTO and EUIPO searches for "Tannin" in classes 9 and 41 before the organisation is
 created. The two name searches of the plan disagreed on live US marks, and neither could read an
 official register.
 
@@ -33,7 +33,7 @@ gh api -X PUT repos/tannin-app/tannin/environments/production
 
 ### Slack channels, variables and secrets
 
-Create three Slack channels for tannin, for failures, releases and vulnerabilities, invite the
+Create three Slack channels for Tannin, for failures, releases and vulnerabilities, invite the
 phorus group bot, and set their ids:
 
 ```bash

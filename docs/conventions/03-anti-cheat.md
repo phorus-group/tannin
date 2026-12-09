@@ -1,6 +1,6 @@
 # Anti-cheat
 
-tannin runs games that have no anti-cheat, and games whose anti-cheat runs in the game process
+Tannin runs games that have no anti-cheat, and games whose anti-cheat runs in the game process
 without a kernel driver, as Wine runs them.
 
 ## Rules

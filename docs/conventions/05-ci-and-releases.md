@@ -66,6 +66,6 @@ replaced and users would install the next version by hand.
 
 ## Test computers
 
-GitHub's pages recommend self-hosted runners for private repositories only, so tannin registers
+GitHub's pages recommend self-hosted runners for private repositories only, so Tannin registers
 none. A phorus group test Mac runs `tests/daily.sh` from `launchd`, from a checkout of the newest
 release tag, and opens a pull request with its results.

@@ -1,6 +1,6 @@
 # Repositories
 
-tannin is kept in the GitHub organisation `tannin-app`, in these repositories.
+Tannin is kept in the GitHub organisation `tannin-app`, in these repositories.
 
 | Repository | What it has | Licence |
 |---|---|---|
@@ -24,8 +24,8 @@ The folders of `tannin`.
 
 ## Rules
 
-- Code that phorus group writes for tannin goes in a folder of `tannin`, never in a new repository.
-- An upstream project that tannin uses unchanged, such as DXVK, MoltenVK, FEX or Wine Mono, is a
+- Code that phorus group writes for Tannin goes in a folder of `tannin`, never in a new repository.
+- An upstream project that Tannin uses unchanged, such as DXVK, MoltenVK, FEX or Wine Mono, is a
   pin with its commit or release and SHA-256 in `engine-build/pins.json`.
 - When phorus group changes the code of an upstream project, that project gets its own fork
   repository, with the branches `upstream` and `main` as in the forks above.

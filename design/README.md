@@ -1,6 +1,6 @@
-# tannin design
+# Tannin design
 
-The UI design of tannin, with enough detail to build each screen from it.
+The UI design of Tannin, with enough detail to build each screen from it.
 
 | Path | Contents |
 |---|---|

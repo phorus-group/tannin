@@ -35,7 +35,7 @@ Times are local, EET.
   buttons grey, so the prototype draws its own button styles from the tokens.
 - 09:06 `swift package init` writes the `swift-tools-version` line, which SwiftPM needs, and the
   local comment hook refuses a hand-written file with it. The package was made with that command.
-- 09:06 Decision. Every label, button and heading of tannin uses sentence case. The HIG asks for
+- 09:06 Decision. Every label, button and heading of Tannin uses sentence case. The HIG asks for
   title-style capitalization on buttons ("As with all button titles, use title-style
   capitalization"). The owner's writing rules ban title case and come
   first in the authority order of the brief. Names of macOS controls, such as Open Anyway and
@@ -49,8 +49,8 @@ Times are local, EET.
   screenshot, which shows Xcode and no Whisky screen.
 - 09:22 Decision. The term "bottle" stays, as in Whisky and CrossOver, with one line on the
   Bottles page that says what a bottle is. A player who sees the word in a guide finds the same
-  word in tannin.
-- 09:22 Decision. Friends, invites and joining stay in Steam's own window. tannin opens it with
+  word in Tannin.
+- 09:22 Decision. Friends, invites and joining stay in Steam's own window. Tannin opens it with
   Open Steam friends and explains the steps in a sheet. Battle.net and Steam keep the friends list
   in the store client, and the overlay is off in the Steam recipe.
 - 09:22 Decision. The one alert is Delete bottle, from the HIG alerts page. Every other error is a
@@ -76,14 +76,14 @@ The findings of `research/round5/design-review.md`, each applied or rebutted.
   with msync, so the friends list is not offered then, `game.running` says so. Play with friends,
   Join Game and invites run the game under Steam's window settings, shown as the new state
   `game.withFriends` with Open Steam friends and a line for a Steam window that stops responding.
-  After every game tannin restarts Steam with window settings. Two `ASSUMPTION:` lines in
+  After every game Tannin restarts Steam with window settings. Two `ASSUMPTION:` lines in
   `flows.md` name what only the real engine settles. `friends.sheet` explains both ways.
 - 09:33 Applied, blocking. Add game rows show the anti-cheat line, kernel level in red with the
   reason, and open a game page. The new state `addGame.game` is the page of a game not owned with
   Show in Steam. A Not supported row opens `game.notSupported.*`.
 - 09:33 Applied, blocking. Repeated texts. `setup.engine.done` keeps the title and says what comes
   next, `setup.steam.failed` uses the step line as the banner title, and `update.app.body` reads
-  "tannin %@. You have %@."
+  "Tannin %@. You have %@."
 - 09:33 Applied, from the coordinator. The game page header starts at the top of the cover,
   which removes the empty band above the title. The play triangle in the icon is moved up and
   right to the centre of the round part of the drop.
@@ -93,7 +93,7 @@ The findings of `research/round5/design-review.md`, each applied or rebutted.
   source does not say.
 - 09:33 Not fixed. vkd3d-proton is shown in the engine contents and sample games before stage 6
   of `docs/plan.md`.
-- 09:33 Not fixed. "Install updates automatically" in `update.app` and "Check for tannin updates
+- 09:33 Not fixed. "Install updates automatically" in `update.app` and "Check for Tannin updates
   automatically" in `settings.updates` name one setting twice.
 - 09:33 Not fixed. `steam.broken` has Repair Steam twice and says "Steam is not running".
 - 09:33 Not fixed. `setup.checks.disk` has no Open Storage settings button.

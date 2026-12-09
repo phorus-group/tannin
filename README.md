@@ -1,4 +1,4 @@
-# tannin
+# Tannin
 
 [![Root license](https://img.shields.io/badge/root-Apache%20License%202.0-blue.svg?style=flat)](LICENSE)
 [![app license](https://img.shields.io/badge/app-GPL%203.0-blue.svg?style=flat)](app/LICENSE)
@@ -22,7 +22,7 @@ also to play online with friends who are on Windows.
 
 ## Table of contents
 
-- [What tannin does](#what-tannin-does)
+- [What Tannin does](#what-tannin-does)
 - [Getting started](#getting-started)
   - [Installing](#installing)
   - [The first start](#the-first-start)
@@ -41,7 +41,7 @@ also to play online with friends who are on Windows.
 
 ***
 
-## What tannin does
+## What Tannin does
 
 - Checks Rosetta on Apple silicon and the free disk space before setup.
 - Downloads the engine, Wine with its graphics layers, and checks its SHA-256 before it unpacks it.
@@ -61,9 +61,9 @@ and GOG libraries. [app/README.md](app/README.md) describes both.
 
 ### Installing
 
-tannin needs macOS 27 or later.
+Tannin needs macOS 27 or later.
 
-tannin will not be signed with an Apple Developer ID, and macOS will refuse it on the first start.
+Tannin will not be signed with an Apple Developer ID, and macOS will refuse it on the first start.
 These are the steps of Apple's page [Safely open apps on your Mac](https://support.apple.com/en-us/102445).
 
 1. Download the application and open it once. macOS refuses it.
@@ -72,7 +72,7 @@ These are the steps of Apple's page [Safely open apps on your Mac](https://suppo
 4. Enter your login password. The warning appears again. Click Open.
 
 macOS then keeps the application as an exception, and it opens with a double-click. A Mac that an
-employer set to allow App Store apps only will not run tannin.
+employer set to allow App Store apps only will not run Tannin.
 
 The releases will be signed with one self-signed certificate, "Tannin Code Signing", with this SHA-1:
 
@@ -100,7 +100,7 @@ checks it against the SHA-256 of the Steam recipe or, for a file that Valve has 
 that it has a valid Authenticode signature of Valve Corp., runs it, and starts Steam until its window and sign-in appear. Signing in is done in
 the Steam window, with the Steam account.
 
-tannin writes the engines, the bottles, the downloads and the logs to
+Tannin writes the engines, the bottles, the downloads and the logs to
 `~/Library/Application Support/Tannin`.
 
 ### Playing a game
@@ -154,7 +154,7 @@ game's Steam app id with them. The Play button of the application does not apply
 
 The engine also has `compatdb`, a library that Wine's `ntdll` loads in every process before any
 Windows code runs. It applies the rules built into it, such as DXMT for every program and fixes for
-known programs. A launcher could add its own rules in the variable `WINE_COMPATDB`, which tannin
+known programs. A launcher could add its own rules in the variable `WINE_COMPATDB`, which Tannin
 does not do today. [compatdb/README.md](compatdb/README.md) has the rule format.
 
 ### Which games run
@@ -190,7 +190,7 @@ The Wine, DXMT and Mesa forks and the Homebrew tap have their own repositories.
 Each folder has its own `LICENSE`, because each one has code from projects under a different
 licence. The application is a modified version of Highball, which is GPL 3.0. `compatdb` is
 Mach9's zlib code, and `compat-data` started from the CC0 data of highball-db.
-[NOTICE.md](NOTICE.md) lists every project tannin is built on, with its licence and where it is
+[NOTICE.md](NOTICE.md) lists every project Tannin is built on, with its licence and where it is
 used.
 
 ## Building and contributing

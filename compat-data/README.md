@@ -2,7 +2,7 @@
 
 [![GitHub license](https://img.shields.io/badge/license-CC0%201.0-blue.svg?style=flat)](LICENSE)
 
-The data tannin uses to install store clients and run games: install recipes, per-game files, test
+The data Tannin uses to install store clients and run games: install recipes, per-game files, test
 records and reports, as JSON with a schema.
 
 ### Table of contents
@@ -22,7 +22,7 @@ records and reports, as JSON with a schema.
 | `recipes/` | Install recipes for store clients (`launchers/`), games (`games/`) and fixes (`tweaks/`) | CC0 1.0 |
 | `games/` | One file per game, with its renderer, known issues and anti-cheat | CC0 1.0 |
 | `reports/` | Player reports per game, one JSON object per line | CC0 1.0 |
-| `records/` | Test results of tannin and of the free products | CC0 1.0 |
+| `records/` | Test results of Tannin and of the free products | CC0 1.0 |
 | `anticheat/` | `anticheat.json` from Are We Anti-Cheat Yet | MIT, in [anticheat/LICENSE](anticheat/LICENSE) |
 | `schema/` | The JSON schema of recipes and game files | CC0 1.0 |
 

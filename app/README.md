@@ -2,7 +2,7 @@
 
 [![GitHub license](https://img.shields.io/badge/license-GPL%203.0-blue.svg?style=flat)](LICENSE)
 
-The Mac application of tannin, its command line tool `tannin`, and the `TanninKit` library both are
+The Mac application of Tannin, its command line tool `tannin`, and the `TanninKit` library both are
 built on. The application installs the engine and the Windows Steam client, shows the Steam library
 and starts the games. The bundle id is `app.tannin.Tannin`.
 
@@ -96,13 +96,13 @@ a bottle the user picks.
 | Tab | Setting | What it does |
 |---|---|---|
 | General | Show unsupported games | Shows or hides the games with kernel-level anti-cheat in the library |
-| General | Start Steam when tannin opens | Opens the Steam window when tannin starts and Steam is installed and not running. On by default |
-| General | Quit Steam when tannin quits | Closes Steam when tannin quits. Off by default |
-| General | Frame the icons of Windows programs | Sets `TANNIN_ICON_FRAME` for the Windows programs tannin starts, which draws a tannin frame around their Dock icon. On by default |
+| General | Start Steam when Tannin opens | Opens the Steam window when Tannin starts and Steam is installed and not running. On by default |
+| General | Quit Steam when Tannin quits | Closes Steam when Tannin quits. Off by default |
+| General | Frame the icons of Windows programs | Sets `TANNIN_ICON_FRAME` for the Windows programs Tannin starts, which draws a Tannin frame around their Dock icon. On by default |
 | Engine | Reinstall Engine | Opens the setup window at the checks page |
 | Engine | View Source Code | Opens the releases page, where each engine has its source |
-| Updates | Check for tannin updates automatically | Lets Sparkle look for a new tannin once a day. On by default |
-| Updates | Update the compatibility list every day | Downloads the `compat-data` archive of the latest release once a day into `compat-data` of the tannin folder, and the library reads the games from it. On by default |
+| Updates | Check for Tannin updates automatically | Lets Sparkle look for a new Tannin once a day. On by default |
+| Updates | Update the compatibility list every day | Downloads the `compat-data` archive of the latest release once a day into `compat-data` of the Tannin folder, and the library reads the games from it. On by default |
 | Advanced | Write detailed engine logs | Starts Windows programs with `WINEDEBUG=warn+all,fixme+all,+loaddll,+seh` in place of `fixme-all`. Off by default |
 | Advanced | Show Logs in Finder | Opens the logs folder |
 | Advanced | Run Setup Again | Opens the setup window at its first page |
@@ -143,7 +143,7 @@ bundle does. `bottle create` uses the newest installed engine unless `--engine` 
 | `pin add`, `pin list`, `pin set` | Keeps a program of a bottle with its own arguments, variables and graphics layer |
 | `run <bottle> <program>` | Runs a pinned program, a Windows path or a Mac path in a bottle, with `--renderer` for one start |
 | `library`, `play <id>` | Lists the library's games, and starts one as the Play button does |
-| `quit` | Stops every program in tannin's bottles, Steam too, and quits the application |
+| `quit` | Stops every program in Tannin's bottles, Steam too, and quits the application |
 | `recipe apply`, `recipe show` | Applies a recipe of `compat-data` to a bottle, or prints it |
 | `tricks <bottle> <verbs>` | Runs winetricks verbs in a bottle, without questions, when the engine has winetricks in `tools/` |
 | `env <bottle>` | Prints the variables a start in the bottle gets |
@@ -156,7 +156,7 @@ bundle does. `bottle create` uses the newest installed engine unless `--engine` 
 
 ## Where the files are
 
-Everything tannin writes is in `~/Library/Application Support/Tannin`, or in the folder that
+Everything Tannin writes is in `~/Library/Application Support/Tannin`, or in the folder that
 `tannin config home` set.
 
 | Folder | What is in it |

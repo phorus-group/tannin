@@ -29,7 +29,7 @@ dates and sizes are `caption`. Logs, paths and versions are `mono`.
 
 ## Colour
 
-- One accent, a wine red, from the name. tannin is the part of wine that gives it colour and
+- One accent, a wine red, from the name. Tannin is the part of wine that gives it colour and
   grip. `accent` is used for links, selection, focus and the selected sidebar symbol, and
   `accentFill` for the one primary button of a page.
 - Neutrals are warm greys, so the accent does not look like an error colour next to them.

@@ -1,11 +1,11 @@
 # Notice
 
-tannin is built on the projects below. Each folder of this repository has the licence its code
+Tannin is built on the projects below. Each folder of this repository has the licence its code
 requires, and each copied file keeps its own notice.
 
 ## Code and data in this repository
 
-| Project | Licence | Where tannin uses it |
+| Project | Licence | Where Tannin uses it |
 |---|---|---|
 | [Highball](https://github.com/gauthierpiarrette/highball) | GPL 3.0 | `app` is a modified version of it, as [app/NOTICE.md](app/NOTICE.md) says |
 | [highball-db](https://github.com/gauthierpiarrette/highball-db) | CC0 1.0 | The recipes, game files and reports of `compat-data` started from it |
@@ -17,7 +17,7 @@ requires, and each copied file keeps its own notice.
 `engine-build` builds these into the engine, and each engine release has their licence texts in
 `share/licenses/` and the source of the LGPL parts on the release page.
 
-| Project | Licence | Where tannin uses it |
+| Project | Licence | Where Tannin uses it |
 |---|---|---|
 | [Wine](https://gitlab.winehq.org/wine/wine) | LGPL 2.1 or later | The engine, from the [wine](https://github.com/tannin-app/wine) fork |
 | [CrossOver sources](https://media.codeweavers.com/pub/crossover/source/) of CodeWeavers | LGPL 2.1 or later | The Mac changes in the `wine` fork |
@@ -34,7 +34,7 @@ requires, and each copied file keeps its own notice.
 
 ## The application
 
-| Project | Licence | Where tannin uses it |
+| Project | Licence | Where Tannin uses it |
 |---|---|---|
 | [Sparkle](https://github.com/sparkle-project/Sparkle) | MIT | The updates of the application, in `Tannin.app` |
 | [cabextract](https://www.cabextract.org.uk) | GPL 3.0 or later | Unpacks Microsoft's cabinet files for winetricks, in `Tannin.app` |

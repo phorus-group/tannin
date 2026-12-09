@@ -22,5 +22,5 @@ Each folder has its own `LICENSE`, listed in [01-repositories.md](01-repositorie
 - Every engine release puts the exact source of every LGPL binary, the licence texts and the list
   of changed files with their dates on the same release page as the binary.
 - The product name and the folder names use no Apple mark. They also leave out the words Mac,
-  Rosetta, Metal, CrossOver, Wine, Whisky, Steam and Proton, which tannin uses only to say what it
+  Rosetta, Metal, CrossOver, Wine, Whisky, Steam and Proton, which Tannin uses only to say what it
   works with.

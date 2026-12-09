@@ -1,6 +1,6 @@
 # Screens
 
-Every window, screen and state of tannin. Each state has an id. The prototype shows the state
+Every window, screen and state of Tannin. Each state has an id. The prototype shows the state
 under that id, and `screenshots/<id>-light.png` and `screenshots/<id>-dark.png` show it in both
 appearances. The words are in `copy.md` under the key named here. Sizes, colours and type are the
 tokens of `tokens.md`.
@@ -28,10 +28,10 @@ Main window
   Alert       Delete bottle
 Update window
 Settings window   General, Engine, Updates, Advanced
-Menu bar          tannin, File, Edit, View, Game, Window, Help
+Menu bar          Tannin, File, Edit, View, Game, Window, Help
 ```
 
-The sidebar has one level and keeps actions away from the bottom. tannin keeps the last page and
+The sidebar has one level and keeps actions away from the bottom. Tannin keeps the last page and
 the window frame between starts. [Apple HIG on sidebars](https://developer.apple.com/design/human-interface-guidelines/sidebars)
 
 Steam is the one store in this version, from milestone 4 of `docs/implementation-plan.md`. A new
@@ -52,7 +52,7 @@ store client gets a row under Stores with the same page shape.
 `install.diskImage`. The background of the disk image. The app icon on the left, an arrow, the
 Applications folder on the right, and a card with `dmg.step1`, `dmg.step2`, `dmg.step3`. The
 card is part of the background picture, made from the prototype view. Finder draws the window, so
-the picture is the only part tannin controls, in light appearance only. ASSUMPTION: Finder shows
+the picture is the only part Tannin controls, in light appearance only. ASSUMPTION: Finder shows
 a disk image background the same in dark mode, which was not checked.
 
 ## First open guide
@@ -70,7 +70,7 @@ left, the forward button on the right. Return presses the forward button, Escape
 Back. Pages slide in from the right with `Motion.standard`, and with Reduce Motion they appear
 without movement.
 
-The setup window opens on the first start, and again from Run setup again. tannin stores the step
+The setup window opens on the first start, and again from Run setup again. Tannin stores the step
 reached, so a setup that is quit continues at that step.
 
 | State | Shows | Buttons | Next |
@@ -97,7 +97,7 @@ reached, so a setup that is quit continues at that step.
 
 The engine download bar is determinate, from the HTTP length. Steam's first start bar is
 ASSUMPTION: an estimate from the size of the files in Steam's `package` folder against 235 MB.
-When tannin cannot read that size, the bar is an indeterminate bar and the run time stays.
+When Tannin cannot read that size, the bar is an indeterminate bar and the run time stays.
 
 Show the Steam window brings the Steam window to the front and does not skip the sign-in.
 
@@ -122,7 +122,7 @@ Banners sit under the toolbar above the page and stay until their cause is gone.
 | `library.noResults` | Empty state `library.search.none` with Search All Games |
 
 The cover art comes from Steam's library art of the installed client. ASSUMPTION: the Windows
-Steam client keeps it in `appcache/librarycache`. When no art exists, tannin draws the name on a
+Steam client keeps it in `appcache/librarycache`. When no art exists, Tannin draws the name on a
 gradient from the game's id, as the prototype does for every game.
 
 A click or Return on a cover opens the game page. Arrow keys move between covers. The status
@@ -169,7 +169,7 @@ starts the game with msync and opens the Steam window. [Joining a friend](flows.
 If a running game prevents Steam from switching sync modes, Play with Friends and Open Friends
 List show the warning banner `steam.open.wait` above the cards.
 
-The last test line is `game.compat.lastTest` with the date, the Mac and the tannin version from
+The last test line is `game.compat.lastTest` with the date, the Mac and the Tannin version from
 the record in `compat-data`. The graphics line reads the layer and the Direct3D version from the
 per-game file.
 
@@ -206,9 +206,9 @@ cards for the version and for Repair Steam.
 Open Steam shows the warning banner `steam.open.wait` below the header if a running game prevents
 the sync mode from changing.
 
-tannin detects a black Steam window from the web helper log line "killing unresponsive browser"
+Tannin detects a black Steam window from the web helper log line "killing unresponsive browser"
 that `docs/steam.md` names. ASSUMPTION: that line is enough. Repair Steam is always on the page,
-for the cases tannin does not detect.
+for the cases Tannin does not detect.
 
 ### Bottles
 
@@ -228,7 +228,7 @@ Windows 10, Windows 11 and Windows 7.
 
 `log.sheet`. Title `log.title` with the game name, the log in `TypeStyle.mono` with text
 selection, `log.report.hint`, and Copy log, Save as file, Report a problem and Close. The log is
-tannin's lines and the engine output of the last run of that game or bottle, newest at the bottom,
+Tannin's lines and the engine output of the last run of that game or bottle, newest at the bottom,
 scrolled to the end when the sheet opens.
 
 ## Update window
@@ -247,9 +247,9 @@ Toolbar panes with a symbol and a word. The window title is the pane name.
 
 | State | Content |
 |---|---|
-| `settings.general` | Show games that cannot run in tannin, on. Start Steam when tannin opens, on. Quit Steam when tannin quits, off |
+| `settings.general` | Show games that cannot run in Tannin, on. Start Steam when Tannin opens, on. Quit Steam when Tannin quits, off |
 | `settings.engine` | Installed engine with its version and contents, Download the engine again, Source code of this engine |
-| `settings.updates` | Check for tannin updates automatically, on. Update the game list every day, on. Check now with the last check time. The date of the game list |
+| `settings.updates` | Check for Tannin updates automatically, on. Update the game list every day, on. Check now with the last check time. The date of the game list |
 | `settings.advanced` | Write detailed engine logs with its hint, off. Show logs in Finder. Run setup again |
 
 Source code of this engine opens the release page of the engine version, where the LGPL source
@@ -259,13 +259,13 @@ pack of `docs/implementation-plan.md` is.
 
 | Menu | Items |
 |---|---|
-| tannin | About tannin, Check for updates, Settings with Command-Comma, Hide tannin, Quit tannin with Command-Q |
+| Tannin | About Tannin, Check for updates, Settings with Command-Comma, Hide Tannin, Quit Tannin with Command-Q |
 | File | Add Game… with Command-N, Run a Windows program with Command-O, Close window with Command-W |
 | Edit | The standard items |
 | View | Show sidebar with Control-Command-S, Games with Command-1, Installed with Command-2, Steam with Command-3, Bottles with Command-4 |
 | Game | Play with Command-Return, Stop with Command-period, Show Log with Command-L, Open Friends List |
 | Window | The standard items |
-| Help | tannin help, Opening tannin the first time, Report a problem |
+| Help | Tannin help, Opening Tannin the first time, Report a problem |
 
 The menu items use sentence case, as recorded in `log.md`. Game menu items are disabled when no
 game page is open.

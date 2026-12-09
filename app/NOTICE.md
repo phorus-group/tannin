@@ -1,6 +1,6 @@
 # Notice
 
-tannin's application is a modified version of Highball, by the Highball authors, from
+Tannin's application is a modified version of Highball, by the Highball authors, from
 https://github.com/gauthierpiarrette/highball at commit `5b3f78f`. Highball is under the GNU
 General Public License version 3, and so is this modified version, in [LICENSE](LICENSE).
 
