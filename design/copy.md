@@ -180,7 +180,7 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 
 | Key | Text |
 |---|---|
-| `toolbar.addGame` | Add Game… |
+| `toolbar.addGame` | Add Game |
 | `toolbar.search` | Search games |
 | `toolbar.activity` | Show Activity |
 

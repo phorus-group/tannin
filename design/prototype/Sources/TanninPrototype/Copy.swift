@@ -123,7 +123,7 @@ let copyCatalog: [CopyEntry] = [
     e("sidebar.steam.missing", "Sidebar", "Not installed"),
     e("sidebar.bottles", "Sidebar", "Bottles"),
 
-    e("toolbar.addGame", "Toolbar", "Add Game…"),
+    e("toolbar.addGame", "Toolbar", "Add Game"),
     e("toolbar.search", "Toolbar", "Search games"),
     e("toolbar.activity", "Toolbar", "Show Activity"),
 

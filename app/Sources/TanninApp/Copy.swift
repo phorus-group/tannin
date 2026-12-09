@@ -99,7 +99,7 @@ let copyCatalog: [String: String] = [
     "sidebar.steam.off": "Not running",
     "sidebar.steam.missing": "Not installed",
     "sidebar.bottles": "Bottles",
-    "toolbar.addGame": "Add Game…",
+    "toolbar.addGame": "Add Game",
     "toolbar.search": "Search games",
     "toolbar.activity": "Show Activity",
     "library.title": "Games",
