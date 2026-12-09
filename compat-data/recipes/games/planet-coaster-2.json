@@ -14,7 +14,7 @@
     },
     {
       "type": "note",
-      "text": "Direct3D 12 only, so D3DMetal, and it needs a Wine 11 engine (Wine 10.8 or newer): on the Wine 10 engines it dies at start with the game's own crash dialog even on D3DMetal. tannin offers the engine before applying this. Denuvo, so Steam must be signed in. Not yet run here. Until 2026-10-06 this recipe also turned on Metal's validation layer (MTL_DEBUG_LAYER=1 with MTL_DEBUG_LAYER_ERROR_MODE=nslog), the Cellar project's workaround for a D3DMetal startup race, reported playable on an M5 there. With it, two Macs here (an M3 Pro and an M5 Pro) froze and needed a restart, so it was removed. Without it, the expected failure is the game's crash dialog at start, which is the safer one."
+      "text": "Direct3D 12 only, so D3DMetal, and it needs a Wine 11 engine (Wine 10.8 or newer): on the Wine 10 engines it dies at start with the game's own crash dialog even on D3DMetal. Tannin offers the engine before applying this. Denuvo, so Steam must be signed in. Not yet run here. Until 2026-10-06 this recipe also turned on Metal's validation layer (MTL_DEBUG_LAYER=1 with MTL_DEBUG_LAYER_ERROR_MODE=nslog), the Cellar project's workaround for a D3DMetal startup race, reported playable on an M5 there. With it, two Macs here (an M3 Pro and an M5 Pro) froze and needed a restart, so it was removed. Without it, the expected failure is the game's crash dialog at start, which is the safer one."
     }
   ],
   "knownIssues": [

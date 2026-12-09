@@ -31,7 +31,7 @@
       "type": "environment",
       "name": "DXMT_ALLOW_CROSS_PROCESS_SWAPCHAIN",
       "value": "1",
-      "note": "The launcher's sign-in is a Chromium browser whose GPU process draws into the browser process's window. DXMT refuses such cross-process swapchains unless told the driver supports them; tannin's Wine 11 engine (build 15+) does."
+      "note": "The launcher's sign-in is a Chromium browser whose GPU process draws into the browser process's window. DXMT refuses such cross-process swapchains unless told the driver supports them; Tannin's Wine 11 engine (build 15+) does."
     },
     {
       "type": "installer",
@@ -57,7 +57,7 @@
     },
     {
       "type": "note",
-      "text": "Needs tannin's Wine 11 engine (the CrossOver 26.3 tree, x64-crossover26.3-r5 or later): on the Wine 10 engine the launcher's embedded browser dies on a missing user32 export (IsWindowArranged) and the sign-in never shows. tannin offers the engine before installing; accepting it re-runs the Windows setup of the environment once. Verified 2026-09-05 on an M1 Pro, macOS 26.6.2, DXMT: the Sign In renders and is interactive."
+      "text": "Needs Tannin's Wine 11 engine (the CrossOver 26.3 tree, x64-crossover26.3-r5 or later): on the Wine 10 engine the launcher's embedded browser dies on a missing user32 export (IsWindowArranged) and the sign-in never shows. Tannin offers the engine before installing; accepting it re-runs the Windows setup of the environment once. Verified 2026-09-05 on an M1 Pro, macOS 26.6.2, DXMT: the Sign In renders and is interactive."
     }
   ],
   "knownIssues": [
@@ -69,7 +69,7 @@
     {
       "symptom": "Installer sticks forever at 'Preparing to Install...'; if bypassed, the launcher shows 'The Rockstar Games Launcher failed to initialize!'",
       "cause": "verified 2026-08-26: the installer misses its service handshake and waits forever (files, VC++ and the service actually land), then Launcher.exe fails init after localisation on every renderer. CodeWeavers ships Rockstar fixes inside their Wine; this engine does not have them yet. Re-checked 2026-09-02 on macOS 26.6.2 (25G83), M1 Pro, fresh bottle with ServicesPipeTimeout=60000 present before the session started: identical. The installer's own log (ProgramData\\Rockstar Games\\Launcher\\installer_log.txt) shows both VC++ redists exit 0, 'RockstarService.exe install' exit 0, the uninstall registry keys written, then nothing; it never starts the service (sc query: STOPPED, exit 1077 never started). A manual 'sc start \"Rockstar Service\"' reaches RUNNING with the service logging its handshake subsystem up, and the installer stays parked at 'Preparing to Install...' regardless (12 minutes, twice). Re-tested 2026-09-02 on macOS 26.6.2: same install-time deadlock (the installer never requests the service start). On CrossOver 26.3's Wine the install completes and the service runs; the launcher then fails on its Direct3D 10.1 + Direct2D device, not on CEF: wined3d has no feature level, DXVK builds for macOS cannot serve it, D3DMetal ships no d3d10core, and DXMT 0.80 aborts in SwapDeviceContextState. With that method stubbed the launcher window appears, so the graphics half is a DXMT fix.",
-      "fix": "none at the app level. Tracked upstream at Sikarugir-App/Sikarugir#258. tannin ships a fixed engine as soon as one exists."
+      "fix": "none at the app level. Tracked upstream at Sikarugir-App/Sikarugir#258. Tannin ships a fixed engine as soon as one exists."
     },
     {
       "symptom": "Sign in or create account fails with 'Sorry, we are unable to handle your request at this time' and a code (#1.000.7 signing in, #1.500.7 creating an account)",

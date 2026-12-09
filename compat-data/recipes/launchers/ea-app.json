@@ -2,7 +2,7 @@
   "id": "ea-app",
   "kind": "launcher",
   "flaky": {
-    "reason": "Needs the Wine 11 engine: tannin offers it when you install the EA app (0.8.8 and later)."
+    "reason": "Needs the Wine 11 engine: Tannin offers it when you install the EA app (0.8.8 and later)."
   },
   "title": "EA app",
   "renderer": "dxmt",
@@ -20,7 +20,7 @@
       "type": "environment",
       "name": "DXMT_ALLOW_CROSS_PROCESS_SWAPCHAIN",
       "value": "1",
-      "note": "The EA app's sign-in is a Chromium browser drawing into the client's window across processes; DXMT refuses that unless told the driver supports it, which tannin's Wine 11 engines do. The 2026-09-06 verification ran with this set on the environment but the recipe never carried it, so fresh environments went without it until 2026-09-18."
+      "note": "The EA app's sign-in is a Chromium browser drawing into the client's window across processes; DXMT refuses that unless told the driver supports it, which Tannin's Wine 11 engines do. The 2026-09-06 verification ran with this set on the environment but the recipe never carried it, so fresh environments went without it until 2026-09-18."
     },
     {
       "type": "installer",
@@ -56,7 +56,7 @@
     "engine": "x64-crossover26.3-r35",
     "macos": "27.0",
     "chip": "Apple M1 Pro",
-    "result": "EAappInstaller.exe 13.841.0.6354 with /passive /norestart in a fresh environment on the Wine 11 engine r35, through tannin's command line in a scratch home: no click needed, the package installs into EA Desktop\\13.841.0.6354 with Wine's own 'EA Desktop?' link for EA Desktop\\EA Desktop, the bootstrapper ends with exit code 0x0, and the EA app started after the install (its processes were running when the step ended). Its sign-in window was not seen, the display was asleep. Without the arguments the bootstrapper waits on its LET'S GO button after 'Detect complete'."
+    "result": "EAappInstaller.exe 13.841.0.6354 with /passive /norestart in a fresh environment on the Wine 11 engine r35, through Tannin's command line in a scratch home: no click needed, the package installs into EA Desktop\\13.841.0.6354 with Wine's own 'EA Desktop?' link for EA Desktop\\EA Desktop, the bootstrapper ends with exit code 0x0, and the EA app started after the install (its processes were running when the step ended). Its sign-in window was not seen, the display was asleep. Without the arguments the bootstrapper waits on its LET'S GO button after 'Detect complete'."
   },
   "knownIssues": [
     {

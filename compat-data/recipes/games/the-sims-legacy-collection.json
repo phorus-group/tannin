@@ -13,7 +13,7 @@
     },
     {
       "type": "note",
-      "text": "This game draws with Vulkan, not Direct3D, so the renderer setting does nothing for it. What it needs is engine x64-sikarugir10.0_6-r1 or newer, whose MoltenVK carries tannin's shadow-import patch, plus the MVK_SHADOW_IMPORT=1 this recipe sets. Without both, the window opens black: the game's Vulkan device is lost on its first frame and never recovers."
+      "text": "This game draws with Vulkan, not Direct3D, so the renderer setting does nothing for it. What it needs is engine x64-sikarugir10.0_6-r1 or newer, whose MoltenVK carries Tannin's shadow-import patch, plus the MVK_SHADOW_IMPORT=1 this recipe sets. Without both, the window opens black: the game's Vulkan device is lost on its first frame and never recovers."
     }
   ],
   "knownIssues": [

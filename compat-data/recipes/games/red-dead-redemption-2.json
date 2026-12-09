@@ -19,7 +19,7 @@
     },
     {
       "type": "note",
-      "text": "Install the Rockstar Games Launcher through tannin first (Add games, Rockstar) rather than letting Steam's first run install it: on engines r11 to r14 Steam's installer stops at once with 'make sure all instances of the Rockstar Games Launcher have been closed' (fixed in r15), and on r7 the launcher installed through tannin initialised Steam and started the game on an M4 (2026-10-02)."
+      "text": "Install the Rockstar Games Launcher through Tannin first (Add games, Rockstar) rather than letting Steam's first run install it: on engines r11 to r14 Steam's installer stops at once with 'make sure all instances of the Rockstar Games Launcher have been closed' (fixed in r15), and on r7 the launcher installed through Tannin initialised Steam and started the game on an M4 (2026-10-02)."
     },
     {
       "type": "note",
@@ -62,7 +62,7 @@
     },
     {
       "symptom": "On engines r11 to r14 the Rockstar Games Launcher installer stops right after it starts with 'make sure all instances of the Rockstar Games Launcher have been closed' and the launcher is never installed.",
-      "cause": "a tannin engine patch from r11 returned a heap pointer from GetLastError() after the first display call of a process; the installer reads it right after it measures the display.",
+      "cause": "a Tannin engine patch from r11 returned a heap pointer from GetLastError() after the first display call of a process; the installer reads it right after it measures the display.",
       "fix": "engine x64-crossover26.3-r15 (version 0.10.3 of the app). r7, the revision this recipe names, does not have the fault."
     }
   ],
@@ -71,7 +71,7 @@
     "engine": "x64-crossover26.3-r15",
     "macos": "27.0",
     "chip": "Apple M4",
-    "result": "Fresh environment, launcher installed through the Rockstar recipe, then tannin's Play: Steam cold-started into the game, the launcher mirrored the Steam entitlement and started RDR2.exe, which reached its brightness calibration screen. The 2026-09-11 run on an M1 Pro (r6, macOS 26.6.2) played the prologue."
+    "result": "Fresh environment, launcher installed through the Rockstar recipe, then Tannin's Play: Steam cold-started into the game, the launcher mirrored the Steam entitlement and started RDR2.exe, which reached its brightness calibration screen. The 2026-09-11 run on an M1 Pro (r6, macOS 26.6.2) played the prologue."
   },
   "provenance": "Imported from highball-db a2a71d5, recipes/games/red-dead-redemption-2.json."
 }

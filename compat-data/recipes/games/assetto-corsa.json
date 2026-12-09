@@ -36,7 +36,7 @@
     },
     {
       "type": "note",
-      "text": "Custom Shaders Patch, if you install it through Content Manager, hooks the game through a dwrite.dll it drops next to acs.exe. Wine prefers its own dwrite unless told otherwise, so this setup lets the game's copy load first, for acs.exe only (nothing changes for a game without CSP, Wine's own dwrite is used as before). CSP then wants Windows fonts its config names, Segoe UI, Consolas and Orbitron among them, which an environment does not have and tannin cannot ship. Put them in the environment's C:\\windows\\Fonts folder (a Windows install or the community font pack has them). Without them the session crashes at start with CSP on. Measured by a player on an M1 Pro with version 0.10.4 of the app (highball#243)."
+      "text": "Custom Shaders Patch, if you install it through Content Manager, hooks the game through a dwrite.dll it drops next to acs.exe. Wine prefers its own dwrite unless told otherwise, so this setup lets the game's copy load first, for acs.exe only (nothing changes for a game without CSP, Wine's own dwrite is used as before). CSP then wants Windows fonts its config names, Segoe UI, Consolas and Orbitron among them, which an environment does not have and Tannin cannot ship. Put them in the environment's C:\\windows\\Fonts folder (a Windows install or the community font pack has them). Without them the session crashes at start with CSP on. Measured by a player on an M1 Pro with version 0.10.4 of the app (highball#243)."
     }
   ],
   "knownIssues": [

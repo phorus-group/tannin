@@ -32,7 +32,7 @@
     {
       "symptom": "A blur over parts of the picture every so often",
       "cause": "the game's own post processing under MoltenVK, a community patch to the game's exe removes it",
-      "fix": "none in tannin, which does not change game files"
+      "fix": "none in Tannin, which does not change game files"
     }
   ],
   "lastVerified": null,
