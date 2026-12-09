@@ -156,16 +156,15 @@ Multiplayer on the left, Details on the right.
 | `game.fails` | Install Anyway, More | The error text of the test |
 | `game.notSupported.other` | None | `game.notSupported.title` with `.body`, and Other ways to play with the Mac version and GeForce NOW lines |
 | `game.notSupported.none` | None | The same with `game.notSupported.none` |
-| `game.online` | As `game.ready` | The Multiplayer card with `game.online.body`, Play with Friends, Open Friends List and How to Join or Host |
+| `game.online` | As `game.ready` | The Multiplayer card with Play with Friends, Open Friends List and How to Join or Host |
 | `addGame.game` | Open Store Page and `game.store.hint`. The back link says Add Game | Compatibility with the anti-cheat line, and Details with the store only. No Multiplayer card |
 
 More is a menu with `game.menu.*`. Report a Problem opens the issue page in the browser as in
 `log.sheet`. Uninstall in Steam opens Steam's uninstall dialog with
 `steam.exe steam://uninstall/<appid>`.
 
-Return presses Play when the page shows it. Command-period presses Stop. Play and Play with
-friends start the game with different Steam settings, as the flow "Joining a friend" in
-`flows.md` explains.
+Return presses Play when the page shows it. Command-period presses Stop. Play with Friends
+starts the game with msync and opens the Steam window. [Joining a friend](flows.md#joining-a-friend)
 
 The last test line is `game.compat.lastTest` with the date, the Mac and the tannin version from
 the record in `compat-data`. The graphics line reads the layer and the Direct3D version from the

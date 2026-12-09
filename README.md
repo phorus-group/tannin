@@ -103,8 +103,8 @@ The library shows the games of the signed-in Steam account. A game that is not i
 Install button, which opens Steam's own install dialog. An installed game has two ways to start:
 
 - Play quits Steam and starts it again without its window, with `steam.exe -silent -applaunch <app id>`.
-- Play with friends, on the game page, starts the game while the Steam window stays open, for the
-  friends list and invites.
+- Play with Friends starts the game with msync and opens the Steam window for the friends list
+  and invites.
 
 A running game has a Stop button, which ends the processes of the game's folder.
 

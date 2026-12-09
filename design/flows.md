@@ -92,13 +92,10 @@ From the Steam library.
    Steam. ASSUMPTION: `steamapps/appmanifest_<appid>.acf` has the bytes downloaded and the total
    while Steam downloads. This was not checked in the Windows client under Wine.
 5. When the manifest says installed, the page is `game.ready`. The player clicks Play.
-6. `game.starting`. tannin restarts the Steam process with the game settings of the bottle, since
-   Steam's window and games need different sync settings (`docs/steam.md`), then runs
+6. `game.starting`. tannin restarts the Steam process with the game settings of the bottle, then runs
    `steam.exe -silent -applaunch <appid>`.
 7. `game.running` while the game process lives, with Stop. The game window is in front.
-8. When the game quits normally, the page goes back to `game.ready`. tannin restarts Steam with
-   its window settings, because the Steam window is empty after a game while the wineserver of the
-   game still runs with msync (`docs/steam.md`).
+8. When the game quits normally, the page goes back to `game.ready`.
 
 Games the player does not have yet. The player clicks Add Game… in the toolbar. `addGame.list`
 searches the tannin game list. Each row shows the status and the anti-cheat line before any
@@ -139,40 +136,26 @@ by default so the player sees the reason before asking a friend about a missing 
 ## Joining a friend
 
 Steam has one client process per bottle, and its friends list is part of that process.
-`docs/steam.md` says the Steam window "hangs under msync/esync", that games gain frame rate from
-msync, and that a game started with `-applaunch` "inherits that client's environment". So a game
-with msync needs a Steam process with msync, and that process cannot show a working friends list.
-tannin therefore has two ways to start a game.
+Wine sets the sync mode when the bottle's wineserver starts. Steam and the game it starts use
+that mode. The [Steam recipe](../compat-data/recipes/launchers/steam.json) records the window check.
 
-- Play. tannin quits Steam, restarts the wineserver, starts Steam with the game settings of the
-  bottle, msync on, and runs `-applaunch`. Fast, and the friends list is not offered while the
-  game runs.
-- Play with Friends, and every game that Steam itself starts. Steam keeps its window settings,
-  msync and esync off, and the game inherits them. The friends list works, and the game can be
-  slower.
-
-ASSUMPTION: Steam's friends list hangs during a game started with Play, the same way the Steam
-window hangs under msync. Only a run of the real engine with the Windows Steam client settles it.
-The design takes the safe case and does not offer the friends list then.
-
-ASSUMPTION: a game started by Join Game or by an accepted invite runs as a child of the running
-Steam process and gets its environment, like `-applaunch`. Not run on the real engine.
+- Play starts Steam silently with the bottle's game settings.
+- Play with Friends starts the game with msync and opens Steam's window. tannin restarts Steam
+  and the idle wineserver if they need new settings. If another game keeps a different sync mode
+  active, the player must close it and try again.
 
 Joining a friend who is already playing.
 
-1. On the game page, `game.online`, the player clicks Open Steam friends. If Steam runs with game
-   settings and no game runs, tannin restarts it with window settings first. Then tannin runs
-   `steam.exe steam://open/friends`, and Steam's friends list opens in its own window.
+1. On the game page, `game.online`, the player clicks Open Friends List. tannin runs
+   `steam.exe steam://open/friends`.
 2. The player right-clicks the friend and chooses Join Game, or accepts the invite. This is
-   Steam's own window. Steam starts the game with its window settings.
-3. tannin sees the game process start and shows `game.withFriends`, with Stop and Open Steam
-   friends.
+   Steam's own window. Steam starts the game with its current sync mode.
+3. tannin sees the game process start and offers Stop.
 
 Hosting or inviting.
 
-1. On `game.online` the player clicks Play with Friends. If Steam runs with game settings, tannin
-   restarts it with window settings first. Then it runs `-applaunch`. The page shows
-   `game.withFriends`.
+1. On `game.online` the player clicks Play with Friends. tannin runs `-applaunch` with msync.
+   The page shows `game.withFriends` once the game starts.
 2. The player invites friends from the Steam friends list or from the game's own menu.
 
 In both cases.
@@ -181,9 +164,8 @@ In both cases.
    player chooses Allow. This window is drawn by macOS.
 2. If the game has voice chat, macOS asks for the microphone. The player chooses Allow. The
    engine needs `NSMicrophoneUsageDescription` for this, per `docs/online-play.md`.
-3. If the Steam window stops responding, `game.withFriends` says to quit the game. When the game
-   ends, tannin restarts Steam with window settings, as `docs/steam.md` does for an empty Steam
-   window after a game.
+3. If the Steam window freezes during Play with Friends, `game.online.stuck` says to stop the
+   game. When the last game ends, tannin restores Steam's standalone window settings.
 
 During a game started with Play, `game.running` says the friends list may not respond and points
 to Play with Friends. How to Join or Host opens `friends.sheet` with these steps for a player who

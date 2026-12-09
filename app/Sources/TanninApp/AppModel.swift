@@ -86,6 +86,7 @@ final class AppModel {
     var macSteamOpen = false
     var games: [LibraryGame] = []
     var runningGames: [Int: Date] = [:]
+    private(set) var friendsGames: Set<Int> = []
     var startingGame: Int?
     var logSubject: String?
     var logText = ""
@@ -420,7 +421,12 @@ final class AppModel {
 
     func refreshProcesses() {
         macSteamOpen = !NSRunningApplication.runningApplications(withBundleIdentifier: MacSteam.bundleID).isEmpty
-        guard let bottle = steamBottle else { steamRunning = false; steamSignedIn = false; return }
+        guard let bottle = steamBottle else {
+            steamRunning = false
+            steamSignedIn = false
+            friendsGames.removeAll()
+            return
+        }
         steamRunning = WineRunner.steamIsRunning(inPrefix: bottle.url)
         steamSignedIn = SteamAccounts.signedIn(bottleURL: bottle.url) != nil
         let lines = runningCommandLines()
@@ -432,7 +438,31 @@ final class AppModel {
             }
         }
         if let starting = startingGame, now[starting] != nil { startingGame = nil }
+        let finishedFriendsGames = friendsGames.intersection(runningGames.keys).subtracting(now.keys)
+        friendsGames.subtract(finishedFriendsGames)
         runningGames = now
+        if !finishedFriendsGames.isEmpty, now.isEmpty, startingGame == nil {
+            restoreSteamWindow(in: bottle)
+        }
+    }
+
+    private func restoreSteamWindow(in bottle: Bottle) {
+        guard let runner = runner(for: bottle),
+              let pin = bottle.settings.pins.first(where: { $0.path.lowercased().hasSuffix("steam.exe") }) else { return }
+        Task {
+            guard !runner.steamGameIsRunning(), startingGame == nil else { return }
+            do {
+                let outcome = try await runner.restartSteamIfMismatched(renderer: pin.renderer,
+                                                                        extraEnvironment: pin.environment)
+                guard startingGame == nil else { return }
+                switch outcome {
+                case .noClient, .restarted: startSteamWindow(bottle)
+                case .serves, .kept: break
+                }
+            } catch {
+                appendLog("error: \(error)")
+            }
+        }
     }
 
     func reloadLibrary() {
@@ -473,22 +503,35 @@ final class AppModel {
 
     func play(_ game: LibraryGame, withFriends: Bool) {
         guard let cached = steamBottle, steamExe != nil else { return }
-        let bottle = withFriends ? cached : (try? Bottle.load(cached.url)) ?? cached
+        let bottle = (try? Bottle.load(cached.url)) ?? cached
         guard let engine = engine(for: bottle) else { return }
         startingGame = game.appid
+        if withFriends { friendsGames.insert(game.appid) }
         let entry = gameDB[game.appid]
         let recipe = Self.gameRecipe(for: entry, paths: paths)
         let paths = paths
         Task.detached {
             do {
-                try await SteamPlay.launch(appid: game.appid, entry: entry, recipe: recipe, paths: paths, engine: engine,
+                let result = try await SteamPlay.launch(appid: game.appid, entry: entry, recipe: recipe, paths: paths, engine: engine,
                                            bottle: bottle, withFriends: withFriends,
                                            resolve: { id in try? AppModel.recipe(id, paths: paths) },
                                            log: { line in Task { @MainActor in self.appendLog(line) } })
+                if result.exitStatus != 0 {
+                    await self.clearFailedLaunch(game.appid)
+                }
             } catch {
-                await MainActor.run { self.appendLog("error: \(error.localizedDescription)") }
+                await MainActor.run {
+                    self.clearFailedLaunch(game.appid)
+                    self.appendLog("error: \(error)")
+                }
             }
         }
+    }
+
+    private func clearFailedLaunch(_ appid: Int) {
+        guard startingGame == appid else { return }
+        startingGame = nil
+        friendsGames.remove(appid)
     }
 
     func stop(_ game: LibraryGame) {

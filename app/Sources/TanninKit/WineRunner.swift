@@ -172,6 +172,7 @@ public struct WineRunner: Sendable {
         workingDirectory: URL? = nil,
         restoreMscoreeFirst: Bool = true,
         headerNote: String? = nil,
+        requiredSync: SyncMode? = nil,
         onOutput: (@Sendable (String) -> Void)? = nil
     ) async throws -> LaunchResult {
         try paths.ensure()
@@ -192,10 +193,17 @@ public struct WineRunner: Sendable {
         // Wine fixes the sync mode when the prefix's wineserver starts; a process started with a
         // different one dies at msync_init before doing anything (issue #32: a registry write
         // "succeeding" in 0 s while a Steam window, cold-started with sync off, was open). So a
-        // launch that joins a running server takes that server's mode, whatever the bottle or
-        // the caller asked for; the bottle's setting applies to the next cold start. The header
-        // below records the adoption ("bottle asks ...").
-        env = Self.joiningLiveServer(env, prefix: bottle.url)
+        // launch ordinarily joins the running server's mode. A game that requires msync stops
+        // here if another program is keeping a different mode active.
+        let liveSync = ProcessTable.liveServerSync(forPrefix: bottle.url)
+        if let requiredSync {
+            if let liveSync, liveSync != requiredSync {
+                throw TanninError.failed("Close the programs in this bottle before starting a game with \(requiredSync.rawValue).")
+            }
+            env.merge(requiredSync.environment) { $1 }
+        } else {
+            env = Self.joining(env, liveSync: liveSync)
+        }
         let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "")
         let logURL = Self.uniqueLogURL(in: paths.logs, named: "\(stamp)-\(bottle.name)-\(label ?? args.first ?? "wine")")
         FileManager.default.createFile(atPath: logURL.path, contents: nil)
@@ -335,7 +343,7 @@ public struct WineRunner: Sendable {
     /// `program` replaces the executable's Mac path on Wine's command line (a Windows path through
     /// a link the Mac does not see), while `executable` still names the log and the checks.
     @discardableResult
-    public func start(_ executable: URL, arguments: [String] = [], renderer: Renderer? = nil, extraEnvironment: [String: String] = [:], workingDirectory: URL? = nil, headerNote: String? = nil, program: String? = nil, onOutput: (@Sendable (String) -> Void)? = nil) async throws -> LaunchResult {
+    public func start(_ executable: URL, arguments: [String] = [], renderer: Renderer? = nil, extraEnvironment: [String: String] = [:], workingDirectory: URL? = nil, headerNote: String? = nil, program: String? = nil, requiredSync: SyncMode? = nil, onOutput: (@Sendable (String) -> Void)? = nil) async throws -> LaunchResult {
         // First, while no server holds the hive: the syncs below start the environment's server.
         let linkedSteamView = (try? SteamRegistryView.repair(prefix: bottle.url)) == true
         let prefixVersion = Self.prefixWindowsVersion(prefix: bottle.url)
@@ -382,7 +390,7 @@ public struct WineRunner: Sendable {
             onOutput?("note: \(rebooted)")
             note = [note, rebooted].compactMap { $0 }.joined(separator: "; ")
         }
-        return try await run([program ?? executable.path] + arguments, renderer: renderer, extraEnvironment: extraEnvironment, label: executable.lastPathComponent, workingDirectory: workingDirectory, headerNote: note, onOutput: onOutput)
+        return try await run([program ?? executable.path] + arguments, renderer: renderer, extraEnvironment: extraEnvironment, label: executable.lastPathComponent, workingDirectory: workingDirectory, headerNote: note, requiredSync: requiredSync, onOutput: onOutput)
     }
 
     /// Restarts the environment's Wine server before a program launch when the server, and so

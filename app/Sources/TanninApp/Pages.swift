@@ -43,9 +43,10 @@ struct GamePage: View {
     @ViewBuilder private func actions(_ game: LibraryGame) -> some View {
         let running = model.runningGames[game.appid]
         if let running {
+            let key = model.friendsGames.contains(game.appid) ? "game.running.friends" : "game.running"
             HStack(spacing: Space.s) {
                 Button(T("game.stop")) { model.stop(game) }.buttonStyle(PrimaryButtonStyle(large: true)).keyboardShortcut(".", modifiers: .command)
-                Text(T("game.running", running.formatted(date: .omitted, time: .shortened))).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                Text(T(key, running.formatted(date: .omitted, time: .shortened))).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
                 moreMenu(game)
             }
             Text(T("game.stop.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
@@ -122,11 +123,16 @@ struct GamePage: View {
         Card {
             SectionTitle(text: T("game.online.title"))
             if model.runningGames[game.appid] != nil {
-                Text(T("game.online.solo")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
+                if model.friendsGames.contains(game.appid) {
+                    Text(T("game.online.running")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
+                    Button(T("game.online.friends")) { model.steamURL("steam://open/friends") }.buttonStyle(SecondaryButtonStyle())
+                    Text(T("game.online.stuck")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text(T("game.online.solo")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
+                }
             } else {
-                Text(T("game.online.body")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: Space.s) {
-                    if game.installed?.isFullyInstalled == true {
+                    if game.installed?.isFullyInstalled == true, model.startingGame != game.appid {
                         Button(T("game.online.play")) { model.play(game, withFriends: true) }.buttonStyle(SecondaryButtonStyle())
                     }
                     Button(T("game.online.friends")) { model.steamURL("steam://open/friends") }.buttonStyle(SecondaryButtonStyle())

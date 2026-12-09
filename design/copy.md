@@ -296,7 +296,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `game.anticheat.user` | User-level anti-cheat %@ |
 | `game.anticheat.kernel` | Kernel-level anti-cheat %@ |
 | `game.online.title` | Play with friends |
-| `game.online.body` | Games started with Play with Friends run at a lower frame rate. |
+| `game.online.body` |  |
 | `game.online.friends` | Open Friends List |
 | `game.online.play` | Play with Friends |
 | `game.online.solo` | The friends list doesn't respond when the game starts with Play. |

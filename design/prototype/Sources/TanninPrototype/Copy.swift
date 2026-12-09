@@ -193,7 +193,7 @@ let copyCatalog: [CopyEntry] = [
     e("game.anticheat.user", "Game page", "User-level anti-cheat %@"),
     e("game.anticheat.kernel", "Game page", "Kernel-level anti-cheat %@"),
     e("game.online.title", "Game page", "Play with friends"),
-    e("game.online.body", "Game page", "Games started with Play with Friends run at a lower frame rate."),
+    e("game.online.body", "Game page", ""),
     e("game.online.friends", "Game page", "Open Friends List"),
     e("game.online.play", "Game page", "Play with Friends"),
     e("game.online.solo", "Game page", "The friends list doesn't respond when the game starts with Play."),

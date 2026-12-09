@@ -61,7 +61,7 @@ go to the end of the list, or are hidden with a setting.
 | Stop | Ends the processes whose command line has the game's folder |
 | Compatibility | Whether the game runs, from its game file, and a button to report a problem |
 | Anti-cheat | The game's anti-cheat, and whether it runs in the kernel |
-| Online with friends | Play with Friends starts the game while the Steam window stays open. Open Friends List opens Steam's friends list. |
+| Online with friends | Play with Friends starts the game with msync and opens Steam's window. Open Friends List opens Steam's friends list. |
 | Details | The store, the size on disk, the bottle and the graphics layer of the game file |
 | More | Show Game Files in Finder, Show Log, Open Bottle, Open Store Page, Report a Problem, Uninstall in Steam |
 

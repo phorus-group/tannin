@@ -7,7 +7,7 @@ final class SteamPlayTests: XCTestCase {
     override func setUpWithError() throws {
         root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appending(path: ".build/tannin-steamplay-\(UUID().uuidString)")
-        for name in ["dxmt", "dxvk"] {
+        for name in ["dxmt", "dxvk", "d9vk"] {
             try FileManager.default.createDirectory(at: root.appending(path: "frameworks/renderer/\(name)/wine"), withIntermediateDirectories: true)
         }
     }
@@ -102,6 +102,7 @@ final class SteamPlayTests: XCTestCase {
         printf 'arg=<%s>\\n' "$@"
         printf 'recipe=<%s>\\n' "$TEST_VAR"
         printf 'tweak=<%s>\\n' "$TEST_TWEAK"
+        printf 'sync=<%s,%s>\\n' "$WINEMSYNC" "$WINEESYNC"
         """.write(to: engine.wineBinary, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: engine.wineBinary.path)
         return (paths, engine, bottle)
@@ -151,12 +152,23 @@ final class SteamPlayTests: XCTestCase {
         XCTAssertEqual(try Bottle.load(bottle.url).settings.recipes, ["steam", "testgame", "testtweak"])
     }
 
-    func testPlayWithFriendsUsesTheSteamWindowSettings() throws {
-        let plan = SteamPlay.plan(appid: 10, entry: entry, recipe: recipe, settings: settings(applied: true),
-                                  engine: try engine(), withFriends: true, osMajor: 27)
+    func testPlayWithFriendsStartsVisibleSteamWithMsync() async throws {
+        let (paths, engine, fixture) = try launchFixture(applied: true)
+        var bottle = fixture
+        bottle.settings.sync = .esync
+        bottle.settings.gameEnvironment["testgame"]?["WINEMSYNC"] = "0"
+        bottle.settings.gameEnvironment["testgame"]?["WINEESYNC"] = "1"
+        let plan = SteamPlay.plan(appid: 10, entry: entry, recipe: recipe, settings: bottle.settings,
+                                  engine: engine, withFriends: true, osMajor: 27)
         XCTAssertFalse(plan.stopsClient)
-        XCTAssertNil(plan.renderer)
-        XCTAssertEqual(plan.environment, ["WINEMSYNC": "0", "WINEESYNC": "0", "TEST_VAR": "1"])
+        XCTAssertEqual(plan.renderer, .dxvk)
         XCTAssertEqual(plan.arguments, ["-applaunch", "10"])
+
+        let result = try await SteamPlay.launch(appid: 10, entry: entry, recipe: recipe, paths: paths, engine: engine,
+                                                bottle: bottle, withFriends: true)
+        XCTAssertEqual(result.exitStatus, 0)
+        let output = try String(contentsOf: result.log, encoding: .utf8)
+        XCTAssertTrue(output.contains("recipe=<1>"))
+        XCTAssertTrue(output.contains("sync=<1,0>"), "Steam must run with msync: \(output)")
     }
 }

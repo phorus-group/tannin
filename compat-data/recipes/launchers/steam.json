@@ -6,7 +6,7 @@
   "steps": [
     {
       "type": "note",
-      "text": "Steam's own CEF interface hangs under msync/esync, but GAMES gain ~40% frame rate from msync. Wine's sync mode is fixed when the prefix's wineserver starts, so: the bottle runs msync (games, silent -applaunch sessions), and the Steam UI pin carries WINEMSYNC=0/WINEESYNC=0 for its own cold starts. tannin restarts the wineserver when you open the Steam window. Verified 2026-08-24 on M1 Pro / macOS 14.6."
+      "text": "Play with Friends uses msync for Steam and the game it starts. Wine fixes the sync mode when the prefix's wineserver starts. tannin restarts Steam and the idle wineserver when the running mode differs. The standalone Steam pin sets WINEMSYNC=0 and WINEESYNC=0 for older engines whose Steam window can freeze under msync. Steam build 1794536281 drew its sign-in window under msync on tannin engine x64-r9, Apple M2 Pro, macOS 27.0.1 build 26A434, 2026-12-09."
     },
     {
       "type": "sync",
@@ -53,8 +53,8 @@
     },
     {
       "symptom": "Login window never appears; webhelper.txt says 'killing unresponsive browser'",
-      "cause": "msync/esync enabled",
-      "fix": "set bottle sync to none"
+      "cause": "On older engines Steam's browser can freeze with msync or esync enabled",
+      "fix": "Stop the game and reopen Steam with the standalone pin"
     },
     {
       "symptom": "A brand-new client quits about three minutes after its first self-update, before you sign in, leaving an assert dump (BMainLoop appears to have stalled > 15 seconds / fatal stalled cross-thread pipe)",

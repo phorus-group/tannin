@@ -158,7 +158,7 @@ let copyCatalog: [String: String] = [
     "game.anticheat.user": "User-level anti-cheat %@",
     "game.anticheat.kernel": "Kernel-level anti-cheat %@",
     "game.online.title": "Play with friends",
-    "game.online.body": "Games started with Play with Friends run at a lower frame rate.",
+    "game.online.body": "",
     "game.online.friends": "Open Friends List",
     "game.online.play": "Play with Friends",
     "game.online.solo": "The friends list doesn\u{2019}t respond when the game starts with Play.",

@@ -15,18 +15,14 @@ public enum SteamPlay {
                             engine: InstalledEngine, withFriends: Bool,
                             osMajor: Int = Renderer.hostMacOSMajor) -> Plan {
         let recipeToApply = recipe.flatMap { $0.isOptIn || settings.recipes.contains($0.id) ? nil : $0.id }
-        let scoped = settings.environment(forGame: entry?.id ?? recipe?.id)
-        if withFriends {
-            let pin = settings.pins.first { $0.path.lowercased() == steamPath.lowercased() }
-            let window = pin?.environment ?? SyncMode.none.environment
-            return Plan(stopsClient: false, recipeToApply: recipeToApply, arguments: ["-applaunch", String(appid)],
-                        renderer: pin?.renderer, environment: window.merging(scoped) { _, new in new })
-        }
+        var environment = settings.environment(forGame: entry?.id ?? recipe?.id)
+        if withFriends { environment.merge(SyncMode.msync.environment) { $1 } }
         var renderer = settings.rendererExplicit ? nil : entry?.effectiveRenderer(osMajor: osMajor)
         if let wanted = renderer, wanted.unavailableReason(in: engine, macOSMajor: osMajor) != nil { renderer = nil }
-        let arguments = ["-silent", "-applaunch", String(appid)] + (entry?.effectiveLaunchArgs(osMajor: osMajor) ?? [])
-        return Plan(stopsClient: true, recipeToApply: recipeToApply, arguments: arguments,
-                    renderer: renderer, environment: scoped)
+        let arguments = (withFriends ? [] : ["-silent"]) + ["-applaunch", String(appid)]
+            + (entry?.effectiveLaunchArgs(osMajor: osMajor) ?? [])
+        return Plan(stopsClient: !withFriends, recipeToApply: recipeToApply, arguments: arguments,
+                    renderer: renderer, environment: environment)
     }
 
     @discardableResult
@@ -40,7 +36,7 @@ public enum SteamPlay {
             let pending: [Recipe]
             if initial.recipeToApply != nil {
                 pending = [recipe]
-            } else if !withFriends, !recipe.isOptIn, let resolve {
+            } else if !recipe.isOptIn, let resolve {
                 pending = recipe.missingRequiredTweaks(applied: bottle.settings.recipes, resolve: resolve)
             } else {
                 pending = []
@@ -58,7 +54,11 @@ public enum SteamPlay {
         } else if case .restarted(let why) = try await runner.restartSteamIfMismatched(renderer: plan.renderer, extraEnvironment: plan.environment) {
             log?("Restarted Steam: \(why)")
         }
+        if withFriends, let live = runner.runningSteamEnvironment(), SyncMode(environment: live) != .msync {
+            throw TanninError.failed("Close Steam and any running games in this bottle before starting a game with msync.")
+        }
         return try await runner.start(bottle.driveC.appending(path: steamPath), arguments: plan.arguments,
-                                      renderer: plan.renderer, extraEnvironment: plan.environment, onOutput: log)
+                                      renderer: plan.renderer, extraEnvironment: plan.environment,
+                                      requiredSync: withFriends ? .msync : nil, onOutput: log)
     }
 }
