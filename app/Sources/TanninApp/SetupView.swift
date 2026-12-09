@@ -145,7 +145,7 @@ struct SetupView: View {
             Spacer()
         case .done:
             Spacer()
-            Button(T("setup.engine.done.continue")) { model.setupPage = .steamOffer }
+            Button(T("setup.engine.done.continue")) { model.continueAfterEngine() }
                 .buttonStyle(PrimaryButtonStyle(large: true)).keyboardShortcut(.defaultAction)
         case .network, .disk:
             Button(T("setup.engine.cancel")) { model.cancelSetup() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)

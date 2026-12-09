@@ -543,6 +543,10 @@ final class AppModel {
 
     var catalog: [GameDBEntry] { gameDB.byAppID.values.sorted { $0.title.lowercased() < $1.title.lowercased() } }
 
+    func continueAfterEngine() {
+        setupPage = steamBottle == nil ? .steamOffer : .done
+    }
+
     func runWindowsProgram() {
         addGameTab = 1
         addGameOpen = true

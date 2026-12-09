@@ -1,0 +1,21 @@
+import XCTest
+@testable import TanninKit
+@testable import TanninApp
+
+final class SetupFlowTests: XCTestCase {
+    @MainActor
+    func testEngineDoneSkipsTheSteamOfferWhenSteamIsInstalled() {
+        let paths = TanninPaths(home: FileManager.default.temporaryDirectory.appending(path: "setup-\(UUID().uuidString)"))
+        let model = AppModel(paths: paths, startServices: false)
+        model.bottles = [Bottle(url: paths.bottle("Steam"), settings: BottleSettings(name: "Steam", engineID: "x64-r13"))]
+        model.continueAfterEngine()
+        XCTAssertEqual(model.setupPage, .done)
+    }
+
+    @MainActor
+    func testEngineDoneOffersSteamWhenItIsNotInstalled() {
+        let model = AppModel(paths: TanninPaths(home: FileManager.default.temporaryDirectory.appending(path: "setup-\(UUID().uuidString)")), startServices: false)
+        model.continueAfterEngine()
+        XCTAssertEqual(model.setupPage, .steamOffer)
+    }
+}
