@@ -177,19 +177,21 @@ A new bottle starts on the first layer of this list that the engine and the Mac 
 
 Upscale games with MetalFX in Settings starts each game on DXMT at the logical size of the screen,
 half the pixels in each direction on a 2x Retina screen, and DXMT upscales it to the screen's full
-resolution with MetalFX spatial scaling while windows keep the full pixels. A game that picks the
-full resolution itself is presented as before. The setting starts on when the Mac's graphics
-support MetalFX. At the first start Tannin times one MetalFX upscale to the size of the main
-screen, and keeps the setting on when it takes at most a tenth of one refresh of the screen.
-Measure Again in Settings times it again.
+resolution with MetalFX spatial scaling while other programs keep the full pixels. It needs an
+engine from r20 on, and the game page shows its controls only then. A game that picks the full
+resolution itself is presented as before. The setting starts on when the Mac's graphics support
+MetalFX. At the first start Tannin times one MetalFX upscale to the size of the main screen, and
+keeps the setting on when it takes at most a tenth of one refresh of the screen. Calibrate This Mac
+in Settings times it again. Settings shows the result, and Details… shows every value of the
+measurement.
 
-Calibrate on a game's page starts the game, waits for steady play under load, and compares the
-frame rate with and without MetalFX until two comparisons agree. The game keeps MetalFX when it
-keeps at least 97% of its frame rate, and the result applies at once in the running game. Nothing
-is measured in a game until the player chooses Calibrate. The switch on the game page sets it by
-hand. It applies to games started from Tannin, with Play, from the menu bar or from their apps in
-Applications. Games with DLSS use the bottle's DLSS switch instead, which hands DLSS to MetalFX's
-temporal scaler.
+Calibrate on a game's page starts the game, waits for steady play under load, and compares the frame
+rate with and without MetalFX until two comparisons agree. The game keeps MetalFX when it keeps at
+least 97% of its frame rate, and the result applies at once in the running game. Nothing is measured
+in a game until the player chooses Calibrate. The game page shows the frame rates and the decision,
+with Details… for every run. The switch on the game page sets it by hand. It applies to games
+started from Tannin, with Play, from the menu bar or from their apps in Applications. Games with
+DLSS use the bottle's DLSS switch instead, which hands DLSS to MetalFX's temporal scaler.
 
 The game file of a game in `compat-data` names the layer known to work for it, and the game page
 shows it. A game starts with the layer of its bottle. The `tannin` command line tool sets another

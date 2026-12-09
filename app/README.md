@@ -109,7 +109,7 @@ a bottle the user picks.
 | General | Show Tannin in the menu bar | Shows the Tannin icon in the menu bar, and keeps Tannin running when its window closes. Off by default |
 | General | Show Tannin in the Dock | Off, Tannin has no Dock icon while it has no window open. Only with the menu bar icon on. On by default |
 | General | Upscale games with MetalFX | Starts a game on DXMT at the logical size of the screen and upscales it to the window's size with MetalFX, unless the game's own switch or calibration says otherwise. On by default when the Mac's graphics support MetalFX, then set by the measurement of this Mac |
-| General | Measure Again | Times one MetalFX upscale to the size of the main screen again and sets Upscale games with MetalFX from it |
+| General | Calibrate This Mac | Times one MetalFX upscale to the size of the main screen again and sets Upscale games with MetalFX from it |
 | Engine | Reinstall Engine | Opens the setup window at the checks page |
 | Engine | View Source Code | Opens the releases page, where each engine has its source |
 | Updates | Check for Tannin updates automatically | Lets Sparkle look for a new Tannin once a day. On by default |
@@ -182,21 +182,28 @@ window over the main window or Settings, around the views marked with `tourAncho
 `MetalFXUpscaling` in `TanninKit` decides, the engine's `win32u` gives the game a lower resolution,
 and DXMT does the upscaling. A game started with Play or Play with Friends, also from the menu bar
 or its app in Applications, gets `DXMT_METALFX_SPATIAL_SWAPCHAIN=auto` when it starts on DXMT and
-its switch is on. In a bottle with Retina pixels it also gets `WINE_LOGICAL_MODE_SCALE` with the
-backing scale of the main screen, and the game then sees the current display mode divided by it,
-first in the mode list, while the monitor and windows keep the full pixels. A change to that size
-keeps the real mode. A game that goes full screen through DXGI gets the monitor's size from DXMT,
-while a game that sets the mode with `ChangeDisplaySettings` and sizes its window from it fills a
-quarter of a 2x screen, and its switch turns upscaling off for it. With `auto` DXMT upscales the game's back buffer to the window's size in
-Windows pixels, and presents the back buffer as before when it is already that large. A bottle or
-recipe that sets the DXMT variable itself keeps its value.
+its switch is on. In a bottle with Retina pixels it also gets `WINE_LOGICAL_MODE=1` and the
+`compatdb` rule `exe=steam:<app id>;dpi_aware=false`. The game then runs DPI-unaware, as Windows
+runs an old program on a high-DPI screen: it sees the screen, its windows and the current display
+mode at 96 DPI, half the pixels in each direction on a 2x screen, and Wine scales its windows to the
+full screen. A change to that mode keeps the real one. Steam and other programs stay DPI-aware and
+keep the full pixels. With `auto` DXMT upscales the game's back buffer to the window's size in
+screen pixels, and presents the back buffer as before when it is already that large. A bottle or
+recipe that sets the DXMT variable itself keeps its value. The game page shows the switch only for
+an engine whose DXMT can calibrate, found by `MetalFXUpscaling.engineSupports` in the engine's
+`d3d11.dll`, so a bottle on an older engine has no MetalFX controls.
 
 The general switch is on when `MTLFXSpatialScalerDescriptor.supportsDevice` is true for the Mac's
 GPU, until the Mac is measured. The measurement runs once at the first start and again with
-Measure Again: it upscales a frame from half the main screen's pixel size to its full size 40
+Calibrate This Mac: it upscales a frame from half the main screen's pixel size to its full size 40
 times and takes the median GPU time of the last 30. The switch is on when that time is at most a
 tenth of one refresh interval of the screen. The values are in `metalFXUpscaling` and
 `metalFXMacMeasurement` of the application's defaults.
+
+After the first calibration Settings shows the time and whether MetalFX is on by default, and
+Details… opens every value of the measurement and the rule. A calibrated game shows its two frame
+rates and what Tannin decided, and its own Details… adds when it ran, the engine, the graphics, the
+screen, the sizes and the frame rates of each counted run, which DXMT writes from engine r21 on.
 
 A game follows its own switch when the player set it, then its calibration, then the general
 switch. Calibrate asks first, then adds the game to `metalFXCalibrating` and starts it as Play does.

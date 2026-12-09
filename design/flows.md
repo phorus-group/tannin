@@ -251,7 +251,7 @@ The Steam bottle can be deleted like any other. The Steam page then shows `steam
 2. The window opens on `settings.general`. The title is the name of the pane.
 3. The toolbar switches between General, Engine, Updates and Advanced. Each switch applies at once.
 4. Run setup again in `settings.advanced` opens `setup.welcome` and keeps bottles and games.
-5. Measure Again under Upscale games with MetalFX measures this Mac again, shows a spinner while it
+5. Calibrate This Mac under Upscale games with MetalFX measures this Mac again, shows a spinner while it
    runs, and sets the switch from the result.
 
 ## The quick tour

@@ -167,9 +167,15 @@ whose graphics support MetalFX, with the link Calibrate, `game.metalFX.calibrate
 follows what the player set on it, then the calibration of the game on this Mac, then the general
 switch `settings.general.metalFX`. Under it one line in `TypeStyle.callout`:
 `game.metalFX.calibrating` with Stop Calibrating while the game is calibrating,
-`game.metalFX.measured` with the two frame rates, `game.metalFX.full` when the calibration found
-the game at the full resolution of the screen, or `game.metalFX.lower` while the switch is on and
-the game was not calibrated. Calibrate opens the alert `game.metalFX.calibrate.title` with
+`game.metalFX.result.on` or `.off` with the two frame rates and what Tannin decided, `game.metalFX.result`
+with the frame rates only once the switch was set by hand, or `game.metalFX.full` when the calibration
+found the game at the full resolution of the screen. Details…, `metalFX.details`, next to Calibrate
+opens a sheet after the measured game, as the Details… buttons of System Settings do, with the
+title `metalFX.details.game.title` and labelled rows: when it was calibrated, the engine, the
+graphics, the screen with its refresh rate, the render and output sizes, each counted run with its
+two parts with and two without MetalFX, the averages, the rule, the decision and whether the switch
+was changed by hand. Done closes it. A line whose text is empty is left out. The switch
+and Calibrate show only when the bottle's engine can calibrate. Calibrate opens the alert `game.metalFX.calibrate.title` with
 `.body`, Cancel and Play and Calibrate, which starts the game as Play does. Calibrate is disabled
 while the game runs or is not fully installed. [Upscaling with MetalFX](#upscaling-with-metalfx)
 
@@ -268,7 +274,7 @@ Toolbar panes with a symbol and a word. The window title is the pane name.
 
 | State | Content |
 |---|---|
-| `settings.general` | Show games that cannot run in Tannin, on. Start Steam when Tannin opens, on. Quit Steam when Tannin quits, off. Show a Tannin frame on Windows program icons, on. Keep games and Steam in Applications, on. Show Tannin in the menu bar, off. Show Tannin in the Dock, on, and disabled while the menu bar icon is off. A separate group with Upscale games with MetalFX and its hint, on when the graphics support MetalFX and disabled when they don't, and a line with the measurement of this Mac, `settings.general.metalFX.measured`, `.measuring` with a small spinner, or `.unsupported`, with Measure Again on the right |
+| `settings.general` | Show games that cannot run in Tannin, on. Start Steam when Tannin opens, on. Quit Steam when Tannin quits, off. Show a Tannin frame on Windows program icons, on. Keep games and Steam in Applications, on. Show Tannin in the menu bar, off. Show Tannin in the Dock, on, and disabled while the menu bar icon is off. A separate group with Upscale games with MetalFX and its hint, on when the graphics support MetalFX and disabled when they don't, and a line with `settings.general.metalFX.result.on` or `.off` after the first calibration, `.measuring` with a small spinner while this Mac is measured, or `.unsupported`, with Details… and Calibrate This Mac on the right. Details… opens the sheet `metalFX.details.mac.title` with when it ran, the graphics, the screen, the render and output sizes, the upscale time, the rule with its limit in milliseconds, the decision and whether the switch was changed by hand. Empty texts are left out |
 | `settings.engine` | Installed engine with its version and contents, Download the engine again, Source code of this engine |
 | `settings.updates` | Check for Tannin updates automatically, on. Update the game list every day, on. Check now with the last check time. The date of the game list |
 | `settings.advanced` | Write detailed engine logs with its hint, off. Show logs in Finder. Run setup again |
@@ -356,14 +362,14 @@ when that switch changes.
 ## Upscaling with MetalFX
 
 With upscaling on for a game, the game starts at the logical size of the screen, half the pixels in
-each direction on a 2x Retina screen, while windows keep the full pixels. DXMT upscales the game to
+each direction on a 2x Retina screen, while other programs keep the full pixels. DXMT upscales the game to
 the window's full size with MetalFX spatial scaling, and a game that renders at the full size is
 presented as before. Only Direct3D 10 and 11 games on DXMT are upscaled. Games that ship DLSS use
 the bottle's DLSS switch, which reaches MetalFX's temporal scaler through the game.
 
 The general switch starts on when the Mac's graphics support MetalFX. At the first start Tannin
 measures how long MetalFX takes to upscale one frame to the size of the main screen, and keeps the
-switch on when that is at most a tenth of one refresh of the screen. Measure Again in Settings
+switch on when that is at most a tenth of one refresh of the screen. Calibrate This Mac in Settings
 measures again. This draws nothing on the screen.
 
 A game is calibrated only after the player chooses Calibrate on its page and confirms. DXMT then
