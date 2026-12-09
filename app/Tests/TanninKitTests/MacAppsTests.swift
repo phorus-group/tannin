@@ -12,6 +12,7 @@ final class MacAppsTests: XCTestCase {
     }
 
     override func tearDown() {
+        try? MacApps.sync(wanted: [], framed: false, folder: folder)
         try? FileManager.default.removeItem(at: folder.deletingLastPathComponent().deletingLastPathComponent())
     }
 
