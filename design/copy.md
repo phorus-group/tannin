@@ -311,7 +311,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `game.details.bottle` | Bottle |
 | `game.details.graphics` | Graphics |
 | `game.details.graphics.value` | %@ for Direct3D %@ |
-| `game.macApp` | Show in Applications |
+| `game.macApp` | Add to Applications |
 
 ## Game page, not supported
 
@@ -404,7 +404,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `steam.info.untested` | This Steam version is untested. |
 | `steam.info.bottle` | Bottle |
 | `steam.info.games` | Games installed |
-| `steam.macApp` | Show in Applications |
+| `steam.macApp` | Add to Applications |
 
 ## Steam page, error
 
@@ -537,9 +537,9 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `settings.general.startSteam` | Start Steam when Tannin opens |
 | `settings.general.quitSteam` | Quit Steam when Tannin quits |
 | `settings.general.iconFrame` | Frame the icons of Windows programs |
-| `settings.general.iconFrame.hint` | Windows programs get a Tannin frame in the Dock and the app switcher the next time they open. The apps in Applications change at once. |
-| `settings.general.macApps` | Show games and stores in Applications |
-| `settings.general.macApps.hint` | Each installed game and Steam get an app in the Applications folder of your home folder. A game's page and the Steam page each have their own switch. |
+| `settings.general.iconFrame.hint` | Windows programs get a Tannin frame in the Dock and the app switcher the next time they open. |
+| `settings.general.macApps` | Add games and Steam to Applications |
+| `settings.general.macApps.hint` | You can open them from Launchpad or Spotlight. |
 | `settings.general.menuBar` | Show Tannin in the menu bar |
 | `settings.general.menuBar.hint` | Tannin keeps running in the menu bar when you close its window. |
 | `settings.general.dock` | Show Tannin in the Dock |
