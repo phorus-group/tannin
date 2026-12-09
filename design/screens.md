@@ -166,7 +166,12 @@ The Details card of an installed game that starts on DXMT has the switch `game.m
 whose graphics support MetalFX, with the link Calibrate, `game.metalFX.calibrate`, under it. The switch
 follows what the player set on it, then the calibration of the game on this Mac, then the general
 switch `settings.general.metalFX`. Under it one line in `TypeStyle.callout`:
-`game.metalFX.calibrating` with Stop Calibrating while the game is calibrating,
+`game.metalFX.calibrating` with Stop Calibrating while the game is calibrating, and under it, while
+the game runs, a linear progress bar of the current phase and the live state of the calibration, read
+once a second: `game.metalFX.status.start`, `.steady`, `.with` or `.without`, then `.results` once a
+comparison started, and `.failed` with `.reason.fps` or `.reason.scene` after a comparison that did
+not count. `game.metalFX.status.stopped` replaces them, with no bar, after six comparisons that did
+not count, and stays after the game quits until the next Play. Otherwise the line is
 `game.metalFX.result.on` or `.off` with the two frame rates and what Tannin decided, `game.metalFX.result`
 with the frame rates only once the switch was set by hand, or `game.metalFX.full` when the calibration
 found the game at the full resolution of the screen. Details…, `metalFX.details`, next to Calibrate
@@ -379,7 +384,9 @@ only the last scaling step, and the picture is a little softer for half of each 
 agree end the calibration. The game keeps MetalFX when it keeps at least 97% of its frame rate with
 it, and the result applies at once in the same session and in later ones. A session that ends
 before that tries again at the next Play. A game that played at the full resolution of the screen
-shows `game.metalFX.full`.
+shows `game.metalFX.full`. The game page follows the calibration live, step by step, so the player
+can see that it runs and why a comparison did not count. Calibrate This Mac takes well under a second
+and keeps its spinner.
 
 ## Accessibility
 

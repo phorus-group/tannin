@@ -100,9 +100,11 @@ From the Steam library.
 
 Calibrating MetalFX for a game. The player clicks Calibrate next to Upscale with MetalFX in the
 Details card and confirms with Play and Calibrate. The game starts as with Play, and the card shows
-`game.metalFX.calibrating` with Stop Calibrating. The player plays normally. Once two comparisons
-agree, the result applies in the running game, and the card shows the two frame rates when the page
-is next shown. A session without a result calibrates again at the next Play.
+`game.metalFX.calibrating` with Stop Calibrating, and under it the live state of the calibration with
+a progress bar. The player plays normally. Once two comparisons agree, the result applies in the
+running game, and the card shows the two frame rates a few seconds later. After six comparisons that
+did not count the card shows `game.metalFX.status.stopped`. A session without a result calibrates
+again at the next Play.
 [Upscaling with MetalFX](screens.md#upscaling-with-metalfx)
 
 Games the player does not have yet. The player clicks Add Game in the toolbar. `addGame.list`
