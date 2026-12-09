@@ -386,7 +386,7 @@ let copyCatalog: [CopyEntry] = [
     e("tour.done", "Quick tour", "Done"),
     e("tour.skip", "Quick tour", "Skip Tour"),
     e("tour.library.title", "Quick tour", "Games"),
-    e("tour.library.body", "Quick tour", "Games you install in Steam appear here."),
+    e("tour.library.body", "Quick tour", "Steam games you own are in the library."),
     e("tour.addGame.title", "Quick tour", "Add game"),
     e("tour.addGame.body", "Quick tour", "Search for a game to see if it runs before you buy it."),
     e("tour.play.title", "Quick tour", "Play with friends"),
@@ -417,7 +417,7 @@ let copyCatalog: [CopyEntry] = [
 let copyNotes: [String: String] = [
     "First open guide": "The steps follow Apple's support page https://support.apple.com/en-us/102445, where the warning comes back with an Open button after the password.",
     "Games, search": "The search pair is the default text of SwiftUI's `ContentUnavailableView.search`, as https://useyourloaf.com/blog/content-unavailable-views/ shows it rendered.",
-    "Quick tour": "Each tour body is the approved text of the screen it points at, word for word: `library.empty.body`, `addGame.search.hint`, `friends.s2`, `setup.steam.offer.note`, `bottles.intro` and `settings.general.menuBar.hint`. A step with nothing more to say than its title has no body.",
+    "Quick tour": "Each tour body is the approved text of the screen it points at, word for word: `setup.done.body`, `addGame.search.hint`, `friends.s2`, `setup.steam.offer.note`, `bottles.intro` and `settings.general.menuBar.hint`. A step with nothing more to say than its title has no body.",
 ]
 
 private let copyIndex: [String: String] = Dictionary(uniqueKeysWithValues: copyCatalog.map { ($0.key, $0.text) })

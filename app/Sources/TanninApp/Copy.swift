@@ -323,7 +323,7 @@ let copyCatalog: [String: String] = [
     "tour.done": "Done",
     "tour.skip": "Skip Tour",
     "tour.library.title": "Games",
-    "tour.library.body": "Games you install in Steam appear here.",
+    "tour.library.body": "Steam games you own are in the library.",
     "tour.addGame.title": "Add game",
     "tour.addGame.body": "Search for a game to see if it runs before you buy it.",
     "tour.play.title": "Play with friends",

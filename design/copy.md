@@ -594,7 +594,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 
 ## Quick tour
 
-Each tour body is the approved text of the screen it points at, word for word: `library.empty.body`, `addGame.search.hint`, `friends.s2`, `setup.steam.offer.note`, `bottles.intro` and `settings.general.menuBar.hint`. A step with nothing more to say than its title has no body.
+Each tour body is the approved text of the screen it points at, word for word: `setup.done.body`, `addGame.search.hint`, `friends.s2`, `setup.steam.offer.note`, `bottles.intro` and `settings.general.menuBar.hint`. A step with nothing more to say than its title has no body.
 
 The Help menu item follows Apple's "Photos Quick Tour" in the Help menu of Photos.
 
@@ -606,7 +606,7 @@ The Help menu item follows Apple's "Photos Quick Tour" in the Help menu of Photo
 | `tour.done` | Done |
 | `tour.skip` | Skip Tour |
 | `tour.library.title` | Games |
-| `tour.library.body` | Games you install in Steam appear here. |
+| `tour.library.body` | Steam games you own are in the library. |
 | `tour.addGame.title` | Add game |
 | `tour.addGame.body` | Search for a game to see if it runs before you buy it. |
 | `tour.play.title` | Play with friends |
