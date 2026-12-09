@@ -199,7 +199,7 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 | Key | Text |
 |---|---|
 | `library.empty.title` | No games |
-| `library.empty.body` | Games you install in Steam appear here. |
+| `library.empty.body` | Games you own appear here. |
 | `library.empty.installSteam` | Install Steam |
 | `library.empty.addProgram` | Add Game |
 

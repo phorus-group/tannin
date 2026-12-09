@@ -133,7 +133,7 @@ let copyCatalog: [CopyEntry] = [
     e("library.count.one", "Games", "1 game"),
 
     e("library.empty.title", "Games, empty", "No games"),
-    e("library.empty.body", "Games, empty", "Games you install in Steam appear here."),
+    e("library.empty.body", "Games, empty", "Games you own appear here."),
     e("library.empty.installSteam", "Games, empty", "Install Steam"),
     e("library.empty.addProgram", "Games, empty", "Add Game"),
 

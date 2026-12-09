@@ -107,7 +107,7 @@ let copyCatalog: [String: String] = [
     "library.count": "%d games",
     "library.count.one": "1 game",
     "library.empty.title": "No games",
-    "library.empty.body": "Games you install in Steam appear here.",
+    "library.empty.body": "Games you own appear here.",
     "library.empty.installSteam": "Install Steam",
     "library.empty.addProgram": "Add Game",
     "library.loading": "Loading library",
