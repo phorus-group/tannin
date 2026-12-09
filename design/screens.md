@@ -162,6 +162,17 @@ Multiplayer on the left, Details on the right.
 | `game.online` | As `game.ready` | The Multiplayer card with Play with Friends, Open Friends List and How to Join or Host |
 | `addGame.game` | Open Store Page and `game.store.hint`. The back link says Add Game | Compatibility with the anti-cheat line, and Details with the store only. No Multiplayer card |
 
+The Details card of an installed game that starts on DXMT has the switch `game.metalFX` on a Mac
+whose graphics support MetalFX, with the link Calibrate, `game.metalFX.calibrate`, under it. The switch
+follows what the player set on it, then the calibration of the game on this Mac, then the general
+switch `settings.general.metalFX`. Under it one line in `TypeStyle.callout`:
+`game.metalFX.calibrating` with Stop Calibrating while the game is calibrating,
+`game.metalFX.measured` with the two frame rates, `game.metalFX.full` when the calibration found
+the game at the full resolution of the screen, or `game.metalFX.lower` while the switch is on and
+the game was not calibrated. Calibrate opens the alert `game.metalFX.calibrate.title` with
+`.body`, Cancel and Play and Calibrate, which starts the game as Play does. Calibrate is disabled
+while the game runs or is not fully installed. [Upscaling with MetalFX](#upscaling-with-metalfx)
+
 The Details card of an installed game that can run ends with the switch `game.macApp`. It follows
 the general switch `settings.general.macApps` until the player sets it, and then keeps the
 player's choice. [Apps in Applications](#apps-in-applications)
@@ -257,7 +268,7 @@ Toolbar panes with a symbol and a word. The window title is the pane name.
 
 | State | Content |
 |---|---|
-| `settings.general` | Show games that cannot run in Tannin, on. Start Steam when Tannin opens, on. Quit Steam when Tannin quits, off. Show a Tannin frame on Windows program icons, on. Keep games and Steam in Applications, on. Show Tannin in the menu bar, off. Show Tannin in the Dock, on, and disabled while the menu bar icon is off |
+| `settings.general` | Show games that cannot run in Tannin, on. Start Steam when Tannin opens, on. Quit Steam when Tannin quits, off. Show a Tannin frame on Windows program icons, on. Keep games and Steam in Applications, on. Show Tannin in the menu bar, off. Show Tannin in the Dock, on, and disabled while the menu bar icon is off. A separate group with Upscale games with MetalFX and its hint, on when the graphics support MetalFX and disabled when they don't, and a line with the measurement of this Mac, `settings.general.metalFX.measured`, `.measuring` with a small spinner, or `.unsupported`, with Measure Again on the right |
 | `settings.engine` | Installed engine with its version and contents, Download the engine again, Source code of this engine |
 | `settings.updates` | Check for Tannin updates automatically, on. Update the game list every day, on. Check now with the last check time. The date of the game list |
 | `settings.advanced` | Write detailed engine logs with its hint, off. Show logs in Finder. Run setup again |
@@ -341,6 +352,28 @@ The icon is the program's own icon, or the store cover cut square when the progr
 `settings.general.iconFrame` on, the icon sits in the same Tannin frame the engine draws around the
 program's Dock icon, and with it off the icon is plain, as in the Dock. Tannin draws the icons again
 when that switch changes.
+
+## Upscaling with MetalFX
+
+With upscaling on for a game, the game starts at the logical size of the screen, half the pixels in
+each direction on a 2x Retina screen, while windows keep the full pixels. DXMT upscales the game to
+the window's full size with MetalFX spatial scaling, and a game that renders at the full size is
+presented as before. Only Direct3D 10 and 11 games on DXMT are upscaled. Games that ship DLSS use
+the bottle's DLSS switch, which reaches MetalFX's temporal scaler through the game.
+
+The general switch starts on when the Mac's graphics support MetalFX. At the first start Tannin
+measures how long MetalFX takes to upscale one frame to the size of the main screen, and keeps the
+switch on when that is at most a tenth of one refresh of the screen. Measure Again in Settings
+measures again. This draws nothing on the screen.
+
+A game is calibrated only after the player chooses Calibrate on its page and confirms. DXMT then
+waits for steady play under load, leaving out menus and loading screens, and compares the frame
+rate with and without MetalFX in 24 second runs. The game's own image and resolution do not change,
+only the last scaling step, and the picture is a little softer for half of each run. Two runs that
+agree end the calibration. The game keeps MetalFX when it keeps at least 97% of its frame rate with
+it, and the result applies at once in the same session and in later ones. A session that ends
+before that tries again at the next Play. A game that played at the full resolution of the screen
+shows `game.metalFX.full`.
 
 ## Accessibility
 

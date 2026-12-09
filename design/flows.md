@@ -98,6 +98,13 @@ From the Steam library.
 7. `game.running` while the game process lives, with Stop. The game window is in front.
 8. When the game quits normally, the page goes back to `game.ready`.
 
+Calibrating MetalFX for a game. The player clicks Calibrate next to Upscale with MetalFX in the
+Details card and confirms with Play and Calibrate. The game starts as with Play, and the card shows
+`game.metalFX.calibrating` with Stop Calibrating. The player plays normally. Once two comparisons
+agree, the result applies in the running game, and the card shows the two frame rates when the page
+is next shown. A session without a result calibrates again at the next Play.
+[Upscaling with MetalFX](screens.md#upscaling-with-metalfx)
+
 Games the player does not have yet. The player clicks Add Game in the toolbar. `addGame.list`
 searches the Tannin game list. Each row shows the status and the anti-cheat line before any
 purchase or download, and a Not supported row says the anti-cheat is kernel level and a Mac
@@ -244,6 +251,8 @@ The Steam bottle can be deleted like any other. The Steam page then shows `steam
 2. The window opens on `settings.general`. The title is the name of the pane.
 3. The toolbar switches between General, Engine, Updates and Advanced. Each switch applies at once.
 4. Run setup again in `settings.advanced` opens `setup.welcome` and keeps bottles and games.
+5. Measure Again under Upscale games with MetalFX measures this Mac again, shows a spinner while it
+   runs, and sets the switch from the result.
 
 ## The quick tour
 

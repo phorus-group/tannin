@@ -48,6 +48,9 @@ also to play online with friends who are on Windows.
 - Installs the Windows Steam client in a bottle of its own, and waits for the Steam sign-in.
 - Lists the games of the Steam account with their cover, whether they run, and their anti-cheat.
 - Starts a game alone, or with the Steam window open to play with friends.
+- Starts Direct3D 10 and 11 games at a lower resolution and upscales them to the full resolution
+  of the screen with MetalFX, and calibrates a game on request to keep MetalFX only when it costs
+  no frames.
 - Runs any Windows program, `.exe`, `.msi` or `.bat`, in a bottle the user makes.
 - Marks games with kernel-level anti-cheat as not supported before they are downloaded.
 - Draws a frame around the Dock icon of each Windows program it runs, to tell it apart from a Mac
@@ -171,6 +174,22 @@ A new bottle starts on the first layer of this list that the engine and the Mac 
 | DXMT | Turns Direct3D 10 and 11 into Metal | The Mac has an Apple silicon GPU |
 | DXVK | Turns Direct3D 9, 10 and 11 into Vulkan, which MoltenVK turns into Metal | The engine has DXVK |
 | wined3d | Wine's own Direct3D, on OpenGL | Always |
+
+Upscale games with MetalFX in Settings starts each game on DXMT at the logical size of the screen,
+half the pixels in each direction on a 2x Retina screen, and DXMT upscales it to the screen's full
+resolution with MetalFX spatial scaling while windows keep the full pixels. A game that picks the
+full resolution itself is presented as before. The setting starts on when the Mac's graphics
+support MetalFX. At the first start Tannin times one MetalFX upscale to the size of the main
+screen, and keeps the setting on when it takes at most a tenth of one refresh of the screen.
+Measure Again in Settings times it again.
+
+Calibrate on a game's page starts the game, waits for steady play under load, and compares the
+frame rate with and without MetalFX until two comparisons agree. The game keeps MetalFX when it
+keeps at least 97% of its frame rate, and the result applies at once in the running game. Nothing
+is measured in a game until the player chooses Calibrate. The switch on the game page sets it by
+hand. It applies to games started from Tannin, with Play, from the menu bar or from their apps in
+Applications. Games with DLSS use the bottle's DLSS switch instead, which hands DLSS to MetalFX's
+temporal scaler.
 
 The game file of a game in `compat-data` names the layer known to work for it, and the game page
 shows it. A game starts with the layer of its bottle. The `tannin` command line tool sets another

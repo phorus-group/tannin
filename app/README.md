@@ -20,6 +20,7 @@ and starts the games. The bundle id is `app.tannin.Tannin`.
   - [The menu bar icon](#the-menu-bar-icon)
   - [Apps in Applications](#apps-in-applications)
   - [The quick tour](#the-quick-tour)
+  - [Upscaling with MetalFX](#upscaling-with-metalfx)
   - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Using the command line tool](#using-the-command-line-tool)
 - [Where the files are](#where-the-files-are)
@@ -65,7 +66,7 @@ go to the end of the list, or are hidden with a setting.
 | Compatibility | Whether the game runs, from its game file, and a button to report a problem |
 | Anti-cheat | The game's anti-cheat, and whether it runs in the kernel |
 | Online with friends | Play with Friends starts the game with msync and opens Steam's window. Open Friends List opens Steam's friends list. |
-| Details | The store, the size on disk, the bottle and the graphics layer of the game file, and for an installed game that can run, the Keep in Applications switch |
+| Details | The store, the size on disk, the bottle and the graphics layer of the game file. For an installed game that starts on DXMT, the Upscale with MetalFX switch with Calibrate and the frame rates calibrated on this Mac, and for an installed game that can run, the Keep in Applications switch |
 | More | Show Game Files in Finder, Show Log, Open Bottle, Open Store Page, Report a Problem, Uninstall in Steam |
 
 A game with kernel-level anti-cheat shows why it is not supported in place of the buttons.
@@ -107,6 +108,8 @@ a bottle the user picks.
 | General | Keep games and Steam in Applications | Keeps an app in Applications for each installed game and for Steam, unless the game's or Steam's own switch is off. On by default |
 | General | Show Tannin in the menu bar | Shows the Tannin icon in the menu bar, and keeps Tannin running when its window closes. Off by default |
 | General | Show Tannin in the Dock | Off, Tannin has no Dock icon while it has no window open. Only with the menu bar icon on. On by default |
+| General | Upscale games with MetalFX | Starts a game on DXMT at the logical size of the screen and upscales it to the window's size with MetalFX, unless the game's own switch or calibration says otherwise. On by default when the Mac's graphics support MetalFX, then set by the measurement of this Mac |
+| General | Measure Again | Times one MetalFX upscale to the size of the main screen again and sets Upscale games with MetalFX from it |
 | Engine | Reinstall Engine | Opens the setup window at the checks page |
 | Engine | View Source Code | Opens the releases page, where each engine has its source |
 | Updates | Check for Tannin updates automatically | Lets Sparkle look for a new Tannin once a day. On by default |
@@ -173,6 +176,41 @@ Right Arrow and Return go on, Left Arrow goes back and Escape skips. Done and Sk
 `tourShown` in the application's defaults, and the tour does not start by itself again. `GuidedTour`
 in `TanninKit` has the steps and where the card goes, and `Tour.swift` draws the tour in a borderless
 window over the main window or Settings, around the views marked with `tourAnchor`.
+
+### Upscaling with MetalFX
+
+`MetalFXUpscaling` in `TanninKit` decides, the engine's `win32u` gives the game a lower resolution,
+and DXMT does the upscaling. A game started with Play or Play with Friends, also from the menu bar
+or its app in Applications, gets `DXMT_METALFX_SPATIAL_SWAPCHAIN=auto` when it starts on DXMT and
+its switch is on. In a bottle with Retina pixels it also gets `WINE_LOGICAL_MODE_SCALE` with the
+backing scale of the main screen, and the game then sees the current display mode divided by it,
+first in the mode list, while the monitor and windows keep the full pixels. A change to that size
+keeps the real mode. A game that goes full screen through DXGI gets the monitor's size from DXMT,
+while a game that sets the mode with `ChangeDisplaySettings` and sizes its window from it fills a
+quarter of a 2x screen, and its switch turns upscaling off for it. With `auto` DXMT upscales the game's back buffer to the window's size in
+Windows pixels, and presents the back buffer as before when it is already that large. A bottle or
+recipe that sets the DXMT variable itself keeps its value.
+
+The general switch is on when `MTLFXSpatialScalerDescriptor.supportsDevice` is true for the Mac's
+GPU, until the Mac is measured. The measurement runs once at the first start and again with
+Measure Again: it upscales a frame from half the main screen's pixel size to its full size 40
+times and takes the median GPU time of the last 30. The switch is on when that time is at most a
+tenth of one refresh interval of the screen. The values are in `metalFXUpscaling` and
+`metalFXMacMeasurement` of the application's defaults.
+
+A game follows its own switch when the player set it, then its calibration, then the general
+switch. Calibrate asks first, then adds the game to `metalFXCalibrating` and starts it as Play does.
+While the game is in that list, Play also sets `DXMT_METALFX_MEASURE=C:\tannin\metalfx\<app id>`
+and `DXMT_METALFX_MEASURE_KEEP=0.97`. DXMT waits at least 60 seconds and for 20 seconds in a row of
+steady frame rate with at least half the render passes per frame of the busiest second so far. It
+then counts frames for 5 seconds with MetalFX, twice without and once more with, keeping the
+drawable at the same size. A run counts when both halves of each pair are within 10% and the render
+passes within 25%. When two runs agree it turns MetalFX off at once if the rate with it is below
+97% of the rate without, and writes the rates to `<program>.txt` in that folder, or `full` with the
+size when the game plays at the window's size. Tannin reads the file when the game stops or its
+page opens, leaves out Steam's own programs, deletes it, saves it in `metalFXGameMeasurements` and
+takes the game out of the list. Setting the switch by hand or Stop Calibrating also takes it out.
+The switch is in `metalFXOverrides`.
 
 ## Using the command line tool
 
