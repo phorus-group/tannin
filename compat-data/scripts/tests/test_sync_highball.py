@@ -79,7 +79,7 @@ class SyncTest(unittest.TestCase):
         alpha = json.loads(self.read("games/alpha.json"))
         self.assertEqual(alpha["status"], "verified-local")
         self.assertEqual(alpha["notes"], "Tannin note.")
-        self.assertIn("alpha.json notes", out)
+        self.assertIn("alpha.json notes: kept Tannin's value over highball-db\n", out)
 
     def test_new_game_file_is_copied_as_it_is(self):
         self.sync()
@@ -89,7 +89,7 @@ class SyncTest(unittest.TestCase):
         out = self.sync()
         self.assertFalse(os.path.exists(os.path.join(self.data, "games/gone.json")))
         self.assertTrue(os.path.exists(os.path.join(self.data, "games/kept.json")))
-        self.assertIn("kept.json", out)
+        self.assertIn("kept.json: deleted in highball-db, kept Tannin's changed file\n", out)
 
     def test_report_lines_are_merged_by_highball_issue(self):
         self.sync()

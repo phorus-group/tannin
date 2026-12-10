@@ -50,7 +50,7 @@ def merge_game(base_text, theirs_text, ours_text, name, kept):
         if base.get(k) == theirs.get(k) or ours.get(k) == theirs.get(k):
             continue
         if k in ours and ours.get(k) != base.get(k):
-            kept.append(f"{name} {k}")
+            kept.append(f"{name} {k}: kept Tannin's value over highball-db")
             continue
         if k in theirs:
             merged[k] = theirs[k]
@@ -113,7 +113,7 @@ def main():
         ours = read(target)
         if status == "D":
             if folder == "games" and ours is not None and ours != show(repo, base, path):
-                kept.append(f"{name} was deleted in highball-db and changed here, kept")
+                kept.append(f"{name}: deleted in highball-db, kept Tannin's changed file")
                 continue
             if folder == "reports" and ours is not None:
                 rest = merge_reports(show(repo, base, path), "", ours)
@@ -138,7 +138,7 @@ def main():
     print(f"highball-db {base[:7]} to {head[:7]}: {counts['games']} game files and "
           f"{counts['reports']} report files changed")
     for line in kept:
-        print(f"kept Tannin's value: {line}")
+        print(line)
 
 
 if __name__ == "__main__":

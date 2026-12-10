@@ -81,7 +81,9 @@ highball-db, and `issue` is the number of a highball-db issue.
 
 `scripts/ingest_reports.py` writes the lines from the open issues with the label `report`. It reads
 the game from a line `game_id: <id>` in the issue, the Steam app id, the Game or launcher field or
-the issue title, and leaves a field it cannot read as `null`. `scripts/sync_highball.py` takes each
+the issue title, and leaves a field it cannot read as `null`. An issue whose game matches no game
+file gets the label `report-no-game` and one comment. Each run reads these issues again, adds the
+ones that now match a game file and removes their label. `scripts/sync_highball.py` takes each
 field of a game file that highball-db changed, unless this folder changed the same field, and
 prints the fields it kept. Both run every day in `player-reports.yml`.
 

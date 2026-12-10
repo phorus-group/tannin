@@ -4,8 +4,10 @@
 Usage: ingest_reports.py <issues.json> <compat-data folder> <result.json>
 
 <issues.json> is the list `gh api repos/<repo>/issues?labels=report&state=open` returns. The result
-lists the issues written now, the issues whose line is already in the data and can be closed, and
-the issues whose game could not be matched, each with the comment for the issue.
+lists the issues written now, the issues whose line is already in the data and can be closed, the
+issues whose game could not be matched, each with the comment for the issue, and the issues written
+now that have the label report-no-game. An issue with that label that still matches no game file is
+left out of the result.
 
 The parsing comes from Scripts/ingest-report.py of highball-db at commit a2a71d5, CC0 1.0
 (https://github.com/gauthierpiarrette/highball-db). Changed by Phorus Group on 2026-12-10: it reads
@@ -261,13 +263,12 @@ def suggestions(tried, key, titles):
 
 
 def no_game_comment(tried, near):
-    names = ", ".join(f"\"{c}\"" for c in dict.fromkeys(tried)) or "none"
-    text = (f"This report was not added because no single game file in `compat-data/games` fits it. "
-            f"The names tried were {names}.\n\n")
+    names = " or ".join(f"\"{c}\"" for c in dict.fromkeys(tried)) or "the issue"
+    text = f"This report was not added because no game file in `compat-data/games` matches {names}.\n\n"
     if near:
-        text += "Close game files:\n" + "\n".join(near) + "\n\n"
-    text += (f"Add a line `game_id: <id>` with the id of the game file to the issue. The next run "
-             f"reads the issue again once the label `{NO_GAME_LABEL}` is removed.")
+        text += "Similar game files:\n" + "\n".join(near) + "\n\n"
+    text += ("Edit the issue and add the line `game_id: <id>` with the id of the right game file. "
+             "The report is checked again on the next run.")
     return text
 
 
@@ -280,11 +281,12 @@ def main():
     reports_dir = os.path.join(data, "reports")
     appid, key, titles, prefix = load_index(os.path.join(data, "games"))
     done = ingested_sources(reports_dir)
-    result = {"written": [], "close": [], "no_game": []}
+    result = {"written": [], "close": [], "no_game": [], "unlabel": []}
 
     for issue in sorted(issues, key=lambda i: i["number"]):
-        if "pull_request" in issue or NO_GAME_LABEL in {l["name"] for l in issue.get("labels", [])}:
+        if "pull_request" in issue:
             continue
+        labelled = NO_GAME_LABEL in {l["name"] for l in issue.get("labels", [])}
         number, source = issue["number"], issue["html_url"]
         if source in done:
             result["close"].append({"number": number, "comment":
@@ -293,6 +295,8 @@ def main():
         body = issue.get("body") or ""
         gid, via, tried = resolve(body, issue.get("title") or "", appid, key, prefix)
         if gid is None:
+            if labelled:
+                continue
             result["no_game"].append({"number": number,
                                       "comment": no_game_comment(tried, suggestions(tried, key, titles))})
             continue
@@ -304,6 +308,8 @@ def main():
         append(os.path.join(reports_dir, f"{gid}.jsonl"), rec)
         done[source] = f"{gid}.jsonl"
         result["written"].append({"number": number, "path": f"compat-data/reports/{gid}.jsonl"})
+        if labelled:
+            result["unlabel"].append(number)
 
     with open(out, "w", encoding="utf-8") as f:
         json.dump(result, f, indent=2, ensure_ascii=False)

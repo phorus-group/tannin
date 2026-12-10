@@ -86,15 +86,18 @@ jobs:
             gh issue close "$(jq -r .number <<< "$entry")" --comment "$(cat "$RUNNER_TEMP/comment.md")"
           done
 
-      - name: Label the issues without a game
+      - name: Label the issues without a game and unlabel the ones added
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
         run: |
           gh label create "$NO_GAME_LABEL" --color d93f0b \
-            --description "The report names no game file of compat-data" --force
+            --description "No game file in compat-data matches this report" --force
           jq -c '.no_game[]' "$RUNNER_TEMP/result.json" | while read -r entry; do
             number="$(jq -r .number <<< "$entry")"
             jq -r .comment <<< "$entry" > "$RUNNER_TEMP/comment.md"
             gh issue comment "$number" --body-file "$RUNNER_TEMP/comment.md"
             gh issue edit "$number" --add-label "$NO_GAME_LABEL"
+          done
+          jq -r '.unlabel[]' "$RUNNER_TEMP/result.json" | while read -r number; do
+            gh issue edit "$number" --remove-label "$NO_GAME_LABEL"
           done

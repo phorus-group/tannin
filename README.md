@@ -219,9 +219,10 @@ Report a Result on the game page opens the game report form of this repository w
 engine and the game filled in. The workflow `player-reports.yml` runs every day. It adds each open
 report to `compat-data/reports/<game id>.jsonl`, copies the reports and game files that highball-db
 changed since the last copy, and opens a pull request with them. The first run after the report is
-on `main` closes its issue with a comment. A report that fits no game file stays open with the
-label `report-no-game`. The application reads the game files, and a maintainer updates a game
-file from its reports. Each release is built from `main`, with the game files in the application
+on `main` closes its issue with a comment. A report that matches no game file stays open with the
+label `report-no-game` and gets one comment. When its reporter adds `game_id: <id>` to the issue,
+a later run adds it and removes the label. The application reads the game files, and a maintainer
+updates a game file from its reports. Each release is built from `main`, with the game files in the application
 and the whole `compat-data` folder on the release page, where the application downloads its game
 list updates.
 

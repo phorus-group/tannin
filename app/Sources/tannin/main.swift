@@ -625,7 +625,7 @@ struct Verify: AsyncParsableCommand {
 // MARK: - tannin report
 
 struct Report: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(abstract: "Open the report form of a game in the browser, with this Mac and the bottle filled in.")
+    static let configuration = CommandConfiguration(abstract: "Open the report form for a game in the browser, with the bottle and this Mac's details filled in.")
     @Argument var bottle: String
     @Argument(help: "What you ran (game or launcher name).") var title: String
     @Option(help: "Free-text notes.") var notes: String = ""

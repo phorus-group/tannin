@@ -1,10 +1,10 @@
 name: Game report
-description: How a game or store app ran in Tannin
+description: How a game or launcher ran in Tannin
 labels: [report]
 body:
   - type: markdown
     attributes:
-      value: "Report a Result in Tannin opens this form with your Mac and the game already filled in. Choose a rating, and add a line on what you saw if it was not perfect."
+      value: "Report a Result in Tannin opens this form with your Mac details and the game already filled in. Choose a rating, and if it was not perfect, add a line on what you saw."
   - type: input
     id: game
     attributes:
@@ -24,7 +24,7 @@ body:
       options:
         - "5 Perfect"
         - "4 Playable with small problems"
-        - "3 Playable after a change or a fix"
+        - "3 Playable after changing a setting"
         - "2 Starts but is not playable"
         - "1 Does not start"
     validations:
@@ -33,7 +33,7 @@ body:
     id: issues
     attributes:
       label: What was not perfect?
-      description: "Leave it empty for a 5. For a lower rating, write what you saw, such as a crash at a loading screen or slow frames in towns."
+      description: "Leave it empty for a 5. For a lower rating, write what you saw, such as a crash on a loading screen or low FPS in towns."
   - type: input
     id: renderer
     attributes:

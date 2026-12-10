@@ -82,8 +82,18 @@ class IngestTest(unittest.TestCase):
         self.assertEqual(result["written"], [])
         [entry] = result["no_game"]
         self.assertEqual(entry["number"], 1651)
-        self.assertIn("game_id:", entry["comment"])
+        self.assertTrue(entry["comment"].startswith(
+            'This report was not added because no game file in `compat-data/games` matches "QueensDomain".\n\n'))
+        self.assertTrue(entry["comment"].endswith(
+            "Edit the issue and add the line `game_id: <id>` with the id of the right game file. "
+            "The report is checked again on the next run."))
         self.assertEqual(os.listdir(os.path.join(self.data, "reports")), [])
+
+    def test_several_names_tried_are_joined_with_or(self):
+        i = issue(1651)
+        i["title"] = "Totally Unknown: Game"
+        [entry] = self.run_ingest([i])["no_game"]
+        self.assertIn('matches "QueensDomain" or "Totally Unknown: Game" or "Totally Unknown".', entry["comment"])
 
     def test_game_id_line_in_the_issue_places_it(self):
         i = issue(1651)
@@ -109,13 +119,24 @@ class IngestTest(unittest.TestCase):
         self.assertEqual([w["number"] for w in result["written"]], [1707])
         self.assertEqual(len(self.lines("beamng-drive")), 2)
 
-    def test_labelled_issue_and_pull_request_are_skipped(self):
-        labelled = issue(1651)
-        labelled["labels"].append({"name": "report-no-game"})
+    def test_pull_request_is_skipped(self):
         pull = issue(1691)
         pull["pull_request"] = {"url": "https://api.github.com/repos/o/r/pulls/1691"}
-        result = self.run_ingest([labelled, pull])
-        self.assertEqual(result, {"written": [], "close": [], "no_game": []})
+        self.assertEqual(self.run_ingest([pull]), {"written": [], "close": [], "no_game": [], "unlabel": []})
+
+    def test_labelled_issue_that_still_fits_no_game_gets_nothing(self):
+        labelled = issue(1651)
+        labelled["labels"].append({"name": "report-no-game"})
+        self.assertEqual(self.run_ingest([labelled]), {"written": [], "close": [], "no_game": [], "unlabel": []})
+
+    def test_labelled_issue_that_now_fits_a_game_is_added_and_unlabelled(self):
+        labelled = issue(1651)
+        labelled["labels"].append({"name": "report-no-game"})
+        labelled["body"] += "\n\ngame_id: queens-domain\n"
+        result = self.run_ingest([labelled])
+        self.assertEqual([w["number"] for w in result["written"]], [1651])
+        self.assertEqual(result["unlabel"], [1651])
+        self.assertEqual(len(self.lines("queens-domain")), 1)
 
 
 if __name__ == "__main__":
