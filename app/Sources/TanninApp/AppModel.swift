@@ -202,13 +202,22 @@ final class AppModel {
     private(set) var measuringMac = false
     let upscalingSupported = MetalFXUpscaling.supported
 
-    init(paths: TanninPaths = TanninPaths(), startServices: Bool = true) {
+    struct Startup {
+        var settings: UserDefaults = AppSettings.defaults
+        var standard: UserDefaults = .standard
+        var gameDirectories: @MainActor () -> [URL] = { AppModel.gameDirectories() }
+        var gameListUpdater: @Sendable (TanninPaths) async throws -> Void = { try await GameListUpdate.update(paths: $0) }
+    }
+
+    init(paths: TanninPaths = TanninPaths(), startServices: Bool = true, startup: Startup = Startup()) {
         self.paths = paths
         self.servicesStarted = startServices
-        settingsDefaults = startServices ? AppSettings.defaults : .standard
+        settingsDefaults = startServices ? startup.settings : .standard
         updatesGameList = startServices
         guard startServices else { return }
-        gameDB = GameDB(directories: Self.gameDirectories())
+        setupDefaults = startup.standard
+        gameListUpdater = startup.gameListUpdater
+        gameDB = GameDB(directories: startup.gameDirectories())
         chooseEngine()
         reloadBottles()
         checkEngineUpdate()
@@ -219,7 +228,7 @@ final class AppModel {
         Task { await refreshProcesses() }
         loadLibraryFirstTime()
         IconFrame.apply()
-        let defaults = AppSettings.defaults
+        let defaults = startup.settings
         Task {
             await checkPendingEngines()
             await moveBottlesToEngine()
@@ -231,7 +240,7 @@ final class AppModel {
         }
         updateGameListIfDue()
         startHousekeeping()
-        if MetalFXUpscaling.macMeasurement(defaults: .standard) == nil { measureMac() }
+        if MetalFXUpscaling.macMeasurement(defaults: startup.standard) == nil { measureMac(defaults: startup.standard) }
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.writeRunningGames(quitting: true)

@@ -185,3 +185,21 @@ final class SteamBottleCopyTests: XCTestCase {
         XCTAssertFalse(LibraryIndex.appPlaysSteam(appid: 620, bottles: [games]))
     }
 }
+
+final class StoreLaunchExitStatusTests: XCTestCase {
+    func testEpicAndGOGLaunchesExitWithTheGamesStatus() throws {
+        let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let cli = Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appending(path: "tannin")
+        try XCTSkipUnless(FileManager.default.isExecutableFile(atPath: cli.path), "tannin is not built beside the tests")
+        let script = Process()
+        script.executableURL = URL(fileURLWithPath: "/bin/bash")
+        script.arguments = [app.appending(path: "Scripts/test-store-exit.sh").path, cli.path]
+        let out = Pipe()
+        script.standardOutput = out
+        script.standardError = out
+        try script.run()
+        let text = String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        script.waitUntilExit()
+        XCTAssertEqual(script.terminationStatus, 0, text)
+    }
+}

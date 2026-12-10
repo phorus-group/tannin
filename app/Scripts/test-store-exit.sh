@@ -18,3 +18,10 @@ status=0
 TESTGAME="$home/bottles/testbottle/drive_c/Games/testgame" TANNIN_HOME="$home" "$cli" epic launch testbottle testgame >/dev/null 2>&1 || status=$?
 [ "$status" = 7 ] || { echo "FAIL: epic launch exited with $status, the game with 7" >&2; exit 1; }
 echo "PASS: epic launch exited with the game's status 7"
+mkdir -p "$home/bottles/testbottle/drive_c/Games/testgog"
+echo '{"gameId":"1","rootGameId":"1","name":"testgog","playTasks":[{"isPrimary":true,"name":"testgog","path":"game.exe","category":"game","type":"FileTask"}]}' > "$home/bottles/testbottle/drive_c/Games/testgog/goggame-1.info"
+: > "$home/bottles/testbottle/drive_c/Games/testgog/game.exe"
+status=0
+TANNIN_HOME="$home" "$cli" gog launch testbottle 1 --no-comet --no-saves >/dev/null 2>&1 || status=$?
+[ "$status" = 7 ] || { echo "FAIL: gog launch exited with $status, the game with 7" >&2; exit 1; }
+echo "PASS: gog launch exited with the game's status 7"
