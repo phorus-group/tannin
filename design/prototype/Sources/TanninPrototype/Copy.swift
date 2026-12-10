@@ -220,6 +220,7 @@ let copyCatalog: [CopyEntry] = [
     e("game.metalFX.result", "Game page", "%@ fps with MetalFX, %@ fps without."),
     e("game.metalFX.result.on", "Game page", "%@ fps with MetalFX, %@ fps without. Tannin turned MetalFX on."),
     e("game.metalFX.result.off", "Game page", "%@ fps with MetalFX, %@ fps without. Tannin turned MetalFX off."),
+    e("game.metalFX.result.info", "Game page", "Calibration doesn't test full resolution. If a game runs just as well at full resolution, turn MetalFX off for a sharper picture."),
     e("game.metalFX.full", "Game page", "MetalFX can't upscale a game that runs at full resolution. Choose a lower resolution in the game's settings, then click Calibrate again."),
     e("game.metalFX.lower", "Game page", ""),
     e("game.metalFX.calibrate", "Game page", "Calibrate"),

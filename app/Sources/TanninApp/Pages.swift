@@ -261,7 +261,11 @@ struct UpscalingSwitch: View {
             if let note = note(measured, calibrating: calibrating) {
                 HStack(spacing: Space.xs) {
                     Text(note).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color).fixedSize(horizontal: false, vertical: true)
-                    if calibrating { InfoTip(text: T("game.metalFX.calibrating.info")) }
+                    if calibrating {
+                        InfoTip(text: T("game.metalFX.calibrating.info"))
+                    } else if case .upscaled = measured {
+                        InfoTip(text: T("game.metalFX.result.info"))
+                    }
                 }
             }
             if calibrating {

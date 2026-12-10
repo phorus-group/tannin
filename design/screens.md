@@ -207,8 +207,9 @@ count, and stays after the game quits until the next Play, followed by
 `game.metalFX.progress.notRunning` once the game has quit. An info icon is `info.circle` in
 `TypeStyle.callout`, its text shows in a help popover and is its VoiceOver label. Otherwise the
 line is `game.metalFX.result.on` or `.off` with the two frame rates and what Tannin decided,
-`game.metalFX.result` with the frame rates only once the switch was set by hand, or
-`game.metalFX.full` when the calibration found the game at the full resolution of the screen.
+`game.metalFX.result` with the frame rates only once the switch was set by hand, each of the
+three with an info icon of `.result.info`, or `game.metalFX.full` when the calibration found the
+game at the full resolution of the screen.
 Details…, `metalFX.details`, next to Calibrate opens a sheet after the measured game, as the
 Details… buttons of System Settings do, with the title `metalFX.details.game.title` and labelled
 rows: when it was calibrated, the engine, the graphics, the screen with its refresh rate, the render

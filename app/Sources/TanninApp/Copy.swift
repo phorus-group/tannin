@@ -185,6 +185,7 @@ let copyCatalog: [String: String] = [
     "game.metalFX.result": "%@ fps with MetalFX, %@ fps without.",
     "game.metalFX.result.on": "%@ fps with MetalFX, %@ fps without. Tannin turned MetalFX on.",
     "game.metalFX.result.off": "%@ fps with MetalFX, %@ fps without. Tannin turned MetalFX off.",
+    "game.metalFX.result.info": "Calibration doesn\u{2019}t test full resolution. If a game runs just as well at full resolution, turn MetalFX off for a sharper picture.",
     "game.metalFX.full": "MetalFX can\u{2019}t upscale a game that runs at full resolution. Choose a lower resolution in the game\u{2019}s settings, then click Calibrate again.",
     "game.metalFX.lower": "",
     "game.metalFX.calibrate": "Calibrate",
