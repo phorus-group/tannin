@@ -28,15 +28,16 @@ records and reports, as JSON with a schema.
 | `schema/` | The JSON schema of recipes and game files | CC0 1.0 |
 | `scripts/` | The report and highball-db scripts of the workflow `player-reports.yml`, with their tests | CC0 1.0 |
 
-`recipes/`, `games/`, `reports/` and `anticheat/` were copied from
+`recipes/`, `games/`, `reports/` and `anticheat/` were first copied from `recipes/`, `db/games/`,
+`db/reports/` and `db/anticheat.json` of
 [highball-db](https://github.com/gauthierpiarrette/highball-db) at commit `a2a71d5`.
-Copied recipes have a `provenance` field with their source file, and game files keep the
-`provenance` they had in highball-db. `db/derived/` was not copied because it is licensed under the
-ODbL.
+`highball-db-commit.txt` has the commit they are synced to now. Copied recipes have a `provenance`
+field with their source file, and game files keep the `provenance` they had in highball-db.
+highball-db's `db/derived/` was not copied because it is licensed under the ODbL.
 
 `scripts/sync_highball.py` copies what highball-db changed after the commit in
-`highball-db-commit.txt`, merging game files field by field, and then writes the new commit to that
-file.
+`highball-db-commit.txt` and then writes the new commit to that file. [Reports](#reports) says how it
+merges game files.
 
 ## Recipe
 
