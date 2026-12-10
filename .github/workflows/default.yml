@@ -23,8 +23,11 @@ jobs:
         id: slack
         with:
           slack-token: ${{ secrets.SLACK_BOT_TOKEN }}
-          notifications-channel: ${{ vars.SLACK_FAILURE_CHANNEL }}
+          notifications-channel: "C0AMP6VM0EB"
           status: running
+          releases-channel: "C0AM8AEGJG7"
+          release: ${{ github.event_name == 'release' }}
+          release-url: ${{ github.event.release.html_url }}
 
   changes:
     name: Changed folders
@@ -197,15 +200,18 @@ jobs:
         id: slack
         with:
           slack-token: ${{ secrets.SLACK_BOT_TOKEN }}
-          notifications-channel: ${{ vars.SLACK_FAILURE_CHANNEL }}
+          notifications-channel: "C0AMP6VM0EB"
           status: ${{ contains(needs.*.result, 'failure') && 'failure' || 'success' }}
+          releases-channel: "C0AM8AEGJG7"
+          release: ${{ github.event_name == 'release' }}
+          release-url: ${{ github.event.release.html_url }}
 
   ci-assistant:
     needs: [changes, engine-build, compatdb, compat-data, app, tests, notify-start, notify-end]
     if: ${{ failure() }}
     uses: phorus-group/workflows/.github/workflows/ci-assistant.yml@main
     with:
-      slack-failure-channel: ${{ vars.SLACK_FAILURE_CHANNEL }}
+      slack-failure-channel: "C0AMP6VM0EB"
       slack-thread-ts: ${{ needs.notify-end.outputs.thread-ts || needs.notify-start.outputs.thread-ts }}
       admin-users: ${{ vars.CI_ASSISTANT_ADMIN_USERS }}
       banned-users: ${{ vars.CI_ASSISTANT_BANNED_USERS }}

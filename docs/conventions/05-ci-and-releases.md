@@ -41,8 +41,10 @@ folder job runs, with its `publish` job.
   tools. `grep -P` and `sed 's/^./\U&/'` are GNU only.
 - A folder job calls its reusable workflow with `disable-enforce-all-checks: true`, because
   `default.yml` has its own.
-- Slack channel ids are the repository variables `SLACK_FAILURE_CHANNEL`, `SLACK_RELEASES_CHANNEL`
-  and `SLACK_VULNERABILITIES_CHANNEL`.
+- Slack channel ids are written in the workflows as in the other `phorus-group` repositories: failures
+  `C0AMP6VM0EB`, releases `C0AM8AEGJG7`, vulnerabilities `C0ANYU4RCTS`. Every workflow that runs on
+  its own has `notify-start` and `notify-end` jobs, and a `ci-assistant` job that runs on failure with
+  the thread of the failure message.
 
 ## Releases
 

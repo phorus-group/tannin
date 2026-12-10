@@ -9,6 +9,6 @@ jobs:
   release-reminder:
     uses: phorus-group/workflows/.github/workflows/release-reminder.yml@main
     with:
-      slack-releases-channel: ${{ vars.SLACK_RELEASES_CHANNEL }}
+      slack-releases-channel: "C0AM8AEGJG7"
     secrets:
       slack-bot-token: ${{ secrets.SLACK_BOT_TOKEN }}

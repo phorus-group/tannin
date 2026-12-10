@@ -25,18 +25,10 @@ labels and organisation ruleset of the other `phorus-group` repositories, the la
 `daily-failure`, and the repository ruleset "Enforced Check" that requires the status "Enforce all
 checks" on `main`, as `kt-platform` has.
 
-Tannin posts to the Slack channels of the other Phorus Group projects, set as the repository
-variables `SLACK_FAILURE_CHANNEL`, `SLACK_RELEASES_CHANNEL` and `SLACK_VULNERABILITIES_CHANNEL`.
-`SLACK_BOT_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `CI_ASSISTANT_PRIVATE_KEY`, `CODECOV_TOKEN`,
-`CI_ASSISTANT_ADMIN_USERS` and `CI_ASSISTANT_BANNED_USERS` are organisation values of
-`phorus-group` that every repository sees. For channels of Tannin's own, create them, invite the
-Phorus Group bot and set the ids:
-
-```bash
-gh variable set SLACK_FAILURE_CHANNEL --repo phorus-group/tannin --body "<failures channel id>"
-gh variable set SLACK_RELEASES_CHANNEL --repo phorus-group/tannin --body "<releases channel id>"
-gh variable set SLACK_VULNERABILITIES_CHANNEL --repo phorus-group/tannin --body "<vulnerabilities channel id>"
-```
+Tannin posts to the Slack channels of the other Phorus Group projects, whose ids the workflows
+name as the other `phorus-group` repositories do. `SLACK_BOT_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`,
+`CI_ASSISTANT_PRIVATE_KEY`, `CODECOV_TOKEN`, `CI_ASSISTANT_ADMIN_USERS` and
+`CI_ASSISTANT_BANNED_USERS` are organisation values of `phorus-group` that every repository sees.
 
 ### Installed applications
 
