@@ -45,8 +45,8 @@ if ! $HB bottle list 2>/dev/null | cut -f1 | grep -qx "$bottle"; then
   $HB bottle create "$bottle" --engine "$engine_id" --renderer dxmt > "$OUT/create.txt" 2>&1 || { tail -3 "$OUT/create.txt"; echo "engine-probe: could not create $bottle"; exit 1; }
 fi
 $HB run "$bottle" "$PWD/$PROBE" --verbose > "$OUT/lasterr.txt" 2>&1
-status=$?
-[ "$status" = 0 ] || { tail -3 "$OUT/lasterr.txt"; echo "ENGINE PROBE FAILED on $bottle ($engine_id): lasterr exited with $status"; exit 1; }
+rc=$?
+[ "$rc" = 0 ] || { tail -3 "$OUT/lasterr.txt"; echo "ENGINE PROBE FAILED on $bottle ($engine_id): lasterr exited with $rc"; exit 1; }
 grep -E "^(DeleteFileW|after )" "$OUT/lasterr.txt"
 python3 - "$OUT/lasterr.txt" "$bottle" "$engine_id" <<'PY'
 import re, sys
