@@ -77,8 +77,10 @@ struct CalibrationReport {
 struct CalibrationChart {
     struct Point: Equatable { var second: Int; var fps: Double }
     struct Span: Equatable { var start: Int; var end: Int; var measurement: Int; var step: Int; var metalFX: Bool }
+    struct Mark: Equatable { var second: Int; var step: Int }
     var points: [Point] = []
     var spans: [Span] = []
+    var marks: [Mark] { spans.map { Mark(second: $0.start, step: $0.step) } }
 
     init(samples: [MetalFXUpscaling.CalibrationSample]) {
         points = samples.map { Point(second: $0.second, fps: $0.fps) }

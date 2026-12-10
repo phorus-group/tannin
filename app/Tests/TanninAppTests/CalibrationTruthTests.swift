@@ -147,4 +147,12 @@ final class CalibrationReportTests: XCTestCase {
         XCTAssertEqual(chart.spans, [CalibrationChart.Span(start: 1, end: 7, measurement: 1, step: 1, metalFX: true),
                                      CalibrationChart.Span(start: 7, end: 13, measurement: 1, step: 2, metalFX: false)])
     }
+
+    func testTheChartMarksWhereEachStepStarts() {
+        let samples = [sample(1, 60, measurement: 1, step: 0)] + (2...7).map { sample($0, 60, measurement: 1, step: 1) }
+            + (8...13).map { sample($0, 47, measurement: 1, step: 2, metalFX: false) }
+            + (14...19).map { sample($0, 47, measurement: 1, step: 3, metalFX: false) }
+        XCTAssertEqual(CalibrationChart(samples: samples).marks, [CalibrationChart.Mark(second: 1, step: 1), CalibrationChart.Mark(second: 7, step: 2),
+                                                                   CalibrationChart.Mark(second: 13, step: 3)])
+    }
 }

@@ -178,6 +178,13 @@ struct CalibrationData: View {
                     RectangleMark(xStart: .value("start", span.start), xEnd: .value("end", span.end))
                         .foregroundStyle((span.metalFX ? Palette.accent : Palette.textSecondary).color.opacity(0.15))
                 }
+                ForEach(Array(chart.marks.enumerated()), id: \.offset) { _, mark in
+                    RuleMark(x: .value("step", mark.second))
+                        .foregroundStyle(Palette.textSecondary.color)
+                        .annotation(position: .top, alignment: .leading) {
+                            Text(String(mark.step)).font(TypeStyle.caption).foregroundStyle(Palette.textSecondary.color)
+                        }
+                }
                 ForEach(chart.points, id: \.second) { point in
                     LineMark(x: .value(T("game.metalFX.data.time"), point.second), y: .value(T("game.metalFX.data.fps"), point.fps))
                         .foregroundStyle(Palette.accent.color)

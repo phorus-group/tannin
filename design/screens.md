@@ -191,12 +191,14 @@ until the calibration ends, and one more after each that is finished. The decisi
 `game.metalFX.decision.on` or `.off` with both averages and the 97% limit, `.decision.full`, or
 `game.metalFX.status.stopped`. Under the checklist a disclosure group `game.metalFX.data`, closed at
 first and left as the player last set it, has the chart `.data.chart` of the frame rate per second,
-`Size.chartHeight` high, with each step shaded in `accent` with MetalFX and `textSecondary` without,
-the checks `.data.check.with`, `.without` and `.passes` of each finished measurement with their values
-and limits, and the table `.data.samples` of every second, newest first, with the time, frame rate,
+`Size.chartHeight` high, with each step shaded in `accent` with MetalFX and `textSecondary` without
+and a line in `textSecondary` with the step's number where it starts, the checks `.data.check.with`,
+`.without` and `.passes` of each finished measurement with their values and limits, and the table
+`.data.samples` of every second of the current session, newest first, with the time, frame rate,
 render passes, MetalFX on or off, the stage, steady and counted. Measure Now with an info icon is
-enabled during the waits and adds `game.metalFX.progress.requested`, and Done closes the sheet. `game.metalFX.status.stopped` replaces the lines, with no bar,
-after six comparisons that did not count, and stays after the game quits until the next Play. An info
+enabled during the waits and adds `game.metalFX.progress.requested`, and Done closes the sheet.
+`game.metalFX.status.stopped` replaces the lines, with no bar, after six comparisons that did not
+count, and stays after the game quits until the next Play. An info
 icon is `info.circle` in `TypeStyle.callout`, its text shows as a help tag on hover and is its
 VoiceOver label. Otherwise the line is
 `game.metalFX.result.on` or `.off` with the two frame rates and what Tannin decided, `game.metalFX.result`

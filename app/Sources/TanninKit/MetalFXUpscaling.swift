@@ -224,7 +224,7 @@ public enum MetalFXUpscaling {
     }
 
     public static func parseSamples(_ text: String) -> [CalibrationSample] {
-        text.split(whereSeparator: \.isNewline).compactMap { line in
+        let all = text.split(whereSeparator: \.isNewline).compactMap { line -> CalibrationSample? in
             let parts = line.split(separator: " ").map(String.init)
             guard parts.count == 9, let second = Int(parts[0]), let fps = Double(parts[1]), let passes = Double(parts[2]),
                   let measurement = Int(parts[7]), let step = Int(parts[8]) else { return nil }
@@ -232,6 +232,8 @@ public enum MetalFXUpscaling {
             return CalibrationSample(second: second, fps: fps, passes: passes, metalFX: flags[0], heavy: flags[1], steady: flags[2],
                                      counted: flags[3], measurement: measurement, step: step)
         }
+        let restart = all.indices.last { $0 > 0 && all[$0].second <= all[$0 - 1].second }
+        return restart.map { Array(all[$0...]) } ?? all
     }
 
     public static func samples(appid: Int, bottle: URL) -> [CalibrationSample] {

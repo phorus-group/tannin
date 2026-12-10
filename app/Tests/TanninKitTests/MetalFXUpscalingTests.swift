@@ -314,6 +314,12 @@ final class CalibrationDataTests: XCTestCase {
         XCTAssertEqual(samples[2].step, -1)
     }
 
+    func testOnlyTheSecondsOfTheNewestSessionAreRead() {
+        let samples = MetalFXUpscaling.parseSamples("1 58.3 3.10 1 1 0 0 1 0\n2 57.9 3.05 1 1 1 0 1 0\n3 57.0 3.05 1 1 1 0 1 0\n1 40.0 2.00 1 1 0 0 1 0\n2 41.0 2.00 1 1 1 0 1 0\n")
+        XCTAssertEqual(samples.map(\.second), [1, 2])
+        XCTAssertEqual(samples.map(\.fps), [40.0, 41.0])
+    }
+
     func testTheStateCarriesEveryMeasurementAndTheDecision() throws {
         let status = try XCTUnwrap(MetalFXUpscaling.parseStatus("""
         phase done
