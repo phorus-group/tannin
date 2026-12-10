@@ -24,7 +24,10 @@
     "commit": "774fc735c0175da23b109262f3035e6c3fb2145e",
     "licence": "LGPL-2.1-or-later",
     "in_engine": true,
-    "tag_match": "v*"
+    "tag_match": "v*",
+    "bundled_licences": {
+      "DXBCParser": "https://raw.githubusercontent.com/microsoft/D3D12TranslationLayer/637158945a99b6de0b562f75700a7fc1ac58a720/LICENSE"
+    }
   },
   "fex": {
     "kind": "git",
@@ -58,7 +61,11 @@
     "sha256": "17449ed21602377971289eb2984750699825ac1bac3bbfa2426b2bba0f355692",
     "licence": "Zlib",
     "licence_url": "https://raw.githubusercontent.com/doitsujin/dxvk/v3.2/LICENSE",
-    "in_engine": true
+    "in_engine": true,
+    "bundled_licences": {
+      "libdisplay-info": "https://raw.githubusercontent.com/doitsujin/libdisplay-info/e31831929007a7b46c4150a43597a2ba73d0db76/LICENSE",
+      "dxbc-spirv": "https://raw.githubusercontent.com/doitsujin/dxbc-spirv/43d274a81abd3196725b2e6f9d0e9145f7e6d4d3/LICENSE"
+    }
   },
   "moltenvk": {
     "kind": "archive",
@@ -67,7 +74,12 @@
     "sha256": "f95765a6229cb7b915990a2890ce12ebe36a730b021545d3d52ae69ce4c4024e",
     "licence": "Apache-2.0",
     "licence_url": "https://raw.githubusercontent.com/KhronosGroup/MoltenVK/v1.4.2/LICENSE",
-    "in_engine": true
+    "in_engine": true,
+    "bundled_licences": {
+      "SPIRV-Cross": "https://raw.githubusercontent.com/KhronosGroup/SPIRV-Cross/6c09849fe88c48eaed08413aa022aaa136a3a057/LICENSE",
+      "SPIRV-Tools": "https://raw.githubusercontent.com/KhronosGroup/SPIRV-Tools/0d6fd73ca73830ccab5fa1f00ed5ed40124e2c55/LICENSE",
+      "cereal": "https://raw.githubusercontent.com/USCiLab/cereal/a56bad8bbb770ee266e930c95d37fff2a5be7fea/LICENSE"
+    }
   },
   "wine-mono": {
     "kind": "archive",
@@ -112,7 +124,10 @@
     "sha256": "0550350666d427c74daeb85d5ac7bb353acba5f76956395995311a9c6f063289",
     "licence": "FTL OR GPL-2.0-or-later",
     "licence_url": "https://gitlab.freedesktop.org/freetype/freetype/-/raw/VER-2-13-3/LICENSE.TXT",
-    "in_engine": true
+    "in_engine": true,
+    "licence_extra": [
+      "docs/FTL.TXT"
+    ]
   },
   "gmp": {
     "kind": "archive",
@@ -121,7 +136,10 @@
     "sha256": "a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898",
     "licence": "LGPL-3.0-or-later OR GPL-2.0-or-later",
     "in_engine": true,
-    "licence_file": "COPYING.LESSERv3"
+    "licence_file": "COPYING.LESSERv3",
+    "licence_extra": [
+      "COPYINGv3"
+    ]
   },
   "nettle": {
     "kind": "archive",
@@ -130,7 +148,10 @@
     "sha256": "b0fcdd7fc0cdea6e80dcf1dd85ba794af0d5b4a57e26397eee3bc193272d9132",
     "licence": "LGPL-3.0-or-later OR GPL-2.0-or-later",
     "licence_url": "https://git.lysator.liu.se/nettle/nettle/-/raw/nettle_3.10.1_release_20241230/COPYING.LESSERv3",
-    "in_engine": true
+    "in_engine": true,
+    "licence_extra": [
+      "COPYINGv3"
+    ]
   },
   "gnutls": {
     "kind": "archive",
@@ -148,7 +169,10 @@
     "sha256": "f245786c831d25150f3dfb4317cda1acc5e3f79a5da4ad073ddca58886569527",
     "licence": "LGPL-3.0-or-later OR GPL-2.0-or-later",
     "in_engine": true,
-    "licence_file": "COPYING.LIB"
+    "licence_file": "COPYING.LIB",
+    "licence_extra": [
+      "COPYING"
+    ]
   },
   "libtasn1": {
     "kind": "archive",
