@@ -189,6 +189,7 @@ public struct RunningGames: Codable, Sendable, Equatable {
     public var executable: String
     public var games: [String]
     public var outcomes: [String: Outcome]?
+    public var requests: [String]?
 
     public init(pid: Int32, executable: String, games: [String]) {
         self.pid = pid; self.executable = executable; self.games = games
@@ -197,9 +198,10 @@ public struct RunningGames: Codable, Sendable, Equatable {
     public static func file(in paths: TanninPaths) -> URL { paths.home.appending(path: "running.json") }
 
     /// What the running app writes: its own process and the library ids of its sessions.
-    public static func write(_ games: [String], outcomes: [String: Outcome] = [:], paths: TanninPaths) {
+    public static func write(_ games: [String], outcomes: [String: Outcome] = [:], requests: [String] = [], paths: TanninPaths) {
         var me = RunningGames(pid: getpid(), executable: Bundle.main.executableURL?.resolvingSymlinksInPath().path ?? "", games: games)
         me.outcomes = outcomes.isEmpty ? nil : outcomes
+        me.requests = requests.isEmpty ? nil : requests
         try? paths.ensure()
         if let data = try? JSONEncoder().encode(me) { try? data.write(to: file(in: paths), options: .atomic) }
     }
@@ -236,6 +238,15 @@ public enum PlayWait {
         case ended
         case neverStarted
         case failed(Int32)
+    }
+
+    public static func step(_ phase: Phase, id: String, request: String, state: RunningGames?, isLive: (RunningGames) -> Bool = RunningGames.isLive,
+                            waited: TimeInterval, startTimeout: TimeInterval, since: Date) -> Step {
+        let live = state.map(isLive) == true
+        if let outcome = state?.outcomes?[request] { return outcome.status == 0 ? .ended : .failed(outcome.status) }
+        if live, state?.requests?.contains(request) == true { return .keepWaiting(.running) }
+        return step(phase, id: id, running: live ? Set(state?.games ?? []) : nil, waited: waited, startTimeout: startTimeout,
+                    outcome: state?.outcomes?[id], since: since, request: request)
     }
 
     /// `running` is what RunningGames.current read: nil when no Tannin app runs.

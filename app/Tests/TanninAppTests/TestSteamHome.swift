@@ -96,7 +96,7 @@ final class TestSteamHome {
         return process
     }
 
-    func installWineStandIn(in engine: InstalledEngine, measuresByApp: Bool = true) throws {
+    func installWineStandIn(in engine: InstalledEngine, measuresByApp: Bool = true, programCase: String = "") throws {
         let bin = engine.engineDir.appending(path: "bin")
         try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
         let steam = steamRoot.appending(path: "steam.exe")
@@ -107,6 +107,7 @@ final class TestSteamHome {
         #!/bin/sh
         case "$1" in
         *[Ss]team.exe) [ "$2" = -shutdown ] || TANNIN_TEST_ENGINE=\(engine.id) exec "$1" 60 ;;
+        \(programCase)
         esac
         exit 0
         """

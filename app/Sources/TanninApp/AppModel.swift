@@ -146,6 +146,9 @@ final class AppModel {
     }
     private var lastWrittenRunning: [String]?
     private var outcomes: [String: RunningGames.Outcome] = [:]
+    private var activeRequests: Set<String> = []
+    private var steamRequests: [Int: String] = [:]
+    private var runningCounts: [String: Int] = [:]
     private(set) var friendsGames: Set<Int> = []
     var startingGame: Int?
     var startingSince: Date?
@@ -827,6 +830,7 @@ final class AppModel {
         if let starting = startingGame, now[starting] != nil { startingGame = nil }
         if let starting = startingGame, now[starting] == nil, Date().timeIntervalSince(startingSince ?? Date()) > gameStartLimit {
             launchFacts[starting] = nil
+            finishSteamRequest(starting, status: 1)
             startingGame = nil
             friendsGames.remove(starting)
             crashedGame = CrashedGame(appid: starting, ranFor: 0)
@@ -841,6 +845,7 @@ final class AppModel {
                                               renderer: launchFacts[appid]?.renderer ?? playRenderer(appid, in: bottle),
                                               engine: launchFacts[appid]?.engine ?? bottle.settings.engineID), to: paths.logs)
             launchFacts[appid] = nil
+            finishSteamRequest(appid, status: 0)
             if !stopped, ranFor < Self.shortRun || crashHandlerSeen.contains(appid) { crashedGame = CrashedGame(appid: appid, ranFor: ranFor) }
             crashHandlerSeen.remove(appid)
         }
@@ -870,7 +875,7 @@ final class AppModel {
         let ids = quitting ? [] : runningGames.keys.sorted().map { PlayLink.Target.steam(appid: $0).libraryID } + otherGamesRunning.sorted()
         guard quitting || force || ids != lastWrittenRunning else { return }
         lastWrittenRunning = ids
-        RunningGames.write(ids, outcomes: outcomes, paths: paths)
+        RunningGames.write(ids, outcomes: outcomes, requests: activeRequests.sorted(), paths: paths)
     }
 
     private func restoreSteamWindow(in bottle: Bottle) {
@@ -1056,7 +1061,12 @@ final class AppModel {
     }
 
     private func start(id: String, name: String, tracked: Bool, request: String?, _ body: @escaping @Sendable () async throws -> Int32) -> Task<Void, Never> {
-        if tracked { otherGamesRunning.insert(id) }
+        if let request { activeRequests.insert(request) }
+        if tracked {
+            runningCounts[id, default: 0] += 1
+            otherGamesRunning.insert(id)
+        }
+        writeRunningGames(force: true)
         return Task.detached {
             var status: Int32 = 1
             do {
@@ -1066,8 +1076,15 @@ final class AppModel {
             }
             let ended = status
             await MainActor.run {
-                self.outcomes[id] = RunningGames.Outcome(at: Date(), status: ended, request: request)
-                if tracked { self.otherGamesRunning.remove(id) }
+                self.outcomes[request ?? id] = RunningGames.Outcome(at: Date(), status: ended, request: request)
+                if let request { self.activeRequests.remove(request) }
+                if tracked {
+                    self.runningCounts[id, default: 1] -= 1
+                    if self.runningCounts[id] ?? 0 <= 0 {
+                        self.runningCounts[id] = nil
+                        self.otherGamesRunning.remove(id)
+                    }
+                }
                 self.writeRunningGames(force: true)
             }
         }
@@ -1089,7 +1106,7 @@ final class AppModel {
         }
         switch linkAction(url) {
         case .play(let appid):
-            if let game = game(appid) { play(game, withFriends: false) }
+            if let game = game(appid) { play(game, withFriends: false, request: PlayLink.requestID(in: url)) }
         case .showGame(let appid):
             page = .game(appid)
             showMainWindow()
@@ -1193,10 +1210,16 @@ final class AppModel {
     }
 
     @discardableResult
-    func play(_ game: LibraryGame, withFriends: Bool) -> Task<Void, Never>? {
+    func play(_ game: LibraryGame, withFriends: Bool, request: String? = nil) -> Task<Void, Never>? {
         guard let cached = steamBottle, steamExe != nil, !movingBottles.contains(cached.name) else { return nil }
         let bottle = (try? Bottle.load(cached.url)) ?? cached
         guard let engine = engine(for: bottle) else { return nil }
+        if let request {
+            finishSteamRequest(game.appid, status: 1)
+            steamRequests[game.appid] = request
+            activeRequests.insert(request)
+            writeRunningGames(force: true)
+        }
         startingGame = game.appid
         startingSince = Date()
         gameLogs[game.appid] = nil
@@ -1248,8 +1271,16 @@ final class AppModel {
         launchFacts[appid] = AppModel.launchFacts(fromLog: log)
     }
 
+    private func finishSteamRequest(_ appid: Int, status: Int32) {
+        guard let request = steamRequests.removeValue(forKey: appid) else { return }
+        activeRequests.remove(request)
+        outcomes[request] = RunningGames.Outcome(at: Date(), status: status, request: request)
+        writeRunningGames(force: true)
+    }
+
     private func clearFailedLaunch(_ appid: Int, crashed: Bool) {
         guard startingGame == appid else { return }
+        finishSteamRequest(appid, status: 1)
         launchFacts[appid] = nil
         startingGame = nil
         friendsGames.remove(appid)

@@ -943,10 +943,8 @@ struct Play: AsyncParsableCommand {
         var phase = PlayWait.Phase.starting
         while true {
             try await Task.sleep(for: .seconds(2))
-            let state = RunningGames.read(paths: paths)
-            switch PlayWait.step(phase, id: target.libraryID, running: RunningGames.current(paths: paths),
-                                 waited: Date().timeIntervalSince(started), startTimeout: TimeInterval(startTimeout),
-                                 outcome: state?.outcomes?[target.libraryID], since: started, request: request) {
+            switch PlayWait.step(phase, id: target.libraryID, request: request, state: RunningGames.read(paths: paths),
+                                 waited: Date().timeIntervalSince(started), startTimeout: TimeInterval(startTimeout), since: started) {
             case .keepWaiting(let next): phase = next
             case .ended: return
             case .failed(let status): fail("\(id) ended with status \(status). Tannin's log has the details.")

@@ -42,10 +42,10 @@ final class ProgramsTests: XCTestCase {
         var link = URLComponents(url: PlayLink.url(for: target, token: PlayLink.token(in: home.paths)), resolvingAgainstBaseURL: false)!
         link.queryItems = (link.queryItems ?? []) + [URLQueryItem(name: "r", value: "testrequest")]
         model.handle(link.url!)
-        for _ in 0..<50 where RunningGames.read(paths: home.paths)?.outcomes?[target.libraryID]?.request == nil {
+        for _ in 0..<50 where RunningGames.read(paths: home.paths)?.outcomes?["testrequest"] == nil {
             try await Task.sleep(for: .milliseconds(20))
         }
-        XCTAssertEqual(RunningGames.read(paths: home.paths)?.outcomes?[target.libraryID]?.request, "testrequest")
+        XCTAssertEqual(RunningGames.read(paths: home.paths)?.outcomes?["testrequest"]?.request, "testrequest")
     }
 
     @MainActor
