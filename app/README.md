@@ -250,19 +250,19 @@ A game follows its own switch when the player set it, then its calibration, then
 Calibrate asks first, then adds the game to `metalFXCalibrating` and starts it as Play does. While
 the game is in that list, Play also sets `DXMT_METALFX_MEASURE=C:\tannin\metalfx\<app id>` and
 `DXMT_METALFX_MEASURE_KEEP=0.97`. DXMT waits at least 60 seconds and for 20 seconds in a row of
-steady frame rate with at least half the render passes per frame of the busiest 5 seconds in a row
-so far, taken as their median, and one or two seconds of a loading screen leave that level alone.
-Engines before r26 take the busiest single second. DXMT then counts frames for 5 seconds with
-MetalFX, twice without and once more with, keeping the drawable at the same size. A run counts when
-both halves of each pair are within 10% and the render passes within 25%. When two runs agree it
-turns MetalFX off at once if the rate with it is below 97% of the rate without, and writes the rates
-to `<program>.txt` in that folder, or `full` with the size when the game plays at the window's size.
-Tannin reads the file when the game stops or its page opens, leaves out Steam's own programs,
-deletes it, saves it in `metalFXGameMeasurements` and takes the game out of the list. Setting the
-switch by hand or Stop Calibrating also takes it out. Stop Calibrating writes `<program>.stop` next
-to each state file of the game, and DXMT from engine r24 on ends the measuring at its next second,
-deletes the state file and keeps MetalFX on as it started. Tannin keeps no result for a game that is
-not calibrating. The switch is in `metalFXOverrides`.
+steady frame rate with at least half the render passes per frame the game drew in 4 of any 10
+seconds so far, and a loading screen of up to 3 seconds leaves that level alone. Engines before r27
+take the busiest single second. DXMT then counts frames for 5 seconds with MetalFX, twice without
+and once more with, keeping the drawable at the same size. A run counts when both halves of each
+pair are within 10% and the render passes within 25%. When two runs agree it turns MetalFX off at
+once if the rate with it is below 97% of the rate without, and writes the rates to `<program>.txt`
+in that folder, or `full` with the size when the game plays at the window's size. Tannin reads the
+file when the game stops or its page opens, leaves out Steam's own programs, deletes it, saves it in
+`metalFXGameMeasurements` and takes the game out of the list. Setting the switch by hand or Stop
+Calibrating also takes it out. Stop Calibrating writes `<program>.stop` next to each state file of
+the game, and DXMT from engine r24 on ends the measuring at its next second, deletes the state file
+and keeps MetalFX on as it started. Tannin keeps no result for a game that is not calibrating. The
+switch is in `metalFXOverrides`.
 
 From engine r22 DXMT also writes `<program>.state` in that folder once a second while it measures:
 the phase, whether the game is in the background, the seconds of play waited of 60, the steady
