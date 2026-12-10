@@ -264,14 +264,15 @@ started. Tannin keeps no result for a game that is not calibrating. The switch i
 `metalFXOverrides`.
 
 From engine r22 DXMT also writes `<program>.state` in that folder once a second while it measures:
-the phase, whether the game is in the background, the seconds of play waited of 60, the steady seconds of 20, the part of the comparison of 4 and
-its second of 6, the comparison number, the comparisons that did not count of 6, those that agree
-of 2, and why the last one did not count. `MetalFXUpscaling.status` reads the newest one that is not
-Steam's, and marks it paused when the file is more than 3 seconds old and the calibration has not
-ended, since a game that stops drawing writes nothing. From engine r25 the state file also has the frame rate of the last second,
-the 97% rule, a `measurement` line for each finished comparison with its four frame rates and render
-passes and whether it was kept, and the `decision` line, and DXMT keeps it with `phase done` after
-the result. It also appends one line per second to `<program>.samples`: the frame rate, the render
+the phase, whether the game is in the background, the seconds of play waited of 60, the steady
+seconds of 20, the part of the comparison of 4 and its second of 6, the comparison number, the
+comparisons that did not count of 6, those that agree of 2, and why the last one did not count.
+`MetalFXUpscaling.status` reads the newest one that is not Steam's, and marks it paused when the
+file is more than 3 seconds old and the calibration has not ended, since a game that stops drawing
+writes nothing. From engine r25 the state file also has the frame rate of the last second, the 97%
+rule, a `measurement` line for each finished comparison with its four frame rates and render passes
+and whether it was kept, and the `decision` line, and DXMT keeps it with `phase done` after the
+result. It also appends one line per second to `<program>.samples`: the frame rate, the render
 passes, MetalFX on or off, steady or not, counted or not, the comparison and its part.
 `MetalFXUpscaling.samples` reads the seconds of the newest session. Under `game.metalFX.calibrating`
 the game page shows, once a second, a progress bar of the whole calibration, the time since the game
@@ -282,15 +283,16 @@ and the table of every second. While a calibrating game runs and no state file c
 seconds, or its process runs without `DXMT_METALFX_MEASURE`, the page shows
 `game.metalFX.status.notMeasured`. Every Steam the app starts in the Steam bottle while a game is
 calibrating gets the measurement variables, and the app restarts Steam once when it runs without
-them and no game runs. Measure Now in the sheet creates `<program>.start` next to the newest
-state file through `MetalFXUpscaling.measureNow`, and DXMT starts a comparison at its next second.
-DXMT measures only while a window of the game's process is in front, so seconds in the background
-restart the current part of a comparison and count toward no wait. While a calibrating game runs, the 3 second process
-poll collects its result and leaves the state file, so the result shows a few seconds after DXMT
-writes it. Engines r22 to r24 delete the state file with the result, and DXMT keeps it with `phase
-stopped` after the sixth comparison that did not count. When the session ends that way without a result, the game goes
-into `metalFXCalibrationStopped` and the page shows `game.metalFX.status.stopped` until the next
-Play, Calibrate, Stop Calibrating or a switch set by hand. The game stays in `metalFXCalibrating`.
+them and no game runs. Measure Now in the sheet creates `<program>.start` next to the newest state
+file through `MetalFXUpscaling.measureNow`, and DXMT starts a comparison at its next second. DXMT
+measures only while a window of the game's process is in front, so seconds in the background restart
+the current part of a comparison and count toward no wait. While a calibrating game runs, the 3
+second process poll collects its result and leaves the state file, so the result shows a few seconds
+after DXMT writes it. Engines r22 to r24 delete the state file with the result, and DXMT keeps it
+with `phase stopped` after the sixth comparison that did not count. When the session ends that way
+without a result, the game goes into `metalFXCalibrationStopped` and the page shows
+`game.metalFX.status.stopped` until the next Play, Calibrate, Stop Calibrating or a switch set by
+hand. The game stays in `metalFXCalibrating`.
 
 ## Using the command line tool
 

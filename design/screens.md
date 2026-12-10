@@ -182,37 +182,37 @@ Show Progress opens the sheet `game.metalFX.progress.title`, `Size.sheetWidthLog
 `.progress.intro`, the same lines and bar, and a checklist. Each measurement,
 `game.metalFX.check.measurement`, has the rows `.check.wait` with an info icon, four `.check.step`
 rows, steps 1 and 4 `.check.with` and steps 2 and 3 `.check.without`, and `.check.result`; the
-decision row `.check.decision` ends the list. A row done has a green check and what was measured: the
-seconds played and the steady seconds in a row when the wait ended, also after Measure Now, the step's average frame rate, `.check.kept.on` or `.kept.off`
-with both averages, or a red cross with `.check.discarded.fps` or `.discarded.scene` and the two values
-that failed. The running row has a small spinner and the second of the step, the frame rate now and
-the average so far. Pending rows have an empty circle in `textSecondary`. Two measurements show
-until the calibration ends, and one more after each that is finished. The decision row shows
-`game.metalFX.decision.on` or `.off` with both averages and the 97% limit, `.decision.full`, or
-`game.metalFX.status.stopped`. Under the checklist a disclosure group `game.metalFX.data`, closed at
-first and left as the player last set it, has the chart `.data.chart` of the frame rate per second,
-`Size.chartHeight` high, with each step shaded in `accent` with MetalFX and `textSecondary` without
-and a line in `textSecondary` with the step's number where it starts, the checks `.data.check.with`,
-`.without` and `.passes` of each finished measurement with their values and limits, and the table
-`.data.samples` of every second of the current session, newest first, with the time, frame rate,
-render passes, MetalFX on or off, the stage, steady and counted. Measure Now with an info icon is
-enabled during the waits and adds `game.metalFX.progress.requested` until the game starts measuring,
-and Done closes the sheet.
+decision row `.check.decision` ends the list. A row done has a green check and what was measured:
+the seconds played and the steady seconds in a row when the wait ended, also after Measure Now, the
+step's average frame rate, `.check.kept.on` or `.kept.off` with both averages, or a red cross with
+`.check.discarded.fps` or `.discarded.scene` and the two values that failed. The running row has a
+small spinner and the second of the step, the frame rate now and the average so far. Pending rows
+have an empty circle in `textSecondary`. Two measurements show until the calibration ends, and one
+more after each that is finished. The decision row shows `game.metalFX.decision.on` or `.off` with
+both averages and the 97% limit, `.decision.full`, or `game.metalFX.status.stopped`. Under the
+checklist a disclosure group `game.metalFX.data`, closed at first and left as the player last set
+it, has the chart `.data.chart` of the frame rate per second, `Size.chartHeight` high, with each
+step shaded in `accent` with MetalFX and `textSecondary` without and a line in `textSecondary` with
+the step's number where it starts, the checks `.data.check.with`, `.without` and `.passes` of each
+finished measurement with their values and limits, and the table `.data.samples` of every second of
+the current session, newest first, with the time, frame rate, render passes, MetalFX on or off, the
+stage, steady and counted. Measure Now with an info icon is enabled during the waits and adds
+`game.metalFX.progress.requested` until the game starts measuring, and Done closes the sheet.
 `game.metalFX.status.stopped` replaces the lines, with no bar, after six comparisons that did not
-count, and stays after the game quits until the next Play. An info
-icon is `info.circle` in `TypeStyle.callout`, its text shows as a help tag on hover and is its
-VoiceOver label. Otherwise the line is
-`game.metalFX.result.on` or `.off` with the two frame rates and what Tannin decided, `game.metalFX.result`
-with the frame rates only once the switch was set by hand, or `game.metalFX.full` when the calibration
-found the game at the full resolution of the screen. Details…, `metalFX.details`, next to Calibrate
-opens a sheet after the measured game, as the Details… buttons of System Settings do, with the
-title `metalFX.details.game.title` and labelled rows: when it was calibrated, the engine, the
-graphics, the screen with its refresh rate, the render and output sizes, each counted run with its
-two parts with and two without MetalFX, the averages, the rule, the decision and whether the switch
-was changed by hand. Done closes it. A line whose text is empty is left out. The switch
-and Calibrate show only when the bottle's engine can calibrate. Calibrate opens the alert `game.metalFX.calibrate.title` with
-`.body`, Cancel and Play and Calibrate, which starts the game as Play does. Calibrate is disabled
-while the game runs or is not fully installed. [Upscaling with MetalFX](#upscaling-with-metalfx)
+count, and stays after the game quits until the next Play. An info icon is `info.circle` in
+`TypeStyle.callout`, its text shows as a help tag on hover and is its VoiceOver label. Otherwise the
+line is `game.metalFX.result.on` or `.off` with the two frame rates and what Tannin decided,
+`game.metalFX.result` with the frame rates only once the switch was set by hand, or
+`game.metalFX.full` when the calibration found the game at the full resolution of the screen.
+Details…, `metalFX.details`, next to Calibrate opens a sheet after the measured game, as the
+Details… buttons of System Settings do, with the title `metalFX.details.game.title` and labelled
+rows: when it was calibrated, the engine, the graphics, the screen with its refresh rate, the render
+and output sizes, each counted run with its two parts with and two without MetalFX, the averages,
+the rule, the decision and whether the switch was changed by hand. Done closes it. A line whose text
+is empty is left out. The switch and Calibrate show only when the bottle's engine can calibrate.
+Calibrate opens the alert `game.metalFX.calibrate.title` with `.body`, Cancel and Play and
+Calibrate, which starts the game as Play does. Calibrate is disabled while the game runs or is not
+fully installed. [Upscaling with MetalFX](#upscaling-with-metalfx)
 
 The Details card of an installed game that can run ends with the switch `game.macApp`. It follows
 the general switch `settings.general.macApps` until the player sets it, and then keeps the
