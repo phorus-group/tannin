@@ -21,7 +21,7 @@
     "kind": "git",
     "url": "https://github.com/tannin-app/dxmt.git",
     "ref": "main",
-    "commit": "3fbcec5e31e8e1f649eb70a44a3aabc390e528db",
+    "commit": "d291441e8dc168929074610433dfbf06d5e480ee",
     "licence": "LGPL-2.1-or-later",
     "in_engine": true,
     "tag_match": "v*"
