@@ -531,7 +531,7 @@ struct BottlePage: View {
                     Card {
                         SectionTitle(text: T("bottle.settings"))
                         InfoRow(label: T("bottle.windows"), value: windowsName(bottle.settings.windowsVersion))
-                        InfoRow(label: T("bottle.graphics"), value: T("bottle.graphics.auto"))
+                        InfoRow(label: T("bottle.graphics"), value: AppModel.graphicsLine(bottle.settings))
                         HStack(alignment: .top) {
                             Text(T("bottle.retina")).font(TypeStyle.body)
                             Spacer(minLength: Space.l)

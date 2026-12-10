@@ -745,6 +745,10 @@ final class AppModel {
         Task.detached { _ = try? await runner.start(file) }
     }
 
+    static func graphicsLine(_ settings: BottleSettings) -> String {
+        settings.rendererExplicit ? Renderer.displayName(settings.renderer) : T("bottle.graphics.auto")
+    }
+
     static func bytes(_ count: Int64) -> String { ByteCountFormatter.string(fromByteCount: count, countStyle: .file) }
 
     func size(of bottle: Bottle) -> String { Self.bytes(EngineStore.diskBytes(of: bottle.url)) }
