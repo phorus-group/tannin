@@ -107,8 +107,11 @@ With Homebrew, the application will install from the tap of the
 
 ```bash
 brew tap phorus-group/tap
+brew trust --tap phorus-group/tap
 brew install --cask tannin
 ```
+
+Homebrew loads a cask from a tap outside its own repositories only after `brew trust`.
 
 ### The first start
 
