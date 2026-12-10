@@ -490,6 +490,8 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `steam.repair` | Repair Steam |
 | `steam.repairing` | Repairing Steam |
 | `steam.repair.hint` | Reinstalls Steam in its bottle. |
+| `steam.repair.stopFailed` | Tannin couldn't quit Steam |
+| `steam.repair.stopFailed.body` | Quit Steam, then click Repair Steam again. |
 
 ## Bottles
 

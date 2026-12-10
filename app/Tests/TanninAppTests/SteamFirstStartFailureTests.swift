@@ -62,3 +62,19 @@ final class SteamFirstStartFailureTests: XCTestCase {
         XCTAssertEqual(model.setupPage, .steamFailed)
     }
 }
+
+final class RepairSteamTests: XCTestCase {
+    @MainActor
+    func testRepairDoesNotReinstallWhileSteamStillRuns() async throws {
+        let home = try TestSteamHome()
+        defer { home.tearDown() }
+        try home.startSteam()
+        try await Task.sleep(for: .milliseconds(200))
+        let model = home.model()
+        model.setupPage = .done
+        await model.repairSteam().value
+        XCTAssertNotEqual(model.setupPage, .steamInstalling)
+        XCTAssertEqual(model.alert?.title, T("steam.repair.stopFailed"))
+        XCTAssertFalse(model.steamRepairing)
+    }
+}

@@ -301,6 +301,8 @@ let copyCatalog: [String: String] = [
     "steam.repair": "Repair Steam",
     "steam.repairing": "Repairing Steam",
     "steam.repair.hint": "Reinstalls Steam in its bottle.",
+    "steam.repair.stopFailed": "Tannin couldn\u{2019}t quit Steam",
+    "steam.repair.stopFailed.body": "Quit Steam, then click Repair Steam again.",
     "bottles.title": "Bottles",
     "bottles.intro": "A bottle is a separate Windows setup with its own programs and settings.",
     "bottles.empty.title": "No bottles",

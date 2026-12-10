@@ -712,13 +712,20 @@ final class AppModel {
         }
     }
 
-    func repairSteam() {
+    @discardableResult
+    func repairSteam() -> Task<Void, Never> {
         steamRepairing = true
         showSetup = true
         let runner = steamBottle.flatMap { runner(for: $0) }
-        Task {
+        return Task {
             if let runner { try? await Task.detached { try await runner.stopSteam() }.value }
             await refreshProcesses()
+            guard !steamRunning else {
+                steamRepairing = false
+                showSetup = false
+                alert = AppAlert(title: T("steam.repair.stopFailed"), message: T("steam.repair.stopFailed.body"))
+                return
+            }
             installSteam()
         }
     }

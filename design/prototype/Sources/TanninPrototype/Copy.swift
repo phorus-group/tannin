@@ -346,6 +346,8 @@ let copyCatalog: [CopyEntry] = [
     e("steam.repair", "Steam page", "Repair Steam"),
     e("steam.repairing", "Steam page", "Repairing Steam"),
     e("steam.repair.hint", "Steam page", "Reinstalls Steam in its bottle."),
+    e("steam.repair.stopFailed", "Steam page", "Tannin couldn't quit Steam"),
+    e("steam.repair.stopFailed.body", "Steam page", "Quit Steam, then click Repair Steam again."),
 
     e("bottles.title", "Bottles", "Bottles"),
     e("bottles.intro", "Bottles", "A bottle is a separate Windows setup with its own programs and settings."),
