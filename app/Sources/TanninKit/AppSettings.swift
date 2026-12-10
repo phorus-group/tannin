@@ -9,6 +9,8 @@ public enum AppSettings {
     public static let updateGameListKey = "updateGameList"
     public static let detailedLogsKey = "detailedLogs"
     public static let gameListCheckedKey = "gameListChecked"
+    public static let installUpdatesKey = "SUAutomaticallyUpdate"
+    public static let startAtLoginKey = "startAtLogin"
 
     public static let menuBarIconKey = "menuBarIcon"
     public static let dockIconKey = "dockIcon"
@@ -32,6 +34,20 @@ public enum AppSettings {
 
     public static func quitsWithLastWindow(menuBarIcon: Bool) -> Bool { !menuBarIcon }
 
+    public static func activationPolicy(menuBarIcon: Bool, dockSetting: Bool, mainWindowOpen: Bool, menuBarStart: Bool) -> ActivationPolicy {
+        guard menuBarStart else { return activationPolicy(menuBarIcon: menuBarIcon, dockSetting: dockSetting, mainWindowOpen: mainWindowOpen) }
+        return mainWindowOpen ? .regular : .accessory
+    }
+
+    public static func showsMenuBarIcon(setting: Bool, menuBarStart: Bool) -> Bool { setting || menuBarStart }
+
+    public static func quitsWithLastWindow(menuBarIcon: Bool, menuBarStart: Bool) -> Bool {
+        quitsWithLastWindow(menuBarIcon: showsMenuBarIcon(setting: menuBarIcon, menuBarStart: menuBarStart))
+    }
+
+    public static func startsAtLogin(_ defaults: UserDefaults) -> Bool { defaults.object(forKey: startAtLoginKey) as? Bool ?? true }
+    public static func installsUpdates(_ defaults: UserDefaults) -> Bool { defaults.object(forKey: installUpdatesKey) as? Bool ?? true }
+
     public static var defaults: UserDefaults { defaults(bundleID: Bundle.main.bundleIdentifier) }
 
     public static func defaults(bundleID: String?) -> UserDefaults {
@@ -44,6 +60,10 @@ public enum AppSettings {
 
     public static func startsSteam(enabled: Bool, steamInstalled: Bool, steamRunning: Bool, setupOpen: Bool) -> Bool {
         enabled && steamInstalled && !steamRunning && !setupOpen
+    }
+
+    public static func startsSteam(enabled: Bool, steamInstalled: Bool, steamRunning: Bool, setupOpen: Bool, menuBarStart: Bool) -> Bool {
+        !menuBarStart && startsSteam(enabled: enabled, steamInstalled: steamInstalled, steamRunning: steamRunning, setupOpen: setupOpen)
     }
 
     public static func quitsSteam(enabled: Bool, steamRunning: Bool) -> Bool { enabled && steamRunning }

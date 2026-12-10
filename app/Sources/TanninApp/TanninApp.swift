@@ -7,7 +7,7 @@ struct TanninApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @AppStorage(AppSettings.menuBarIconKey) private var menuBarIcon = false
     private var model: AppModel { delegate.model }
-    private static let updaterDelegate = UpdaterDelegate()
+    static let updaterDelegate = UpdaterDelegate()
     private let updater = SPUStandardUpdaterController(startingUpdater: !((Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String) ?? "").isEmpty, updaterDelegate: TanninApp.updaterDelegate, userDriverDelegate: nil)
 
     var body: some Scene {
@@ -65,7 +65,8 @@ struct TanninApp: App {
             SettingsView().environment(model).environment(\.updater, updater.updater)
         }
 
-        MenuBarExtra(isInserted: $menuBarIcon) {
+        MenuBarExtra(isInserted: Binding(get: { AppSettings.showsMenuBarIcon(setting: menuBarIcon, menuBarStart: model.menuBarStart) },
+                                         set: { if !$0 { menuBarIcon = false } })) {
             MenuBarMenu().environment(model)
         } label: {
             MenuBarLabel().environment(model)

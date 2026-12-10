@@ -151,6 +151,10 @@ final class AppModel {
     private var runningCounts: [String: Int] = [:]
     private(set) var friendsGames: Set<Int> = []
     var startingGame: Int?
+    var menuBarStart = false
+    var installingUpdate = false
+    private var launchModeKnown = false
+    private var startupDone = false
     var startingSince: Date?
     private var crashHandlerSeen: Set<Int> = []
     private var stoppedGames: Set<Int> = []
@@ -239,11 +243,8 @@ final class AppModel {
         Task {
             await checkPendingEngines()
             await moveBottlesToEngine()
-            let steamInstalled = steamExe.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
-            if AppSettings.startsSteam(enabled: defaults.object(forKey: AppSettings.startSteamKey) as? Bool ?? true,
-                                       steamInstalled: steamInstalled, steamRunning: steamRunning, setupOpen: showSetup) {
-                startSteamWindow()
-            }
+            startupDone = true
+            startSteamIfAsked(defaults)
         }
         updateGameListIfDue()
         startHousekeeping()
@@ -251,7 +252,7 @@ final class AppModel {
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.writeRunningGames(quitting: true)
-                self?.quitSteamIfAsked()
+                if self?.installingUpdate != true { self?.quitSteamIfAsked() }
             }
         }
         AcceptanceDriver.start(self)
@@ -305,6 +306,28 @@ final class AppModel {
         if let engine, !EngineUpgrade.movable(bottles, to: engine.id).isEmpty {
             await moveBottlesToEngine()
         }
+    }
+
+    func launched(menuBarStart: Bool) {
+        self.menuBarStart = menuBarStart
+        launchModeKnown = true
+        startSteamIfAsked(settingsDefaults)
+    }
+
+    private func startSteamIfAsked(_ defaults: UserDefaults) {
+        guard launchModeKnown, startupDone else { return }
+        startupDone = false
+        let steamInstalled = steamExe.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+        if AppSettings.startsSteam(enabled: defaults.object(forKey: AppSettings.startSteamKey) as? Bool ?? true,
+                                   steamInstalled: steamInstalled, steamRunning: steamRunning, setupOpen: showSetup,
+                                   menuBarStart: menuBarStart) {
+            startSteamWindow()
+        }
+    }
+
+    func gameRunningForUpdate() -> Bool {
+        !runningGames.isEmpty || !otherGamesRunning.isEmpty || startingGame != nil || !movingBottles.isEmpty
+            || QuietInstall.gameRunning(inPrefixes: bottles.map(\.url))
     }
 
     func quitSteamIfAsked() {

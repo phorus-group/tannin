@@ -195,6 +195,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>SUPublicEDKey</key><string>${ED_PUBLIC_KEY}</string>
   <key>SUEnableAutomaticChecks</key><true/>
   <key>SUScheduledCheckInterval</key><integer>86400</integer>
+  <key>SUAutomaticallyUpdate</key><true/>
+  <key>SUAllowsAutomaticUpdates</key><true/>
   <key>SUEnableInstallerLauncherService</key><false/>
   <key>CFBundleURLTypes</key>
   <array><dict>

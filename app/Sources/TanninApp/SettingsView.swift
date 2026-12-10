@@ -19,7 +19,9 @@ struct SettingsView: View {
     @AppStorage(AppSettings.menuBarIconKey) private var menuBarIcon = false
     @AppStorage(AppSettings.dockIconKey) private var dockIcon = true
     @AppStorage(AppSettings.macAppsShownKey) private var macApps = true
+    @AppStorage(AppSettings.installUpdatesKey) private var installUpdates = true
     @State private var showingMacDetails = false
+    @State private var startAtLogin = LoginItem.isOn(MainAppLoginItem.shared)
 
     var body: some View {
         @Bindable var model = model
@@ -41,6 +43,16 @@ struct SettingsView: View {
                 Toggle(T("settings.general.macApps"), isOn: $macApps)
                 .onChange(of: macApps) { _, _ in model.syncMacApps() }
                 .tourAnchor(.macApps)
+                Toggle(isOn: Binding(get: { startAtLogin }, set: { on in
+                    try? LoginItem.set(on, defaults: .standard, service: MainAppLoginItem.shared)
+                    startAtLogin = LoginItem.isOn(MainAppLoginItem.shared)
+                })) {
+                    VStack(alignment: .leading, spacing: Space.xs) {
+                        Text(T("settings.general.startAtLogin"))
+                        Text(T("settings.general.startAtLogin.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                    }
+                }
+                .onAppear { startAtLogin = LoginItem.isOn(MainAppLoginItem.shared) }
                 Toggle(isOn: $menuBarIcon) {
                     VStack(alignment: .leading, spacing: Space.xs) {
                         Text(T("settings.general.menuBar"))
@@ -103,6 +115,13 @@ struct SettingsView: View {
 
             Form {
                 Toggle(T("settings.updates.auto"), isOn: $checkUpdates)
+                Toggle(isOn: $installUpdates) {
+                    VStack(alignment: .leading, spacing: Space.xs) {
+                        Text(T("settings.updates.install"))
+                        Text(T("settings.updates.install.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                    }
+                }
+                .disabled(!checkUpdates)
                 Toggle(T("settings.updates.data"), isOn: $updateGameList)
                     .onChange(of: updateGameList) { _, _ in model.updateGameListIfDue() }
                 HStack(spacing: Space.m) {

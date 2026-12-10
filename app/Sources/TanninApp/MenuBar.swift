@@ -1,10 +1,17 @@
 import AppKit
+import ServiceManagement
 import SwiftUI
 import TanninKit
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    static weak var current: AppDelegate?
     lazy var model = AppModel()
+
+    override init() {
+        super.init()
+        Self.current = self
+    }
     private var observers: [NSObjectProtocol] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -16,11 +23,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 MainActor.assumeIsolated { WindowPolicy.update(closing: closing) }
             })
         }
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        let atLogin = event?.eventID == kAEOpenApplication
+            && event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+        let menuBarOnly = LaunchMode.menuBarOnly(launchedAsLoginItem: atLogin, relaunchMark: LaunchMode.takeRelaunchMark(.standard))
+        LoginItem.setUpOnFirstRun(defaults: .standard, service: MainAppLoginItem.shared)
+        TanninApp.updaterDelegate.gameRunning = { [weak self] in self?.model.gameRunningForUpdate() ?? false }
+        TanninApp.updaterDelegate.installing = { [weak self] in self?.model.installingUpdate = true }
+        model.launched(menuBarStart: menuBarOnly)
+        if menuBarOnly {
+            NSApp.setActivationPolicy(.accessory)
+            for window in NSApp.windows where window.styleMask.contains(.titled) { window.close() }
+        }
         WindowPolicy.update()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        AppSettings.quitsWithLastWindow(menuBarIcon: AppSettings.menuBarIcon(.standard))
+        AppSettings.quitsWithLastWindow(menuBarIcon: AppSettings.menuBarIcon(.standard), menuBarStart: model.menuBarStart)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
@@ -35,15 +54,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
+final class MainAppLoginItem: LoginItemService {
+    static let shared = MainAppLoginItem()
+
+    var status: LoginItemStatus {
+        switch SMAppService.mainApp.status {
+        case .enabled: .enabled
+        case .requiresApproval: .requiresApproval
+        case .notRegistered: .notRegistered
+        default: .notFound
+        }
+    }
+
+    func register() throws {
+        try SMAppService.mainApp.register()
+        if SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+    }
+
+    func unregister() throws { try SMAppService.mainApp.unregister() }
+}
+
 @MainActor
 enum WindowPolicy {
+    static func windowOpen(closing: NSWindow? = nil) -> Bool {
+        NSApp.windows.contains {
+            $0 !== closing && $0.isVisible && !$0.isMiniaturized && $0.styleMask.contains(.titled) && $0.level == .normal
+        }
+    }
+
     static func update(closing: NSWindow? = nil) {
         DispatchQueue.main.async {
-            let open = NSApp.windows.contains {
-                $0 !== closing && $0.isVisible && !$0.isMiniaturized && $0.styleMask.contains(.titled) && $0.level == .normal
-            }
+            let open = windowOpen(closing: closing)
+            let menuBarStart = AppDelegate.current?.model.menuBarStart ?? false
             let policy = AppSettings.activationPolicy(menuBarIcon: AppSettings.menuBarIcon(.standard),
-                                                      dockSetting: AppSettings.dockIcon(.standard), mainWindowOpen: open)
+                                                      dockSetting: AppSettings.dockIcon(.standard), mainWindowOpen: open,
+                                                      menuBarStart: menuBarStart)
             let wanted: NSApplication.ActivationPolicy = policy == .regular ? .regular : .accessory
             if NSApp.activationPolicy() != wanted { NSApp.setActivationPolicy(wanted) }
         }
@@ -99,7 +144,7 @@ struct MenuBarLabel: View {
             .onAppear {
                 model.openMainWindow = { openWindow(id: "main") }
                 DispatchQueue.main.async {
-                    if !NSApp.windows.contains(where: { $0.isVisible && $0.styleMask.contains(.titled) }) { openWindow(id: "main") }
+                    if !model.menuBarStart, !NSApp.windows.contains(where: { $0.isVisible && $0.styleMask.contains(.titled) }) { openWindow(id: "main") }
                 }
             }
     }

@@ -79,6 +79,7 @@ final class CalibrationSteamStartTests: XCTestCase {
         defaults.set(true, forKey: AppSettings.startSteamKey)
         let model = AppModel(paths: home.paths, startup: .init(settings: defaults, standard: defaults, gameDirectories: { [] },
                                                                gameListUpdater: { _ in }))
+        model.launched(menuBarStart: false)
         try XCTSkipUnless(model.upscalingSupported, "MetalFX is not supported here")
         let env = try await home.runningSteamEnvironment()
         XCTAssertEqual(try Bottle.load(home.bottle.url).settings.engineID, "x64-r28", "the bottle moved to the new engine")

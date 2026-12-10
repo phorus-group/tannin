@@ -1,5 +1,6 @@
 import Foundation
 import Sparkle
+import TanninKit
 
 enum UpdateCheck {
     static let key = "lastCompletedUpdateCheck"
@@ -13,7 +14,33 @@ enum UpdateCheck {
 }
 
 final class UpdaterDelegate: NSObject, SPUUpdaterDelegate {
+    var gameRunning: (() -> Bool)?
+    var installing: (() -> Void)?
+    private lazy var quiet = MainActor.assumeIsolated {
+        QuietInstall(defaults: .standard, gameRunning: { [weak self] in self?.gameRunning?() ?? false },
+                     menuBarOnly: { !WindowPolicy.windowOpen() })
+    }
+
     func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: (any Error)?) {
         UpdateCheck.record(error: error)
+    }
+
+    func updater(_ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem, immediateInstallationBlock immediateInstallHandler: @escaping () -> Void) -> Bool {
+        MainActor.assumeIsolated {
+            quiet.updateReady { [weak self] in
+                self?.installing?()
+                immediateInstallHandler()
+            }
+        }
+    }
+
+    func updater(_ updater: SPUUpdater, shouldPostponeRelaunchForUpdate item: SUAppcastItem, untilInvokingBlock installHandler: @escaping () -> Void) -> Bool {
+        MainActor.assumeIsolated {
+            installing?()
+            return quiet.postponeRelaunch { [weak self] in
+                self?.installing?()
+                installHandler()
+            }
+        }
     }
 }

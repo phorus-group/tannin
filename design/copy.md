@@ -669,6 +669,8 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `settings.general.iconFrame.hint` | Icons change after you quit and reopen a program. |
 | `settings.general.macApps` | Keep games and Steam in Applications |
 | `settings.general.macApps.hint` |  |
+| `settings.general.startAtLogin` | Start Tannin at login |
+| `settings.general.startAtLogin.hint` | Tannin opens in the menu bar without a window, so it can install updates while you don't use it. |
 | `settings.general.menuBar` | Show Tannin in the menu bar |
 | `settings.general.menuBar.hint` | Tannin keeps running in the menu bar when you close its window. |
 | `settings.general.dock` | Show Tannin in the Dock |
@@ -694,6 +696,8 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | Key | Text |
 |---|---|
 | `settings.updates.auto` | Check for Tannin updates automatically |
+| `settings.updates.install` | Install updates automatically |
+| `settings.updates.install.hint` | Tannin downloads a new version, waits until no game is running, installs it and opens again. |
 | `settings.updates.data` | Update the compatibility list every day |
 | `settings.updates.check` | Check Now |
 | `settings.updates.last` | Last checked %@ |

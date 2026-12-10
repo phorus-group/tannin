@@ -473,6 +473,8 @@ let copyCatalog: [CopyEntry] = [
     e("settings.general.iconFrame.hint", "Settings, General", "Icons change after you quit and reopen a program."),
     e("settings.general.macApps", "Settings, General", "Keep games and Steam in Applications"),
     e("settings.general.macApps.hint", "Settings, General", ""),
+    e("settings.general.startAtLogin", "Settings, General", "Start Tannin at login"),
+    e("settings.general.startAtLogin.hint", "Settings, General", "Tannin opens in the menu bar without a window, so it can install updates while you don't use it."),
     e("settings.general.menuBar", "Settings, General", "Show Tannin in the menu bar"),
     e("settings.general.menuBar.hint", "Settings, General", "Tannin keeps running in the menu bar when you close its window."),
     e("settings.general.dock", "Settings, General", "Show Tannin in the Dock"),
@@ -490,6 +492,8 @@ let copyCatalog: [CopyEntry] = [
     e("settings.engine.sources", "Settings, Engine", "View Source Code"),
 
     e("settings.updates.auto", "Settings, Updates", "Check for Tannin updates automatically"),
+    e("settings.updates.install", "Settings, Updates", "Install updates automatically"),
+    e("settings.updates.install.hint", "Settings, Updates", "Tannin downloads a new version, waits until no game is running, installs it and opens again."),
     e("settings.updates.data", "Settings, Updates", "Update the compatibility list every day"),
     e("settings.updates.check", "Settings, Updates", "Check Now"),
     e("settings.updates.last", "Settings, Updates", "Last checked %@"),
