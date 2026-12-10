@@ -146,10 +146,12 @@ struct GamePage: View {
                 if !T("game.compat.untested").isEmpty {
                     Text(T("game.compat.untested")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
                 }
-                Button(T("game.compat.report")) { model.reportResult(game) }.buttonStyle(SecondaryButtonStyle())
             }
             if let line = AppModel.lastTestLine(model.entry(game.appid)) {
                 Text(line).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+            }
+            if !fromStore {
+                Button(T("game.compat.report")) { model.reportResult(game) }.buttonStyle(SecondaryButtonStyle())
             }
             Divider().overlay(Palette.separator.color)
             SectionTitle(text: T("game.anticheat.title"))

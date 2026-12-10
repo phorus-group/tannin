@@ -144,8 +144,17 @@ public enum SessionWatch {
         pids(ofPrefix: prefix, markers: session.markers, excluding: session.excluding)
     }
 
+    public static func last(appid: Int, in logs: URL) -> SessionRecord? {
+        guard let text = try? String(contentsOf: logs.appending(path: "sessions.jsonl"), encoding: .utf8) else { return nil }
+        let dec = JSONDecoder(); dec.dateDecodingStrategy = .iso8601
+        return text.split(whereSeparator: \.isNewline).reversed()
+            .compactMap { try? dec.decode(SessionRecord.self, from: Data($0.utf8)) }
+            .first { $0.appid == appid }
+    }
+
     public static func append(_ record: SessionRecord, to logs: URL) {
         let file = logs.appending(path: "sessions.jsonl")
+        try? FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true)
         let enc = JSONEncoder(); enc.dateEncodingStrategy = .iso8601
         guard var data = try? enc.encode(record) else { return }
         data.append(0x0A)

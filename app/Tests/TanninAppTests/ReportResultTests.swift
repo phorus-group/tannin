@@ -1,0 +1,30 @@
+import XCTest
+@testable import TanninKit
+@testable import TanninApp
+
+final class ReportResultTests: XCTestCase {
+    @MainActor
+    func testReportAResultCarriesTheLastSessionAndTheLayerPlayUsed() async throws {
+        let home = try TestSteamHome()
+        defer { home.tearDown() }
+        var settings = home.bottle.settings
+        settings.renderer = .dxvk
+        settings.rendererExplicit = true
+        try Bottle(url: home.bottle.url, settings: settings).save()
+        try home.install(appid: 620)
+        let model = home.model()
+        model.reloadLibrary()
+        let game = try home.startGame()
+        try await Task.sleep(for: .milliseconds(200))
+        await model.refreshProcesses()
+        model.runningGames[620] = Date().addingTimeInterval(-300)
+        home.stop(game)
+        await model.refreshProcesses()
+        var opened: [URL] = []
+        model.openInBrowser = { opened.append($0) }
+        model.reportResult(try XCTUnwrap(model.game(620)))
+        let items = URLComponents(url: try XCTUnwrap(opened.first), resolvingAgainstBaseURL: false)?.queryItems ?? []
+        XCTAssertEqual(items.first { $0.name == "session" }?.value, "Played for 5 min through Tannin.")
+        XCTAssertEqual(items.first { $0.name == "renderer" }?.value, "dxvk")
+    }
+}

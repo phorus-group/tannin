@@ -144,6 +144,7 @@ final class AppModel {
     var startingGame: Int?
     var startingSince: Date?
     private var crashHandlerSeen: Set<Int> = []
+    private var stoppedGames: Set<Int> = []
     static let shortRun: TimeInterval = 30
     var gameStartLimit: TimeInterval = 180
     var crashedGame: CrashedGame?
@@ -743,6 +744,10 @@ final class AppModel {
         if lines.contains(where: { $0.localizedCaseInsensitiveContains("winedbg") }) { crashHandlerSeen.formUnion(now.keys) }
         for appid in Set(runningGames.keys).subtracting(now.keys) {
             let ranFor = Date().timeIntervalSince(runningGames[appid] ?? Date())
+            SessionWatch.append(SessionRecord(title: game(appid)?.name ?? String(appid), bottle: bottle.name, appid: appid,
+                                              started: runningGames[appid] ?? Date(), ended: Date(),
+                                              reason: stoppedGames.remove(appid) != nil ? "stopped" : "ended",
+                                              renderer: playRenderer(appid, in: bottle)), to: paths.logs)
             if ranFor < Self.shortRun || crashHandlerSeen.contains(appid) { crashedGame = CrashedGame(appid: appid, ranFor: ranFor) }
             crashHandlerSeen.remove(appid)
         }
@@ -1088,6 +1093,7 @@ final class AppModel {
 
     func stop(_ game: LibraryGame) {
         guard let bottle = steamBottle, let folder = game.installed?.installdir else { return }
+        stoppedGames.insert(game.appid)
         let pids = ProcessTable.processes(ofPrefix: bottle.url).filter { pid in
             ProcessTable.commandLineAndEnvironment(of: pid)?.arguments.joined(separator: " ").contains(folder) == true
         }
@@ -1219,13 +1225,20 @@ final class AppModel {
         openInBrowser(url)
     }
 
+    func playRenderer(_ appid: Int, in bottle: Bottle) -> String {
+        let wanted = bottle.settings.rendererExplicit ? nil : gameDB[appid]?.effectiveRenderer()
+        if let wanted, let engine = engine(for: bottle), wanted.unavailableReason(in: engine) == nil { return wanted.rawValue }
+        return bottle.settings.renderer.rawValue
+    }
+
     func reportResult(_ game: LibraryGame) {
         let settings = steamBottle?.settings
-        let url = PlayReport.url(title: game.name, appid: game.appid, renderer: game.renderer ?? settings?.renderer.rawValue,
+        let minutes = SessionWatch.last(appid: game.appid, in: paths.logs).map { max(1, $0.seconds / 60) }
+        let url = PlayReport.url(title: game.name, appid: game.appid, renderer: steamBottle.map { playRenderer(game.appid, in: $0) } ?? game.renderer,
                                  chip: Machine.chip(), macos: Machine.macOSVersion(), engine: settings?.engineID ?? "",
-                                 minutes: nil, version: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
+                                 minutes: minutes, version: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
                                  settings: settings.map { PlayReport.settingsSummary($0) })
-        NSWorkspace.shared.open(url)
+        openInBrowser(url)
     }
 }
 

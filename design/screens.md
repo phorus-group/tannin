@@ -143,7 +143,9 @@ badge is a symbol and a word, so it does not depend on colour.
 
 A back link to Games, then the cover at `Size.heroCover` with the status badge, the name in
 `TypeStyle.largeTitle` and the actions. Under it, Compatibility with the anti-cheat line and
-Multiplayer on the left, Details on the right.
+Multiplayer on the left, Details on the right. The Compatibility card of every game in the
+library ends with Report a Result, `game.compat.report`, which opens the report form with the
+game, the layer Play uses, the Mac, the engine and the length of the last session filled in.
 
 | State | Actions | Cards |
 |---|---|---|
