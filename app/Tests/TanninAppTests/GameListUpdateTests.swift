@@ -13,6 +13,7 @@ final class GameListUpdateTests: XCTestCase {
         defaults.set(Date().addingTimeInterval(-2 * 86_400), forKey: AppSettings.gameListCheckedKey)
         let model = home.model()
         model.settingsDefaults = defaults
+        model.updatesGameList = true
         let calls = Counter()
         model.gameListUpdater = { _ in calls.add() }
         await model.tick()

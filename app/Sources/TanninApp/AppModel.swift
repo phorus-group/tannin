@@ -129,6 +129,7 @@ final class AppModel {
     private(set) var steamRunningSince: Date?
     var steamRepairing = false
     var libraryLoaded = true
+    private var libraryStamp: [String: Date] = [:]
     var setupDefaults: UserDefaults = .standard
     static let setupPageKey = "setupPage"
     static let steamOfferDoneKey = "steamOfferDone"
@@ -147,7 +148,8 @@ final class AppModel {
     private var gameDB = GameDB(directories: [])
     var bundledManifestURL: URL? = AppModel.engineManifestURL()
     var engineUpdate: EngineUpdate?
-    var settingsDefaults: UserDefaults = AppSettings.defaults
+    var settingsDefaults: UserDefaults
+    var updatesGameList: Bool
     var openInBrowser: (URL) -> Void = { NSWorkspace.shared.open($0) }
     var gameListUpdater: @Sendable (TanninPaths) async throws -> Void = { try await GameListUpdate.update(paths: $0) }
     private var gameListUpdating = false
@@ -165,6 +167,8 @@ final class AppModel {
     init(paths: TanninPaths = TanninPaths(), startServices: Bool = true) {
         self.paths = paths
         self.servicesStarted = startServices
+        settingsDefaults = startServices ? AppSettings.defaults : .standard
+        updatesGameList = startServices
         guard startServices else { return }
         gameDB = GameDB(directories: Self.gameDirectories())
         chooseEngine()
@@ -237,7 +241,11 @@ final class AppModel {
 
     func tick() async {
         await refreshProcesses()
-        updateGameListIfDue()
+        if let bottle = steamBottle, libraryLoaded {
+            let stamp = SteamLibrary.manifestStamp(of: bottle)
+            if stamp != libraryStamp { reloadLibrary() }
+        }
+        if updatesGameList { updateGameListIfDue() }
         if let engine, !EngineUpgrade.movable(bottles, to: engine.id).isEmpty {
             await moveBottlesToEngine()
         }
@@ -769,6 +777,7 @@ final class AppModel {
 
     private func setLibrary(installed list: [SteamGame], owned ownedList: [(Int, String, URL?)]) {
         libraryLoaded = true
+        libraryStamp = steamBottle.map(SteamLibrary.manifestStamp(of:)) ?? [:]
         let installed = Dictionary(list.map { ($0.appid, $0) }) { a, _ in a }
         var owned = ownedList
         for game in installed.values where !owned.contains(where: { $0.0 == game.appid }) { owned.append((game.appid, game.name, nil)) }

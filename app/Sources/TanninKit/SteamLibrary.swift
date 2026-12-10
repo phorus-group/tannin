@@ -78,6 +78,19 @@ public enum SteamLibrary {
         return FileManager.default.fileExists(atPath: root.appending(path: "steam.exe").path) ? root : nil
     }
 
+    public static func manifestStamp(of bottle: Bottle) -> [String: Date] {
+        guard let root = steamRoot(of: bottle) else { return [:] }
+        var stamp: [String: Date] = [:]
+        for library in libraryFolders(steamRoot: root, bottleURL: bottle.url) {
+            let steamapps = library.appending(path: "steamapps").resolvingSymlinksInPath()
+            let entries = (try? FileManager.default.contentsOfDirectory(at: steamapps, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+            for entry in entries where entry.lastPathComponent.hasPrefix("appmanifest_") {
+                stamp[entry.path] = (try? entry.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
+            }
+        }
+        return stamp
+    }
+
     /// All games known to the bottle's Steam library folders: the one inside the environment and
     /// every folder Steam's library list adds to it.
     public static func games(in bottle: Bottle) -> [SteamGame] {
