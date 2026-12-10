@@ -148,7 +148,7 @@ opens From a File with that file.
 | General | Quit Steam when Tannin quits | Closes Steam when Tannin quits. Off by default |
 | General | Show a Tannin frame on Windows program icons | Sets `TANNIN_ICON_FRAME` for the Windows programs Tannin starts, which draws a Tannin frame around their Dock icon, and draws the same frame on the icons of the apps in Applications. On by default |
 | General | Keep games and Steam in Applications | Keeps an app in Applications for each installed game and for Steam, unless the game's or Steam's own switch is off. On by default |
-| General | Start Tannin at login | Registers Tannin as a login item with `SMAppService.mainApp`. At the first start the item is registered, and the switch removes it and registers it again. On by default |
+| General | Open Tannin at login | Registers Tannin as a login item with `SMAppService.mainApp`. At the first start the item is registered, and the switch removes it and registers it again. On by default |
 | General | Show Tannin in the menu bar | Shows the Tannin icon in the menu bar, and keeps Tannin running when its window closes. Off by default |
 | General | Show Tannin in the Dock | Off, Tannin has no Dock icon while it has no window open. Only with the menu bar icon on. On by default |
 | General | Upscale games with MetalFX | Starts a game on DXMT at the logical size of the screen and upscales it to the window's size with MetalFX, unless the game's own switch or calibration says otherwise. On by default when the Mac's graphics support MetalFX, then set by the measurement of this Mac |

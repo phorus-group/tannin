@@ -319,16 +319,16 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `game.details.graphics.value` | %@ for Direct3D %@ |
 | `game.macApp` | Keep in Applications |
 | `game.metalFX` | Upscale with MetalFX |
-| `metalFX.info` | When your main display is Retina, Tannin runs the game at half resolution for a higher frame rate, and MetalFX scales it up to the screen. On other displays, choose a lower resolution in the game's settings. |
+| `metalFX.info` | When your main display is Retina, Tannin runs the game at half resolution for a higher frame rate, and MetalFX upscales it to fit the screen. On other displays, choose a lower resolution in the game's settings. |
 | `metalFX.warning` | If the picture shows glitches, turn MetalFX off for that game. |
 | `game.metalFX.result` | %@ fps with MetalFX, %@ fps without. |
 | `game.metalFX.result.on` | %@ fps with MetalFX, %@ fps without. Tannin turned MetalFX on. |
 | `game.metalFX.result.off` | %@ fps with MetalFX, %@ fps without. Tannin turned MetalFX off. |
-| `game.metalFX.full` | The game ran at full resolution, so MetalFX had nothing to scale up. Choose a lower resolution in the game's settings, then click Calibrate again. |
+| `game.metalFX.full` | MetalFX can't upscale a game that runs at full resolution. Choose a lower resolution in the game's settings, then click Calibrate again. |
 | `game.metalFX.lower` |  |
 | `game.metalFX.calibrate` | Calibrate |
 | `game.metalFX.calibrate.title` | Calibrate MetalFX for %@? |
-| `game.metalFX.calibrate.body` | Tannin compares the frame rate with MetalFX on and off while you play, and keeps MetalFX unless it makes the game more than 3% slower. The picture may look softer while MetalFX is off. |
+| `game.metalFX.calibrate.body` | Tannin compares the frame rate with MetalFX on and off while you play, and keeps MetalFX on unless it makes the game more than 3% slower. While MetalFX is off, the game still runs at the lower resolution and may look softer. |
 | `game.metalFX.calibrate.confirm` | Play and Calibrate |
 | `game.metalFX.calibrate.cancel` | Cancel |
 | `game.metalFX.calibrating` | Calibrating |
@@ -343,7 +343,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `game.metalFX.check.wait` | Waiting for steady play |
 | `game.metalFX.check.wait.first` | %d of %d seconds played, %d of %d steady seconds in a row |
 | `game.metalFX.check.wait.again` | %d of %d steady seconds in a row |
-| `game.metalFX.check.wait.info` | A second is steady when its frame rate is within 10% of the second before and the game draws at least half as much as in its busiest play so far. |
+| `game.metalFX.check.wait.info` | A second is steady when its frame rate is within 10% of the second before and the game draws at least half as many render passes as in its busiest second so far. |
 | `game.metalFX.check.now` | %@ fps now |
 | `game.metalFX.check.step` | Step %d, %@ |
 | `game.metalFX.check.with` | with MetalFX |
@@ -499,7 +499,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `friends.s1` | Click Open Friends List on the game page. Right-click a friend and choose Join Game, or accept their invite. |
 | `friends.s2` | Host a game with the Play with Friends button, then send invites. |
 | `friends.s3` | Use the friends list window to chat during a game. |
-| `friends.s4` | Choose Allow when macOS asks about incoming network connections, or friends can't join your game. |
+| `friends.s4` | Click Allow when macOS asks about incoming network connections, or friends can't join your game. |
 | `friends.s5` | Allow the microphone too if the game has voice chat. |
 | `friends.done` | Done |
 
@@ -616,7 +616,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `log.copy` | Copy Log |
 | `log.save` | Save Log |
 | `log.report` | Report a Problem |
-| `log.report.hint` | Opens a GitHub issue with your Mac's chip, macOS version, Tannin version and newest log filled in. |
+| `log.report.hint` | Opens a GitHub issue with your Mac's chip, macOS version, Tannin version and latest log filled in. |
 | `log.close` | Close |
 | `log.empty` | No log yet |
 
@@ -669,8 +669,8 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `settings.general.iconFrame.hint` | Icons change after you quit and reopen a program. |
 | `settings.general.macApps` | Keep games and Steam in Applications |
 | `settings.general.macApps.hint` |  |
-| `settings.general.startAtLogin` | Start Tannin at login |
-| `settings.general.startAtLogin.hint` | Tannin opens in the menu bar without a window, so it can install updates. |
+| `settings.general.startAtLogin` | Open Tannin at login |
+| `settings.general.startAtLogin.hint` | Tannin opens in the menu bar without a window. |
 | `settings.general.menuBar` | Show Tannin in the menu bar |
 | `settings.general.menuBar.hint` | Tannin keeps running in the menu bar when you close its window. |
 | `settings.general.dock` | Show Tannin in the Dock |
@@ -697,7 +697,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 |---|---|
 | `settings.updates.auto` | Check for Tannin updates automatically |
 | `settings.updates.install` | Install updates automatically |
-| `settings.updates.install.hint` | Tannin installs a new version when no game is running and opens again. |
+| `settings.updates.install.hint` | Tannin installs a new version when no game is running, then relaunches. |
 | `settings.updates.data` | Update the compatibility list every day |
 | `settings.updates.check` | Check Now |
 | `settings.updates.last` | Last checked %@ |
