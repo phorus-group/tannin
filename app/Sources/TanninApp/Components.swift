@@ -57,7 +57,7 @@ struct StatusBadge: View {
         .background(Capsule().fill(compat.tint.opacity(badgeFillOpacity)))
         .help(compat.help)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(T("ax.badge", compat.help))
+        .accessibilityLabel(T("ax.badge", compat.label, compat.help))
     }
 }
 
