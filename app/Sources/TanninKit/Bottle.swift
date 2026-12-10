@@ -1,4 +1,5 @@
 import Foundation
+import os
 import CoreGraphics
 import Metal
 
@@ -645,7 +646,37 @@ public struct Bottle: Sendable {
         return Bottle(url: url, settings: settings)
     }
 
+    private static let heldLocks = OSAllocatedUnfairLock(initialState: Set<String>())
+
+    public static func withLock<T>(_ url: URL, _ body: () throws -> T) throws -> T {
+        let key = url.standardizedFileURL.path
+        if heldLocks.withLock({ $0.contains(key) }) { return try body() }
+        let fd = open(url.appending(path: ".tannin-lock").path, O_CREAT | O_RDWR, 0o644)
+        guard fd >= 0 else { return try body() }
+        flock(fd, LOCK_EX)
+        heldLocks.withLock { _ = $0.insert(key) }
+        defer {
+            heldLocks.withLock { _ = $0.remove(key) }
+            flock(fd, LOCK_UN)
+            close(fd)
+        }
+        return try body()
+    }
+
+    public static func tryLock(_ url: URL) -> Bool {
+        let fd = open(url.appending(path: ".tannin-lock").path, O_CREAT | O_RDWR, 0o644)
+        guard fd >= 0 else { return true }
+        defer { close(fd) }
+        guard flock(fd, LOCK_EX | LOCK_NB) == 0 else { return false }
+        flock(fd, LOCK_UN)
+        return true
+    }
+
     public func save() throws {
+        try Self.withLock(url) { try write() }
+    }
+
+    private func write() throws {
         var data = try JSONEncoder.tannin.encode(settings)
         let source = Self.readableSettingsURL(in: url)
         if FileManager.default.fileExists(atPath: source.path) {

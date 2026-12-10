@@ -61,16 +61,22 @@ public enum EngineUpgrade {
 
     public static func move(_ bottle: Bottle, to engineID: String, paths: TanninPaths, date: Date = Date(),
                             inUse: (Bottle) -> Bool = EngineUpgrade.inUse) throws -> Bottle {
-        var current = try Bottle.load(bottle.url)
-        guard current.settings.engineID == bottle.settings.engineID, movable([current], to: engineID).count == 1 else {
-            throw TanninError.failed("the bottle \(current.settings.name) is not moved: its engine was chosen or changed")
+        try Bottle.withLock(bottle.url) {
+            let current = try Bottle.load(bottle.url)
+            guard current.settings.engineID == bottle.settings.engineID, movable([current], to: engineID).count == 1 else {
+                throw TanninError.failed("the bottle \(current.settings.name) is not moved: its engine was chosen or changed")
+            }
+            guard !inUse(current) else { throw TanninError.failed("the bottle \(current.settings.name) is not moved: a program runs in it") }
+            try backUp(current, into: backupFolder(paths: paths, engineID: engineID, date: date))
+            guard !inUse(current) else { throw TanninError.failed("the bottle \(current.settings.name) is not moved: a program started in it") }
+            var latest = try Bottle.load(bottle.url)
+            guard latest.settings.engineID == current.settings.engineID, movable([latest], to: engineID).count == 1 else {
+                throw TanninError.failed("the bottle \(latest.settings.name) is not moved: its engine was chosen during the backup")
+            }
+            latest.settings.engineID = engineID
+            try latest.save()
+            return latest
         }
-        guard !inUse(current) else { throw TanninError.failed("the bottle \(current.settings.name) is not moved: a program runs in it") }
-        try backUp(current, into: backupFolder(paths: paths, engineID: engineID, date: date))
-        guard !inUse(current) else { throw TanninError.failed("the bottle \(current.settings.name) is not moved: a program started in it") }
-        current.settings.engineID = engineID
-        try current.save()
-        return current
     }
 
     public static func blockedFile(in engine: InstalledEngine) -> URL? {

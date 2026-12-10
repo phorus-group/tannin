@@ -183,7 +183,7 @@ final class AppModel {
     private var gameDB = GameDB(directories: [])
     var bundledManifestURL: URL? = AppModel.engineManifestURL()
     var engineUpdate: EngineUpdate?
-    private(set) var movingBottles: Set<String> = []
+    var movingBottles: Set<String> = []
     var settingsDefaults: UserDefaults
     var updatesGameList: Bool
     var openInBrowser: (URL) -> Void = { NSWorkspace.shared.open($0) }
@@ -709,7 +709,7 @@ final class AppModel {
 
     @discardableResult
     func steamURL(_ url: String) -> Task<Void, Never>? {
-        guard let bottle = steamBottle, let runner = runner(for: bottle), let exe = steamExe else { return nil }
+        guard let bottle = steamBottle, !movingBottles.contains(bottle.name), let runner = runner(for: bottle), let exe = steamExe else { return nil }
         let page = page
         steamOpenWaitPage = nil
         return Task.detached {
@@ -1240,6 +1240,7 @@ final class AppModel {
 
     @discardableResult
     func run(_ file: URL, in bottle: Bottle) -> Task<Int32?, Never>? {
+        guard !movingBottles.contains(bottle.name) else { return nil }
         guard let runner = runner(for: bottle) else {
             alert = AppAlert(title: T("bottle.run.failed", file.lastPathComponent), message: Self.problemText(TanninError.missing("engine \(bottle.settings.engineID)")))
             return nil

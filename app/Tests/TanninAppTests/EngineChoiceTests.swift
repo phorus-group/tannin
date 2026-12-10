@@ -92,3 +92,18 @@ final class EngineMoveTests: XCTestCase {
         XCTAssertEqual(try Bottle.load(home.bottle.url).settings.engineID, "x64-r13")
     }
 }
+
+final class EngineMoveLaunchTests: XCTestCase {
+    @MainActor
+    func testNothingStartsInABottleThatIsMoving() throws {
+        let home = try TestSteamHome()
+        defer { home.tearDown() }
+        let model = home.model()
+        model.movingBottles = [AppModel.steamBottleName]
+        let file = home.bottle.driveC.appending(path: "setup.exe")
+        try Data().write(to: file)
+        XCTAssertNil(model.run(file, in: home.bottle))
+        XCTAssertNil(model.steamURL("steam://open/main"))
+        XCTAssertNil(model.startSteamWindow())
+    }
+}

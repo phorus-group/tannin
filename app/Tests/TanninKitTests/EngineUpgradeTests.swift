@@ -100,3 +100,64 @@ final class EngineMoveSafetyTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: paths.home.appending(path: "tannin-backups").path))
     }
 }
+
+final class EngineMoveCommitTests: XCTestCase {
+    private func home() throws -> (URL, TanninPaths, Bottle) {
+        let root = FileManager.default.temporaryDirectory.appending(path: "engine-commit-\(UUID().uuidString)")
+        let paths = TanninPaths(home: root)
+        var settings = BottleSettings(name: "testbottle", engineID: "x64-r13")
+        settings.engineExplicit = false
+        let bottle = Bottle(url: paths.bottle("testbottle"), settings: settings)
+        try FileManager.default.createDirectory(at: bottle.driveC, withIntermediateDirectories: true)
+        try bottle.save()
+        return (root, paths, bottle)
+    }
+
+    func testAPinWrittenDuringTheBackupStaysAfterTheMove() throws {
+        let (root, paths, bottle) = try home()
+        defer { try? FileManager.default.removeItem(at: root) }
+        var calls = 0
+        let moved = try EngineUpgrade.move(bottle, to: "x64-r23", paths: paths, inUse: { b in
+            calls += 1
+            if calls == 2 {
+                var changed = try! Bottle.load(b.url)
+                changed.settings.pins.append(Pin(name: "testgame", path: "Games/testgame.exe"))
+                try! changed.save()
+            }
+            return false
+        })
+        let saved = try Bottle.load(bottle.url)
+        XCTAssertEqual(saved.settings.engineID, "x64-r23")
+        XCTAssertEqual(saved.settings.pins.map(\.name), ["testgame"])
+        XCTAssertEqual(moved.settings.pins.map(\.name), ["testgame"])
+    }
+
+    func testAnEngineChosenDuringTheBackupIsKept() throws {
+        let (root, paths, bottle) = try home()
+        defer { try? FileManager.default.removeItem(at: root) }
+        var calls = 0
+        XCTAssertThrowsError(try EngineUpgrade.move(bottle, to: "x64-r23", paths: paths, inUse: { b in
+            calls += 1
+            if calls == 2 {
+                var changed = try! Bottle.load(b.url)
+                changed.settings.engineID = "x64-r20"
+                changed.settings.engineExplicit = true
+                try! changed.save()
+            }
+            return false
+        }))
+        XCTAssertEqual(try Bottle.load(bottle.url).settings.engineID, "x64-r20")
+    }
+
+    func testTheMoveHoldsTheBottleLockThatSettingsWritersTake() throws {
+        let (root, paths, bottle) = try home()
+        defer { try? FileManager.default.removeItem(at: root) }
+        var lockedDuringMove = false
+        _ = try EngineUpgrade.move(bottle, to: "x64-r23", paths: paths, inUse: { b in
+            lockedDuringMove = !Bottle.tryLock(b.url)
+            return false
+        })
+        XCTAssertTrue(lockedDuringMove)
+        XCTAssertTrue(Bottle.tryLock(bottle.url), "free again after the move")
+    }
+}
