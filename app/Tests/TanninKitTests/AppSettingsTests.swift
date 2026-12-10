@@ -55,6 +55,7 @@ final class SmokeDefaultsTests: XCTestCase {
     func testASmokeCopyOfTheAppKeepsItsSettingsInItsOwnDomain() {
         XCTAssertTrue(AppSettings.defaults(bundleID: "app.tannin.Tannin.smoke") === AppDefaults.standard)
         XCTAssertTrue(AppSettings.defaults(bundleID: "app.tannin.Tannin") === AppDefaults.standard)
-        XCTAssertFalse(AppSettings.defaults(bundleID: "com.apple.dt.xctest.tool") === AppDefaults.standard)
+        XCTAssertFalse(AppSettings.defaults(bundleID: "com.apple.dt.xctest.tool", environment: [:]) === AppDefaults.standard)
+        XCTAssertTrue(AppSettings.defaults(bundleID: "com.apple.dt.xctest.tool") === AppDefaults.standard)
     }
 }

@@ -50,8 +50,8 @@ public enum AppSettings {
 
     public static var defaults: UserDefaults { defaults(bundleID: Bundle.main.bundleIdentifier) }
 
-    public static func defaults(bundleID: String?) -> UserDefaults {
-        if bundleID == domain || bundleID?.hasPrefix(domain + ".") == true || ProcessInfo.processInfo.environment["TANNIN_DEFAULTS"] != nil {
+    public static func defaults(bundleID: String?, environment: [String: String] = ProcessInfo.processInfo.environment) -> UserDefaults {
+        if bundleID == domain || bundleID?.hasPrefix(domain + ".") == true || environment["TANNIN_DEFAULTS"] != nil {
             return AppDefaults.standard
         }
         return UserDefaults(suiteName: domain) ?? AppDefaults.standard
