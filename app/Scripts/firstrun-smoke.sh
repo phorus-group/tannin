@@ -29,6 +29,10 @@ PY
   # A 5xx or no answer is asked again twice, 30 s apart: GitHub's release host answered 504 for minutes at a
   # time on 2026-11-05 while every file was there, and two gate runs failed on it. A 404 stays a
   # failure at once.
+  case "$u" in file://*)
+    if [ -f "${u#file://}" ]; then echo "  $k: local file"; else echo "  $k: missing local file ($u)"; touch "$H/.urlfail"; fi
+    continue ;;
+  esac
   for try in 1 2 3; do
     code=$(curl -sIL -o /dev/null -w '%{http_code}' --max-time 30 "$u")
     case "$code" in 5??|000) [ $try -lt 3 ] && { echo "  $k: HTTP $code, asking again"; sleep 30; } ;; *) break ;; esac
@@ -42,7 +46,8 @@ echo "== install the engine into an empty home (the first-run download)"
 t0=$(date +%s)
 TANNIN_HOME="$H" "$HB" engine install "$MAN" 2>&1 | tail -2 || fail "engine install errored"
 echo "   took $(( $(date +%s) - t0 ))s"
-TANNIN_HOME="$H" "$HB" engine list 2>&1 | grep -q . || fail "engine list is empty after install"
+WANT=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['id'])" "$MAN")
+TANNIN_HOME="$H" "$HB" engine list 2>&1 | cut -f1 | grep -qx "$WANT" || fail "engine $WANT is not installed after the install"
 echo "   engine: $(TANNIN_HOME="$H" "$HB" engine list 2>&1 | head -1)"
 
 if [ "${1:-}" = "--screen" ]; then

@@ -71,10 +71,15 @@ export WINEDEBUG="${WINEDEBUG:--all}"
 export WINEDLLOVERRIDES="mscoree,mshtml=;winedbg.exe=d"
 
 prefix_pids() {
-  local pid cwd
+  local pid cwd up
   for pid in $(pgrep -f "$1"); do
     cwd=$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')
-    case "$cwd" in "$WINEPREFIX"|"$WINEPREFIX"/*) echo "$pid" ;; esac
+    case "$cwd" in "$WINEPREFIX"|"$WINEPREFIX"/*) echo "$pid"; continue ;; esac
+    up=$pid
+    while [ -n "$up" ] && [ "$up" -gt 1 ]; do
+      [ "$up" = "$$" ] && { echo "$pid"; break; }
+      up=$(ps -o ppid= -p "$up" 2>/dev/null | tr -d ' ')
+    done
   done
 }
 

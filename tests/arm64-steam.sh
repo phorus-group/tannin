@@ -55,14 +55,19 @@ note_processes() {
   local pid flags command
   while read -r pid flags command; do
     echo "$((0x$flags & 0x20000 ? 1 : 0)) $command" >> "$seen"
-  done < <(ps -axo pid=,flags=,command= | grep -E '[.]exe|wineserver|/bin/wine' | grep -v grep || true)
+  done < <(for p in $(prefix_pids '[.]exe|wineserver|/bin/wine'); do ps -o pid=,flags=,command= -p "$p"; done)
 }
 
 prefix_pids() {
-  local pid cwd
+  local pid cwd up
   for pid in $(pgrep -f "$1"); do
     cwd=$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')
-    case "$cwd" in "$WINEPREFIX"|"$WINEPREFIX"/*) echo "$pid" ;; esac
+    case "$cwd" in "$WINEPREFIX"|"$WINEPREFIX"/*) echo "$pid"; continue ;; esac
+    up=$pid
+    while [ -n "$up" ] && [ "$up" -gt 1 ]; do
+      [ "$up" = "$$" ] && { echo "$pid"; break; }
+      up=$(ps -o ppid= -p "$up" 2>/dev/null | tr -d ' ')
+    done
   done
 }
 

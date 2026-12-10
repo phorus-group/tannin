@@ -49,10 +49,15 @@ export WINEDLLOVERRIDES="mscoree,mshtml=;winedbg.exe=d"
 "$wine" wineboot -i > "$work/wineboot.log" 2>&1
 
 prefix_pids() {
-  local pid cwd
+  local pid cwd up
   for pid in $(pgrep -f "$1"); do
     cwd=$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')
-    case "$cwd" in "$WINEPREFIX"|"$WINEPREFIX"/*) echo "$pid" ;; esac
+    case "$cwd" in "$WINEPREFIX"|"$WINEPREFIX"/*) echo "$pid"; continue ;; esac
+    up=$pid
+    while [ -n "$up" ] && [ "$up" -gt 1 ]; do
+      [ "$up" = "$$" ] && { echo "$pid"; break; }
+      up=$(ps -o ppid= -p "$up" 2>/dev/null | tr -d ' ')
+    done
   done
 }
 
@@ -60,9 +65,11 @@ for layer in "${layer_list[@]}"; do
   WINE_COMPATDB="exe=check-feature-support.exe;dxgi=$layer" "$wine" "$program" > "$work/$layer.json" 2> "$work/$layer.log" &
   pid=$!
   waited=0
+  breach=""
   while kill -0 "$pid" 2> /dev/null && [ "$waited" -lt "$run_seconds" ]; do
     if [ "$(prefix_pids '[.]exe' | wc -l | tr -d ' ')" -gt "$max_processes" ]; then
       echo "stopped: more than $max_processes processes" >> "$work/$layer.log"
+      breach="more than $max_processes processes"
       break
     fi
     sleep 1
@@ -72,6 +79,8 @@ for layer in "${layer_list[@]}"; do
   status=0
   wait "$pid" || status=$?
   "$engine/bin/wineserver" -k 2> /dev/null || true
+  [ "$waited" -ge "$run_seconds" ] && breach="ran past $run_seconds s"
+  [ -n "$breach" ] && [ "$status" = 0 ] && status=124
   echo "$status" > "$work/$layer.status"
 done
 
