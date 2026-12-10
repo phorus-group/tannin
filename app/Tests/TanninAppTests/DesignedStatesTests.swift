@@ -202,9 +202,8 @@ final class LogOfThisStartTests: XCTestCase {
         let start = model.play(game, withFriends: false)
         XCTAssertNil(model.gameLogs[620], "the last start's log is not this start's")
         await start?.value
-        let fresh = home.paths.logs.appending(path: "2-Steam-steam.exe.log")
-        try "testgame now".write(to: fresh, atomically: true, encoding: .utf8)
         model.openGameLog(620, title: "testgame")
-        XCTAssertEqual(model.logText, "testgame now")
+        XCTAssertTrue(model.logText.hasPrefix("# tannin testengine bottle=Steam"), "the log this start opened: \(model.logText)")
+        XCTAssertFalse(model.logText.contains("testgame earlier"))
     }
 }

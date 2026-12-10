@@ -32,6 +32,7 @@ public enum SteamPlay {
     public static func launch(appid: Int, entry: GameDBEntry?, recipe: Recipe?, paths: TanninPaths, engine: InstalledEngine,
                               bottle: Bottle, withFriends: Bool, upscaling: [String: String] = [:],
                               resolve: (@Sendable (String) -> Recipe?)? = nil,
+                              onLog: (@Sendable (URL) -> Void)? = nil,
                               log: (@Sendable (String) -> Void)? = nil) async throws -> LaunchResult {
         var bottle = bottle
         if let recipe {
@@ -64,6 +65,6 @@ public enum SteamPlay {
         }
         return try await runner.start(bottle.driveC.appending(path: steamPath), arguments: plan.arguments,
                                       renderer: plan.renderer, extraEnvironment: plan.environment,
-                                      requiredSync: withFriends ? .msync : bottle.settings.sync, onOutput: log)
+                                      requiredSync: withFriends ? .msync : bottle.settings.sync, onLog: onLog, onOutput: log)
     }
 }

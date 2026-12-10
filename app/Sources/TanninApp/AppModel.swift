@@ -154,6 +154,7 @@ final class AppModel {
     var gameLogs: [Int: URL] = [:]
     private var startTimes: [Int: Date] = [:]
     private var launchFacts: [Int: (renderer: String, engine: String)] = [:]
+    private var playAttempts: [Int: UUID] = [:]
     private var calibrationStops: Set<Int> = []
     private var measuredGames: [Int: Bool] = [:]
     private var calibrationRestarts: Set<String> = []
@@ -184,7 +185,7 @@ final class AppModel {
     var tour: GuidedTour?
     var settingsTab: SettingsTab = .general
 
-    private var gameDB = GameDB(directories: [])
+    var gameDB = GameDB(directories: [])
     var bundledManifestURL: URL? = AppModel.engineManifestURL()
     var engineUpdate: EngineUpdate?
     var movingBottles: Set<String> = []
@@ -825,6 +826,7 @@ final class AppModel {
         }
         if let starting = startingGame, now[starting] != nil { startingGame = nil }
         if let starting = startingGame, now[starting] == nil, Date().timeIntervalSince(startingSince ?? Date()) > gameStartLimit {
+            launchFacts[starting] = nil
             startingGame = nil
             friendsGames.remove(starting)
             crashedGame = CrashedGame(appid: starting, ranFor: 0)
@@ -1206,9 +1208,9 @@ final class AppModel {
         }
         let entry = gameDB[game.appid]
         let recipe = Self.gameRecipe(for: entry, paths: paths)
-        let plan = SteamPlay.plan(appid: game.appid, entry: entry, recipe: recipe, settings: bottle.settings, engine: engine, withFriends: withFriends)
-        let used = (try? bottle.effectiveRenderer(requested: plan.renderer, engine: engine))?.renderer ?? bottle.settings.renderer
-        launchFacts[game.appid] = (used.rawValue, engine.id)
+        let attempt = UUID()
+        playAttempts[game.appid] = attempt
+        launchFacts[game.appid] = nil
         let paths = paths
         let upscaling = upscalingEnvironment(game, in: bottle, withFriends: withFriends)
         return Task.detached {
@@ -1216,10 +1218,10 @@ final class AppModel {
                 let result = try await SteamPlay.launch(appid: game.appid, entry: entry, recipe: recipe, paths: paths, engine: engine,
                                            bottle: bottle, withFriends: withFriends, upscaling: upscaling,
                                            resolve: { id in try? AppModel.recipe(id, paths: paths) },
+                                           onLog: { url in Task { @MainActor in self.logOpened(game.appid, url, attempt: attempt) } },
                                            log: { line in Task { @MainActor in self.appendLog(line) } })
                 await MainActor.run {
-                    self.gameLogs[game.appid] = result.log
-                    if let facts = AppModel.launchFacts(fromLog: result.log) { self.launchFacts[game.appid] = facts }
+                    if self.playAttempts[game.appid] == attempt { self.gameLogs[game.appid] = result.log }
                 }
                 if result.exitStatus != 0 {
                     await self.clearFailedLaunch(game.appid, crashed: true)
@@ -1240,8 +1242,15 @@ final class AppModel {
         }
     }
 
+    func logOpened(_ appid: Int, _ log: URL, attempt: UUID) {
+        guard playAttempts[appid] == attempt else { return }
+        gameLogs[appid] = log
+        launchFacts[appid] = AppModel.launchFacts(fromLog: log)
+    }
+
     private func clearFailedLaunch(_ appid: Int, crashed: Bool) {
         guard startingGame == appid else { return }
+        launchFacts[appid] = nil
         startingGame = nil
         friendsGames.remove(appid)
         if crashed { crashedGame = CrashedGame(appid: appid, ranFor: 0) }
@@ -1356,7 +1365,7 @@ final class AppModel {
     }
 
     func openGameLog(_ appid: Int, title: String) {
-        if gameLogs[appid] == nil, let since = startTimes[appid] {
+        if gameLogs[appid] == nil, startingGame != appid, let since = startTimes[appid] {
             let logs = (try? FileManager.default.contentsOfDirectory(at: paths.logs, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
             gameLogs[appid] = logs.filter { $0.lastPathComponent.contains("-\(AppModel.steamBottleName)-") && $0.modificationDate >= since.addingTimeInterval(-1) }
                 .max { $0.modificationDate < $1.modificationDate }

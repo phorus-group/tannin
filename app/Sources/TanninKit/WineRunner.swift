@@ -175,6 +175,7 @@ public struct WineRunner: Sendable {
         restoreMscoreeFirst: Bool = true,
         headerNote: String? = nil,
         requiredSync: SyncMode? = nil,
+        onLog: (@Sendable (URL) -> Void)? = nil,
         onOutput: (@Sendable (String) -> Void)? = nil
     ) async throws -> LaunchResult {
         try paths.ensure()
@@ -225,6 +226,7 @@ public struct WineRunner: Sendable {
             onOutput?("note: frame generation is off: \(why)")
         }
         logHandle.write(Data(header.utf8))
+        onLog?(logURL)
 
         let process = Process()
         process.executableURL = engine.wineBinary
@@ -345,7 +347,7 @@ public struct WineRunner: Sendable {
     /// `program` replaces the executable's Mac path on Wine's command line (a Windows path through
     /// a link the Mac does not see), while `executable` still names the log and the checks.
     @discardableResult
-    public func start(_ executable: URL, arguments: [String] = [], renderer: Renderer? = nil, extraEnvironment: [String: String] = [:], workingDirectory: URL? = nil, headerNote: String? = nil, program: String? = nil, requiredSync: SyncMode? = nil, onOutput: (@Sendable (String) -> Void)? = nil) async throws -> LaunchResult {
+    public func start(_ executable: URL, arguments: [String] = [], renderer: Renderer? = nil, extraEnvironment: [String: String] = [:], workingDirectory: URL? = nil, headerNote: String? = nil, program: String? = nil, requiredSync: SyncMode? = nil, onLog: (@Sendable (URL) -> Void)? = nil, onOutput: (@Sendable (String) -> Void)? = nil) async throws -> LaunchResult {
         var extraEnvironment = extraEnvironment
         let sync = requiredSync ?? launcherSync(for: executable)
         if let sync {
@@ -401,7 +403,7 @@ public struct WineRunner: Sendable {
             onOutput?("note: \(rebooted)")
             note = [note, rebooted].compactMap { $0 }.joined(separator: "; ")
         }
-        return try await run([program ?? executable.path] + arguments, renderer: renderer, extraEnvironment: extraEnvironment, label: executable.lastPathComponent, workingDirectory: workingDirectory, headerNote: note, requiredSync: sync, onOutput: onOutput)
+        return try await run([program ?? executable.path] + arguments, renderer: renderer, extraEnvironment: extraEnvironment, label: executable.lastPathComponent, workingDirectory: workingDirectory, headerNote: note, requiredSync: sync, onLog: onLog, onOutput: onOutput)
     }
 
     /// Restarts the environment's Wine server before a program launch when the server, and so
