@@ -1,4 +1,4 @@
---enable-archs=arm64ec,aarch64
+--enable-archs=arm64ec,aarch64,i386
 --without-x
 --without-wayland
 --disable-tests

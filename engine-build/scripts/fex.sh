@@ -47,3 +47,4 @@ for file in aarch64-windows/libwow64fex.dll aarch64-windows/libarm64ecfex.dll \
   cp "$install/lib/wine/$file" "$STAGE/lib/wine/$file"
 done
 cp "$install/lib/wine/aarch64-windows/libarm64ecfex.dll" "$STAGE/lib/wine/aarch64-windows/xtajit64.dll"
+cp "$install/lib/wine/aarch64-windows/libwow64fex.dll" "$STAGE/lib/wine/aarch64-windows/xtajit.dll"

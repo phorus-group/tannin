@@ -87,10 +87,12 @@ The arm64 engine builds on an Apple silicon Mac with macOS 27:
 ARCH=arm64 BUILD="$PWD/engine-build/build/arm64" make -C engine-build package-arm64
 ```
 
-It runs 64-bit programs only. Wine is configured with `config/wine-configure-options-arm64` and
-`WINE_HIGH_USER_SHARED_DATA`, so it needs no cross-architecture entitlement, and the loader is
-signed ad hoc with `config/arm64-entitlements.plist`. x86_64 programs run through FEX. compatdb is
-installed as `lib/wine/aarch64-unix/compatdb.so`. `LLVM_MINGW_PATH` points at an unpacked
+Wine is configured with `config/wine-configure-options-arm64`, which builds its arm64ec, aarch64
+and i386 parts, and with `WINE_HIGH_USER_SHARED_DATA`, which lets it run without a
+cross-architecture entitlement. The loader is signed ad hoc with `config/arm64-entitlements.plist`.
+FEX runs the x86 code: its `libarm64ecfex.dll` is installed as `xtajit64.dll` for 64-bit programs
+and its `libwow64fex.dll` as `xtajit.dll` for 32-bit ones. The app refuses an arm64 engine without
+both files. compatdb is installed as `lib/wine/aarch64-unix/compatdb.so`. `LLVM_MINGW_PATH` points at an unpacked
 llvm-mingw in place of the pinned download.
 
 `WINE_SOURCE` points the build at a local clone of the fork, and `WINE_CONFIGURE_EXTRA` adds
