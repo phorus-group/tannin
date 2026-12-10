@@ -227,7 +227,7 @@ final class AppModel {
             }
         }
         updateGameListIfDue()
-        pruneLogs()
+        startHousekeeping()
         if MetalFXUpscaling.macMeasurement(defaults: .standard) == nil { measureMac() }
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -236,6 +236,11 @@ final class AppModel {
             }
         }
         AcceptanceDriver.start(self)
+    }
+
+    @discardableResult
+    func startHousekeeping() -> Task<Void, Never> {
+        pruneLogs()
     }
 
     @discardableResult
@@ -1303,16 +1308,13 @@ final class AppModel {
         logSubject = subject
     }
 
-    func reportProblem() {
+    @discardableResult
+    func reportProblem(samplingLiveGames: Bool = true) -> Task<Void, Never> {
         let paths = paths
-        Task.detached(priority: .userInitiated) {
-            let url = BugReport.url(version: Self.appVersion, paths: paths)
+        return Task.detached(priority: .userInitiated) {
+            let url = BugReport.url(version: Self.appVersion, paths: paths, samplingLiveGames: samplingLiveGames)
             await MainActor.run { self.openInBrowser(url) }
         }
-    }
-
-    func problemReportURL(samplingLiveGames: Bool) -> URL? {
-        BugReport.url(version: Self.appVersion, paths: paths, samplingLiveGames: samplingLiveGames)
     }
 
     nonisolated static var appVersion: String {

@@ -14,7 +14,7 @@ final class LogPruningTests: XCTestCase {
             try "testline\n".write(to: file, atomically: true, encoding: .utf8)
             try FileManager.default.setAttributes([.modificationDate: old.addingTimeInterval(Double(i))], ofItemAtPath: file.path)
         }
-        await home.model().pruneLogs().value
+        await home.model().startHousekeeping().value
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: home.paths.logs.path).count, 50)
     }
 }
