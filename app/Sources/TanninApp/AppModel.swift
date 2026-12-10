@@ -149,6 +149,7 @@ final class AppModel {
             startSteamWindow()
         }
         updateGameListIfDue()
+        pruneLogs()
         if MetalFXUpscaling.macMeasurement(defaults: .standard) == nil { measureMac() }
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -157,6 +158,12 @@ final class AppModel {
             }
         }
         AcceptanceDriver.start(self)
+    }
+
+    @discardableResult
+    func pruneLogs() -> Task<Void, Never> {
+        let logs = paths.logs
+        return Task.detached(priority: .utility) { LogPruner.prune(directory: logs) }
     }
 
     func updateGameListIfDue() {
