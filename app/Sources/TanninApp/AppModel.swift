@@ -287,11 +287,17 @@ final class AppModel {
 
     func checks() -> Checks {
         let v = ProcessInfo.processInfo.operatingSystemVersion
-        let values = try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        let values = try? freeSpaceFolder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
         return Checks(macOS: "\(v.majorVersion).\(v.minorVersion)", macOSSupported: v.majorVersion >= AppSettings.minimumMacOS,
                       needsRosetta: Machine.isAppleSilicon,
                       rosetta: !Machine.rosettaMissing(),
                       freeBytes: values?.volumeAvailableCapacityForImportantUsage ?? 0, neededBytes: 8_000_000_000)
+    }
+
+    var freeSpaceFolder: URL {
+        var folder = paths.home.standardizedFileURL
+        while !FileManager.default.fileExists(atPath: folder.path), folder.path != "/" { folder = folder.deletingLastPathComponent() }
+        return folder
     }
 
     func installRosetta() {
