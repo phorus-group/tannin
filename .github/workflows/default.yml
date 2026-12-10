@@ -129,6 +129,8 @@ jobs:
       checks: read
     uses: phorus-group/workflows/.github/workflows/mac.app.swift.yml@main
     with:
+      runs-on: xcode-27
+      xcode: /Applications/Xcode_27.2.app
       working-directory: app
       products: TanninApp tannin
       test-packages: . CompatCheck
