@@ -266,9 +266,9 @@ times and takes the median GPU time of the last 30. The switch is on when that t
 tenth of one refresh interval of the screen. The values are in `metalFXUpscaling` and
 `metalFXMacMeasurement` of the application's defaults.
 
-After the first calibration Settings shows the time and whether MetalFX is on by default, and
-Details… opens every value of the measurement and the rule. A calibrated game shows its two frame
-rates and what Tannin decided, and its own Details… adds when it ran, the engine, the graphics, the
+After the first calibration Settings shows the upscale time and whether Tannin turned MetalFX on,
+and Calibration Details opens every value of the measurement and the limit. A calibrated game shows
+its two frame rates and what Tannin decided, and its own Calibration Details adds when it ran, the engine, the graphics, the
 screen, the sizes and the frame rates of each counted run, which DXMT writes from engine r21 on.
 
 A game follows its own switch when the player set it, then its calibration, then the general switch.
