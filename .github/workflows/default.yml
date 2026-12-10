@@ -54,17 +54,20 @@ jobs:
 
           if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
             changed=" $(git diff --name-only "$base" HEAD | cut -d/ -f1 | sort -u | tr '\n' ' ') "
+            engine="$changed"
             if [ "${changed#* .github }" != "$changed" ]; then changed=" $all "; fi
           else
             changed=" $all "
+            engine="$changed"
           fi
 
           has() { if [ "${changed#* "$1" }" != "$changed" ]; then echo true; else echo false; fi; }
           either() { if [ "$1" = true ] || [ "$2" = true ]; then echo true; else echo false; fi; }
+          engine_has() { if [ "${engine#* "$1" }" != "$engine" ]; then echo true; else echo false; fi; }
 
           {
             echo "app=$(either "$(has app)" "$(has compat-data)")"
-            echo "engine-build=$(either "$(has engine-build)" "$(has compatdb)")"
+            echo "engine-build=$(either "$(engine_has engine-build)" "$(engine_has compatdb)")"
             echo "compatdb=$(has compatdb)"
             echo "compat-data=$(either "$(has compat-data)" "$(has app)")"
             echo "tests=$(has tests)"
@@ -83,6 +86,7 @@ jobs:
       runs-on: macos-26-intel
       working-directory: engine-build
       package-target: deps package
+      disable-reproduce: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
       disable-enforce-all-checks: true
       disable-publish: ${{ github.event_name != 'release' }}
       publish-environment: production
@@ -129,6 +133,8 @@ jobs:
       checks: read
     uses: phorus-group/workflows/.github/workflows/mac.app.swift.yml@main
     with:
+      runs-on: xcode-27
+      xcode: /Applications/Xcode_27.2.app
       working-directory: app
       products: TanninApp tannin
       test-packages: . CompatCheck

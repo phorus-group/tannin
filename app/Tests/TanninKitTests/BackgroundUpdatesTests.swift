@@ -7,7 +7,7 @@ final class BackgroundUpdatesTests: XCTestCase {
     private var defaults: UserDefaults!
 
     override func setUpWithError() throws {
-        suite = "tannin-background-\(UUID().uuidString)"
+        suite = "\(ProcessInfo.processInfo.environment["TANNIN_DEFAULTS"]!)-tannin-background-\(UUID().uuidString)"
         defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
     }
 

@@ -11,7 +11,7 @@ public enum InstalledTannin {
 
     public static func apps() -> [URL] {
         var urls = [URL(fileURLWithPath: "/Applications/Tannin.app"),
-                    FileManager.default.homeDirectoryForCurrentUser.appending(path: "Applications/Tannin.app")]
+                    UserHome.url.appending(path: "Applications/Tannin.app")]
         if let found = LSCopyApplicationURLsForBundleIdentifier(bundleID as CFString, nil)?.takeRetainedValue() as? [URL] {
             urls += found
         }

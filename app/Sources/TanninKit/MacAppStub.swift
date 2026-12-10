@@ -6,7 +6,7 @@ import Foundation
 /// Nothing touches the Dock's preferences: the person drags it there like any app (UX plan §3.9).
 public enum MacAppStub {
     public static func folder() -> URL {
-        FileManager.default.homeDirectoryForCurrentUser.appending(path: "Applications/Tannin", directoryHint: .isDirectory)
+        UserHome.url.appending(path: "Applications/Tannin", directoryHint: .isDirectory)
     }
 
     /// A file-system-safe app name from a title ("Portal 2" -> "Portal 2", "Half-Life: Alyx" -> "Half-Life Alyx").

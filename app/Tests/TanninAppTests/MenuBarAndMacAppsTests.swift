@@ -61,7 +61,7 @@ final class MenuBarAndMacAppsTests: XCTestCase {
     func testApplicationsGetAnAppForEachInstalledGameAndStoreTheSwitchesAllow() throws {
         let model = model()
         let steamExe = root.appending(path: "Steam/drive_c/Program Files (x86)/Steam/steam.exe")
-        let defaults = UserDefaults(suiteName: "tannin-macapps-\(UUID().uuidString)")!
+        let defaults = UserDefaults(suiteName: "\(ProcessInfo.processInfo.environment["TANNIN_DEFAULTS"]!)-tannin-macapps-\(UUID().uuidString)")!
         XCTAssertEqual(model.macAppEntries(defaults: defaults, steamExe: steamExe).map(\.libraryID),
                        ["launcher:steam", "steam:1", "steam:2", "steam:3", "steam:6", "steam:8"])
         defaults.set(false, forKey: AppSettings.macAppsShownKey)

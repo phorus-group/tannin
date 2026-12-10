@@ -14,7 +14,7 @@ final class LogPruningTests: XCTestCase {
             try "testline\n".write(to: file, atomically: true, encoding: .utf8)
             try FileManager.default.setAttributes([.modificationDate: old.addingTimeInterval(Double(i))], ofItemAtPath: file.path)
         }
-        let suite = "tannin-startup-\(UUID().uuidString)"
+        let suite = "\(ProcessInfo.processInfo.environment["TANNIN_DEFAULTS"]!)-tannin-startup-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set(false, forKey: AppSettings.updateGameListKey)

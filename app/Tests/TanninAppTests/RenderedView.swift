@@ -88,6 +88,26 @@ final class RenderedView {
 
     func element(_ label: String) async -> Element? { await elements().first { $0.label == label } }
 
+    func texts(waitingFor needle: String, seconds: Double = 5) async throws -> String {
+        let deadline = ContinuousClock.now + .milliseconds(Int(seconds * 1000))
+        var found = await texts()
+        while !found.contains(needle), ContinuousClock.now < deadline {
+            try await settle(0.1)
+            found = await texts()
+        }
+        return found
+    }
+
+    func element(_ label: String, waiting seconds: Double) async throws -> Element? {
+        let deadline = ContinuousClock.now + .milliseconds(Int(seconds * 1000))
+        var found = await element(label)
+        while found == nil, ContinuousClock.now < deadline {
+            try await settle(0.1)
+            found = await element(label)
+        }
+        return found
+    }
+
     func settle(_ seconds: Double = 0.3) async throws {
         window.contentView?.layoutSubtreeIfNeeded()
         try await Task.sleep(for: .milliseconds(Int(seconds * 1000)))

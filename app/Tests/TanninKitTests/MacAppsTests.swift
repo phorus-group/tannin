@@ -30,8 +30,7 @@ final class MacAppsTests: XCTestCase {
 
     func testTheFolderIsUnderTheTestHomeWhenOneIsSet() {
         XCTAssertEqual(MacApps.folder(environment: ["TANNIN_HOME": "/testhome"]).path, "/testhome/Applications/Tannin")
-        XCTAssertEqual(MacApps.folder(environment: [:]).path,
-                       FileManager.default.homeDirectoryForCurrentUser.appending(path: "Applications/Tannin").path)
+        XCTAssertEqual(MacApps.folder().path, ProcessInfo.processInfo.environment["TANNIN_HOME"]! + "/Applications/Tannin")
     }
 
     func testSyncLeavesAnotherAppOfTheSameNameAndKeepsTwoGamesOfOneName() throws {
@@ -143,7 +142,7 @@ final class MenuBarModeTests: XCTestCase {
     }
 
     func testTheMenuBarIconIsOffAndTheDockIconOnByDefault() {
-        let defaults = UserDefaults(suiteName: "tannin-menubar-\(UUID().uuidString)")!
+        let defaults = UserDefaults(suiteName: "\(ProcessInfo.processInfo.environment["TANNIN_DEFAULTS"]!)-tannin-menubar-\(UUID().uuidString)")!
         XCTAssertFalse(AppSettings.menuBarIcon(defaults))
         XCTAssertTrue(AppSettings.dockIcon(defaults))
         XCTAssertTrue(AppSettings.macAppsShown(defaults))

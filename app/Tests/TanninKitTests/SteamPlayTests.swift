@@ -128,6 +128,24 @@ final class SteamPlayTests: XCTestCase {
         return (paths, engine, bottle)
     }
 
+    func testTheLogHasAllOutputOfTheProgramWhenTheRunReturns() async throws {
+        let (paths, engine, bottle) = try launchFixture(applied: false)
+        try """
+        #!/bin/sh
+        seq 1 200000
+        echo testend
+        """.write(to: engine.wineBinary, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: engine.wineBinary.path)
+        let runner = WineRunner(paths: paths, engine: engine, bottle: bottle)
+        for _ in 0..<5 {
+            let result = try await runner.run(["testprogram.exe"], label: "testprogram")
+            let lines = try String(contentsOf: result.log, encoding: .utf8).split(separator: "\n").map(String.init)
+            let end = try XCTUnwrap(lines.firstIndex(of: "testend"), "the last line of the program is missing from the log")
+            XCTAssertEqual(lines.firstIndex(of: "200000"), end - 1)
+            XCTAssertTrue(lines.last?.hasPrefix("# exit=0") == true, "the footer is the last line: \(lines.suffix(3))")
+        }
+    }
+
     func testPlaySendsRowArgumentsToSteamAfterApplyingTheGameRecipe() async throws {
         let (paths, engine, bottle) = try launchFixture(applied: false)
         var entry = entry

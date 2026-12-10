@@ -29,7 +29,8 @@ let package = Package(
             dependencies: ["TanninKit", .product(name: "Sparkle", package: "Sparkle")],
             path: "Sources/TanninApp",
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]),
-        .testTarget(name: "TanninKitTests", dependencies: ["TanninKit"], path: "Tests/TanninKitTests"),
-        .testTarget(name: "TanninAppTests", dependencies: ["TanninApp", "TanninKit"], path: "Tests/TanninAppTests"),
+        .target(name: "TestIsolation", path: "Tests/TestIsolation"),
+        .testTarget(name: "TanninKitTests", dependencies: ["TanninKit", "TestIsolation"], path: "Tests/TanninKitTests"),
+        .testTarget(name: "TanninAppTests", dependencies: ["TanninApp", "TanninKit", "TestIsolation"], path: "Tests/TanninAppTests"),
     ]
 )

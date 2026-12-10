@@ -2,6 +2,7 @@
 .swiftpm/
 *.xcodeproj/xcuserdata/
 DerivedData/
+*.profraw
 .DS_Store
 dist/
 site/

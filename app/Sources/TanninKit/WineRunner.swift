@@ -275,6 +275,7 @@ public struct WineRunner: Sendable {
         locked = false
 
         let reader = pipe.fileHandleForReading
+        let drain = OutputDrain()
         // Wine's "Library x.dll ... not found" lines, kept so a failed run can be told apart
         // from an engine whose files are gone (EngineIntegrity, highball#151/#153). Only those
         // lines are kept: the rest of a launch's output can run to megabytes.
@@ -295,10 +296,19 @@ public struct WineRunner: Sendable {
                 // Repeated lines are collapsed and the log is capped (LogFilter, highball#224),
                 // for the file and for the live log alike.
                 var filter = LogFilter()
+                let fd = reader.fileDescriptor
+                var chunk = [UInt8](repeating: 0, count: 65536)
                 while true {
-                    let chunk = reader.availableData
-                    if chunk.isEmpty { break }
-                    buffer.append(chunk)
+                    var waiting = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
+                    if poll(&waiting, 1, -1) < 0 {
+                        if errno == EINTR { continue }
+                        break
+                    }
+                    drain.setBusy(true)
+                    let count = read(fd, &chunk, chunk.count)
+                    if count < 0, errno == EINTR { drain.setBusy(false); continue }
+                    if count <= 0 { drain.setBusy(false); break }
+                    buffer.append(contentsOf: chunk[0..<count])
                     var out = ""
                     while let nl = buffer.firstIndex(of: 0x0A) {
                         let line = String(decoding: buffer[..<nl], as: UTF8.self)
@@ -310,12 +320,15 @@ public struct WineRunner: Sendable {
                         }
                     }
                     if !out.isEmpty { try? logHandle.write(contentsOf: Data(out.utf8)) }
+                    drain.setBusy(false)
                 }
                 var rest = filter.finish()
                 if !buffer.isEmpty { rest += filter.feed(String(decoding: buffer, as: UTF8.self)) + filter.finish() }
                 for kept in rest { onOutput?(kept) }
                 if !rest.isEmpty { try? logHandle.write(contentsOf: Data((rest.joined(separator: "\n") + "\n").utf8)) }
                 try? logHandle.close()
+                withExtendedLifetime(reader) {}
+                drain.finish()
             }
           }
         } onCancel: {
@@ -323,6 +336,7 @@ public struct WineRunner: Sendable {
             // on a wineboot/installer that ignores its parent (review #12).
             process.terminate()
         }
+        await drain.caughtUp(with: reader.fileDescriptor)
         let duration = Date().timeIntervalSince(start)
         // Footer with the exit code. Written here, not in the drain: the drain blocks on
         // availableData until every write end of the pipe closes, and wineserver outlives the
@@ -938,6 +952,29 @@ public struct WineRunner: Sendable {
         case 7600, 7601: return "win7"
         case 6000...6002: return "vista"
         default: return "build \(build)"
+        }
+    }
+}
+
+final class OutputDrain: @unchecked Sendable {
+    private static let fionread: UInt = 0x4004_667F
+    private let lock = NSLock()
+    private var busy = false
+    private var done = false
+
+    func setBusy(_ value: Bool) { lock.lock(); busy = value; lock.unlock() }
+    func finish() { lock.lock(); done = true; lock.unlock() }
+
+    private var state: (busy: Bool, done: Bool) { lock.lock(); defer { lock.unlock() }; return (busy, done) }
+
+    func caughtUp(with fd: Int32, limit: Duration = .seconds(2)) async {
+        let deadline = ContinuousClock.now + limit
+        while ContinuousClock.now < deadline {
+            if state.done { return }
+            var pending: Int32 = 0
+            let queued = ioctl(fd, Self.fionread, &pending) == 0 ? pending : 0
+            if queued == 0, !state.busy { return }
+            try? await Task.sleep(for: .milliseconds(2))
         }
     }
 }

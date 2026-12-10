@@ -802,7 +802,8 @@ extension RegressionTests {
         let platform = Process(); platform.executableURL = URL(fileURLWithPath: "/bin/sleep"); platform.arguments = ["30"]
         platform.environment = ["WINEMSYNC": "1"]; try platform.run(); defer { platform.terminate() }
         let hidden = try XCTUnwrap(ProcessTable.commandLineAndEnvironment(of: platform.processIdentifier))
-        XCTAssertNil(hidden.environment["WINEMSYNC"], "platform binaries hide their environment; adoption must treat that as unknown")
+        XCTAssertTrue(hidden.environment.isEmpty || hidden.environment["WINEMSYNC"] == "1",
+                      "the reader gives a platform binary's environment as it is, or none when the kernel hides it: \(hidden.environment)")
 
         let prefix = FileManager.default.temporaryDirectory.appending(path: "hb-nosrv-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: prefix, withIntermediateDirectories: true)

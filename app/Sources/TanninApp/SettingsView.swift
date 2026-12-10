@@ -9,17 +9,17 @@ extension EnvironmentValues {
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.updater) private var updater
-    @AppStorage("showUnsupported") private var showUnsupported = true
-    @AppStorage(AppSettings.startSteamKey) private var startSteam = true
-    @AppStorage(AppSettings.quitSteamKey) private var quitSteam = false
-    @AppStorage(AppSettings.checkUpdatesKey) private var checkUpdates = true
-    @AppStorage(AppSettings.updateGameListKey) private var updateGameList = true
-    @AppStorage(AppSettings.detailedLogsKey) private var detailedLogs = false
-    @AppStorage(IconFrame.key) private var iconFrame = true
-    @AppStorage(AppSettings.menuBarIconKey) private var menuBarIcon = false
-    @AppStorage(AppSettings.dockIconKey) private var dockIcon = true
-    @AppStorage(AppSettings.macAppsShownKey) private var macApps = true
-    @AppStorage(AppSettings.installUpdatesKey) private var installUpdates = true
+    @AppStorage("showUnsupported", store: AppDefaults.standard) private var showUnsupported = true
+    @AppStorage(AppSettings.startSteamKey, store: AppDefaults.standard) private var startSteam = true
+    @AppStorage(AppSettings.quitSteamKey, store: AppDefaults.standard) private var quitSteam = false
+    @AppStorage(AppSettings.checkUpdatesKey, store: AppDefaults.standard) private var checkUpdates = true
+    @AppStorage(AppSettings.updateGameListKey, store: AppDefaults.standard) private var updateGameList = true
+    @AppStorage(AppSettings.detailedLogsKey, store: AppDefaults.standard) private var detailedLogs = false
+    @AppStorage(IconFrame.key, store: AppDefaults.standard) private var iconFrame = true
+    @AppStorage(AppSettings.menuBarIconKey, store: AppDefaults.standard) private var menuBarIcon = false
+    @AppStorage(AppSettings.dockIconKey, store: AppDefaults.standard) private var dockIcon = true
+    @AppStorage(AppSettings.macAppsShownKey, store: AppDefaults.standard) private var macApps = true
+    @AppStorage(AppSettings.installUpdatesKey, store: AppDefaults.standard) private var installUpdates = true
     @State private var showingMacDetails = false
     @State private var startAtLogin = LoginItem.isOn(MainAppLoginItem.shared)
 
@@ -44,7 +44,7 @@ struct SettingsView: View {
                 .onChange(of: macApps) { _, _ in model.syncMacApps() }
                 .tourAnchor(.macApps)
                 Toggle(isOn: Binding(get: { startAtLogin }, set: { on in
-                    try? LoginItem.set(on, defaults: .standard, service: MainAppLoginItem.shared)
+                    try? LoginItem.set(on, defaults: AppDefaults.standard, service: MainAppLoginItem.shared)
                     startAtLogin = LoginItem.isOn(MainAppLoginItem.shared)
                 })) {
                     VStack(alignment: .leading, spacing: Space.xs) {
@@ -162,19 +162,19 @@ struct SettingsView: View {
 
     private var upscalingOn: Bool {
         let _ = model.upscalingRevision
-        return MetalFXUpscaling.isOn(defaults: .standard, supported: model.upscalingSupported)
+        return MetalFXUpscaling.isOn(defaults: AppDefaults.standard, supported: model.upscalingSupported)
     }
 
     private var upscalingStatus: String {
         let _ = model.upscalingRevision
         if !model.upscalingSupported { return T("settings.general.metalFX.unsupported") }
         if model.measuringMac { return T("settings.general.metalFX.measuring") }
-        guard let result = MetalFXUpscaling.macResult(defaults: .standard) else { return "" }
+        guard let result = MetalFXUpscaling.macResult(defaults: AppDefaults.standard) else { return "" }
         return T(result.on ? "settings.general.metalFX.result.on" : "settings.general.metalFX.result.off", String(format: "%.1f", result.milliseconds))
     }
 
     private var macDetails: MetalFXUpscaling.MacDetails? {
         let _ = model.upscalingRevision
-        return MetalFXUpscaling.macDetails(defaults: .standard)
+        return MetalFXUpscaling.macDetails(defaults: AppDefaults.standard)
     }
 }

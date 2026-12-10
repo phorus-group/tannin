@@ -26,8 +26,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let event = NSAppleEventManager.shared().currentAppleEvent
         let atLogin = event?.eventID == kAEOpenApplication
             && event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
-        let menuBarOnly = LaunchMode.menuBarOnly(launchedAsLoginItem: atLogin, relaunchMark: LaunchMode.takeRelaunchMark(.standard))
-        LoginItem.setUpOnFirstRun(defaults: .standard, service: MainAppLoginItem.shared)
+        let menuBarOnly = LaunchMode.menuBarOnly(launchedAsLoginItem: atLogin, relaunchMark: LaunchMode.takeRelaunchMark(AppDefaults.standard))
+        LoginItem.setUpOnFirstRun(defaults: AppDefaults.standard, service: MainAppLoginItem.shared)
         TanninApp.updaterDelegate.gameRunning = { [weak self] in self?.model.gameRunningForUpdate() ?? false }
         TanninApp.updaterDelegate.installing = { [weak self] in self?.model.installingUpdate = true }
         model.launched(menuBarStart: menuBarOnly)
@@ -39,7 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        AppSettings.quitsWithLastWindow(menuBarIcon: AppSettings.menuBarIcon(.standard), menuBarStart: model.menuBarStart)
+        AppSettings.quitsWithLastWindow(menuBarIcon: AppSettings.menuBarIcon(AppDefaults.standard), menuBarStart: model.menuBarStart)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
@@ -86,8 +86,8 @@ enum WindowPolicy {
         DispatchQueue.main.async {
             let open = windowOpen(closing: closing)
             let menuBarStart = AppDelegate.current?.model.menuBarStart ?? false
-            let policy = AppSettings.activationPolicy(menuBarIcon: AppSettings.menuBarIcon(.standard),
-                                                      dockSetting: AppSettings.dockIcon(.standard), mainWindowOpen: open,
+            let policy = AppSettings.activationPolicy(menuBarIcon: AppSettings.menuBarIcon(AppDefaults.standard),
+                                                      dockSetting: AppSettings.dockIcon(AppDefaults.standard), mainWindowOpen: open,
                                                       menuBarStart: menuBarStart)
             let wanted: NSApplication.ActivationPolicy = policy == .regular ? .regular : .accessory
             if NSApp.activationPolicy() != wanted { NSApp.setActivationPolicy(wanted) }
