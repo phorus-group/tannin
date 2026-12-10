@@ -215,16 +215,12 @@ source of each value, and the install recipes of the store clients. The library 
 window show from it whether a game works, has issues, fails, is not tested, or is not supported.
 [compat-data/README.md](compat-data/README.md) has the formats.
 
-The `Report a Result` button on the game page opens the game report form of this repository with the Mac, the
-engine and the game filled in. The workflow `player-reports.yml` runs every day. It adds each open
-report to `compat-data/reports/<game id>.jsonl`, copies the reports and game files that highball-db
-changed since the last copy, and opens a pull request with them. The first run after the report is
-on `main` closes its issue with a comment. A report that matches no game file stays open with the
-label `report-no-game` and gets one comment. When its reporter adds `game_id: <id>` to the issue,
-a later run adds it and removes the label. The application reads the game files, and a maintainer
-updates a game file from its reports. Each release is built from `main`, with the game files in the application
-and the whole `compat-data` folder on the release page, where the application downloads its game
-list updates.
+The `Report a Result` button on the game page opens the game report form with the Mac, the engine
+and the game filled in. Once a day `player-reports.yml` adds the open reports to
+`compat-data/reports/` and closes their issues after the change is merged. If no game file matches a
+report, the issue gets the label `report-no-game` and a comment, and adding a line `game_id: <id>` to
+the issue fixes it. A maintainer updates a game file from its reports, and each release carries the
+game files.
 
 ## Not supported
 
