@@ -158,7 +158,7 @@ final class HandoverWaitTests: XCTestCase {
         let started = Date()
         await LibraryLaunch.waitWhileRunning(markers: markers, prefix: root, poll: .milliseconds(100), tries: 3)
         XCTAssertGreaterThan(Date().timeIntervalSince(started), 0.8, "the wait ended while the handed-over program ran")
-        child.waitUntilExit()
+        if child.isRunning { child.terminate() }
     }
 }
 
