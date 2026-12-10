@@ -66,8 +66,11 @@ also to play online with friends who are on Windows.
   Spotlight and the Apps view of macOS, with the same frame as in the Dock.
 - Can keep running in the menu bar, with or without its Dock icon, with a menu to play the recent
   and installed games and to open Steam.
+- Starts at login in the menu bar, without a window or a Dock icon. A setting turns this off.
 - Shows a quick tour of its main parts once after setup, and again from the Help menu.
-- Updates itself through Sparkle.
+- Updates itself through Sparkle from the GitHub releases: it checks once a day, downloads a new
+  version in the background, waits until no game is running, installs it and opens again, in the
+  menu bar when it was there. A setting turns the install off, and the update window then asks.
 
 The application also has a command line tool, `tannin`, at `Tannin.app/Contents/Helpers/tannin`,
 for bottles, engines, recipes, the Epic and GOG libraries, and starting the library's games from a

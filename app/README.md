@@ -18,6 +18,7 @@ and starts the games. The bundle id is `app.tannin.Tannin`.
   - [Adding a game or a program](#adding-a-game-or-a-program)
   - [Settings](#settings)
   - [The menu bar icon](#the-menu-bar-icon)
+  - [Start at login and updates in the background](#start-at-login-and-updates-in-the-background)
   - [Apps in Applications](#apps-in-applications)
   - [The quick tour](#the-quick-tour)
   - [Upscaling with MetalFX](#upscaling-with-metalfx)
@@ -147,6 +148,7 @@ opens From a File with that file.
 | General | Quit Steam when Tannin quits | Closes Steam when Tannin quits. Off by default |
 | General | Show a Tannin frame on Windows program icons | Sets `TANNIN_ICON_FRAME` for the Windows programs Tannin starts, which draws a Tannin frame around their Dock icon, and draws the same frame on the icons of the apps in Applications. On by default |
 | General | Keep games and Steam in Applications | Keeps an app in Applications for each installed game and for Steam, unless the game's or Steam's own switch is off. On by default |
+| General | Start Tannin at login | Registers Tannin as a login item with `SMAppService.mainApp`. At the first start the item is registered, and the switch removes it and registers it again. On by default |
 | General | Show Tannin in the menu bar | Shows the Tannin icon in the menu bar, and keeps Tannin running when its window closes. Off by default |
 | General | Show Tannin in the Dock | Off, Tannin has no Dock icon while it has no window open. Only with the menu bar icon on. On by default |
 | General | Upscale games with MetalFX | Starts a game on DXMT at the logical size of the screen and upscales it to the window's size with MetalFX, unless the game's own switch or calibration says otherwise. On by default when the Mac's graphics support MetalFX, then set by the measurement of this Mac |
@@ -154,6 +156,7 @@ opens From a File with that file.
 | Engine | Reinstall Engine | Opens the setup window at the checks page |
 | Engine | View Source Code | Opens the releases page, where each engine has its source |
 | Updates | Check for Tannin updates automatically | Lets Sparkle look for a new Tannin once a day. On by default |
+| Updates | Install updates automatically | Sets Sparkle's `SUAutomaticallyUpdate`. Sparkle downloads a new version in the background, and Tannin installs it and opens again when no game runs. Off, Sparkle's update window asks. Only with Check for Tannin updates automatically on. On by default |
 | Updates | Update the compatibility list every day | Downloads the `compat-data` archive of the latest release into `compat-data` of the Tannin folder when the last download is a day old, checked every 3 seconds while Tannin runs and when the switch turns on, and an hour after a failed try. The library reads the games from it. On by default |
 | Advanced | Write detailed engine logs | Starts Windows programs with `WINEDEBUG=warn+all,fixme+all,+loaddll,+seh` in place of `fixme-all`. Off by default |
 | Advanced | Show Logs in Finder | Opens the logs folder |
@@ -184,6 +187,24 @@ Open Tannin, Settings and Quit Tannin. Closing the main window keeps Tannin runn
 Tannin in the Dock off, Tannin uses the accessory activation policy while no window is open, so it
 has no Dock icon and is not in the app switcher, and the regular policy while a window is open, so
 the window has the menu bar and the app switcher.
+
+### Start at login and updates in the background
+
+A start at login, which Tannin reads from the `keyAELaunchedAsLogInItem` flag of the launch event,
+opens Tannin in the menu bar only. It has no window and no Dock icon, does not start Steam, and has
+the menu bar icon even with Show Tannin in the menu bar off. Open Tannin in the icon's menu, Finder
+and Launchpad show the window and the Dock icon. Closing the window then
+leaves Tannin in the menu bar, without a Dock icon.
+
+Sparkle checks the feed once a day, also while Tannin only has its menu bar icon. With Install
+updates automatically on, it downloads the new version and hands the install to Tannin, which
+installs it when no game runs: no game started from Tannin, no game starting, no bottle moving to a
+new engine, and no process of a bottle working in a `steamapps/common` folder. While one runs,
+Tannin looks again every 10 seconds. When Tannin had no window open, the new version opens in the
+menu bar only again. An install chosen in Sparkle's update window waits for the game the same way
+before Tannin relaunches. Sparkle checks the EdDSA signature of the download as for every update. A
+new engine that comes with the update waits for Install Now in the library, and the bottles then
+move to it as in [The library](#the-library).
 
 ### Apps in Applications
 
