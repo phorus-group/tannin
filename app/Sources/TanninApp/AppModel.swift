@@ -158,6 +158,7 @@ final class AppModel {
     private var startTimes: [Int: Date] = [:]
     private var launchFacts: [Int: (renderer: String, engine: String)] = [:]
     private var playAttempts: [Int: UUID] = [:]
+    @ObservationIgnored private var checkingEngines: Set<String> = []
     private var calibrationStops: Set<Int> = []
     private var measuredGames: [Int: Bool] = [:]
     private var calibrationRestarts: Set<String> = []
@@ -473,7 +474,22 @@ final class AppModel {
     }
 
     func engine(for bottle: Bottle) -> InstalledEngine? {
-        (try? EngineStore(paths: paths).engine(bottle.settings.engineID)) ?? engine
+        let id = bottle.settings.engineID
+        if (setupDefaults.stringArray(forKey: Self.blockedEnginesKey) ?? []).contains(id) { return nil }
+        if (setupDefaults.stringArray(forKey: Self.pendingEnginesKey) ?? []).contains(id) {
+            checkPendingEngine(id)
+            return nil
+        }
+        return (try? EngineStore(paths: paths).engine(id)) ?? engine
+    }
+
+    private func checkPendingEngine(_ id: String) {
+        guard !checkingEngines.contains(id), let installed = try? EngineStore(paths: paths).engine(id), installed.isComplete else { return }
+        checkingEngines.insert(id)
+        Task {
+            await finishEngineUpdate(installed)
+            checkingEngines.remove(id)
+        }
     }
 
     struct Checks {

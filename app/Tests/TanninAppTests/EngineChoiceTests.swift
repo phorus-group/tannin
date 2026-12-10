@@ -153,3 +153,35 @@ final class EngineRestartTests: XCTestCase {
         XCTAssertEqual(try Bottle.load(home.bottle.url).settings.engineID, "x64-r13")
     }
 }
+
+final class EngineLaunchCheckTests: XCTestCase {
+    @MainActor
+    func testABottleOnAPendingOrBlockedEngineDoesNotLaunchUntilTheEngineIsChecked() async throws {
+        let home = try TestSteamHome(engineID: "x64-r23")
+        defer { home.tearDown() }
+        try home.installEngine("x64-r23")
+        try home.install(appid: 620)
+        let suite = "tannin-launch-check-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let model = home.model()
+        model.setupDefaults = defaults
+        model.reloadLibrary()
+        let bottle = try Bottle.load(home.bottle.url)
+        let game = try XCTUnwrap(model.game(620))
+
+        defaults.set(["x64-r23"], forKey: AppModel.blockedEnginesKey)
+        XCTAssertNil(model.engine(for: bottle), "a blocked engine is not used")
+        XCTAssertNil(model.play(game, withFriends: false))
+        XCTAssertNil(model.startingGame)
+
+        defaults.removeObject(forKey: AppModel.blockedEnginesKey)
+        defaults.set(["x64-r23"], forKey: AppModel.pendingEnginesKey)
+        XCTAssertNil(model.engine(for: bottle), "a pending engine is not used before its check")
+        XCTAssertNil(model.run(bottle.driveC.appending(path: "testgame.exe"), in: bottle))
+        for _ in 0..<100 where (defaults.stringArray(forKey: AppModel.pendingEnginesKey) ?? []).contains("x64-r23") {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTAssertEqual(model.engine(for: bottle)?.id, "x64-r23", "the engine is used once its check passed")
+    }
+}
