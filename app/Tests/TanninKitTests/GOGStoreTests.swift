@@ -763,4 +763,14 @@ final class GOGStoreTests: XCTestCase {
         try Data("not json".utf8).write(to: home.appending(path: "library-cache.json"))
         XCTAssertEqual(GOGStore.lastSeenOwnedGames(home: home), [], "a damaged cache lists nothing rather than failing")
     }
+
+    func testACoveredPinFollowsItsProgramThroughAnEnvironmentRename() throws {
+        var f = try swapFixture()
+        f.bottle.settings.name = "Games 2"
+        f.bottle = Bottle(url: URL(fileURLWithPath: "/tmp/hb-gog-tests/bottles/Games 2"), settings: f.bottle.settings)
+        let installs = ["Games 2": [GOGStore.InstalledGame(id: f.game.id, title: f.game.title, folder: f.bottle.driveC.appending(path: "GOG Games/Ghostrunner"),
+                                                           buildID: nil, clientID: nil, dlcIDs: [], tasks: f.game.tasks)]]
+        XCTAssertEqual(LibraryIndex.gogCoveredPins(bottles: [f.bottle], gogInstalledByBottle: installs).filter(\.tilePlaysIt).map(\.pinItemID),
+                       ["pin:Games 2:\(f.main.id.uuidString)"], "hiding still follows the program")
+    }
 }

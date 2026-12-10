@@ -130,3 +130,31 @@ final class LibraryTests: XCTestCase {
         XCTAssertNil(store.launchArguments()["steam:1174180"])
     }
 }
+
+final class LibraryStoreDisplayTests: XCTestCase {
+    func testDisplayChoiceRoundTripsAndPruneKeepsOtherMaps() throws {
+        let tmp = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        let store = LibraryStore(paths: TanninPaths(home: tmp))
+        store.setDisplay("U", for: "steam:1")
+        XCTAssertEqual(store.displayChoices(), ["steam:1": "U"])
+        store.setDisplay(nil, for: "steam:1")
+        XCTAssertEqual(store.displayChoices(), [:])
+
+        store.setDisplay("U", for: "steam:1")
+        store.setDisplay("V", for: "steam:2")
+        store.setLaunchArguments(["-w"], for: "steam:1")
+        store.prune(validIDs: ["steam:1"])
+        XCTAssertEqual(store.displayChoices(), ["steam:1": "U"])
+        XCTAssertEqual(store.launchArguments(), ["steam:1": ["-w"]])
+        store.prune(validIDs: [])
+        XCTAssertEqual(store.displayChoices(), [:])
+    }
+}
+
+final class DllOverridesIgnoredTests: XCTestCase {
+    func testDllOverridesIgnoredNamesTheBadEntries() {
+        XCTAssertEqual(WineRunner.dllOverridesIgnored("d3d9=n,b;version;winmm=x;  ;dxgi=b"), ["version", "winmm=x"])
+        XCTAssertEqual(WineRunner.dllOverridesIgnored(""), [])
+    }
+}
