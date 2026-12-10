@@ -26,10 +26,14 @@ SDK_VERSION=$(xcrun --show-sdk-version)
 ARCHS=(--arch arm64 --arch x86_64)
 swift build -c "$CONFIG" "${ARCHS[@]}" --product TanninApp \
   -Xlinker -platform_version -Xlinker macos -Xlinker 27.0 -Xlinker "$SDK_VERSION"
+swift build -c "$CONFIG" "${ARCHS[@]}" --product tannin
 APP=dist/Tannin.app
-rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
+rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks" "$APP/Contents/Helpers"
 BIN_DIR=$(swift build -c "$CONFIG" "${ARCHS[@]}" --show-bin-path)
 cp "$BIN_DIR/TanninApp" "$APP/Contents/MacOS/Tannin"
+# The command line tool, for frontends such as ES-DE. Not in Contents/MacOS, where tannin and
+# Tannin are one file on a case-insensitive disk.
+cp "$BIN_DIR/tannin" "$APP/Contents/Helpers/tannin"
 [ "$(lipo -archs "$APP/Contents/MacOS/Tannin")" = "x86_64 arm64" ] || { echo "error: Tannin is not universal: $(lipo -archs "$APP/Contents/MacOS/Tannin")" >&2; exit 1; }
 # A release that records an SDK older than 26 looks like a different app on macOS 26 and later.
 LINKED_SDK=$(otool -l "$APP/Contents/MacOS/Tannin" | awk '/LC_BUILD_VERSION/{f=1} f && $1=="sdk"{print $2; exit}')
@@ -118,7 +122,17 @@ elif [ -n "${ENGINE_ARCHIVE:-}" ]; then
   name="$(basename "$archive" .tar.xz)"
   write_engine_manifest "file://$archive" "$sha" "${name#tannin-engine-x86_64-}"
 else
-  cp spike/engine-manifest.json "$APP/Contents/Resources/engine-manifest.json"
+  newest=$(ls ../engine-build/build/dist/tannin-engine-x86_64-*.tar.xz 2>/dev/null | sort -V | tail -1)
+  if [ -n "$newest" ]; then
+    archive="$(cd "$(dirname "$newest")" && pwd)/$(basename "$newest")"
+    echo "engine: $archive, the newest in ../engine-build/build/dist"
+    write_engine_manifest "file://$archive" "$(shasum -a 256 "$archive" | cut -d' ' -f1)" "$(basename "$archive" .tar.xz | sed 's/^tannin-engine-x86_64-//')"
+  elif [ "$CONFIG" = release ]; then
+    echo "error: a release build needs ENGINE_URL and ENGINE_SHA256, ENGINE_ARCHIVE, or an engine built in ../engine-build/build/dist" >&2; exit 1
+  else
+    echo "note: no engine given and none built in ../engine-build/build/dist; this debug app installs no engine in setup"
+    cp spike/engine-manifest.json "$APP/Contents/Resources/engine-manifest.json"
+  fi
 fi
 engine_sha="$(jq -r '.components.wine.sha256' "$APP/Contents/Resources/engine-manifest.json")"
 if [ "${GITHUB_EVENT_NAME:-}" = release ] && ! [[ "$engine_sha" =~ ^[0-9a-f]{64}$ && "$engine_sha" =~ [1-9a-f] ]]; then
@@ -234,6 +248,7 @@ if [ -n "$IDENTITY" ]; then
   codesign --force --options runtime --timestamp -s "$IDENTITY" "$APP/Contents/Frameworks/Sparkle.framework"
   # Bundled command-line tools are Mach-O executables too: notarization rejects them unsigned
   # (cabextract, 2026-09-14: "not signed with a valid Developer ID", no hardened runtime).
+  codesign --force --options runtime --timestamp -s "$IDENTITY" "$APP/Contents/Helpers/tannin"
   for tool in "$APP"/Contents/Resources/tools/*; do
     case "$tool" in *.LICENSE|*/lipo) ;; *) codesign --force --options runtime --timestamp -s "$IDENTITY" "$tool" ;; esac
   done

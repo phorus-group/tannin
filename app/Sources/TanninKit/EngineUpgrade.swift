@@ -2,6 +2,11 @@ import Foundation
 
 public enum EngineUpgrade {
     public static func isNewer(_ id: String, than other: String) -> Bool {
+        let calendar = #"^([a-z0-9]+)-(\d{4}\.\d+\.\d+)$"#
+        if id.range(of: calendar, options: .regularExpression) != nil, other.range(of: calendar, options: .regularExpression) != nil {
+            let a = id.split(separator: "-"), b = other.split(separator: "-")
+            return a[0] == b[0] && a[1].compare(b[1], options: .numeric) == .orderedDescending
+        }
         guard let line = EngineManifest.line(of: id), line == EngineManifest.line(of: other),
               let new = EngineManifest.revision(of: id), let old = EngineManifest.revision(of: other) else { return false }
         return new > old

@@ -14,7 +14,7 @@
 # installer refused to install on those engines (highball-db#272; fixed by 0016 in r15). The gate
 # passed on r12 for two weeks because the probe made no display call. Now it does.
 #
-# The probe runs on the newest x64-crossover26.3 manifest under spike/engines: the engine is
+# The probe runs on the engine manifest of dist/Tannin.app, the engine the app ships: the engine is
 # installed when it is missing, in a throwaway environment named after it, so what is probed is
 # what ships, not whatever environment happens to exist. The probe source is spike/lasterr/
 # lasterr.c; it is built here with mingw when the binary is missing.
@@ -29,11 +29,9 @@ if [ ! -x "$PROBE" ] && [ ! -f "$PROBE" ]; then
   command -v x86_64-w64-mingw32-gcc >/dev/null || { echo "engine-probe: no mingw to build $PROBE"; exit 3; }
   x86_64-w64-mingw32-gcc -O1 -o "$PROBE" spike/lasterr/lasterr.c || { echo "engine-probe: build of $PROBE failed"; exit 1; }
 fi
-# The newest Wine 11 manifest this build ships.
-manifest=$(for f in spike/engines/x64-crossover26.3-r*.json; do n=${f##*-r}; printf '%s\t%s\n' "${n%.json}" "$f"; done | sort -n | tail -1 | cut -f2)
+manifest=dist/Tannin.app/Contents/Resources/engine-manifest.json
+[ -f "$manifest" ] || { echo "engine-probe: no $manifest; build the app with Scripts/make-app.sh first"; exit 1; }
 engine_id=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['id'])" "$manifest")
-rev=${engine_id##*-r}
-[ "$rev" -ge 11 ] 2>/dev/null || { echo "engine-probe: $engine_id predates patch 0011 (lasterr not applicable)"; exit 3; }
 if ! $HB engine list 2>/dev/null | cut -f1 | grep -qx "$engine_id"; then
   echo "engine-probe: installing $engine_id from $manifest"
   $HB engine install "$manifest" > "$OUT/install.txt" 2>&1 || { tail -3 "$OUT/install.txt"; echo "engine-probe: could not install $engine_id"; exit 3; }
@@ -41,7 +39,7 @@ fi
 bottle="probe-$engine_id"
 # One probe environment per shipped revision; the ones for earlier revisions go.
 while IFS=$'\t' read -r name rest; do
-  case "$name" in probe-x64-crossover26.3-r*) [ "$name" = "$bottle" ] || $HB bottle delete "$name" >/dev/null 2>&1 ;; esac
+  case "$name" in probe-x64-*) [ "$name" = "$bottle" ] || $HB bottle delete "$name" >/dev/null 2>&1 ;; esac
 done < <($HB bottle list 2>/dev/null)
 if ! $HB bottle list 2>/dev/null | cut -f1 | grep -qx "$bottle"; then
   echo "engine-probe: creating $bottle (the Windows setup takes about 90 s)"

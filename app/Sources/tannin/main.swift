@@ -39,7 +39,7 @@ struct Engine: AsyncParsableCommand {
     struct List: AsyncParsableCommand {
         func run() async throws {
             let engines = try EngineStore().installedEngines()
-            if engines.isEmpty { print("No engines installed — try: tannin engine install spike/engine-manifest.json"); return }
+            if engines.isEmpty { print("No engines installed. The Tannin app installs its engine in setup, or run: tannin engine install <engine manifest .json>"); return }
             for e in engines {
                 let v = (try? e.wineVersion()) ?? "?"
                 let renderers = TanninKit.Renderer.allCases.compactMap { r -> String? in

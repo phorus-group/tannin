@@ -3,14 +3,16 @@
 #
 # Required: upgrade-smoke (an existing home stays visible after an update), firstrun-smoke (an empty
 # home installs the engine and shows the window), launch-window-smoke (the main window comes back
-# after a relaunch). Advisory, recorded but never blocking until their false-fail rate is zero:
+# after a relaunch), engine-probe-smoke (the engine this build ships keeps its Wine patches). Advisory, recorded but never blocking until their false-fail rate is zero:
 # game-smoke (the Sims capture, the CS:GO one-in-six escape) and, with --with-render, render-smoke
 # (a long benchmark run, worth it when the engine or a renderer changed).
 #
-# Needs the screen unlocked: the smokes launch the app and look at its windows.
-# Usage: Scripts/gate.sh [--with-render]
+# Needs the screen unlocked: the smokes launch the app and look at its windows. Builds the release
+# app, so SPARKLE_PUBLIC_KEY, the public key of the update feed, must be set.
+# Usage: SPARKLE_PUBLIC_KEY=<key> Scripts/gate.sh [--with-render]
 set -uo pipefail
 cd "$(dirname "$0")/.."
+[ -n "${SPARKLE_PUBLIC_KEY:-}" ] || { echo "gate: set SPARKLE_PUBLIC_KEY; the gate builds the release app (nothing was tested)" >&2; exit 2; }
 OUT=private/gate; mkdir -p "$OUT"
 WITH_RENDER=0; [ "${1:-}" = "--with-render" ] && WITH_RENDER=1
 # This Mac's display sleeps after two minutes idle and the session locks with it; every smoke
@@ -24,7 +26,7 @@ git diff-index --quiet HEAD -- || echo "note: tracked files modified, so this re
 # screen check "fails" (2026-09-08, gate run 5): say so and stop instead of recording a regression.
 if Scripts/winlist 2>/dev/null | grep -qE "loginwindow[[:space:]]+\|\|[[:space:]]+0,0 [0-9]+x[0-9]+[[:space:]]+layer=20[0-9]{2}[[:space:]]+on=true"; then   # the lock screen: full size, layer 2000-2099, fields tab separated
   echo "gate: the screen is locked; unlock it and run again (nothing was tested)" >&2
-  python3 -c "import json,time;json.dump({'passed':False,'locked':True,'epoch':int(time.time()),'date':time.strftime('%Y-%m-%d'),'commit':'$COMMIT','required':['unit','upgrade','firstrun','launch-window'],'checks':{}},open('$OUT/latest.json','w'),indent=2)"
+  python3 -c "import json,time;json.dump({'passed':False,'locked':True,'epoch':int(time.time()),'date':time.strftime('%Y-%m-%d'),'commit':'$COMMIT','required':['unit','upgrade','firstrun','launch-window','engine-probe'],'checks':{}},open('$OUT/latest.json','w'),indent=2)"
   exit 3
 fi
 # A Tannin already open (the installed one, say) makes every copy the smokes launch start with
@@ -67,14 +69,14 @@ run env-invariant Scripts/env-invariant-smoke.sh
 [ $WITH_RENDER = 1 ] && run render Scripts/render-smoke.sh
 
 passed=true
-for n in unit upgrade firstrun launch-window; do [ "${R[$n]}" = pass ] || passed=false; done
+for n in unit upgrade firstrun launch-window engine-probe; do [ "${R[$n]}" = pass ] || passed=false; done
 json="{"
 for n in ${(k)R}; do json+="\"$n\":{\"result\":\"${R[$n]}\",\"seconds\":${T[$n]}},"; done
 json="${json%,}}"
 TANNIN_JSON="$json" TANNIN_COMMIT="$COMMIT" TANNIN_PASSED="$passed" python3 - "$OUT/latest.json" <<'PY'
 import json, os, sys, time
 json.dump({"passed": os.environ['TANNIN_PASSED'] == 'true', "epoch": int(time.time()), "date": time.strftime('%Y-%m-%d'),
-           "commit": os.environ['TANNIN_COMMIT'], "required": ["unit", "upgrade", "firstrun", "launch-window"],
+           "commit": os.environ['TANNIN_COMMIT'], "required": ["unit", "upgrade", "firstrun", "launch-window", "engine-probe"],
            "checks": json.loads(os.environ['TANNIN_JSON'])}, open(sys.argv[1], 'w'), indent=2)
 PY
 if [ $passed = true ]; then echo "GATE PASSED for ${COMMIT:0:7} ($OUT/latest.json)"; else echo "GATE FAILED for ${COMMIT:0:7}: see $OUT/*.log"; exit 1; fi
