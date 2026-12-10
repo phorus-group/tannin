@@ -161,3 +161,27 @@ final class HandoverWaitTests: XCTestCase {
         child.waitUntilExit()
     }
 }
+
+final class SteamBottleCopyTests: XCTestCase {
+    func testASteamGameReadyInTheSteamBottleCountsWhateverRowTheLibraryShows() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "steam-copy-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let paths = TanninPaths(home: root)
+        func bottle(_ name: String, installed: Bool) throws -> Bottle {
+            let b = Bottle(url: paths.bottle(name), settings: BottleSettings(name: name, engineID: "testengine"))
+            let steam = b.driveC.appending(path: "Program Files (x86)/Steam")
+            try FileManager.default.createDirectory(at: steam.appending(path: "steamapps/common/testgame"), withIntermediateDirectories: true)
+            try Data().write(to: steam.appending(path: "steam.exe"))
+            if installed {
+                try "\"AppState\"\n{\n\t\"appid\"\t\t\"620\"\n\t\"name\"\t\t\"testgame\"\n\t\"StateFlags\"\t\t\"4\"\n\t\"installdir\"\t\t\"testgame\"\n}\n"
+                    .write(to: steam.appending(path: "steamapps/appmanifest_620.acf"), atomically: true, encoding: .utf8)
+            }
+            try b.save()
+            return b
+        }
+        let steam = try bottle("Steam", installed: true)
+        let games = try bottle("Games", installed: true)
+        XCTAssertTrue(LibraryIndex.appPlaysSteam(appid: 620, bottles: [games, steam]))
+        XCTAssertFalse(LibraryIndex.appPlaysSteam(appid: 620, bottles: [games]))
+    }
+}

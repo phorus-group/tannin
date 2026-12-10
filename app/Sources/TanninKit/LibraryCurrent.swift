@@ -46,4 +46,9 @@ extension LibraryIndex {
     public static func appPlays(_ item: LibraryItem) -> Bool {
         item.steamAppID == nil || (item.bottleName == steamBottleName && item.installed)
     }
+
+    public static func appPlaysSteam(appid: Int, bottles: [Bottle]) -> Bool {
+        guard let steam = bottles.first(where: { $0.settings.name == steamBottleName }) else { return false }
+        return SteamLibrary.games(in: steam).contains { $0.appid == appid && $0.isFullyInstalled }
+    }
 }
