@@ -44,10 +44,8 @@ public struct Verifier {
     public func run(game: SteamGame, renderer: Renderer, runSeconds: Int = 90, gameEnvironment: [String: String] = [:], log: (@Sendable (String) -> Void)? = nil) async throws -> VerifyOutcome {
         // Wine processes show Windows-style command lines (backslashes); cover both separators.
         let markers = ["steamapps/common/\(game.installdir)/", "steamapps\\common\\\(game.installdir)\\"]
-        func gameAlive() -> Bool {
-            guard let ps = try? Shell.capture("/bin/ps", ["axww"]) else { return false }
-            return markers.contains { ps.contains($0) }
-        }
+        let prefix = bottle.url
+        func gameAlive() -> Bool { Self.gameRunning(markers: markers, prefix: prefix) }
         // Keep the display awake for the whole observation (screenshots of a sleeping display are black).
         let caffeinate = Process()
         caffeinate.executableURL = URL(fileURLWithPath: "/usr/bin/caffeinate")
@@ -88,7 +86,19 @@ public struct Verifier {
         let survived = gameAlive()
         // Tear down.
         try? WineRunner(paths: paths, engine: engine, bottle: bottle).kill()
-        let launchLog = (try? await launch.value)?.log.path ?? ""
+        let launchLog = await withTaskGroup(of: String?.self) { group in
+            group.addTask {
+                switch await launch.result {
+                case .success(let result): return result.log.path
+                case .failure(let error): return "launch failed: \(error)"
+                }
+            }
+            group.addTask { try? await Task.sleep(for: .seconds(30)); return nil }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            launch.cancel()
+            return first ?? "launch did not end within 30 s of the teardown"
+        }
         let served = Self.servedImplementation(logsDirectory: bottle.driveC.appending(path: "tannin/logs"), since: runStart)
         // Every renderer but wined3d routes Direct3D 9 through the d9vk overlay, so "dxvk" under a
         // dxmt run is still an overlay; only Wine's own implementation means the ask was ignored.
@@ -141,6 +151,10 @@ public struct Verifier {
     }
 
     /// Mean luminance of the main display, 0…1. Requires Screen Recording permission and an awake display.
+    public static func gameRunning(markers: [String], prefix: URL) -> Bool {
+        !SessionWatch.pids(ofPrefix: prefix, markers: markers).isEmpty
+    }
+
     public static func verdict(started: Bool, survived: Bool, alive: Int, runSeconds: Int, luminances: [Double]) -> VerifyOutcome.Verdict {
         let meanLum = luminances.isEmpty ? 0 : luminances.reduce(0, +) / Double(luminances.count)
         if !started { return .neverStarted }

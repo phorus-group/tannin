@@ -1783,3 +1783,24 @@ final class VerifierVerdictTests: XCTestCase {
         XCTAssertEqual(Verifier.verdict(started: false, survived: false, alive: 0, runSeconds: 90, luminances: []), .neverStarted)
     }
 }
+
+final class VerifierScopeTests: XCTestCase {
+    func testAGameRunningInAnotherBottleDoesNotCountForThisOne() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: ".build/verifier-scope-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let here = root.appending(path: "here"), other = root.appending(path: "other")
+        for dir in [here, other] { try FileManager.default.createDirectory(at: dir.appending(path: "drive_c"), withIntermediateDirectories: true) }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = ["-c", "sleep 30; true", "C:\\steamapps\\common\\testgame\\game.exe"]
+        process.environment = ["WINEPREFIX": other.path]
+        process.currentDirectoryURL = other.appending(path: "drive_c")
+        try process.run()
+        defer { process.terminate(); process.waitUntilExit() }
+        Thread.sleep(forTimeInterval: 0.2)
+        let markers = ["steamapps\\common\\testgame\\"]
+        XCTAssertFalse(Verifier.gameRunning(markers: markers, prefix: here))
+        XCTAssertTrue(Verifier.gameRunning(markers: markers, prefix: other))
+    }
+}
