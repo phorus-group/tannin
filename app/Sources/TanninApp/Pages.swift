@@ -28,6 +28,16 @@ struct GamePage: View {
                     if model.steamOpenWaitPage == .game(appid) {
                         Banner(.warning, title: T("steam.open.wait"))
                     }
+                    if !fromStore, let crashed = model.crashedGame, crashed.appid == appid {
+                        Banner(.error, title: T("game.crashed.title", game.name),
+                               message: crashed.ranFor >= 1 ? T("game.crashed.body", AppModel.duration(crashed.ranFor)) : T("game.crashed.notStarted")) {
+                            Button(T("game.crashed.log")) { model.openLog(model.steamBottle?.name ?? AppModel.steamBottleName, title: game.name) }
+                                .buttonStyle(SecondaryButtonStyle())
+                            if model.canPlay(game) {
+                                Button(T("game.crashed.again")) { model.play(game, withFriends: false) }.buttonStyle(SecondaryButtonStyle())
+                            }
+                        }
+                    }
                     if game.compat == .notSupported {
                         notSupported(game)
                     } else {
@@ -137,6 +147,9 @@ struct GamePage: View {
                     Text(T("game.compat.untested")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
                 }
                 Button(T("game.compat.report")) { model.reportResult(game) }.buttonStyle(SecondaryButtonStyle())
+            }
+            if let line = AppModel.lastTestLine(model.entry(game.appid)) {
+                Text(line).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
             }
             Divider().overlay(Palette.separator.color)
             SectionTitle(text: T("game.anticheat.title"))
@@ -417,8 +430,8 @@ struct SteamPage: View {
                     Spacer()
                     if model.steamBottle == nil {
                         Button(T("steam.install")) { model.setupPage = .steamOffer; model.showSetup = true }.buttonStyle(PrimaryButtonStyle())
-                    } else {
-                        if model.steamRunning { Button(T("steam.quit")) { model.stopSteam() }.buttonStyle(SecondaryButtonStyle()) }
+                    } else if !model.steamRepairing {
+                        if model.steamRunning && !model.steamBroken { Button(T("steam.quit")) { model.stopSteam() }.buttonStyle(SecondaryButtonStyle()) }
                         Button(T("steam.open")) { model.openSteam() }.buttonStyle(PrimaryButtonStyle())
                     }
                 }
@@ -429,6 +442,17 @@ struct SteamPage: View {
                 if model.steamBottle == nil {
                     if !T("steam.missing.body").isEmpty { Text(T("steam.missing.body")).font(TypeStyle.body) }
                 } else {
+                    if model.steamBroken && !model.steamRepairing {
+                        Banner(.error, title: T("steam.broken.title"), message: T("steam.broken.body").isEmpty ? nil : T("steam.broken.body")) {
+                            Button(T("steam.repair")) { model.repairSteam() }.buttonStyle(SecondaryButtonStyle())
+                        }
+                    }
+                    if model.steamRepairing {
+                        Card {
+                            SectionTitle(text: T("steam.repairing"))
+                            SteamSteps()
+                        }
+                    }
                     if model.macSteamOpen {
                         Banner(.warning, title: T("macSteam.warning")) {
                             Button(T("macSteam.quit")) { model.quitMacSteam() }.buttonStyle(SecondaryButtonStyle())
@@ -450,7 +474,7 @@ struct SteamPage: View {
                                 Text(T("steam.repair.hint")).font(TypeStyle.body).foregroundStyle(Palette.textSecondary.color)
                             }
                             Spacer(minLength: 0)
-                            Button(T("steam.repair")) { model.repairSteam() }.buttonStyle(SecondaryButtonStyle())
+                            Button(T("steam.repair")) { model.repairSteam() }.buttonStyle(SecondaryButtonStyle()).disabled(model.steamRepairing)
                         }
                     }
                 }

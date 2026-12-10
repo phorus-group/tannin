@@ -54,4 +54,31 @@ public enum EngineUpgrade {
         try current.save()
         return current
     }
+
+    public static func blockedFile(in engine: InstalledEngine) -> URL? {
+        let fm = FileManager.default
+        guard let files = fm.enumerator(at: engine.root, includingPropertiesForKeys: [.isRegularFileKey]) else { return nil }
+        for case let file as URL in files {
+            let ext = file.pathExtension
+            guard ext == "so" || ext == "dylib" || ext.isEmpty,
+                  (try? file.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true,
+                  getxattr(file.path, "com.apple.quarantine", nil, 0, 0, XATTR_NOFOLLOW) >= 0 else { continue }
+            return file
+        }
+        return refusedLaunch(of: engine.root.appending(path: "engine/bin/wineserver"))
+    }
+
+    static func refusedLaunch(of binary: URL) -> URL? {
+        guard FileManager.default.isExecutableFile(atPath: binary.path) else { return nil }
+        let process = Process()
+        process.executableURL = binary
+        process.arguments = ["--version"]
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        do { try process.run() } catch { return binary }
+        let deadline = Date().addingTimeInterval(10)
+        while process.isRunning, Date() < deadline { usleep(50_000) }
+        if process.isRunning { process.terminate(); return nil }
+        return process.terminationReason == .uncaughtSignal && process.terminationStatus == SIGKILL ? binary : nil
+    }
 }

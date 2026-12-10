@@ -57,7 +57,6 @@ let shots: [Shot] = [
     s("game.issues", "Adding and starting a game", "Game page, runs with problems", main) { GameScreen(game: Sample.game("tidepool"), state: .issues) },
     s("game.untested", "Adding and starting a game", "Game page, not tested", main) { GameScreen(game: Sample.game("cs2"), state: .untested) },
 
-    s("game.notSupported.other", "A game that cannot run", "Kernel-level anti-cheat, other ways known", main) { GameScreen(game: Sample.game("rust"), state: .notSupported) },
     s("game.notSupported.none", "A game that cannot run", "Kernel-level anti-cheat, no other way known", main) { GameScreen(game: Sample.game("helldivers"), state: .notSupported) },
     s("game.fails", "A game that cannot run", "Did not run in the last test", main) { GameScreen(game: Sample.game("moss"), state: .fails) },
 
@@ -79,7 +78,6 @@ let shots: [Shot] = [
     s("steam.missing", "Steam", "Steam not installed", main) { SteamScreen(state: .missing) },
     s("steam.broken", "Steam", "Steam window black", main) { SteamScreen(state: .broken) },
     s("steam.repairing", "Steam", "Repairing Steam", main) { SteamScreen(state: .repairing) },
-    s("steam.untestedVersion", "Steam", "Steam version not tested yet", main) { SteamScreen(state: .untestedVersion) },
     s("steam.macSteam", "Steam", "Mac Steam app open", main) { SteamScreen(state: .macSteam) },
 
     s("bottles.list", "Managing bottles", "Bottles", main) { BottlesScreen(state: .list) },

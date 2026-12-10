@@ -7,8 +7,8 @@ tokens of `tokens.md`.
 
 The games, results, dates and sizes in the prototype are sample data. Lantern Rift, Harbor
 Kitchen, Tidepool Tactics, Night Courier, Moss and Iron and Quiet Peaks are invented. Rust,
-HELLDIVERS 2 and Counter-Strike 2 are shown with the anti-cheat facts of `docs/anti-cheat.md`
-and with no test result.
+HELLDIVERS 2 and Counter-Strike 2 are shown with the anti-cheat facts of
+`docs/conventions/03-anti-cheat.md` and with no test result.
 
 ## Information architecture
 
@@ -37,8 +37,8 @@ Applications      an app for each installed game and for Steam, in ~/Application
 The sidebar has one level and keeps actions away from the bottom. Tannin keeps the last page and
 the window frame between starts. [Apple HIG on sidebars](https://developer.apple.com/design/human-interface-guidelines/sidebars)
 
-Steam is the one store in this version, from milestone 4 of `docs/implementation-plan.md`. A new
-store client gets a row under Stores with the same page shape.
+Steam is the one store in the app's window. A new store client gets a row under Stores with the
+same page shape.
 
 ## Window sizes
 
@@ -61,7 +61,7 @@ a disk image background the same in dark mode, which was not checked.
 ## First open guide
 
 `install.openAnyway`. The same steps as a page of the release notes and of the README section
-"Installing" of `docs/implementation-plan.md`. Keys `openAnyway.*`. The steps are numbered
+"Installing". Keys `openAnyway.*`. The steps are numbered
 because their order matters. The last line, `openAnyway.managed`, is the warning banner for work
 Macs.
 
@@ -153,12 +153,11 @@ Multiplayer on the left, Details on the right.
 | `game.starting` | Spinner with `game.starting` and `game.starting.detail` | Same |
 | `game.running` | Stop, `game.running`, More, and `game.stop.hint` | Multiplayer shows `game.online.solo` and no buttons |
 | `game.withFriends` | Stop, `game.running.friends`, More, and `game.stop.hint` | Multiplayer shows `game.online.running`, Open Friends List and `game.online.stuck` |
-| `game.crashed` | Play, More, and the error banner `game.crashed.*` with Show Log and Play Again above the cards | Same |
+| `game.crashed` | Play, More, and the error banner `game.crashed.title` with `game.crashed.body` and the play time, or `game.crashed.notStarted`, with Show Log and Play Again above the cards | Same |
 | `game.issues` | Install in Steam, More | `game.compat.issues` and one line per known problem |
 | `game.untested` | Install in Steam, More | `game.compat.untested` with Report a Result |
 | `game.fails` | Install Anyway, More | The error text of the test |
-| `game.notSupported.other` | None | `game.notSupported.title` with `.body`, and Other ways to play with the Mac version and GeForce NOW lines |
-| `game.notSupported.none` | None | The same with `game.notSupported.none` |
+| `game.notSupported.none` | None | `game.notSupported.title` with `.body`, and Other ways to play with `game.notSupported.none` |
 | `game.online` | As `game.ready` | The Multiplayer card with Play with Friends, Open Friends List and How to Join or Host |
 | `addGame.game` | Open Store Page and `game.store.hint`. The back link says Add Game | Compatibility with the anti-cheat line, and Details with the store only. No Multiplayer card |
 
@@ -205,8 +204,9 @@ starts the game with msync and opens the Steam window. [Joining a friend](flows.
 If a running game prevents Steam from switching sync modes, Play with Friends and Open Friends
 List show the warning banner `steam.open.wait` above the cards.
 
-The last test line is `game.compat.lastTest` with the date, the Mac and the Tannin version from
-the record in `compat-data`. The graphics line reads the layer and the Direct3D version from the
+The last test line is `game.compat.lastTest.mac` with the date and the chip of the last test in
+the game's file in `compat-data`, or `game.compat.lastTest` with the date alone when the file names
+no chip. A game without a test date in its file shows no line. The graphics line reads the layer and the Direct3D version from the
 per-game file.
 
 ### Add game sheet
@@ -231,12 +231,11 @@ cards for the version and for Repair Steam.
 
 | State | Header buttons | Content |
 |---|---|---|
-| `steam.running` | Quit Steam, Open Steam | Version with `steam.info.tested`, bottle, games installed, the Repair card |
+| `steam.running` | Quit Steam, Open Steam | Version, bottle, games installed, the Repair card |
 | `steam.off` | Open Steam | Same |
 | `steam.missing` | Install Steam | |
 | `steam.broken` | Open Steam | Error banner `steam.broken.title` with Repair Steam |
 | `steam.repairing` | None | A card with the repair steps and a bar, Repair disabled |
-| `steam.untestedVersion` | Quit Steam, Open Steam | Warning banner `steam.info.untested`, no tested date |
 | `steam.macSteam` | Quit Steam, Open Steam | Warning banner `macSteam.warning` with Quit Steam for Mac |
 
 The version card ends with the switch `steam.macApp` for Steam's app in Applications. It follows
@@ -245,9 +244,10 @@ the general switch the same way as a game's.
 Open Steam shows the warning banner `steam.open.wait` below the header if a running game prevents
 the sync mode from changing.
 
-Tannin detects a black Steam window from the web helper log line "killing unresponsive browser"
-that `docs/steam.md` names. ASSUMPTION: that line is enough. Repair Steam is always on the page,
-for the cases Tannin does not detect.
+Tannin detects a black Steam window from the web helper log line "killing unresponsive browser",
+written since Steam started, and a client that has not connected four minutes after its first
+update, from Steam's own logs. Repair Steam is always on the page, for the cases Tannin does not
+detect.
 
 ### Bottles
 
@@ -291,8 +291,7 @@ Toolbar panes with a symbol and a word. The window title is the pane name.
 | `settings.updates` | Check for Tannin updates automatically, on. Update the game list every day, on. Check now with the last check time. The date of the game list |
 | `settings.advanced` | Write detailed engine logs with its hint, off. Show logs in Finder. Run setup again |
 
-Source code of this engine opens the release page of the engine version, where the LGPL source
-pack of `docs/implementation-plan.md` is.
+Source code of this engine opens the release page, where the LGPL source pack of the engine is.
 
 ## Menu bar
 

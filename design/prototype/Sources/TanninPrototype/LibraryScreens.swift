@@ -100,8 +100,7 @@ struct LibraryScreen: View {
         case "tidepool": "game.issues"
         case "courier", "cs2": "game.untested"
         case "moss": "game.fails"
-        case "rust": "game.notSupported.other"
-        case "helldivers": "game.notSupported.none"
+        case "rust", "helldivers": "game.notSupported.none"
         default: "game.notInstalled"
         }
     }
@@ -271,7 +270,7 @@ struct GameScreen: View {
     }
 
     private var lastTest: some View {
-        Text(T("game.compat.lastTest", Sample.testDate, Sample.testMac, Sample.version)).font(TypeStyle.caption).foregroundStyle(Palette.textSecondary.color)
+        Text(T("game.compat.lastTest.mac", Sample.testDate, Sample.testMac)).font(TypeStyle.caption).foregroundStyle(Palette.textSecondary.color)
     }
 
     private var friendsCard: some View {
@@ -315,15 +314,7 @@ struct GameScreen: View {
     private var otherWaysCard: some View {
         Card {
             SectionTitle(text: T("game.notSupported.other"))
-            if game.macVersion {
-                HStack(alignment: .top, spacing: Space.s) { Image(systemName: "laptopcomputer"); BodyText(text: T("game.notSupported.mac", game.name)) }
-            }
-            if game.geforceNow {
-                HStack(alignment: .top, spacing: Space.s) { Image(systemName: "cloud"); BodyText(text: T("game.notSupported.stream", game.name)) }
-            }
-            if !game.macVersion && !game.geforceNow {
-                BodyText(text: T("game.notSupported.none"), secondary: true)
-            }
+            BodyText(text: T("game.notSupported.none"), secondary: true)
         }
         .frame(width: Size.inlineProgress)
     }

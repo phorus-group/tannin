@@ -11,8 +11,13 @@ enum Page: Hashable {
     case bottle(String)
 }
 
-enum SetupPage: Equatable {
+enum SetupPage: String, Equatable {
     case welcome, checks, engine, steamOffer, steamInstalling, steamFailed, signIn, done
+}
+
+struct CrashedGame: Equatable {
+    let appid: Int
+    let ranFor: TimeInterval
 }
 
 enum EngineUpdate: Equatable {
@@ -23,6 +28,7 @@ enum EngineUpdate: Equatable {
 enum EnginePhase: Equatable {
     case downloading, paused, verifying, unpacking, done
     case network, disk, checksum
+    case blocked(String)
 }
 
 enum SteamStep: Int, CaseIterable {
@@ -78,7 +84,13 @@ final class AppModel {
     }
     var search = ""
     var showSetup = false
-    var setupPage: SetupPage = .welcome
+    var setupPage: SetupPage = .welcome {
+        didSet {
+            guard setupPage != oldValue else { return }
+            if setupPage == .done { setupDefaults.removeObject(forKey: Self.setupPageKey) }
+            else { setupDefaults.set(setupPage.rawValue, forKey: Self.setupPageKey) }
+        }
+    }
 
     var engine: InstalledEngine?
     var enginePhase: EnginePhase = .downloading
@@ -108,6 +120,18 @@ final class AppModel {
     private var lastWrittenRunning: [String]?
     private(set) var friendsGames: Set<Int> = []
     var startingGame: Int?
+    var startingSince: Date?
+    private var crashHandlerSeen: Set<Int> = []
+    static let shortRun: TimeInterval = 30
+    var gameStartLimit: TimeInterval = 180
+    var crashedGame: CrashedGame?
+    var steamBroken = false
+    private(set) var steamRunningSince: Date?
+    var steamRepairing = false
+    var libraryLoaded = true
+    var setupDefaults: UserDefaults = .standard
+    static let setupPageKey = "setupPage"
+    static let steamOfferDoneKey = "steamOfferDone"
     var logSubject: String?
     var logTitle: String?
     var logText = ""
@@ -146,18 +170,16 @@ final class AppModel {
         chooseEngine()
         reloadBottles()
         checkEngineUpdate()
-        if engine == nil {
-            setupPage = .welcome
+        if let page = resumePage() {
+            setupPage = page
             showSetup = true
-        } else if steamBottle == nil && !UserDefaults.standard.bool(forKey: "steamOfferDone") {
-            setupPage = .steamOffer
-            showSetup = true
+            if page == .signIn { steamTask = Task { await waitForSignIn() } }
         }
         poll = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.tick() }
         }
         Task { await refreshProcesses() }
-        reloadLibrary()
+        loadLibraryFirstTime()
         IconFrame.apply()
         let defaults = AppSettings.defaults
         Task {
@@ -400,7 +422,7 @@ final class AppModel {
                     }
                 }
                 engine = installed
-                enginePhase = .done
+                checkEngineBlocked(installed)
             } catch is CancellationError {
                 enginePhase = .paused
             } catch let error as TanninError {
@@ -433,12 +455,11 @@ final class AppModel {
     }
 
     func skipSteam() {
-        UserDefaults.standard.set(true, forKey: "steamOfferDone")
+        setupDefaults.set(true, forKey: Self.steamOfferDoneKey)
         setupPage = .done
     }
 
     func installSteam() {
-        UserDefaults.standard.set(true, forKey: "steamOfferDone")
         setupPage = .steamInstalling
         steamFailedStep = nil
         steamDownloadDamaged = false
@@ -449,6 +470,7 @@ final class AppModel {
     }
 
     private func runSteamInstall() async {
+        defer { steamRepairing = false }
         guard let engine else { steamFailedStep = .bottle; setupPage = .steamFailed; return }
         do {
             steamStep = .bottle
@@ -473,11 +495,8 @@ final class AppModel {
             bottle = steamBottle ?? recipeRunner.bottle
             await firstStartSteam(bottle)
             guard setupPage == .signIn else { return }
-            while !Task.isCancelled {
-                try await Task.sleep(for: .seconds(3))
-                await refreshProcesses()
-                if steamSignedIn { setupPage = .done; reloadLibrary(); break }
-            }
+            setupDefaults.set(true, forKey: Self.steamOfferDoneKey)
+            await waitForSignIn()
         } catch is CancellationError {
         } catch {
             appendLog("error: \(error.localizedDescription)")
@@ -488,6 +507,14 @@ final class AppModel {
                 steamFailedStep = steamStep
             }
             setupPage = .steamFailed
+        }
+    }
+
+    func waitForSignIn() async {
+        while !Task.isCancelled, setupPage == .signIn {
+            try? await Task.sleep(for: steamPollInterval)
+            await refreshProcesses()
+            if steamSignedIn { setupPage = .done; reloadLibrary() }
         }
     }
 
@@ -586,6 +613,7 @@ final class AppModel {
     }
 
     func repairSteam() {
+        steamRepairing = true
         stopSteam()
         showSetup = true
         installSteam()
@@ -641,6 +669,8 @@ final class AppModel {
         guard let bottle = steamBottle else {
             steamRunning = false
             steamSignedIn = false
+            steamBroken = false
+            steamRunningSince = nil
             friendsGames.removeAll()
             steamOpenWaitPage = nil
             runningGames = [:]
@@ -648,12 +678,18 @@ final class AppModel {
             return
         }
         let prefix = bottle.url
-        let (running, signedIn, lines) = await Task.detached(priority: .utility) {
-            (WineRunner.steamIsRunning(inPrefix: prefix), SteamAccounts.signedIn(bottleURL: prefix) != nil, Self.commandLines(ofPrefix: prefix))
+        let root = steamRoot
+        let since = steamRunningSince ?? Date()
+        let (running, signedIn, lines, broken) = await Task.detached(priority: .utility) {
+            let running = WineRunner.steamIsRunning(inPrefix: prefix)
+            return (running, SteamAccounts.signedIn(bottleURL: prefix) != nil, Self.commandLines(ofPrefix: prefix),
+                    running && root.map { SteamFirstStart.isBroken(steamRoot: $0, runningSince: since) } == true)
         }.value
         guard steamBottle?.url == prefix else { return }
+        steamRunningSince = running ? since : nil
         steamRunning = running
         steamSignedIn = signedIn
+        steamBroken = broken
         var now: [Int: Date] = [:]
         for game in games {
             guard let folder = game.installed?.installdir, !folder.isEmpty else { continue }
@@ -662,6 +698,17 @@ final class AppModel {
             }
         }
         if let starting = startingGame, now[starting] != nil { startingGame = nil }
+        if let starting = startingGame, now[starting] == nil, Date().timeIntervalSince(startingSince ?? Date()) > gameStartLimit {
+            startingGame = nil
+            friendsGames.remove(starting)
+            crashedGame = CrashedGame(appid: starting, ranFor: 0)
+        }
+        if lines.contains(where: { $0.localizedCaseInsensitiveContains("winedbg") }) { crashHandlerSeen.formUnion(now.keys) }
+        for appid in Set(runningGames.keys).subtracting(now.keys) {
+            let ranFor = Date().timeIntervalSince(runningGames[appid] ?? Date())
+            if ranFor < Self.shortRun || crashHandlerSeen.contains(appid) { crashedGame = CrashedGame(appid: appid, ranFor: ranFor) }
+            crashHandlerSeen.remove(appid)
+        }
         for appid in Set(runningGames.keys).subtracting(now.keys) { collectUpscaling(appid) }
         for appid in now.keys where MetalFXUpscaling.isCalibrating(PlayLink.Target.steam(appid: appid).libraryID, defaults: .standard) {
             collectUpscaling(appid, removeStatus: false)
@@ -706,9 +753,24 @@ final class AppModel {
     }
 
     func reloadLibrary() {
-        guard let bottle = steamBottle else { games = []; return }
-        let installed = Dictionary(SteamLibrary.games(in: bottle).map { ($0.appid, $0) }) { a, _ in a }
-        var owned = SteamOwnedLibrary.games(in: bottle).map { ($0.appid, $0.name, $0.localCapsule) }
+        guard let bottle = steamBottle else { games = []; libraryLoaded = true; return }
+        setLibrary(installed: SteamLibrary.games(in: bottle), owned: SteamOwnedLibrary.games(in: bottle).map { ($0.appid, $0.name, $0.localCapsule) })
+    }
+
+    private func loadLibraryFirstTime() {
+        guard let bottle = steamBottle else { reloadLibrary(); return }
+        libraryLoaded = false
+        Task.detached(priority: .userInitiated) {
+            let installed = SteamLibrary.games(in: bottle)
+            let owned = SteamOwnedLibrary.games(in: bottle).map { ($0.appid, $0.name, $0.localCapsule) }
+            await MainActor.run { self.setLibrary(installed: installed, owned: owned) }
+        }
+    }
+
+    private func setLibrary(installed list: [SteamGame], owned ownedList: [(Int, String, URL?)]) {
+        libraryLoaded = true
+        let installed = Dictionary(list.map { ($0.appid, $0) }) { a, _ in a }
+        var owned = ownedList
         for game in installed.values where !owned.contains(where: { $0.0 == game.appid }) { owned.append((game.appid, game.name, nil)) }
         games = owned.map { appid, name, art in
             let entry = gameDB[appid]
@@ -781,6 +843,21 @@ final class AppModel {
 
     var catalog: [GameDBEntry] { gameDB.byAppID.values.sorted { $0.title.lowercased() < $1.title.lowercased() } }
 
+    func resumePage() -> SetupPage? {
+        let stored = setupDefaults.string(forKey: Self.setupPageKey).flatMap(SetupPage.init(rawValue:))
+        guard engine != nil else { return stored == .checks || stored == .engine ? .checks : .welcome }
+        switch stored {
+        case .signIn where steamBottle != nil: return .signIn
+        case .steamOffer, .steamInstalling, .steamFailed, .signIn: return .steamOffer
+        default: break
+        }
+        return steamBottle == nil && !setupDefaults.bool(forKey: Self.steamOfferDoneKey) ? .steamOffer : nil
+    }
+
+    func checkEngineBlocked(_ engine: InstalledEngine) {
+        enginePhase = EngineUpgrade.blockedFile(in: engine).map { .blocked($0.lastPathComponent) } ?? .done
+    }
+
     func continueAfterEngine() {
         setupPage = steamBottle == nil ? .steamOffer : .done
     }
@@ -816,6 +893,8 @@ final class AppModel {
         let bottle = (try? Bottle.load(cached.url)) ?? cached
         guard let engine = engine(for: bottle) else { return nil }
         startingGame = game.appid
+        startingSince = Date()
+        if crashedGame?.appid == game.appid { crashedGame = nil }
         if withFriends {
             friendsGames.insert(game.appid)
             steamOpenWaitPage = nil
@@ -831,11 +910,13 @@ final class AppModel {
                                            resolve: { id in try? AppModel.recipe(id, paths: paths) },
                                            log: { line in Task { @MainActor in self.appendLog(line) } })
                 if result.exitStatus != 0 {
-                    await self.clearFailedLaunch(game.appid)
+                    await self.clearFailedLaunch(game.appid, crashed: true)
                 }
             } catch {
                 await MainActor.run {
-                    self.clearFailedLaunch(game.appid)
+                    var syncInUse = false
+                    if case TanninError.syncModeInUse = error { syncInUse = true }
+                    self.clearFailedLaunch(game.appid, crashed: !syncInUse)
                     if withFriends {
                         self.recordSteamFailure(error, on: .game(game.appid),
                                                 runner: WineRunner(paths: paths, engine: engine, bottle: bottle))
@@ -847,10 +928,11 @@ final class AppModel {
         }
     }
 
-    private func clearFailedLaunch(_ appid: Int) {
+    private func clearFailedLaunch(_ appid: Int, crashed: Bool) {
         guard startingGame == appid else { return }
         startingGame = nil
         friendsGames.remove(appid)
+        if crashed { crashedGame = CrashedGame(appid: appid, ranFor: 0) }
     }
 
     func stop(_ game: LibraryGame) {
@@ -877,6 +959,23 @@ final class AppModel {
     func run(_ file: URL, in bottle: Bottle) {
         guard let runner = runner(for: bottle) else { return }
         Task.detached { _ = try? await runner.start(file) }
+    }
+
+    static func duration(_ seconds: TimeInterval) -> String {
+        let formatter = DateComponentsFormatter()
+        formatter.unitsStyle = .full
+        formatter.allowedUnits = seconds >= 3600 ? [.hour, .minute] : [.minute, .second]
+        return formatter.string(from: seconds) ?? ""
+    }
+
+    static func lastTestLine(_ entry: GameDBEntry?) -> String? {
+        guard let day = entry?.lastVerified else { return nil }
+        let parser = DateFormatter()
+        parser.locale = Locale(identifier: "en_US_POSIX")
+        parser.dateFormat = "yyyy-MM-dd"
+        guard let date = parser.date(from: day) else { return nil }
+        let shown = date.formatted(date: .abbreviated, time: .omitted)
+        return entry?.verified?.chip.map { T("game.compat.lastTest.mac", shown, $0) } ?? T("game.compat.lastTest", shown)
     }
 
     static func graphicsLine(_ settings: BottleSettings) -> String {

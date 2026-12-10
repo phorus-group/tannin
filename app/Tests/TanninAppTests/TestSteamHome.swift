@@ -80,6 +80,22 @@ final class TestSteamHome {
         return process
     }
 
+    @discardableResult
+    func startSteam() throws -> Process {
+        let steam = steamRoot.appending(path: "steam.exe")
+        try? FileManager.default.removeItem(at: steam)
+        try FileManager.default.copyItem(at: URL(fileURLWithPath: "/bin/sleep"), to: steam)
+        try Shell.run("/usr/bin/codesign", ["--force", "--sign", "-", steam.path])
+        let process = Process()
+        process.executableURL = steam
+        process.arguments = ["60"]
+        process.environment = ["WINEPREFIX": bottle.url.path, "WINEMSYNC": "0", "WINEESYNC": "0"]
+        process.currentDirectoryURL = bottle.driveC
+        try process.run()
+        processes.append(process)
+        return process
+    }
+
     func stop(_ process: Process) {
         if process.isRunning { process.terminate() }
         process.waitUntilExit()

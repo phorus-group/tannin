@@ -16,7 +16,7 @@ The order of the steps matters, so the steps are numbered.
    player clicks Done.
 4. The player opens System Settings, then Privacy & Security, scrolls to Security, and clicks Open
    Anyway next to the line about Tannin. The button "is available for about an hour after you try
-   to open the app", per `docs/without-apple-program.md`.
+   to open the app", per Apple's support page https://support.apple.com/en-us/102445.
 5. macOS asks for the login password, then shows the warning again. The player clicks Open.
 6. Tannin opens with `setup.welcome`. From now on it opens like any other app.
 
@@ -24,7 +24,7 @@ The same four steps are on the release page and in the README as `install.openAn
 line for work Macs that allow only App Store apps.
 
 ASSUMPTION: the wording of the macOS window in step 3 on macOS 27 was not seen, because nobody has
-opened an unnotarised Tannin on this Mac. `docs/without-apple-program.md` says the same.
+opened an unnotarised Tannin on this Mac.
 
 ## First start and engine download
 
@@ -46,12 +46,11 @@ Errors during steps 3 and 4.
 - Connection lost: `setup.engine.network`, Try Again resumes from the bytes already on disk.
 - Disk full: `setup.engine.disk`, Open Storage settings opens System Settings at Storage.
 - Checksum differs: `setup.engine.checksum`. Tannin deletes the file. Download again starts over.
-- macOS stops a library of the engine: `setup.engine.blocked`. The player opens Privacy & Security
-  with the button, clicks Open Anyway next to the file the page names, comes back, and clicks
-  Check again. ASSUMPTION: this happens only when the engine archive carries the quarantine
-  attribute. `docs/without-apple-program.md` reports it for Mullion's `winemetal.so`. Tannin
-  downloads the engine itself, and whether macOS adds quarantine to files a non-sandboxed app
-  downloads with URLSession was not checked.
+- macOS stops a library of the engine: `setup.engine.blocked`. After the install, and again at
+  Check Again, Tannin looks for an engine file with the quarantine attribute and starts the
+  engine's Wine server once to see whether macOS refuses it. The page names that file. The player
+  opens Privacy & Security with the button, clicks Open Anyway next to the file, comes back, and
+  clicks Check Again.
 
 ## Steam install and sign-in
 
@@ -63,11 +62,11 @@ Errors during steps 3 and 4.
 3. During the first start the page says that Steam downloads about 235 MB in 15 to 25 minutes and
    can look frozen, and shows how long it has run. Cancel stops Steam and goes back to the offer.
 4. If Steam quits after its first self-update, Tannin starts it again and shows
-   `setup.steam.restarted`. `docs/steam.md` names this failure and this fix.
+   `setup.steam.restarted`. The known issues of the Steam recipe name this failure and this fix.
 5. Steam shows its own sign-in window, drawn by Steam inside the engine. The Tannin window shows
    `setup.steam.signIn`. Tannin never sees the password.
    - Steam for Mac is open: `setup.steam.signIn.macSteam`, with Quit Steam for Mac.
-     `docs/steam.md` lists "NO CONNECTION right after login" with this cause.
+     The known issues of the Steam recipe list "NO CONNECTION right after login" with this cause.
 6. The player signs in in the Steam window. Tannin sees the signed-in account in Steam's
    `loginusers.vdf` and moves on.
 7. `setup.done`. Open the library goes to `library.loading`, then `library.loaded`.
@@ -115,8 +114,8 @@ purchase or download, and a Not supported row says the anti-cheat is kernel leve
 cannot load it. A click on a row opens the game page. `addGame.game` is the page of a game not
 owned, with the same Compatibility and Anti-cheat cards and Open Store Page in place of Install in
 Steam. Open Store Page opens the store page in the Windows Steam client, where the player buys or
-installs as usual. A Not supported row opens `game.notSupported.other` or
-`game.notSupported.none`, with the reason and Other ways to play, and no Open Store Page.
+installs as usual, or in the browser when Steam is not installed. A Not supported row opens
+`game.notSupported.none`, with the reason, and no Open Store Page.
 
 A Windows program. In `addGame.list` the player switches to From a File, `addGame.program`,
 chooses or drops an `.exe` or `.msi`, picks a bottle or New Bottle, and clicks Add. Tannin runs it
@@ -131,12 +130,8 @@ Search. A search in the toolbar with no result shows `library.noResults` with Se
 
 There are three cases, and each shows its reason on the game page before a download.
 
-- Kernel-level anti-cheat. The cover is grey with Not supported. `game.notSupported.other` and
-  `game.notSupported.none` say which anti-cheat the game uses, that it needs a driver inside
-  Windows that a Mac cannot load, and that Tannin does not work around anti-cheat. There is no
-  install button. Other ways to play lists the Mac version when Steam has one, and GeForce NOW
-  when its game list has the game, as `docs/anti-cheat.md` proposes. Rust shows both, HELLDIVERS 2
-  shows none, from the facts in `docs/anti-cheat.md`.
+- Kernel-level anti-cheat. The cover is grey with Not supported. `game.notSupported.none` says
+  which anti-cheat the game uses. There is no install button.
 - Tested and failed. `game.fails` shows Broken, the error text of the last test, and the
   test date, Mac and version. Install Anyway is a secondary button.
 - Untested. `game.untested` says nobody has tested it, keeps Install in Steam, and offers Report
@@ -179,15 +174,15 @@ In both cases.
 1. If the player hosts, macOS asks whether the game may accept incoming network connections. The
    player chooses Allow. This window is drawn by macOS.
 2. If the game has voice chat, macOS asks for the microphone. The player chooses Allow. The
-   engine needs `NSMicrophoneUsageDescription` for this, per `docs/online-play.md`.
+   app's `Info.plist` carries `NSMicrophoneUsageDescription` for this question.
 3. If the Steam window freezes during Play with Friends, `game.online.stuck` says to stop the
    game. When the last game ends, Tannin restores Steam's standalone window settings. The
    window uses the bottle's sync mode unless the recipe lists an override for that engine.
 
 During a game started with Play, `game.running` says the friends list may not respond and points
 to Play with Friends. How to Join or Host opens `friends.sheet` with these steps for a player who
-asks. The Steam overlay is not offered, because the Steam recipe turns `gameoverlayrenderer` off
-for Wine bug 22053 (`docs/steam.md`).
+asks. The Steam overlay is not offered. The Steam recipe tells the player to turn it off in Steam's
+settings when a game misbehaves with it.
 
 ## An update
 
@@ -215,8 +210,11 @@ standard window has its own words, and the prototype shows Tannin's words.
 
 ## An error with its log
 
-1. The game closes with an error. Tannin sees the process end with a crash code.
-2. The game page shows `game.crashed` with the play time, Show Log and Play Again.
+1. The game closes with an error. Tannin counts a game as crashed when its process ends within 30
+   seconds of its start or after Wine's crash handler ran, when Steam refuses the launch, or when
+   the game does not appear within three minutes of Play.
+2. The game page shows `game.crashed` with the play time, or `game.crashed.notStarted`, with Show
+   Log and Play Again.
 3. Show Log opens `log.sheet`. It shows Tannin's lines and the engine lines of that run, with
    Copy Log, Save Log, Report a Problem and Close.
 4. Report a Problem opens the bug form on GitHub in the browser, with the newest log, the Mac, macOS
@@ -241,12 +239,11 @@ The Steam bottle can be deleted like any other. The Steam page then shows `steam
 
 ## Steam after setup
 
-- `steam.running`, `steam.off` and `steam.missing` show the state, the Steam version with the date
-  Tannin last tested it, the bottle and the number of installed games.
-- `steam.untestedVersion` warns when Steam updated itself to a version the daily test of
-  `docs/implementation-plan.md` has not run yet.
+- `steam.running`, `steam.off` and `steam.missing` show the state, the Steam version, the bottle
+  and the number of installed games.
 - `steam.broken` shows when the Steam window stays black, with Repair Steam. `steam.repairing`
-  runs the steps again and keeps the games and the sign-in.
+  shows the steps of the Steam setup while Repair Steam runs them again in the Steam bottle,
+  which keeps the games and the sign-in.
 - `steam.macSteam` shows when Steam for Mac runs at the same time.
 - Open Steam shows `steam.open.wait` when a running game prevents Steam from switching sync modes.
 

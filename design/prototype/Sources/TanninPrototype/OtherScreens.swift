@@ -122,14 +122,14 @@ struct FriendsSheet: View {
     }
 }
 
-enum SteamPageState { case running, off, missing, broken, repairing, untestedVersion, macSteam }
+enum SteamPageState { case running, off, missing, broken, repairing, macSteam }
 
 struct SteamScreen: View {
     @Environment(Nav.self) private var nav
     let state: SteamPageState
 
     var body: some View {
-        MainShell(selected: .steam, steam: state == .missing ? .missing : (state == .running || state == .untestedVersion || state == .macSteam) ? .running : .off) {
+        MainShell(selected: .steam, steam: state == .missing ? .missing : (state == .running || state == .macSteam) ? .running : .off) {
             VStack(alignment: .leading, spacing: Space.l) {
                 HStack(spacing: Space.m) {
                     Image(systemName: "gamecontroller.fill").font(.system(size: Size.iconLarge * 0.6)).foregroundStyle(Palette.accent.color)
@@ -154,8 +154,6 @@ struct SteamScreen: View {
                         StepRow(title: T("setup.steam.step.firstStart"), state: .now)
                         ProgressBar(value: 0.55)
                     }
-                case .untestedVersion:
-                    Banner(.warning, title: T("steam.info.untested"))
                 case .macSteam:
                     Banner(.warning, title: T("macSteam.warning")) {
                         Button(T("macSteam.quit")) { nav.go("steam.running") }.buttonStyle(SecondaryButtonStyle())
@@ -166,9 +164,6 @@ struct SteamScreen: View {
                 if state != .missing {
                     Card {
                         InfoRow(label: T("steam.info.version"), value: "1765146321", mono: true)
-                        if state != .untestedVersion {
-                            Text(T("steam.info.tested", "2026-12-07")).font(TypeStyle.caption).foregroundStyle(Palette.textSecondary.color).padding(.leading, 150 + Space.s)
-                        }
                         InfoRow(label: T("steam.info.bottle"), value: "Steam")
                         InfoRow(label: T("steam.info.games"), value: "2")
                     }
@@ -191,7 +186,7 @@ struct SteamScreen: View {
 
     private var statusText: String {
         switch state {
-        case .running, .untestedVersion, .macSteam: T("steam.status.running")
+        case .running, .macSteam: T("steam.status.running")
         case .missing: T("steam.status.missing")
         default: T("steam.status.off")
         }
@@ -200,7 +195,7 @@ struct SteamScreen: View {
     @ViewBuilder private var actions: some View {
         switch state {
         case .missing: Button(T("steam.install")) { nav.go("setup.steam.installing") }.buttonStyle(PrimaryButtonStyle(large: true))
-        case .running, .untestedVersion, .macSteam:
+        case .running, .macSteam:
             Button(T("steam.quit")) { nav.go("steam.off") }.buttonStyle(SecondaryButtonStyle(large: true))
             Button(T("steam.open")) {}.buttonStyle(PrimaryButtonStyle(large: true))
         case .off, .broken: Button(T("steam.open")) { nav.go("steam.running") }.buttonStyle(PrimaryButtonStyle(large: true))

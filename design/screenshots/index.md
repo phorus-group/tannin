@@ -37,7 +37,6 @@
 | `game.running-light.png`, `game.running-dark.png` | Adding and starting a game | Game page, playing |
 | `game.issues-light.png`, `game.issues-dark.png` | Adding and starting a game | Game page, runs with problems |
 | `game.untested-light.png`, `game.untested-dark.png` | Adding and starting a game | Game page, not tested |
-| `game.notSupported.other-light.png`, `game.notSupported.other-dark.png` | A game that cannot run | Kernel-level anti-cheat, other ways known |
 | `game.notSupported.none-light.png`, `game.notSupported.none-dark.png` | A game that cannot run | Kernel-level anti-cheat, no other way known |
 | `game.fails-light.png`, `game.fails-dark.png` | A game that cannot run | Did not run in the last test |
 | `game.online-light.png`, `game.online-dark.png` | Joining a friend | Game page, play with friends card |
@@ -55,7 +54,6 @@
 | `steam.missing-light.png`, `steam.missing-dark.png` | Steam | Steam not installed |
 | `steam.broken-light.png`, `steam.broken-dark.png` | Steam | Steam window black |
 | `steam.repairing-light.png`, `steam.repairing-dark.png` | Steam | Repairing Steam |
-| `steam.untestedVersion-light.png`, `steam.untestedVersion-dark.png` | Steam | Steam version not tested yet |
 | `steam.macSteam-light.png`, `steam.macSteam-dark.png` | Steam | Mac Steam app open |
 | `bottles.list-light.png`, `bottles.list-dark.png` | Managing bottles | Bottles |
 | `bottles.empty-light.png`, `bottles.empty-dark.png` | Managing bottles | Bottles, empty |

@@ -125,7 +125,6 @@ let copyCatalog: [CopyEntry] = [
 
     e("toolbar.addGame", "Toolbar", "Add Game"),
     e("toolbar.search", "Toolbar", "Search games"),
-    e("toolbar.activity", "Toolbar", "Show Activity"),
 
     e("library.title", "Games", "Games"),
     e("library.installed.title", "Games", "Installed"),
@@ -192,7 +191,8 @@ let copyCatalog: [CopyEntry] = [
     e("game.compat.issue.help", "Game page", "Known problem"),
     e("game.compat.fails", "Game page", ""),
     e("game.compat.untested", "Game page", ""),
-    e("game.compat.lastTest", "Game page", "Last tested %@ on %@ with Tannin %@"),
+    e("game.compat.lastTest", "Game page", "Last tested %@"),
+    e("game.compat.lastTest.mac", "Game page", "Last tested %@ on an %@"),
     e("game.compat.report", "Game page", "Report a Result"),
     e("game.anticheat.title", "Game page", "Anti-cheat"),
     e("game.anticheat.none", "Game page", "None listed"),
@@ -281,14 +281,13 @@ let copyCatalog: [CopyEntry] = [
     e("game.notSupported.title", "Game page, not supported", "This game doesn't run in Tannin"),
     e("game.notSupported.body", "Game page, not supported", "%@ uses the kernel-level anti-cheat %@."),
     e("game.notSupported.other", "Game page, not supported", "Other ways to play"),
-    e("game.notSupported.mac", "Game page, not supported", "There's a Mac version of %@ in Steam for Mac."),
-    e("game.notSupported.stream", "Game page, not supported", "%@ is available on GeForce NOW."),
     e("game.notSupported.none", "Game page, not supported", "None found"),
 
     e("game.fails.install", "Game page, does not run", "Install Anyway"),
 
     e("game.crashed.title", "Game page, error", "%@ quit unexpectedly"),
     e("game.crashed.body", "Game page, error", "The game ran for %@."),
+    e("game.crashed.notStarted", "Game page, error", "The game didn't start."),
     e("game.crashed.log", "Game page, error", "Show Log"),
     e("game.crashed.again", "Game page, error", "Play Again"),
 
@@ -333,8 +332,6 @@ let copyCatalog: [CopyEntry] = [
     e("steam.quit", "Steam page", "Quit Steam"),
     e("steam.install", "Steam page", "Install Steam"),
     e("steam.info.version", "Steam page", "Steam version"),
-    e("steam.info.tested", "Steam page", "Last tested %@"),
-    e("steam.info.untested", "Steam page", "This Steam version is untested."),
     e("steam.info.bottle", "Steam page", "Bottle"),
     e("steam.info.games", "Steam page", "Games installed"),
     e("steam.macApp", "Steam page", "Keep in Applications"),

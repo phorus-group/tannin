@@ -29,6 +29,12 @@ public enum SteamFirstStart {
         return isHung(bootstrapDone: done, lastConnection: conn, everLoggedIn: loggedIn, now: now)
     }
 
+    public static func isBroken(steamRoot: URL, runningSince: Date, now: Date = Date()) -> Bool {
+        if isHung(steamRoot: steamRoot, now: now) { return true }
+        let killed = lastTimestamp(in: steamRoot.appending(path: "logs/webhelper.txt"), matching: "killing unresponsive browser")
+        return killed.map { $0 >= runningSince.addingTimeInterval(-1) } ?? false
+    }
+
     /// The newest `[YYYY-MM-DD HH:MM:SS]` stamp in the file (on a line containing `matching`,
     /// when given). Steam writes local time without a zone.
     ///

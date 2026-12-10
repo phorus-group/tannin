@@ -44,3 +44,23 @@ final class EngineUpgradeTests: XCTestCase {
         XCTAssertEqual(try Bottle.load(backup).settings.engineID, "x64-r13")
     }
 }
+
+final class EngineBlockedTests: XCTestCase {
+    func testAnEngineFileWithTheQuarantineAttributeIsBlocked() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "engine-blocked-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let manifest = EngineManifest(id: "x64-r23", displayName: "x64-r23", arch: "x86_64", minMacOS: "14.0", components: [:])
+        let engine = InstalledEngine(manifest: manifest, root: root)
+        for file in InstalledEngine.requiredFiles(for: manifest) {
+            let url = root.appending(path: file)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data().write(to: url)
+        }
+        XCTAssertNil(EngineUpgrade.blockedFile(in: engine))
+        let library = root.appending(path: "engine/lib/wine/x86_64-unix/winemetal.so")
+        try Data().write(to: library)
+        let value = Data("0081;00000000;Safari;".utf8)
+        XCTAssertEqual(value.withUnsafeBytes { setxattr(library.path, "com.apple.quarantine", $0.baseAddress, value.count, 0, 0) }, 0)
+        XCTAssertEqual(EngineUpgrade.blockedFile(in: engine)?.lastPathComponent, "winemetal.so")
+    }
+}

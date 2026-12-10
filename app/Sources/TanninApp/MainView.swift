@@ -145,6 +145,25 @@ struct LibraryPage: View {
                     Button(T("library.empty.installSteam")) { model.setupPage = .steamOffer; model.showSetup = true }.buttonStyle(PrimaryButtonStyle())
                 }
                 .tourAnchor(.library)
+            } else if !model.libraryLoaded {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Space.l) {
+                        HStack(spacing: Space.s) {
+                            PageTitle(text: installedOnly ? T("library.installed.title") : T("library.title"))
+                            ProgressView().controlSize(.small)
+                            Text(T("library.loading")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                        }
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: Size.coverWidth, maximum: Size.coverWidth), spacing: Space.l, alignment: .top)],
+                                  alignment: .leading, spacing: Space.xl) {
+                            ForEach(0..<8, id: \.self) { _ in
+                                RoundedRectangle(cornerRadius: Radius.m).fill(Palette.separator.color)
+                                    .frame(width: Size.coverWidth, height: Size.coverHeight)
+                            }
+                        }
+                        .accessibilityHidden(true)
+                    }
+                    .padding(Space.xl)
+                }
             } else if !model.search.isEmpty && games.isEmpty {
                 EmptyState(symbol: "magnifyingglass", title: T("library.search.none", model.search), message: T("library.search.hint")) {
                     Button(T("library.search.add")) { model.addGameOpen = true }.buttonStyle(SecondaryButtonStyle())
@@ -174,7 +193,7 @@ struct LibraryPage: View {
                 }
             }
         }
-        .onAppear { model.reloadLibrary() }
+        .onAppear { if model.libraryLoaded { model.reloadLibrary() } }
     }
 }
 

@@ -183,7 +183,6 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 |---|---|
 | `toolbar.addGame` | Add Game |
 | `toolbar.search` | Search games |
-| `toolbar.activity` | Show Activity |
 
 ## Games
 
@@ -296,7 +295,8 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `game.compat.issue.help` | Known problem |
 | `game.compat.fails` |  |
 | `game.compat.untested` |  |
-| `game.compat.lastTest` | Last tested %@ on %@ with Tannin %@ |
+| `game.compat.lastTest` | Last tested %@ |
+| `game.compat.lastTest.mac` | Last tested %@ on an %@ |
 | `game.compat.report` | Report a Result |
 | `game.anticheat.title` | Anti-cheat |
 | `game.anticheat.none` | None listed |
@@ -389,8 +389,6 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `game.notSupported.title` | This game doesn't run in Tannin |
 | `game.notSupported.body` | %@ uses the kernel-level anti-cheat %@. |
 | `game.notSupported.other` | Other ways to play |
-| `game.notSupported.mac` | There's a Mac version of %@ in Steam for Mac. |
-| `game.notSupported.stream` | %@ is available on GeForce NOW. |
 | `game.notSupported.none` | None found |
 
 ## Game page, does not run
@@ -405,6 +403,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 |---|---|
 | `game.crashed.title` | %@ quit unexpectedly |
 | `game.crashed.body` | The game ran for %@. |
+| `game.crashed.notStarted` | The game didn't start. |
 | `game.crashed.log` | Show Log |
 | `game.crashed.again` | Play Again |
 
@@ -469,8 +468,6 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `steam.quit` | Quit Steam |
 | `steam.install` | Install Steam |
 | `steam.info.version` | Steam version |
-| `steam.info.tested` | Last tested %@ |
-| `steam.info.untested` | This Steam version is untested. |
 | `steam.info.bottle` | Bottle |
 | `steam.info.games` | Games installed |
 | `steam.macApp` | Keep in Applications |

@@ -47,3 +47,31 @@ final class SteamFirstStartTests: XCTestCase {
         XCTAssertEqual(got, f.date(from: "2026-09-10 02:41:57"))
     }
 }
+
+final class SteamBrokenWindowTests: XCTestCase {
+    func testABlackWindowIsSeenFromTheWebHelperLogOfTheCurrentStart() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "steam-broken-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root.appending(path: "logs"), withIntermediateDirectories: true)
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd HH:mm:ss"; f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = .current
+        let started = Date().addingTimeInterval(-600)
+        let before = f.string(from: started.addingTimeInterval(-60)), after = f.string(from: started.addingTimeInterval(60))
+        let log = root.appending(path: "logs/webhelper.txt")
+        try "[\(before)] killing unresponsive browser\r\n".write(to: log, atomically: true, encoding: .utf8)
+        XCTAssertFalse(SteamFirstStart.isBroken(steamRoot: root, runningSince: started))
+        try "[\(before)] killing unresponsive browser\r\n[\(after)] killing unresponsive browser\r\n".write(to: log, atomically: true, encoding: .utf8)
+        XCTAssertTrue(SteamFirstStart.isBroken(steamRoot: root, runningSince: started))
+    }
+
+    func testAClientThatHangsAfterItsBootstrapIsBroken() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "steam-hung-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root.appending(path: "logs"), withIntermediateDirectories: true)
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd HH:mm:ss"; f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = .current
+        let done = f.string(from: Date().addingTimeInterval(-600))
+        try "[\(done)] Update complete, launching Steam...\r\n".write(to: root.appending(path: "logs/bootstrap_log.txt"), atomically: true, encoding: .utf8)
+        XCTAssertTrue(SteamFirstStart.isBroken(steamRoot: root, runningSince: Date().addingTimeInterval(-900)))
+    }
+}

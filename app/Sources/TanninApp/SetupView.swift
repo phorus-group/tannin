@@ -156,6 +156,10 @@ struct SetupView: View {
             Button(T("setup.engine.cancel")) { model.cancelSetup() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
             Spacer()
             Button(T("setup.engine.check.button")) { model.startEngineInstall() }.buttonStyle(PrimaryButtonStyle(large: true)).keyboardShortcut(.defaultAction)
+        case .blocked:
+            Spacer()
+            Button(T("setup.engine.blocked.retry")) { if let engine = model.engine { model.checkEngineBlocked(engine) } }
+                .buttonStyle(PrimaryButtonStyle(large: true)).keyboardShortcut(.defaultAction)
         }
     }
 }
@@ -242,6 +246,13 @@ private struct EngineProgress: View {
                 }
             case .checksum:
                 Banner(.error, title: T("setup.engine.check.title"), message: T("setup.engine.check.body"))
+            case .blocked(let file):
+                Banner(.warning, title: T("setup.engine.blocked.title"), message: T("setup.engine.blocked.body", file)) {
+                    Button(T("setup.engine.blocked.button")) {
+                        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension")!)
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                }
             }
         }
     }
@@ -261,7 +272,7 @@ private struct EngineProgress: View {
     }
 }
 
-private struct SteamSteps: View {
+struct SteamSteps: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
