@@ -134,6 +134,7 @@ jobs:
       test-packages: . CompatCheck
       app-path: dist/Tannin.app
       app-name: Tannin
+      disk-image-command: Scripts/make-dmg.sh
       make-app-command: ${{ github.event_name == 'release' && format('ENGINE_URL="https://github.com/{0}/releases/download/{1}/tannin-engine-x86_64-$VERSION.tar.xz" ENGINE_SHA256="$(curl -fsSL --retry 3 "https://github.com/{0}/releases/download/{1}/SHA256SUMS" | awk -v f="tannin-engine-x86_64-$VERSION.tar.xz" ''$2 == f {{print $1}}'')" Scripts/make-app.sh release "$VERSION"', github.repository, github.event.release.tag_name) || 'Scripts/make-app.sh release "$VERSION"' }}
       sparkle-public-key: ${{ vars.SPARKLE_PUBLIC_KEY }}
       tap-repository: tannin-app/homebrew-tap
