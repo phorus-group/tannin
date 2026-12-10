@@ -52,8 +52,8 @@ also to play online with friends who are on Windows.
   of the screen with MetalFX, and calibrates a game on request and keeps MetalFX when the game
   keeps at least 97% of its frame rate with it.
 - Runs any Windows program, `.exe`, `.msi` or `.bat`, in a bottle the user makes, and adds the
-  program, or the one its installer added, to the library. A double click on such a file in
-  Finder opens it in Add Game.
+  program, or the one its installer added, to the library. A double click on an `.exe` in Finder,
+  or Open With, Tannin on an `.msi` or `.bat`, opens the file in Add Game.
 - Shows on a game's page when the game quit within seconds or did not start, with its log.
 - Installs a newer engine that comes with an app update and moves the bottles to it, after a copy
   of their saves, Steam accounts and settings.
@@ -131,8 +131,9 @@ or to the folder that `tannin config home` set.
 The library shows the games of the signed-in Steam account. A game that is not installed has an
 Install button, which opens Steam's own install dialog. An installed game has two ways to start:
 
-- Play applies the game's recipe to the bottle the first time, closes Steam, and starts the game
-  with `steam.exe -silent -applaunch <app id>`, so Steam starts again with the game's settings.
+- Play applies the game's recipe to the bottle the first time, unless the recipe is opt-in, closes
+  Steam, and starts the game with `steam.exe -silent -applaunch <app id>`. Steam then starts again
+  with the game's settings.
 - Play with Friends starts the game with msync and opens the Steam window for the friends list
   and invites. It restarts Steam only when the running Steam has other settings than the game
   needs. How to Play with Friends on the game page lists the steps.

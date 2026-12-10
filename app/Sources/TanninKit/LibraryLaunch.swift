@@ -63,7 +63,7 @@ public enum LibraryLaunch {
     public static func describe(_ outcome: GOGSaves.Outcome, direction: GOGSaves.Direction) -> String {
         switch outcome {
         case .synced: return "synced"
-        case .conflict: return "both copies changed, nothing moved; this Mac's copy stays in the game folder and GOG's in its cloud"
+        case .conflict: return "Save conflict: the saves changed on this Mac and in GOG's cloud. Tannin copied neither. This Mac's saves are in the game folder."
         case .refused:
             return direction == .upload
                 ? "GOG's cloud has newer saves, nothing uploaded; they come down at the next play"

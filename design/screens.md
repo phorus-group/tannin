@@ -207,9 +207,9 @@ starts the game with msync and opens the Steam window. [Joining a friend](flows.
 If a running game prevents Steam from switching sync modes, Play with Friends and Open Friends
 List show the warning banner `steam.open.wait` above the cards.
 
-The last test line is `game.compat.lastTest.mac` with the date and the chip of the last test in
-the game's file in `compat-data`, or `game.compat.lastTest` with the date alone when the file names
-no chip. A game without a test date in its file shows no line. The graphics line reads the layer and the Direct3D version from the
+The last test line is `game.compat.lastTest.mac` with the date and chip of the newest test in the
+game's `compat-data` file, or `game.compat.lastTest` with the date alone when that test has no chip.
+A game without a test date shows no line. The graphics line reads the layer and the Direct3D version from the
 per-game file.
 
 ### Program page
@@ -217,8 +217,8 @@ per-game file.
 `program.page`. A program added from a file has a tile after the games in Games and Installed,
 with its name drawn on a gradient, the badge Untested and the install line. Its page has the back
 link to Games, the cover, the badge, the name, Play or Stop with `game.stop.hint`, and More with
-Show Log and Open Bottle. Under it a Compatibility card with Report a Result, and Details with the
-bottle. Play runs the program in its bottle with its own settings, as `tannin run <bottle>
+Show Log and Open Bottle. Under it are a Compatibility card with Report a Result and Details with
+the bottle. Play runs the program in its bottle with the pin's settings, as `tannin run <bottle>
 <program>` does.
 
 ### Add game sheet
@@ -227,7 +227,7 @@ bottle. Play runs the program in its bottle with its own settings, as `tannin ru
 |---|---|
 | `addGame.list` | Segmented control All Games and From a File, a search field, `addGame.search.hint`, and a list of rows with a small cover, name, status badge, the anti-cheat line `addGame.row.anticheat.*`, `addGame.row.owned` or Open Store Page, and a chevron. Not supported rows have no Open Store Page. A click or Return on a row opens `addGame.game`, or `game.notSupported.*` for a Not supported game |
 | `addGame.program` | `addGame.program.body`, a dashed drop area with Choose File and `addGame.program.drop`, and the bottle menu with New Bottle first. Add stays disabled until a file is chosen. A double click on an `.exe`, `.msi` or `.bat` in Finder opens this tab with the file chosen |
-| `addGame.program.pick` | After an installer added more than one program, a sheet with `addGame.program.pick.title`, the new programs as radio buttons, and Skip and Add to Library |
+| `addGame.program.pick` | After an installer added more than one program, a sheet with `addGame.program.pick.title`, the new programs as radio buttons, and Skip and Add to Library. When Tannin found none, the sheet has `addGame.program.pick.none` with Choose File and Skip |
 
 Escape closes the sheet.
 
@@ -257,9 +257,9 @@ the general switch the same way as a game's.
 Open Steam shows the warning banner `steam.open.wait` below the header if a running game prevents
 the sync mode from changing.
 
-Tannin detects a black Steam window from the web helper log line "killing unresponsive browser",
-written since Steam started, and a client that has not connected four minutes after its first
-update, from Steam's own logs. Repair Steam is always on the page, for the cases Tannin does not
+Tannin shows the black window error when the Steam web helper log has the line "killing
+unresponsive browser" since Steam started, or when the Steam logs show the client has not connected
+four minutes after its first update. Repair Steam is always on the page, for the cases Tannin does not
 detect.
 
 ### Bottles
@@ -274,9 +274,10 @@ detect.
 | `bottle.new.failed` | The same sheet with the error banner `bottle.new.failed` and the reason, Create enabled again. Add in the Add game sheet shows the same banner when its new bottle fails |
 | `bottle.deleteConfirm` | Alert with the app icon, `bottle.delete.title` and `.body`, Delete bottle in the red text style and Cancel. Neither button is the default, so Return does nothing. The HIG alerts page advises this for an alert people should read |
 
-Run a program opens a file panel for `.exe`, `.msi` and `.bat`. A program that does not start, a
-bottle that cannot be deleted and a setting that cannot be saved open an alert with
-`bottle.run.failed`, `bottle.delete.failed` or `bottle.save.failed`, the reason and OK. The Windows version menu lists
+Run a program opens a file panel for `.exe`, `.msi` and `.bat`. When a program does not start or
+ends with a nonzero exit code, a bottle delete fails or a setting is not saved, Tannin shows an
+alert with `bottle.run.failed`, `bottle.delete.failed` or `bottle.save.failed`, the reason or
+`bottle.run.exitCode`, and OK. The Windows version menu lists
 Windows 10, Windows 11 and Windows 7.
 
 ### Log sheet

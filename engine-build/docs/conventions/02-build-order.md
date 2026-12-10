@@ -6,7 +6,7 @@
   `scripts/` that the `Makefile` calls.
 - Wine is built for x86_64 with `--enable-archs=i386,x86_64` and mingw-w64 gcc for its Windows half.
 - The x86_64 engine builds on an Intel runner, `macos-26-intel`, without Rosetta.
-- The arm64 engine builds Wine from the `arm64` branch of the fork with `--enable-archs=arm64ec,aarch64`
+- The arm64 engine builds Wine from the `arm64` branch of the fork with `--enable-archs=arm64ec,aarch64,i386`
   and llvm-mingw for its Windows half, and FEX with llvm-mingw, on Apple silicon with macOS 27.
   `make package-arm64` runs `wine`, then `fex` and `compatdb`, then the packing.
 - DXMT is built from the pinned commit of the `dxmt` fork, against the Wine build tree of the same

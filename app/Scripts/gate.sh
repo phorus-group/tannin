@@ -12,7 +12,7 @@
 # Usage: SPARKLE_PUBLIC_KEY=<key> Scripts/gate.sh [--with-render]
 set -uo pipefail
 cd "$(dirname "$0")/.."
-[ -n "${SPARKLE_PUBLIC_KEY:-}" ] || { echo "gate: set SPARKLE_PUBLIC_KEY; the gate builds the release app (nothing was tested)" >&2; exit 2; }
+[ -n "${SPARKLE_PUBLIC_KEY:-}" ] || { echo "gate: SPARKLE_PUBLIC_KEY is not set. The release app needs it. No tests ran." >&2; exit 2; }
 OUT=private/gate; mkdir -p "$OUT"
 WITH_RENDER=0; [ "${1:-}" = "--with-render" ] && WITH_RENDER=1
 # This Mac's display sleeps after two minutes idle and the session locks with it; every smoke

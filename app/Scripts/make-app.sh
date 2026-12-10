@@ -130,7 +130,7 @@ else
   elif [ "$CONFIG" = release ]; then
     echo "error: a release build needs ENGINE_URL and ENGINE_SHA256, ENGINE_ARCHIVE, or an engine built in ../engine-build/build/dist" >&2; exit 1
   else
-    echo "note: no engine given and none built in ../engine-build/build/dist; this debug app installs no engine in setup"
+    echo "note: no engine given or found in ../engine-build/build/dist. Setup in this debug app can't install an engine."
     cp spike/engine-manifest.json "$APP/Contents/Resources/engine-manifest.json"
   fi
 fi

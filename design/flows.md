@@ -118,10 +118,11 @@ installs as usual, or in the browser when Steam is not installed. A Not supporte
 `game.notSupported.none`, with the reason, and no Open Store Page.
 
 A Windows program. In `addGame.list` the player switches to From a File, `addGame.program`,
-chooses or drops an `.exe` or `.msi`, picks a bottle or New Bottle, and clicks Add. A program
-goes into the library at once. An installer, a `.msi` or a file with "setup" or "install" in its
-name, runs first, and the program it added goes into the library when it ends. When it added
-more than one, `addGame.program.pick` asks which. A program in the library has status Untested
+chooses or drops an `.exe`, `.msi` or `.bat`, picks a bottle or New Bottle, and clicks Add. A
+program goes into the library at once. An installer runs first. Tannin treats a `.msi` file, or a
+file with "setup" or "install" in its name, as an installer. When the installer ends with status 0,
+the program it added goes into the library. When it added more than one, `addGame.program.pick`
+asks which, and when Tannin finds none, it asks for the file. A program in the library has status Untested
 and its own page with Play. Opening an `.exe`, `.msi` or `.bat` from Finder with Tannin opens
 `addGame.program` with that file.
 
@@ -134,8 +135,8 @@ Search. A search in the toolbar with no result shows `library.noResults` with Se
 
 There are three cases, and each shows its reason on the game page before a download.
 
-- Kernel-level anti-cheat. The cover is grey with Not supported. `game.notSupported.none` says
-  which anti-cheat the game uses. There is no install button.
+- Kernel-level anti-cheat. The cover is gray with Not supported. `game.notSupported.body` names
+  the anti-cheat. There is no install button.
 - Tested and failed. `game.fails` shows Broken, the error text of the last test, and the
   test date, Mac and version. Install Anyway is a secondary button.
 - Untested. `game.untested` says nobody has tested it, keeps Install in Steam, and offers Report
@@ -221,8 +222,8 @@ standard window has its own words, and the prototype shows Tannin's words.
    that did not start, with Show Log and Play Again.
 3. Show Log opens `log.sheet`. It shows Tannin's lines and the engine lines of that run, with
    Copy Log, Save Log, Report a Problem and Close.
-4. Report a Problem opens the bug form on GitHub in the browser, with the newest log, the Mac, macOS
-   and the Tannin version filled in. The player reads it and chooses whether to send it. Tannin
+4. Report a Problem opens the bug form on GitHub in the browser, with the newest log, the Mac
+   model, the macOS version and the Tannin version filled in. The player reads it and chooses whether to send it. Tannin
    sends nothing by itself.
 
 The same sheet opens from More, Show Log on every game page, and from Show Log in
@@ -245,9 +246,9 @@ The Steam bottle can be deleted like any other. The Steam page then shows `steam
 
 - `steam.running`, `steam.off` and `steam.missing` show the state, the Steam version, the bottle
   and the number of installed games.
-- `steam.broken` shows when the Steam window stays black, with Repair Steam. `steam.repairing`
-  shows the steps of the Steam setup while Repair Steam runs them again in the Steam bottle,
-  which keeps the games and the sign-in.
+- `steam.broken` shows when the Steam window stays black, with Repair Steam. Repair Steam runs the
+  Steam install again in the existing Steam bottle and shows its steps under `steam.repairing`. The
+  bottle is not made again, and its games stay in it.
 - `steam.macSteam` shows when Steam for Mac runs at the same time.
 - Open Steam shows `steam.open.wait` when a running game prevents Steam from switching sync modes.
 

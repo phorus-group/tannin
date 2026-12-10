@@ -78,7 +78,7 @@ folder.
 | Part | What it does |
 |---|---|
 | Install | Opens Steam's install window for the game |
-| Play | Applies the game's recipe the first time, closes Steam, and starts the game with `steam.exe -silent -applaunch <app id>` |
+| Play | Applies the game's recipe the first time unless the recipe is opt-in, closes Steam, and starts the game with `steam.exe -silent -applaunch <app id>` |
 | Stop | Ends the processes whose command line has the game's folder |
 | Compatibility | Whether the game runs, from its game file, the date and the chip of its last test when the file has them, and Report a Result, which opens the report form with the game, the layer Play uses, the Mac, the engine and the length of the last session |
 | Anti-cheat | The game's anti-cheat, and whether it runs in the kernel |
@@ -313,7 +313,7 @@ bundle does. `bottle create` uses the newest installed engine unless `--engine` 
 | `env <bottle>` | Prints the variables a start in the bottle gets |
 | `epic login`, `auth`, `list`, `install`, `launch` | Installs and starts Epic games through Legendary. `install` fails when Legendary refuses it, also for its install lock, and `launch`, with `--offline` for games that allow it, exits with the game's status |
 | `gog login`, `auth`, `list`, `install`, `launch` | Installs and starts GOG games through gogdl, with comet for achievements and the cloud saves, which `launch --no-comet` and `--no-saves` turn off. `launch` exits with the game's status |
-| `verify` | Starts installed Steam games under one or more graphics layers and records whether each started, crashed, rendered or stayed black, from captures of the game's window |
+| `verify` | Starts installed Steam games under one or more graphics layers and records whether each started, crashed, rendered or stayed black, from captures of the game's window, or `noCapture` when no window could be captured |
 | `report`, `bugreport` | Opens or prints a pre-filled GitHub issue |
 
 `tannin <command> --help` prints every option.
@@ -330,7 +330,7 @@ defaults.
 | `engines/` | The installed engines |
 | `bottles/` | One folder per bottle, with its `C:` drive and `bottle.json` |
 | `downloads/` | Downloads |
-| `logs/` | The logs, and `sessions.jsonl` with each game session. At each start Tannin deletes the logs older than 14 days beyond the newest 50, then the oldest until the folder is under 300 MB |
+| `logs/` | The logs, and `sessions.jsonl` with each session of a Steam game of the Steam bottle. At each start Tannin deletes the logs older than 14 days beyond the newest 50, then the oldest until the folder is under 300 MB, and keeps the newest 5 logs and `verify-results.jsonl` in any case |
 | `compat-data/` | The compatibility list downloaded every day |
 | `tannin-backups/` | The copies made before a bottle moves to a newer engine |
 | `running.json` | The games the application runs, for `tannin play --wait` |

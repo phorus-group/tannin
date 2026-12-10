@@ -39,7 +39,7 @@ struct Engine: AsyncParsableCommand {
     struct List: AsyncParsableCommand {
         func run() async throws {
             let engines = try EngineStore().installedEngines()
-            if engines.isEmpty { print("No engines installed. The Tannin app installs its engine in setup, or run: tannin engine install <engine manifest .json>"); return }
+            if engines.isEmpty { print("No engines installed. Run setup in the Tannin app, or run: tannin engine install <engine manifest .json>"); return }
             for e in engines {
                 let v = (try? e.wineVersion()) ?? "?"
                 let renderers = TanninKit.Renderer.allCases.compactMap { r -> String? in
@@ -635,10 +635,9 @@ struct Report: AsyncParsableCommand {
 func loadRecipe(_ idOrPath: String) throws -> TanninKit.Recipe {
     if idOrPath.hasSuffix(".json") { return try TanninKit.Recipe.load(from: URL(fileURLWithPath: idOrPath)) }
     if let found = CompatDataFiles.recipe(idOrPath) { return try TanninKit.Recipe.load(from: found) }
-    throw TanninError.missing("""
-        recipe '\(idOrPath)'. The recipes are in the Tannin app, in the compatibility list Tannin
-        downloads, and in compat-data/recipes of the tannin repository when the command runs from app/.
-        Pass the path of a recipe .json file to use another.
+    throw TanninError.failed("""
+        No recipe named '\(idOrPath)'. Recipes come from the Tannin app, the downloaded compatibility list and, \
+        when run from app/, compat-data/recipes. To use another recipe, pass the path of its .json file.
         """)
 }
 
