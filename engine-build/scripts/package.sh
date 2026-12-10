@@ -22,11 +22,11 @@ find "$STAGE/bin" "$STAGE/lib" -type f | while read -r file; do
   fi
   strip -S "$file" 2> /dev/null || true
 done
-grep -rl "$BUILD/" "$STAGE/include" 2> /dev/null | while read -r file; do
+{ grep -rl "$BUILD/" "$STAGE/include" 2> /dev/null || true; } | while read -r file; do
   sed -i '' "s|$BUILD/src/wine/||g; s|$BUILD/obj/wine-$ARCH/||g" "$file"
 done
 home_mask="/$(printf '%*s' $((${#HOME} - 1)) '' | tr ' ' '_')"
-grep -rla "$HOME" "$STAGE/lib" | while read -r file; do
+{ grep -rla "$HOME" "$STAGE/lib" || true; } | while read -r file; do
   file -b "$file" | grep -q '^Mach-O' || continue
   HOME_PATH="$HOME" HOME_MASK="$home_mask" perl -pi -e 's/\Q$ENV{HOME_PATH}\E/$ENV{HOME_MASK}/g' "$file"
   codesign -f -s - "$file" 2> /dev/null
