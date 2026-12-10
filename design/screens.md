@@ -167,7 +167,7 @@ in.
 The Details card of an installed game that starts on DXMT has the switch `game.metalFX` on a Mac
 whose graphics support MetalFX, its label followed by the two MetalFX icons, an info icon of
 `metalFX.info` and `exclamationmark.triangle` in `TypeStyle.callout` and `statusIssues` with the
-help tag and VoiceOver label `metalFX.warning`, which Settings shows the same way, with the link
+help popover and VoiceOver label `metalFX.warning`, which Settings shows the same way, with the link
 Calibrate, `game.metalFX.calibrate`, under it. The switch follows what the player set on it, then
 the calibration of the game on this Mac, then the general switch `settings.general.metalFX`. Under
 it one line in `TypeStyle.callout`: `game.metalFX.calibrating` with an info icon of
@@ -205,7 +205,7 @@ stage, steady and counted. Measure Now with an info icon is enabled during the w
 `game.metalFX.status.stopped` replaces the lines, with no bar, after six comparisons that did not
 count, and stays after the game quits until the next Play, followed by
 `game.metalFX.progress.notRunning` once the game has quit. An info icon is `info.circle` in
-`TypeStyle.callout`, its text shows as a help tag on hover and is its VoiceOver label. Otherwise the
+`TypeStyle.callout`, its text shows in a help popover and is its VoiceOver label. Otherwise the
 line is `game.metalFX.result.on` or `.off` with the two frame rates and what Tannin decided,
 `game.metalFX.result` with the frame rates only once the switch was set by hand, or
 `game.metalFX.full` when the calibration found the game at the full resolution of the screen.
@@ -443,11 +443,16 @@ and keeps its spinner.
   and install line in one element. A status badge reads `ax.badge` with `status.<name>.help`. A
   step of setup reads `ax.stepDone`, `ax.stepNow`, `ax.stepNext` or `ax.stepFailed`. A known problem
   reads `ax.issue`. Progress reads `ax.progress`. The app icon reads `ax.appIcon`.
-- Every status or warning symbol shows on hover what it means, as a help tag, and VoiceOver reads
-  the same text: the status badge `status.<name>.help`, the known problem symbol
+- Every status or warning symbol shows what it means in a help popover, and VoiceOver reads the
+  same text: the status badge `status.<name>.help`, the known problem symbol
   `game.compat.issue.help`, the banner symbols `banner.info`, `.warning` and `.error`, the step
   symbols `step.done`, `.now`, `.next` and `.failed`, and the setup checks `setup.checks.ok` and
-  `.missing`. An info icon, `info.circle`, shows a short explanation the same way.
+  `.missing`. An info icon, `info.circle`, shows a short explanation the same way. A help popover
+  opens after the pointer rests on the symbol for 400 ms and closes when it leaves, also while
+  Tannin is in the background, where macOS shows no help tags. A click opens it until the next
+  click elsewhere. A badge inside a cover, a program tile or a row of Add Game opens it on hover
+  only, because a click there opens the game. The text is `TypeStyle.callout`, at most
+  `Size.helpWidth` wide.
 - Page titles and card titles carry the header trait, so the VoiceOver rotor jumps between them.
 - Status never depends on colour alone. Each badge has a symbol and a word, and grey covers also
   say Not supported.

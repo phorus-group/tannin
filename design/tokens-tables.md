@@ -121,6 +121,7 @@ specifies 4.5:1 for text up to 17 pt and 3:1 from 18 pt. [Apple HIG on accessibi
 | `Size.alertWidth` | 300 pt | Delete bottle alert |
 | `Size.tourCard` | 320 pt | Card of a quick tour step |
 | `Size.chartHeight` | 160 pt | Frame rate chart in the calibration sheet |
+| `Size.helpWidth` | 280 pt | Widest text of a help popover |
 
 
 | Token | Duration | Use |

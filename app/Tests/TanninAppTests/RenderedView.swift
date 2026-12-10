@@ -61,6 +61,31 @@ final class RenderedView {
         await elements().flatMap { [$0.label, $0.value] }.filter { !$0.isEmpty }.joined(separator: "\n")
     }
 
+    func popoverTexts() -> [String] {
+        let pid = getpid()
+        func value(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {
+            var value: CFTypeRef?
+            AXUIElementCopyAttributeValue(element, attribute as CFString, &value)
+            return value
+        }
+        func string(_ element: AXUIElement, _ attribute: String) -> String { value(element, attribute).map { "\($0)" } ?? "" }
+        var found: [String] = []
+        var seen: [AXUIElement] = []
+        func walk(_ element: AXUIElement, inPopover: Bool) {
+            guard !seen.contains(where: { CFEqual($0, element) }) else { return }
+            seen.append(element)
+            let role = string(element, kAXRoleAttribute)
+            let inside = inPopover || role == "AXPopover"
+            if inside, role == kAXStaticTextRole { found.append(string(element, kAXValueAttribute)) }
+            ((value(element, kAXChildrenAttribute) as? [AXUIElement]) ?? []).forEach { walk($0, inPopover: inside) }
+        }
+        let app = AXUIElementCreateApplication(pid)
+        for window in (value(app, kAXWindowsAttribute) as? [AXUIElement]) ?? [] {
+            walk(window, inPopover: false)
+        }
+        return found
+    }
+
     func element(_ label: String) async -> Element? { await elements().first { $0.label == label } }
 
     func settle(_ seconds: Double = 0.3) async throws {

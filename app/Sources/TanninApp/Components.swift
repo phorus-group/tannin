@@ -46,6 +46,7 @@ let badgeFillOpacity = 0.14
 
 struct StatusBadge: View {
     let compat: Compat
+    var opensOnClick = true
     var body: some View {
         HStack(spacing: Space.xs) {
             Image(systemName: compat.symbol).font(TypeStyle.callout.weight(.semibold))
@@ -55,9 +56,8 @@ struct StatusBadge: View {
         .padding(.horizontal, Space.s)
         .padding(.vertical, Space.xxs)
         .background(Capsule().fill(compat.tint.opacity(badgeFillOpacity)))
-        .help(compat.help)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(T("ax.badge", compat.label, compat.help))
+        .helpTip(compat.help, label: T("ax.badge", compat.label, compat.help), opensOnClick: opensOnClick)
     }
 }
 
@@ -112,8 +112,7 @@ struct Banner<Actions: View>: View {
     var body: some View {
         HStack(alignment: .top, spacing: Space.m) {
             Image(systemName: symbol).font(TypeStyle.bannerSymbol).foregroundStyle(tint)
-                .help(kindName)
-                .accessibilityLabel(kindName)
+                .helpTip(kindName)
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(title).font(TypeStyle.headline).foregroundStyle(Palette.textPrimary.color)
                 if let message, !message.isEmpty { Text(message).font(TypeStyle.body).foregroundStyle(Palette.textSecondary.color).fixedSize(horizontal: false, vertical: true) }
@@ -179,7 +178,7 @@ struct StepRow: View {
                 }
             }
             .font(TypeStyle.rowSymbol)
-            .help(stateName)
+            .helpTip(stateName)
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(title)
                     .font(state == .now ? TypeStyle.headline : TypeStyle.body)
@@ -296,13 +295,59 @@ struct InfoRow: View {
     }
 }
 
+struct HelpTip<Content: View>: View {
+    let text: String
+    var label: String? = nil
+    var opensOnClick = true
+    @ViewBuilder let content: Content
+    @State private var hovering = false
+    @State private var clicked = false
+    @State private var shown = false
+
+    static var hoverDelay: Duration { .milliseconds(400) }
+
+    var body: some View {
+        Group {
+            if opensOnClick {
+                Button { clicked.toggle(); shown = clicked } label: { content.contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+            } else {
+                content
+            }
+        }
+        .onHover { hovering = $0 }
+        .task(id: hovering) {
+            if hovering {
+                try? await Task.sleep(for: Self.hoverDelay)
+                if hovering, !Task.isCancelled { shown = true }
+            } else if !clicked {
+                shown = false
+            }
+        }
+        .popover(isPresented: $shown, arrowEdge: .bottom) {
+            Text(text).font(TypeStyle.callout).foregroundStyle(Palette.textPrimary.color)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: Size.helpWidth, alignment: .leading)
+                .padding(Space.m)
+        }
+        .onChange(of: shown) { _, now in if !now { clicked = false } }
+        .accessibilityLabel(label ?? text)
+    }
+}
+
 struct InfoTip: View {
     let text: String
 
     var body: some View {
-        Image(systemName: "info.circle").font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
-            .help(text)
-            .accessibilityLabel(text)
+        HelpTip(text: text) {
+            Image(systemName: "info.circle").font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+        }
+    }
+}
+
+extension View {
+    func helpTip(_ text: String, label: String? = nil, opensOnClick: Bool = true) -> some View {
+        HelpTip(text: text, label: label, opensOnClick: opensOnClick) { self }
     }
 }
 
@@ -369,8 +414,7 @@ struct MetalFXHelpIcons: View {
         HStack(spacing: Space.xs) {
             InfoTip(text: T("metalFX.info"))
             Image(systemName: "exclamationmark.triangle").font(TypeStyle.callout).foregroundStyle(Palette.statusIssues.color)
-                .help(T("metalFX.warning"))
-                .accessibilityLabel(T("metalFX.warning"))
+                .helpTip(T("metalFX.warning"))
         }
     }
 }

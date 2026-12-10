@@ -219,7 +219,7 @@ struct CoverTile: View {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Cover(name: game.name, hue: game.hue, appid: game.appid, art: game.art, dimmed: game.compat == .notSupported)
                 Text(game.name).font(TypeStyle.headline).foregroundStyle(Palette.textPrimary.color).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                StatusBadge(compat: game.compat)
+                StatusBadge(compat: game.compat, opensOnClick: false)
                 Text(installLine).font(TypeStyle.caption).foregroundStyle(Palette.textSecondary.color)
             }
             .frame(width: Size.coverWidth, alignment: .leading)
@@ -328,7 +328,7 @@ struct ProgramTile: View {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Cover(name: program.name, hue: program.hue, appid: nil, art: nil)
                 Text(program.name).font(TypeStyle.headline).foregroundStyle(Palette.textPrimary.color).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                StatusBadge(compat: .untested)
+                StatusBadge(compat: .untested, opensOnClick: false)
                 Text(line).font(TypeStyle.caption).foregroundStyle(Palette.textSecondary.color)
             }
             .frame(width: Size.coverWidth, alignment: .leading)

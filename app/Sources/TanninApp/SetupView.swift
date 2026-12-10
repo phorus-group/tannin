@@ -79,8 +79,7 @@ struct SetupView: View {
         case .done:
             VStack(alignment: .leading, spacing: Space.l) {
                 Image(systemName: "checkmark.circle.fill").font(.system(size: Size.iconLarge)).foregroundStyle(Palette.statusWorks.color)
-                    .help(T("step.done"))
-                    .accessibilityLabel(T("step.done"))
+                    .helpTip(T("step.done"))
                 Text(T("setup.done.body")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -191,8 +190,7 @@ private struct ChecksCard: View {
         HStack(spacing: Space.m) {
             Image(systemName: ok ? "checkmark.circle.fill" : "xmark.circle.fill")
                 .font(TypeStyle.rowSymbol).foregroundStyle(ok ? Palette.statusWorks.color : Palette.statusFails.color)
-                .help(ok ? T("setup.checks.ok") : T("setup.checks.missing"))
-                .accessibilityLabel(ok ? T("setup.checks.ok") : T("setup.checks.missing"))
+                .helpTip(ok ? T("setup.checks.ok") : T("setup.checks.missing"))
             Text(text).font(TypeStyle.body).foregroundStyle(Palette.textPrimary.color).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
@@ -227,8 +225,7 @@ private struct EngineProgress: View {
             case .done:
                 HStack(spacing: Space.m) {
                     Image(systemName: "checkmark.circle.fill").font(.system(size: Size.iconMedium)).foregroundStyle(Palette.statusWorks.color)
-                        .help(T("step.done"))
-                        .accessibilityLabel(T("step.done"))
+                        .helpTip(T("step.done"))
                     if !T("setup.engine.done.next").isEmpty {
                         Text(T("setup.engine.done.next")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
                     }

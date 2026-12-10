@@ -11,8 +11,12 @@ final class MetalFXHelpTests: XCTestCase {
         try await rendered.settle()
         let elements = await rendered.elements()
         for key in ["metalFX.info", "metalFX.warning"] {
-            XCTAssertTrue(elements.contains { $0.label == T(key) && $0.help == T(key) },
-                          "\(name) has no \(key) icon with its help text: \(elements.map { "\($0.role) \($0.label) \($0.help)" })")
+            let icon = elements.first { $0.label == T(key) && $0.role == "AXButton" }
+            XCTAssertNotNil(icon, "\(name) has no \(key) icon: \(elements.map { "\($0.role) \($0.label)" })")
+            XCTAssertEqual(icon?.press(), true, "\(name): the \(key) icon has no press action")
+            try await rendered.settle()
+            let shown = rendered.popoverTexts()
+            XCTAssertTrue(shown.contains(T(key)), "\(name): pressing the \(key) icon shows \(shown)")
         }
     }
 

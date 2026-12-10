@@ -74,7 +74,7 @@ struct AddGameSheet: View {
             Cover(name: entry.title, hue: Double((entry.steam_appid ?? 0) % 997) / 997, appid: entry.steam_appid, width: Size.listCover.width, height: Size.listCover.height, dimmed: kernel)
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(entry.title).font(TypeStyle.headline)
-                StatusBadge(compat: compat)
+                StatusBadge(compat: compat, opensOnClick: false)
                 if !antiCheat(entry, kernel: kernel).isEmpty {
                     Text(antiCheat(entry, kernel: kernel)).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
                 }
