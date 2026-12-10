@@ -94,6 +94,40 @@ final class MacAppsTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appending(path: "testgame.app/Contents/Resources/icon.icns").path))
     }
 
+    func testWineGetsTheFrameAsTwoImagesAroundTheInsetIcon() throws {
+        let env = try TanninIconFrame.wineEnvironment(writingTo: folder)
+        let underlay = try XCTUnwrap(env["WINE_ICON_UNDERLAY"].flatMap { try? Data(contentsOf: URL(fileURLWithPath: $0)) }
+            .flatMap(TanninIconFrame.load))
+        let overlay = try XCTUnwrap(env["WINE_ICON_OVERLAY"].flatMap { try? Data(contentsOf: URL(fileURLWithPath: $0)) }
+            .flatMap(TanninIconFrame.load))
+        let inset = try XCTUnwrap(env["WINE_ICON_INSET"].flatMap(Double.init))
+        XCTAssertEqual(Set(env.keys), Set(TanninIconFrame.wineVariables))
+        XCTAssertEqual([underlay.width, underlay.height, overlay.width, overlay.height], [1024, 1024, 1024, 1024])
+
+        let ring = pixel(underlay, x: 512, y: 112)
+        XCTAssertGreaterThan(ring.r, ring.b)
+        XCTAssertLessThan(pixel(underlay, x: 512, y: 512).r, 40, "the well behind the icon is dark")
+        XCTAssertEqual(pixel(overlay, x: 512, y: 512).a, 0, "the overlay leaves the icon visible")
+        XCTAssertEqual(pixel(overlay, x: 512, y: 112).a, 255, "the overlay draws the ring again over the icon's corners")
+        XCTAssertEqual(pixel(overlay, x: 821, y: 822).a, 255, "the overlay has the badge")
+
+        let icon = try XCTUnwrap(solidImage(red: 0, green: 0, blue: 255))
+        let framed = try XCTUnwrap(TanninIconFrame.image(icon: icon, framed: true))
+        let ctx = try XCTUnwrap(CGContext(data: nil, width: 1024, height: 1024, bitsPerComponent: 8, bytesPerRow: 0,
+                                          space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let side = 1024 * (1 - 2 * inset)
+        ctx.draw(underlay, in: CGRect(x: 0, y: 0, width: 1024, height: 1024))
+        ctx.draw(icon, in: CGRect(x: 1024 * inset, y: 1024 * inset, width: side, height: side))
+        ctx.draw(overlay, in: CGRect(x: 0, y: 0, width: 1024, height: 1024))
+        let wine = try XCTUnwrap(ctx.makeImage())
+        for (x, y) in [(20, 20), (512, 112), (512, 512), (200, 200), (821, 822), (160, 512)] {
+            let a = pixel(framed, x: x, y: y), b = pixel(wine, x: x, y: y)
+            XCTAssertLessThanOrEqual(abs(a.r - b.r) + abs(a.g - b.g) + abs(a.b - b.b) + abs(a.a - b.a), 8,
+                                     "Wine's drawing matches the frame of the apps in Applications at \(x),\(y)")
+        }
+    }
+
     private func solidImage(red: Int, green: Int, blue: Int) -> CGImage? {
         let ctx = CGContext(data: nil, width: 256, height: 256, bitsPerComponent: 8, bytesPerRow: 0,
                             space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)

@@ -96,7 +96,7 @@ final class TestSteamHome {
         return process
     }
 
-    func installWineStandIn(in engine: InstalledEngine, measuresByApp: Bool = true, programCase: String = "") throws {
+    func installWineStandIn(in engine: InstalledEngine, programCase: String = "") throws {
         let bin = engine.engineDir.appending(path: "bin")
         try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
         let steam = steamRoot.appending(path: "steam.exe")
@@ -117,8 +117,7 @@ final class TestSteamHome {
         }
         let dll = engine.engineDir.appending(path: "lib/wine/dxgi/dxmt/x86_64-windows/d3d11.dll")
         try FileManager.default.createDirectory(at: dll.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let strings = [MetalFXUpscaling.keepVariable] + (measuresByApp ? [MetalFXUpscaling.appsVariable] : [])
-        try Data(strings.joined(separator: "\0").utf8).write(to: dll)
+        try Data(MetalFXUpscaling.keepVariable.utf8).write(to: dll)
     }
 
     func runningSteamEnvironment(within seconds: Double = 20) async throws -> [String: String]? {

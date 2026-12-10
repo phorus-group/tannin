@@ -146,7 +146,7 @@ opens From a File with that file.
 | General | Show unsupported games | Shows or hides the games with kernel-level anti-cheat in the library |
 | General | Start Steam when Tannin opens | Opens the Steam window when Tannin starts and Steam is installed and not running. On by default |
 | General | Quit Steam when Tannin quits | Closes Steam when Tannin quits. Off by default |
-| General | Show a Tannin frame on Windows program icons | Sets `TANNIN_ICON_FRAME` for the Windows programs Tannin starts, which draws a Tannin frame around their Dock icon, and draws the same frame on the icons of the apps in Applications. On by default |
+| General | Show a Tannin frame on Windows program icons | Writes the frame as `icon-frame/underlay.png` and `icon-frame/overlay.png` in Tannin's folder and sets `WINE_ICON_UNDERLAY`, `WINE_ICON_OVERLAY` and `WINE_ICON_INSET` for the Windows programs Tannin starts, so the engine draws the frame around their Dock icon. The icons of the apps in Applications get the same frame. On by default |
 | General | Keep games and Steam in Applications | Keeps an app in Applications for each installed game and for Steam, unless the game's or Steam's own switch is off. On by default |
 | General | Open Tannin at login | Registers Tannin as a login item with `SMAppService.mainApp`. At the first start the item is registered, and the switch removes it and registers it again. On by default |
 | General | Show Tannin in the menu bar | Shows the Tannin icon in the menu bar, and keeps Tannin running when its window closes. Off by default |
@@ -273,11 +273,10 @@ screen, the sizes and the frame rates of each counted run, which DXMT writes fro
 
 A game follows its own switch when the player set it, then its calibration, then the general switch.
 Calibrate asks first, then adds the game to `metalFXCalibrating` and starts it as Play does. While
-the game is in that list, Play also sets `DXMT_METALFX_MEASURE=C:\tannin\metalfx`,
-`DXMT_METALFX_MEASURE_APPS` to the app ids of every calibrating game, and
-`DXMT_METALFX_MEASURE_KEEP=0.97`. From engine r28 DXMT measures a game whose `SteamAppId` is in that
-list, in the folder named after its app id. Older engines get
-`DXMT_METALFX_MEASURE=C:\tannin\metalfx\<app id>` of one game. DXMT waits at least 60 seconds and
+the game is in that list, Play also sets `DXMT_METALFX_MEASURE_KEEP=0.97` and gives each calibrating
+game the `compatdb` rule `exe=steam:<app id>;env=DXMT_METALFX_MEASURE=C:\tannin\metalfx\<app id>`
+in `WINE_COMPATDB`. `compatdb` writes the variable into that game's environment only, so DXMT
+measures the game in its own folder and Steam's programs not at all. DXMT waits at least 60 seconds and
 for 20 seconds in a row with a frame rate within 10% of the second before and at least half the
 render passes per frame of the play level. The play level is the fourth busiest second of the last
 10, taken once 10 seconds are seen, so a loading screen of up to 3 seconds is left out. Engines

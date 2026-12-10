@@ -37,7 +37,7 @@ struct SettingsView: View {
                     }
                 }
                 .onChange(of: iconFrame) { _, _ in
-                    IconFrame.apply()
+                    IconFrame.apply(paths: model.paths)
                     model.syncMacApps()
                 }
                 Toggle(T("settings.general.macApps"), isOn: $macApps)

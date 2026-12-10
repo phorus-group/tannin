@@ -68,7 +68,7 @@ final class CalibrationSteamTests: XCTestCase {
         let model = home.model()
         try XCTSkipUnless(model.upscalingSupported, "MetalFX is not supported here")
         let env = model.calibrationEnvironment(for: try XCTUnwrap(model.steamBottle))
-        XCTAssertEqual(env[MetalFXUpscaling.measureVariable], "C:\\tannin\\metalfx\\620")
+        XCTAssertTrue(MetalFXUpscaling.measures(appid: 620, environment: env))
     }
 
     @MainActor

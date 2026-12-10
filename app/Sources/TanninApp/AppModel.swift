@@ -239,7 +239,7 @@ final class AppModel {
         }
         Task { await refreshProcesses() }
         loadLibraryFirstTime()
-        IconFrame.apply()
+        IconFrame.apply(paths: paths)
         let defaults = startup.settings
         Task {
             await checkPendingEngines()
@@ -1581,7 +1581,7 @@ extension AppModel {
         let env = MetalFXUpscaling.environment(libraryID: PlayLink.Target.steam(appid: game.appid).libraryID, appid: game.appid,
                                                defaults: defaults, supported: upscalingSupported, withFriends: withFriends,
                                                logicalMode: WineRunner.appliedScale(bottle.settings).retinaMode == "y")
-        guard env[MetalFXUpscaling.measureVariable] != nil else { return env }
+        guard MetalFXUpscaling.measures(appid: game.appid, environment: env) else { return env }
         MetalFXUpscaling.clearStopped(PlayLink.Target.steam(appid: game.appid).libraryID, defaults: defaults)
         upscalingRevision += 1
         try? FileManager.default.createDirectory(at: MetalFXUpscaling.folder(bottle: bottle.url, appid: game.appid),
@@ -1608,14 +1608,13 @@ extension AppModel {
     }
 
     func calibrationEnvironment(for bottle: Bottle, defaults: UserDefaults = AppDefaults.standard) -> [String: String] {
-        guard bottle.name == Self.steamBottleName, let engine = engine(for: bottle) else { return [:] }
+        guard bottle.name == Self.steamBottleName, engine(for: bottle) != nil else { return [:] }
         let appids = (defaults.stringArray(forKey: MetalFXUpscaling.calibratingKey) ?? []).compactMap { id -> Int? in
             guard id.hasPrefix("steam:"), let appid = Int(id.dropFirst("steam:".count)), upscalingApplies(appid) else { return nil }
             return appid
         }
         let env = MetalFXUpscaling.calibrationEnvironment(appids: appids, defaults: defaults, supported: upscalingSupported,
-                                                          logicalMode: WineRunner.appliedScale(bottle.settings).retinaMode == "y",
-                                                          measuresByApp: MetalFXUpscaling.engineMeasuresByApp(engineDir: engine.engineDir))
+                                                          logicalMode: WineRunner.appliedScale(bottle.settings).retinaMode == "y")
         for appid in appids where MetalFXUpscaling.measures(appid: appid, environment: env) {
             try? FileManager.default.createDirectory(at: MetalFXUpscaling.folder(bottle: bottle.url, appid: appid), withIntermediateDirectories: true)
         }
