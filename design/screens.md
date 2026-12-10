@@ -155,7 +155,7 @@ game, the layer Play uses, the Mac, the engine and the length of the last sessio
 | `game.starting` | Spinner with `game.starting` and `game.starting.detail` | Same |
 | `game.running` | Stop, `game.running`, More, and `game.stop.hint` | Multiplayer shows `game.online.solo` and no buttons |
 | `game.withFriends` | Stop, `game.running.friends`, More, and `game.stop.hint` | Multiplayer shows `game.online.running`, Open Friends List and `game.online.stuck` |
-| `game.crashed` | Play, More, and the error banner `game.crashed.title` with `game.crashed.body` and the play time, or `game.crashed.notStarted`, with Show Log and Play Again above the cards | Same |
+| `game.crashed` | Play, More, and the error banner `game.crashed.title` with `game.crashed.body` and the play time, or the error banner `game.notStarted.title` for a game that did not start, with Show Log and Play Again above the cards | Same |
 | `game.issues` | Install in Steam, More | `game.compat.issues` and one line per known problem |
 | `game.untested` | Install in Steam, More | `game.compat.untested` with Report a Result |
 | `game.fails` | Install Anyway, More | The error text of the test |

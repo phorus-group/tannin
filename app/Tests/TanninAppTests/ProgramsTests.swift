@@ -37,6 +37,8 @@ final class ProgramsTests: XCTestCase {
         await model.launch(target)?.value
         XCTAssertEqual(model.alert?.title, T("bottle.run.failed", "TestGame"))
         XCTAssertTrue(model.otherGamesRunning.isEmpty)
+        let outcome = try XCTUnwrap(RunningGames.read(paths: home.paths)?.outcomes?[target.libraryID])
+        XCTAssertNotEqual(outcome.status, 0, "tannin play --wait sees the failed start")
     }
 
     @MainActor
@@ -75,5 +77,23 @@ final class ProgramInstallFlowTests: XCTestCase {
         try Data().write(to: other)
         model.finishInstall(["Games/Other/Other.exe"], in: bottle)
         XCTAssertEqual(Set(model.programs.map(\.name)), ["TestGame", "Other"])
+    }
+
+    @MainActor
+    func testAFailedInstallerAddsNothingAndAnInstallerWithoutANewProgramAsksForOne() async throws {
+        let home = try TestSteamHome()
+        defer { home.tearDown() }
+        let bottle = Bottle(url: home.paths.bottle("testbottle"), settings: BottleSettings(name: "testbottle", engineID: home.engine.id))
+        try FileManager.default.createDirectory(at: bottle.driveC, withIntermediateDirectories: true)
+        try bottle.save()
+        let setup = bottle.driveC.appending(path: "setup.exe")
+        try Data().write(to: setup)
+        let model = home.model()
+        await model.addProgram(setup, to: bottle)?.value
+        XCTAssertNil(model.programChoice)
+        XCTAssertTrue(model.programs.isEmpty)
+        XCTAssertEqual(model.alert?.title, T("bottle.run.failed", "setup.exe"))
+        model.finishInstall([], in: bottle)
+        XCTAssertEqual(model.programChoice, ProgramChoice(bottle: "testbottle", files: []))
     }
 }

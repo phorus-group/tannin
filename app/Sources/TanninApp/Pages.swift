@@ -29,8 +29,8 @@ struct GamePage: View {
                         Banner(.warning, title: T("steam.open.wait"))
                     }
                     if !fromStore, let crashed = model.crashedGame, crashed.appid == appid {
-                        Banner(.error, title: T("game.crashed.title", game.name),
-                               message: crashed.ranFor >= 1 ? T("game.crashed.body", AppModel.duration(crashed.ranFor)) : T("game.crashed.notStarted")) {
+                        Banner(.error, title: crashed.ranFor >= 1 ? T("game.crashed.title", game.name) : T("game.notStarted.title", game.name),
+                               message: crashed.ranFor >= 1 ? T("game.crashed.body", AppModel.duration(crashed.ranFor)) : nil) {
                             Button(T("game.crashed.log")) { model.openLog(model.steamBottle?.name ?? AppModel.steamBottleName, title: game.name) }
                                 .buttonStyle(SecondaryButtonStyle())
                             if model.canPlay(game) {

@@ -403,9 +403,9 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 |---|---|
 | `game.crashed.title` | %@ quit unexpectedly |
 | `game.crashed.body` | The game ran for %@. |
-| `game.crashed.notStarted` | The game didn't start. |
 | `game.crashed.log` | Show Log |
 | `game.crashed.again` | Play Again |
+| `game.notStarted.title` | %@ didn't start |
 
 ## Add game sheet
 
@@ -434,14 +434,15 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 
 | Key | Text |
 |---|---|
-| `addGame.program.body` | Choose the game's installer or .exe file and the bottle to run it in. |
+| `addGame.program.body` | Choose the game's installer or program and the bottle to run it in. |
 | `addGame.program.choose` | Choose File |
-| `addGame.program.drop` | Or drop an .exe or .msi file here |
+| `addGame.program.drop` | Or drop an .exe, .msi or .bat file here |
 | `addGame.program.bottle` | Bottle |
 | `addGame.program.newBottle` | New Bottle |
 | `addGame.program.add` | Add |
 | `addGame.cancel` | Cancel |
-| `addGame.program.pick.title` | Which program did the installer add? |
+| `addGame.program.pick.title` | Choose a program to add to the library |
+| `addGame.program.pick.none` | Tannin didn't find a new program in the bottle. Choose the program the installer added. |
 | `addGame.program.pick.add` | Add to Library |
 | `addGame.program.pick.skip` | Skip |
 
@@ -544,6 +545,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | Key | Text |
 |---|---|
 | `bottle.run.failed` | Couldn't run %@ |
+| `bottle.run.exitCode` | The program ended with exit code %d. |
 | `bottle.delete.failed` | Couldn't delete the bottle |
 | `bottle.save.failed` | Couldn't save the bottle's settings |
 | `alert.ok` | OK |
@@ -567,9 +569,9 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `log.copy` | Copy Log |
 | `log.save` | Save Log |
 | `log.report` | Report a Problem |
-| `log.report.hint` | A GitHub issue opens in your browser with the newest log, your Mac and the Tannin version already filled in. |
+| `log.report.hint` | A GitHub issue opens in your browser with the newest log, your Mac model, the macOS version and the Tannin version filled in. |
 | `log.close` | Close |
-| `log.empty` | No log yet. |
+| `log.empty` | No log yet |
 
 ## Update window
 

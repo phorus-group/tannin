@@ -169,9 +169,15 @@ public enum SessionWatch {
 /// rewrites the file at every change; its process id and executable make a file left behind by an
 /// app that is gone read as nothing known, never as a game still running.
 public struct RunningGames: Codable, Sendable, Equatable {
+    public struct Outcome: Codable, Sendable, Equatable {
+        public var at: Date
+        public var status: Int32
+        public init(at: Date, status: Int32) { self.at = at; self.status = status }
+    }
     public var pid: Int32
     public var executable: String
     public var games: [String]
+    public var outcomes: [String: Outcome]?
 
     public init(pid: Int32, executable: String, games: [String]) {
         self.pid = pid; self.executable = executable; self.games = games
@@ -180,8 +186,9 @@ public struct RunningGames: Codable, Sendable, Equatable {
     public static func file(in paths: TanninPaths) -> URL { paths.home.appending(path: "running.json") }
 
     /// What the running app writes: its own process and the library ids of its sessions.
-    public static func write(_ games: [String], paths: TanninPaths) {
-        let me = RunningGames(pid: getpid(), executable: Bundle.main.executableURL?.resolvingSymlinksInPath().path ?? "", games: games)
+    public static func write(_ games: [String], outcomes: [String: Outcome] = [:], paths: TanninPaths) {
+        var me = RunningGames(pid: getpid(), executable: Bundle.main.executableURL?.resolvingSymlinksInPath().path ?? "", games: games)
+        me.outcomes = outcomes.isEmpty ? nil : outcomes
         try? paths.ensure()
         if let data = try? JSONEncoder().encode(me) { try? data.write(to: file(in: paths), options: .atomic) }
     }
@@ -217,12 +224,14 @@ public enum PlayWait {
         case keepWaiting(Phase)
         case ended
         case neverStarted
+        case failed(Int32)
     }
 
     /// `running` is what RunningGames.current read: nil when no Tannin app runs.
     public static func step(_ phase: Phase, id: String, running: Set<String>?, waited: TimeInterval,
-                            startTimeout: TimeInterval) -> Step {
+                            startTimeout: TimeInterval, outcome: RunningGames.Outcome? = nil, since: Date = .distantPast) -> Step {
         let listed = running?.contains(id) == true
+        if let outcome, outcome.at >= since, !listed { return outcome.status == 0 ? .ended : .failed(outcome.status) }
         switch phase {
         case .starting:
             if listed { return .keepWaiting(.running) }

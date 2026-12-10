@@ -272,32 +272,44 @@ struct ProgramChoiceSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var chosen = ""
+    @State private var choosing = false
 
     var body: some View {
         let choice = model.programChoice
+        let bottle = choice.flatMap { c in model.bottles.first { $0.name == c.bottle } }
         VStack(alignment: .leading, spacing: Space.l) {
             Text(T("addGame.program.pick.title")).font(TypeStyle.title).accessibilityAddTraits(.isHeader)
-            Picker("", selection: $chosen) {
-                ForEach(choice?.files ?? [], id: \.self) { Text($0).tag($0) }
+            if choice?.files.isEmpty == true {
+                Text(T("addGame.program.pick.none")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
+                Button(T("addGame.program.choose")) { choosing = true }.buttonStyle(SecondaryButtonStyle())
+            } else {
+                Picker("", selection: $chosen) {
+                    ForEach(choice?.files ?? [], id: \.self) { Text($0).tag($0) }
+                }
+                .pickerStyle(.radioGroup).labelsHidden()
             }
-            .pickerStyle(.radioGroup).labelsHidden()
             HStack {
                 Spacer()
                 Button(T("addGame.program.pick.skip")) { model.programChoice = nil; dismiss() }
                     .buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
-                Button(T("addGame.program.pick.add")) {
-                    if let choice, let bottle = model.bottles.first(where: { $0.name == choice.bottle }) {
-                        model.pinProgram(bottle.driveC.appending(path: chosen), in: bottle)
+                if choice?.files.isEmpty == false {
+                    Button(T("addGame.program.pick.add")) {
+                        if let bottle { model.pinProgram(bottle.driveC.appending(path: chosen), in: bottle) }
+                        model.programChoice = nil
+                        dismiss()
                     }
-                    model.programChoice = nil
-                    dismiss()
+                    .buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.defaultAction).disabled(chosen.isEmpty)
                 }
-                .buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.defaultAction).disabled(chosen.isEmpty)
             }
         }
         .padding(Space.xl)
         .frame(width: Size.sheetWidth)
         .background(Palette.surfaceRaised.color)
         .onAppear { chosen = choice?.files.first ?? "" }
+        .fileImporter(isPresented: $choosing, allowedContentTypes: BottlePage.programTypes) { result in
+            if case .success(let url) = result, let bottle { model.pinProgram(url, in: bottle) }
+            model.programChoice = nil
+            dismiss()
+        }
     }
 }

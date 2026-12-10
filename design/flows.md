@@ -215,10 +215,10 @@ standard window has its own words, and the prototype shows Tannin's words.
 ## An error with its log
 
 1. The game closes with an error. Tannin counts a game as crashed when its process ends within 30
-   seconds of its start or after Wine's crash handler ran, when Steam refuses the launch, or when
-   the game does not appear within three minutes of Play.
-2. The game page shows `game.crashed` with the play time, or `game.crashed.notStarted`, with Show
-   Log and Play Again.
+   seconds of its start or after Wine's crash handler runs. A launch that Steam refuses, and a game
+   that does not appear within three minutes of Play, count as a game that did not start.
+2. The game page shows `game.crashed` with the play time, or `game.notStarted.title` for a game
+   that did not start, with Show Log and Play Again.
 3. Show Log opens `log.sheet`. It shows Tannin's lines and the engine lines of that run, with
    Copy Log, Save Log, Report a Problem and Close.
 4. Report a Problem opens the bug form on GitHub in the browser, with the newest log, the Mac, macOS

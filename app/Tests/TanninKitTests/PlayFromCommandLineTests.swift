@@ -102,3 +102,15 @@ final class PlayFromCommandLineTests: XCTestCase {
         XCTAssertEqual(PlayWait.step(.running, id: id, running: nil, waited: 7200, startTimeout: 600), .ended)
     }
 }
+
+final class PlayWaitOutcomeTests: XCTestCase {
+    func testTheWaitEndsWithTheOutcomeTheAppRecordedForThisStart() {
+        let since = Date(timeIntervalSince1970: 1000)
+        let failed = RunningGames.Outcome(at: since.addingTimeInterval(1), status: 1)
+        let fine = RunningGames.Outcome(at: since.addingTimeInterval(1), status: 0)
+        let old = RunningGames.Outcome(at: since.addingTimeInterval(-60), status: 1)
+        XCTAssertEqual(PlayWait.step(.starting, id: "pin:b:x", running: [], waited: 2, startTimeout: 600, outcome: failed, since: since), .failed(1))
+        XCTAssertEqual(PlayWait.step(.starting, id: "pin:b:x", running: [], waited: 2, startTimeout: 600, outcome: fine, since: since), .ended)
+        XCTAssertEqual(PlayWait.step(.starting, id: "pin:b:x", running: [], waited: 2, startTimeout: 600, outcome: old, since: since), .keepWaiting(.starting))
+    }
+}

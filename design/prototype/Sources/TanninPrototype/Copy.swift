@@ -287,9 +287,9 @@ let copyCatalog: [CopyEntry] = [
 
     e("game.crashed.title", "Game page, error", "%@ quit unexpectedly"),
     e("game.crashed.body", "Game page, error", "The game ran for %@."),
-    e("game.crashed.notStarted", "Game page, error", "The game didn't start."),
     e("game.crashed.log", "Game page, error", "Show Log"),
     e("game.crashed.again", "Game page, error", "Play Again"),
+    e("game.notStarted.title", "Game page, error", "%@ didn't start"),
 
     e("addGame.title", "Add game sheet", "Add game"),
     e("addGame.tab.list", "Add game sheet", "All Games"),
@@ -306,14 +306,15 @@ let copyCatalog: [CopyEntry] = [
     e("game.store.hint", "Game page", "Not in library"),
     e("game.store.back", "Game page", "Add Game"),
 
-    e("addGame.program.body", "Add game sheet", "Choose the game's installer or .exe file and the bottle to run it in."),
+    e("addGame.program.body", "Add game sheet", "Choose the game's installer or program and the bottle to run it in."),
     e("addGame.program.choose", "Add game sheet", "Choose File"),
-    e("addGame.program.drop", "Add game sheet", "Or drop an .exe or .msi file here"),
+    e("addGame.program.drop", "Add game sheet", "Or drop an .exe, .msi or .bat file here"),
     e("addGame.program.bottle", "Add game sheet", "Bottle"),
     e("addGame.program.newBottle", "Add game sheet", "New Bottle"),
     e("addGame.program.add", "Add game sheet", "Add"),
     e("addGame.cancel", "Add game sheet", "Cancel"),
-    e("addGame.program.pick.title", "Add game sheet", "Which program did the installer add?"),
+    e("addGame.program.pick.title", "Add game sheet", "Choose a program to add to the library"),
+    e("addGame.program.pick.none", "Add game sheet", "Tannin didn't find a new program in the bottle. Choose the program the installer added."),
     e("addGame.program.pick.add", "Add game sheet", "Add to Library"),
     e("addGame.program.pick.skip", "Add game sheet", "Skip"),
 
@@ -376,6 +377,7 @@ let copyCatalog: [CopyEntry] = [
     e("bottle.delete.cancel", "Delete bottle alert", "Cancel"),
 
     e("bottle.run.failed", "Bottle errors", "Couldn't run %@"),
+    e("bottle.run.exitCode", "Bottle errors", "The program ended with exit code %d."),
     e("bottle.delete.failed", "Bottle errors", "Couldn't delete the bottle"),
     e("bottle.save.failed", "Bottle errors", "Couldn't save the bottle's settings"),
     e("alert.ok", "Bottle errors", "OK"),
@@ -391,9 +393,9 @@ let copyCatalog: [CopyEntry] = [
     e("log.copy", "Log sheet", "Copy Log"),
     e("log.save", "Log sheet", "Save Log"),
     e("log.report", "Log sheet", "Report a Problem"),
-    e("log.report.hint", "Log sheet", "A GitHub issue opens in your browser with the newest log, your Mac and the Tannin version already filled in."),
+    e("log.report.hint", "Log sheet", "A GitHub issue opens in your browser with the newest log, your Mac model, the macOS version and the Tannin version filled in."),
     e("log.close", "Log sheet", "Close"),
-    e("log.empty", "Log sheet", "No log yet."),
+    e("log.empty", "Log sheet", "No log yet"),
 
     e("update.app.title", "Update window", "Update available"),
     e("update.app.body", "Update window", "Tannin %@ is available. Install it now?"),

@@ -143,6 +143,7 @@ final class AppModel {
         didSet { writeRunningGames() }
     }
     private var lastWrittenRunning: [String]?
+    private var outcomes: [String: RunningGames.Outcome] = [:]
     private(set) var friendsGames: Set<Int> = []
     var startingGame: Int?
     var startingSince: Date?
@@ -787,11 +788,11 @@ final class AppModel {
         }
     }
 
-    func writeRunningGames(quitting: Bool = false) {
+    func writeRunningGames(quitting: Bool = false, force: Bool = false) {
         let ids = quitting ? [] : runningGames.keys.sorted().map { PlayLink.Target.steam(appid: $0).libraryID } + otherGamesRunning.sorted()
-        guard quitting || ids != lastWrittenRunning else { return }
+        guard quitting || force || ids != lastWrittenRunning else { return }
         lastWrittenRunning = ids
-        RunningGames.write(ids, paths: paths)
+        RunningGames.write(ids, outcomes: outcomes, paths: paths)
     }
 
     private func restoreSteamWindow(in bottle: Bottle) {
@@ -893,12 +894,13 @@ final class AppModel {
     func addProgram(_ file: URL, to bottle: Bottle) -> Task<Void, Never>? {
         guard ProgramInstall.isInstaller(file) else {
             pinProgram(file, in: bottle)
-            return run(file, in: bottle)
+            guard let running = run(file, in: bottle) else { return nil }
+            return Task { _ = await running.value }
         }
         let driveC = bottle.driveC
         return Task {
             let before = await Task.detached(priority: .utility) { ProgramInstall.programs(in: driveC) }.value
-            await run(file, in: bottle)?.value
+            guard await run(file, in: bottle)?.value == 0 else { return }
             let after = await Task.detached(priority: .utility) { ProgramInstall.programs(in: driveC) }.value
             finishInstall(ProgramInstall.added(before: before, after: after), in: bottle)
         }
@@ -907,7 +909,7 @@ final class AppModel {
     func finishInstall(_ added: [String], in bottle: Bottle) {
         if added.count == 1 {
             pinProgram(bottle.driveC.appending(path: added[0]), in: bottle)
-        } else if added.count > 1 {
+        } else {
             programChoice = ProgramChoice(bottle: bottle.name, files: added)
         }
     }
@@ -934,7 +936,7 @@ final class AppModel {
             guard let program = program(id), let (bottle, pin) = pin(of: program) else { return nil }
             return start(id: id, name: program.name, tracked: true) { [paths] in
                 guard let engine = await self.engine(for: bottle) else { throw TanninError.missing("engine \(bottle.settings.engineID)") }
-                _ = try await LibraryLaunch.pin(pin, runner: WineRunner(paths: paths, engine: engine, bottle: bottle))
+                return try await LibraryLaunch.pin(pin, runner: WineRunner(paths: paths, engine: engine, bottle: bottle)).exitStatus
             }
         case let .launcher(launcherID):
             let bottles = bottles
@@ -942,7 +944,7 @@ final class AppModel {
                 let recipe = try? AppModel.recipe(launcherID, paths: paths)
                 guard let (bottle, pin) = LibraryLaunch.launcherPin(launcherID, bottles: bottles, recipe: recipe),
                       let engine = await self.engine(for: bottle) else { throw TanninError.missing("\(launcherID) in a bottle") }
-                _ = try await LibraryLaunch.pin(pin, runner: WineRunner(paths: paths, engine: engine, bottle: bottle))
+                return try await LibraryLaunch.pin(pin, runner: WineRunner(paths: paths, engine: engine, bottle: bottle)).exitStatus
             }
         case .epic, .gog, .battlenet:
             return start(id: id, name: id, tracked: true) { [paths] in
@@ -951,24 +953,30 @@ final class AppModel {
                       let bottle = try? BottleStore(paths: paths).get(item.bottleName ?? ""),
                       let engine = await self.engine(for: bottle) else { throw TanninError.missing("\(id) installed in a bottle") }
                 switch target {
-                case let .epic(name): _ = try await LibraryLaunch.epic(name, bottle: bottle, engine: engine, paths: paths)
-                case let .gog(gogID): _ = try await LibraryLaunch.gog(gogID, bottle: bottle, engine: engine, paths: paths)
-                case let .battlenet(product): _ = try await LibraryLaunch.battleNet(product, bottle: bottle, engine: engine, paths: paths)
-                default: break
+                case let .epic(name): return try await LibraryLaunch.epic(name, bottle: bottle, engine: engine, paths: paths).exitStatus
+                case let .gog(gogID): return try await LibraryLaunch.gog(gogID, bottle: bottle, engine: engine, paths: paths).exitStatus
+                case let .battlenet(product): return try await LibraryLaunch.battleNet(product, bottle: bottle, engine: engine, paths: paths).exitStatus
+                default: return 0
                 }
             }
         }
     }
 
-    private func start(id: String, name: String, tracked: Bool, _ body: @escaping @Sendable () async throws -> Void) -> Task<Void, Never> {
+    private func start(id: String, name: String, tracked: Bool, _ body: @escaping @Sendable () async throws -> Int32) -> Task<Void, Never> {
         if tracked { otherGamesRunning.insert(id) }
         return Task.detached {
+            var status: Int32 = 1
             do {
-                try await body()
+                status = try await body()
             } catch {
                 await MainActor.run { self.report(error, title: T("bottle.run.failed", name)) }
             }
-            if tracked { await MainActor.run { _ = self.otherGamesRunning.remove(id) } }
+            let ended = status
+            await MainActor.run {
+                self.outcomes[id] = RunningGames.Outcome(at: Date(), status: ended)
+                if tracked { self.otherGamesRunning.remove(id) }
+                self.writeRunningGames(force: true)
+            }
         }
     }
 
@@ -1183,16 +1191,23 @@ final class AppModel {
     }
 
     @discardableResult
-    func run(_ file: URL, in bottle: Bottle) -> Task<Void, Never>? {
+    func run(_ file: URL, in bottle: Bottle) -> Task<Int32?, Never>? {
         guard let runner = runner(for: bottle) else {
             alert = AppAlert(title: T("bottle.run.failed", file.lastPathComponent), message: Self.problemText(TanninError.missing("engine \(bottle.settings.engineID)")))
             return nil
         }
         return Task.detached {
             do {
-                _ = try await runner.start(file)
+                let status = try await runner.start(file).exitStatus
+                if status != 0 {
+                    await MainActor.run {
+                        self.alert = AppAlert(title: T("bottle.run.failed", file.lastPathComponent), message: T("bottle.run.exitCode", Int(status)))
+                    }
+                }
+                return status
             } catch {
                 await MainActor.run { self.report(error, title: T("bottle.run.failed", file.lastPathComponent)) }
+                return nil
             }
         }
     }
