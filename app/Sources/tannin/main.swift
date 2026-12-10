@@ -157,6 +157,7 @@ struct Bottle: AsyncParsableCommand {
                 // if the Wine build changed (a component-only engine, like r1's MoltenVK, needs none).
                 guard let eng = try? EngineStore().engine(value) else { fail("engine '\(value)' is not installed") }
                 b.settings.engineID = eng.id
+                b.settings.engineExplicit = true
             case "renderer":
                 guard let r = TanninKit.Renderer(rawValue: value) else { fail("bad renderer") }
                 b.settings.renderer = r

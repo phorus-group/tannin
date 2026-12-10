@@ -1,0 +1,57 @@
+import XCTest
+@testable import TanninKit
+@testable import TanninApp
+
+final class EngineChoiceTests: XCTestCase {
+    @MainActor
+    func testTheAppUsesTheNewestCompleteEngineByRevisionNumber() throws {
+        let home = try TestSteamHome()
+        defer { home.tearDown() }
+        for id in ["x64-r9", "x64-r13", "x64-r23"] { try home.installEngine(id) }
+        let model = home.model()
+        model.chooseEngine()
+        XCTAssertEqual(model.engine?.id, "x64-r23")
+    }
+}
+
+final class EngineMoveTests: XCTestCase {
+    @MainActor
+    func testANewerEngineTakesTheBottlesOnlyWhenNoGameOfTheBottleRuns() async throws {
+        let home = try TestSteamHome(engineID: "x64-r13")
+        defer { home.tearDown() }
+        try home.installEngine("x64-r13")
+        try home.installEngine("x64-r23")
+        try home.install(appid: 620)
+        let model = home.model()
+        model.chooseEngine()
+        model.reloadLibrary()
+        let game = try home.startGame()
+        try await Task.sleep(for: .milliseconds(200))
+        await model.refreshProcesses()
+        await model.moveBottlesToEngine()
+        XCTAssertEqual(try Bottle.load(home.bottle.url).settings.engineID, "x64-r13")
+        home.stop(game)
+        await model.refreshProcesses()
+        await model.moveBottlesToEngine()
+        XCTAssertEqual(try Bottle.load(home.bottle.url).settings.engineID, "x64-r23")
+        let backups = home.paths.home.appending(path: "tannin-backups")
+        let folder = try XCTUnwrap(FileManager.default.contentsOfDirectory(atPath: backups.path).first)
+        XCTAssertTrue(folder.hasSuffix("-before-engine-x64-r23"))
+        XCTAssertEqual(try Bottle.load(backups.appending(path: "\(folder)/Steam")).settings.engineID, "x64-r13")
+    }
+
+    @MainActor
+    func testANewerBundledEngineShowsTheBanner() throws {
+        let home = try TestSteamHome(engineID: "x64-r13")
+        defer { home.tearDown() }
+        try home.installEngine("x64-r13")
+        let manifest = home.root.appending(path: "bundled.json")
+        try JSONEncoder().encode(EngineManifest(id: "x64-r23", displayName: "x64-r23", arch: "x86_64", minMacOS: "14.0", components: [:]))
+            .write(to: manifest)
+        let model = home.model()
+        model.bundledManifestURL = manifest
+        model.chooseEngine()
+        model.checkEngineUpdate()
+        XCTAssertEqual(model.engineUpdate, .available)
+    }
+}

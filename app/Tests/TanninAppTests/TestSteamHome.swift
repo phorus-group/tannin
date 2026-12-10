@@ -31,6 +31,19 @@ final class TestSteamHome {
     var steamRoot: URL { bottle.driveC.appending(path: SteamPlay.steamPath).deletingLastPathComponent() }
     var steamapps: URL { steamRoot.appending(path: "steamapps") }
 
+    @discardableResult
+    func installEngine(_ id: String) throws -> InstalledEngine {
+        let manifest = EngineManifest(id: id, displayName: id, arch: "x86_64", minMacOS: "14.0", components: [:])
+        let engine = InstalledEngine(manifest: manifest, root: paths.engine(id))
+        for file in InstalledEngine.requiredFiles(for: manifest) {
+            let url = engine.root.appending(path: file)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data().write(to: url)
+        }
+        try JSONEncoder().encode(manifest).write(to: engine.root.appending(path: "manifest.json"))
+        return engine
+    }
+
     func model() -> AppModel {
         let model = AppModel(paths: paths, startServices: false)
         model.engine = engine

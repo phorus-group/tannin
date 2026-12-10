@@ -152,6 +152,7 @@ struct LibraryPage: View {
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: Space.l) {
+                        EngineUpdateBanner()
                         if model.steamBottle != nil && model.games.isEmpty {
                             Banner(.error, title: T("library.error.title"), message: T("library.error.body")) {
                                 Button(T("library.error.openSteam")) { model.openSteam() }.buttonStyle(SecondaryButtonStyle())
@@ -200,5 +201,24 @@ struct CoverTile: View {
         if model.runningGames[game.appid] != nil { return T("cover.running") }
         guard let installed = game.installed else { return T("cover.notInstalled") }
         return installed.isFullyInstalled ? T("cover.installed") : T("cover.installing", Int((installed.downloadFraction ?? 0) * 100))
+    }
+}
+
+struct EngineUpdateBanner: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        switch model.engineUpdate {
+        case .available:
+            Banner(.info, title: T("update.engine.banner")) {
+                Button(T("update.engine.install")) { model.installEngineUpdate() }.buttonStyle(SecondaryButtonStyle())
+            }
+        case .installing(let fraction):
+            Banner(.info, title: T("update.engine.installing")) {
+                ProgressBar(value: fraction).frame(width: Size.inlineProgress)
+            }
+        case nil:
+            EmptyView()
+        }
     }
 }

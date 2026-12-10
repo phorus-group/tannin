@@ -15,6 +15,11 @@ enum SetupPage: Equatable {
     case welcome, checks, engine, steamOffer, steamInstalling, steamFailed, signIn, done
 }
 
+enum EngineUpdate: Equatable {
+    case available
+    case installing(Double)
+}
+
 enum EnginePhase: Equatable {
     case downloading, paused, verifying, unpacking, done
     case network, disk, checksum
@@ -112,6 +117,8 @@ final class AppModel {
     var settingsTab: SettingsTab = .general
 
     private var gameDB = GameDB(directories: [])
+    var bundledManifestURL: URL? = AppModel.engineManifestURL()
+    var engineUpdate: EngineUpdate?
     var settingsDefaults: UserDefaults = AppSettings.defaults
     var openInBrowser: (URL) -> Void = { NSWorkspace.shared.open($0) }
     var gameListUpdater: @Sendable (TanninPaths) async throws -> Void = { try await GameListUpdate.update(paths: $0) }
@@ -132,8 +139,9 @@ final class AppModel {
         self.servicesStarted = startServices
         guard startServices else { return }
         gameDB = GameDB(directories: Self.gameDirectories())
-        engine = (try? EngineStore(paths: paths).installedEngines())?.first { $0.isComplete }
+        chooseEngine()
         reloadBottles()
+        checkEngineUpdate()
         if engine == nil {
             setupPage = .welcome
             showSetup = true
@@ -148,10 +156,13 @@ final class AppModel {
         reloadLibrary()
         IconFrame.apply()
         let defaults = AppSettings.defaults
-        let steamInstalled = steamExe.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
-        if AppSettings.startsSteam(enabled: defaults.object(forKey: AppSettings.startSteamKey) as? Bool ?? true,
-                                   steamInstalled: steamInstalled, steamRunning: steamRunning, setupOpen: showSetup) {
-            startSteamWindow()
+        Task {
+            await moveBottlesToEngine()
+            let steamInstalled = steamExe.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+            if AppSettings.startsSteam(enabled: defaults.object(forKey: AppSettings.startSteamKey) as? Bool ?? true,
+                                       steamInstalled: steamInstalled, steamRunning: steamRunning, setupOpen: showSetup) {
+                startSteamWindow()
+            }
         }
         updateGameListIfDue()
         pruneLogs()
@@ -201,6 +212,9 @@ final class AppModel {
     func tick() async {
         await refreshProcesses()
         updateGameListIfDue()
+        if let engine, !EngineUpgrade.movable(bottles, to: engine.id).isEmpty {
+            await moveBottlesToEngine()
+        }
     }
 
     func quitSteamIfAsked() {
@@ -252,6 +266,62 @@ final class AppModel {
     nonisolated static func gameRecipe(for entry: GameDBEntry?, paths: TanninPaths) -> Recipe? {
         guard let entry, let recipe = try? recipe(entry.id, paths: paths), recipe.kind == .game else { return nil }
         return recipe
+    }
+
+    func chooseEngine() {
+        let complete = ((try? EngineStore(paths: paths).installedEngines()) ?? []).filter(\.isComplete)
+        engine = EngineStore.defaultEngine(installed: complete, bundledID: bundledManifest?.id)
+    }
+
+    var bundledManifest: EngineManifest? { bundledManifestURL.flatMap { try? EngineManifest.load(from: $0) } }
+
+    func checkEngineUpdate() {
+        guard engineUpdate == nil, let current = engine, let bundled = bundledManifest,
+              EngineUpgrade.isNewer(bundled.id, than: current.id) else { return }
+        engineUpdate = .available
+    }
+
+    @discardableResult
+    func installEngineUpdate() -> Task<Void, Never>? {
+        guard engineUpdate == .available, let manifest = bundledManifest else { return nil }
+        engineUpdate = .installing(0)
+        let paths = paths
+        return Task {
+            do {
+                _ = try await EngineStore(paths: paths).install(manifest) { _, done, total in
+                    Task { @MainActor in
+                        if let total, total > 0 { self.engineUpdate = .installing(Double(done) / Double(total)) }
+                    }
+                }
+                engineUpdate = nil
+                chooseEngine()
+                await moveBottlesToEngine()
+            } catch {
+                engineUpdate = .available
+                appendLog("error: the new engine was not installed: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    func moveBottlesToEngine() async {
+        guard let engine else { return }
+        reloadBottles()
+        for bottle in EngineUpgrade.movable(bottles, to: engine.id) {
+            let isSteam = bottle.name == Self.steamBottleName
+            if isSteam ? !runningGames.isEmpty || startingGame != nil : ProcessTable.liveServer(forPrefix: bottle.url) != nil {
+                continue
+            }
+            let steamWasRunning = isSteam && steamRunning
+            if steamWasRunning, let runner = runner(for: bottle) { try? await runner.stopSteam() }
+            do {
+                _ = try EngineUpgrade.move(bottle, to: engine.id, paths: paths)
+                appendLog("note: moved the bottle \(bottle.name) from \(bottle.settings.engineID) to \(engine.id)")
+            } catch {
+                appendLog("error: the bottle \(bottle.name) stays on \(bottle.settings.engineID): \(error.localizedDescription)")
+            }
+            reloadBottles()
+            if steamWasRunning { startSteamWindow() }
+        }
     }
 
     static func engineManifestURL() -> URL? {
