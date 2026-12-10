@@ -4,12 +4,12 @@ labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: "Report a Problem in Tannin opens this form with your Mac details, the Tannin version and a short log already filled in."
+      value: "If you opened this form with the `Report a Problem` button in Tannin, your Mac details, the Tannin version and a short log are already filled in."
   - type: textarea
     id: what
     attributes:
       label: What happened
-      description: "What you did, what you expected and what Tannin did."
+      description: "What you did and what went wrong."
     validations:
       required: true
   - type: input

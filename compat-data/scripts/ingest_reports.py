@@ -268,7 +268,7 @@ def no_game_comment(tried, near):
     if near:
         text += "Similar game files:\n" + "\n".join(near) + "\n\n"
     text += ("Edit the issue and add the line `game_id: <id>` with the id of the right game file. "
-             "The report is checked again on the next run.")
+             "The report is checked again once a day.")
     return text
 
 

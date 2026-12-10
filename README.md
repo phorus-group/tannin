@@ -215,7 +215,7 @@ source of each value, and the install recipes of the store clients. The library 
 window show from it whether a game works, has issues, fails, is not tested, or is not supported.
 [compat-data/README.md](compat-data/README.md) has the formats.
 
-Report a Result on the game page opens the game report form of this repository with the Mac, the
+The `Report a Result` button on the game page opens the game report form of this repository with the Mac, the
 engine and the game filled in. The workflow `player-reports.yml` runs every day. It adds each open
 report to `compat-data/reports/<game id>.jsonl`, copies the reports and game files that highball-db
 changed since the last copy, and opens a pull request with them. The first run after the report is

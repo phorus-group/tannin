@@ -4,7 +4,7 @@ labels: [report]
 body:
   - type: markdown
     attributes:
-      value: "Report a Result in Tannin opens this form with your Mac details and the game already filled in. Choose a rating, and if it was not perfect, add a line on what you saw."
+      value: "If you opened this form with the `Report a Result` button in Tannin, your Mac details and the game are already filled in. Choose a rating, and if it was not perfect, write what you saw."
   - type: input
     id: game
     attributes:
@@ -62,7 +62,7 @@ body:
     id: settings
     attributes:
       label: Environment settings
-      description: "Tannin fills this in with the settings that were changed from their default."
+      description: "Tannin fills this in with the settings you changed from the default."
   - type: input
     id: session
     attributes:

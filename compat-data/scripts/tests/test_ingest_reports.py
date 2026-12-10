@@ -86,7 +86,7 @@ class IngestTest(unittest.TestCase):
             'This report was not added because no game file in `compat-data/games` matches "QueensDomain".\n\n'))
         self.assertTrue(entry["comment"].endswith(
             "Edit the issue and add the line `game_id: <id>` with the id of the right game file. "
-            "The report is checked again on the next run."))
+            "The report is checked again once a day."))
         self.assertEqual(os.listdir(os.path.join(self.data, "reports")), [])
 
     def test_several_names_tried_are_joined_with_or(self):

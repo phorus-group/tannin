@@ -8,7 +8,7 @@ fixes/changes/improvements via pull requests.
 Both bug reports and feature requests are welcome.
 Submit issues [here](https://github.com/tannin-app/tannin/issues).
 
-* To say how a game runs, use Report a Result on the game page in Tannin, or the
+* To say how a game runs, use the `Report a Result` button on the game page in Tannin, or the
   [game report form](https://github.com/tannin-app/tannin/issues/new?template=report.yml).
   A daily workflow adds the report to `compat-data` and closes the issue.
 * Search for existing issues to avoid reporting duplicates.
