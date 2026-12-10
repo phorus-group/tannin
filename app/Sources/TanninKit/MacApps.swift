@@ -56,16 +56,28 @@ public enum MacApps {
         var kept = Set<URL>()
         let present = installed(in: folder)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var used = Set<String>()
         for entry in wanted {
             let id = MacAppStub.bundleID(for: entry.libraryID)
-            let name = MacAppStub.appName(for: entry.title)
+            let base = MacAppStub.appName(for: entry.title)
+            var name = base
+            var n = 2
+            while used.contains(name.lowercased()) || {
+                let path = folder.appending(path: "\(name).app").path
+                return FileManager.default.fileExists(atPath: path) && !present.contains { $0.url.path == path }
+            }() {
+                name = "\(base) \(n)"
+                n += 1
+            }
+            used.insert(name.lowercased())
             if let current = present.first(where: { $0.bundleID == id && $0.name == name }),
                current.link == entry.link, current.framed == framed {
                 kept.insert(current.url)
                 continue
             }
             let png = icon(for: entry, framed: framed).flatMap(TanninIconFrame.png)
-            let app = try MacAppStub.write(title: entry.title, libraryID: entry.libraryID, url: entry.link, in: folder, iconPNG: png, framed: framed)
+            let app = try MacAppStub.write(title: entry.title, libraryID: entry.libraryID, url: entry.link, in: folder, iconPNG: png,
+                                           framed: framed, name: name)
             _ = try? Shell.run(lsregister, ["-f", app.path])
             kept.insert(app)
             changes.written.append(app)

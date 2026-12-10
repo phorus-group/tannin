@@ -34,6 +34,17 @@ final class MacAppsTests: XCTestCase {
                        FileManager.default.homeDirectoryForCurrentUser.appending(path: "Applications/Tannin").path)
     }
 
+    func testSyncLeavesAnotherAppOfTheSameNameAndKeepsTwoGamesOfOneName() throws {
+        let other = folder.appending(path: "testgame.app/Contents", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
+        try "testdata".write(to: other.appending(path: "testfile"), atomically: true, encoding: .utf8)
+        try MacApps.sync(wanted: [entry("steam:10", "testgame"), entry("steam:20", "testgame:")], framed: false, folder: folder)
+        XCTAssertEqual(try String(contentsOf: other.appending(path: "testfile"), encoding: .utf8), "testdata")
+        XCTAssertEqual(Set(MacApps.installed(in: folder).map(\.bundleID)), ["app.tannin.stub.steam-10", "app.tannin.stub.steam-20"])
+        let again = try MacApps.sync(wanted: [entry("steam:10", "testgame"), entry("steam:20", "testgame:")], framed: false, folder: folder)
+        XCTAssertEqual(again.written, [])
+    }
+
     func testSyncWritesWantedAppsAndRemovesUninstalledAndRenamedOnes() throws {
         let steam = entry("launcher:steam", "Steam", link: "tannin://open/launcher/steam?t=a")
         let first = try MacApps.sync(wanted: [entry("steam:10", "testgame"), steam], framed: true, folder: folder)

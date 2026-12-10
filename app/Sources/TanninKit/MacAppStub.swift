@@ -84,8 +84,8 @@ public enum MacAppStub {
         }
     }
 
-    public static func write(title: String, libraryID: String, url: URL, in folder: URL, iconPNG: Data?, framed: Bool) throws -> URL {
-        try write(title: title, libraryID: libraryID, url: url, in: folder, framed: framed) { contents in
+    public static func write(title: String, libraryID: String, url: URL, in folder: URL, iconPNG: Data?, framed: Bool, name: String? = nil) throws -> URL {
+        try write(title: title, libraryID: libraryID, url: url, in: folder, framed: framed, name: name) { contents in
             guard let iconPNG else { return }
             let work = FileManager.default.temporaryDirectory.appending(path: "tannin-icon-\(UUID().uuidString).png")
             defer { try? FileManager.default.removeItem(at: work) }
@@ -94,9 +94,10 @@ public enum MacAppStub {
         }
     }
 
-    private static func write(title: String, libraryID: String, url: URL, in folder: URL, framed: Bool?, icon: (URL) -> Void) throws -> URL {
+    private static func write(title: String, libraryID: String, url: URL, in folder: URL, framed: Bool?, name chosen: String? = nil,
+                              icon: (URL) -> Void) throws -> URL {
         let fm = FileManager.default
-        let name = appName(for: title)
+        let name = chosen ?? appName(for: title)
         let app = folder.appending(path: "\(name).app", directoryHint: .isDirectory)
         let contents = app.appending(path: "Contents", directoryHint: .isDirectory)
         try? fm.removeItem(at: app)
