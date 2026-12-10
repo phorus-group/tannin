@@ -323,12 +323,13 @@ struct CalibrationStatusView: View {
                 : model.steamBottle.flatMap { MetalFXUpscaling.status(appid: appid, bottle: $0.url, now: context.date) }
             let stopped = live.map { $0.phase == .stopped }
                 ?? MetalFXUpscaling.calibrationStopped(PlayLink.Target.steam(appid: appid).libraryID, defaults: .standard)
-            let all = lines(live, stopped: stopped)
+            let all = Self.lines(status: live, running: model.runningGames[appid] != nil, since: model.runningGames[appid], now: context.date,
+                                 measured: model.gameMeasured(appid), stopped: stopped, requested: requested)
             VStack(alignment: .leading, spacing: Space.xs) {
-                if let live, !stopped, !compact {
+                if let live, !stopped {
                     ProgressView(value: live.progress).progressViewStyle(.linear).tint(Palette.accentFill.color)
                 }
-                ForEach(Array((compact ? Array(all.prefix(1)) : all).enumerated()), id: \.offset) { _, line in
+                ForEach(Array(all.enumerated()), id: \.offset) { _, line in
                     HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
                         Text(line.text).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
                             .fixedSize(horizontal: false, vertical: true)
@@ -339,35 +340,39 @@ struct CalibrationStatusView: View {
         }
     }
 
-    private func lines(_ status: MetalFXUpscaling.CalibrationStatus?, stopped: Bool) -> [(text: String, info: String?)] {
+    static let firstFramesLimit: TimeInterval = 15
+
+    static func lines(status: MetalFXUpscaling.CalibrationStatus?, running: Bool, since: Date?, now: Date, measured: Bool?,
+                      stopped: Bool, requested: Bool = false) -> [(text: String, info: String?)] {
         if stopped {
             return [(T("game.metalFX.status.stopped", status?.failed.limit ?? 6), nil)] + (reason(status).map { [($0, nil)] } ?? [])
         }
+        guard running else { return [(T("game.metalFX.progress.notRunning"), nil)] }
+        let elapsed = max(now.timeIntervalSince(since ?? now), 0)
         guard let status else {
-            return compact || model.runningGames[appid] != nil ? [] : [(T("game.metalFX.progress.notRunning"), nil)]
+            if measured == false || elapsed > firstFramesLimit { return [(T("game.metalFX.status.notMeasured"), nil)] }
+            return [(T("game.metalFX.status.waiting"), nil)]
         }
-        var lines: [(text: String, info: String?)] = []
+        let seconds = Int(elapsed)
+        var lines: [(text: String, info: String?)] = [(T("game.metalFX.status.elapsed", String(format: "%d:%02d", seconds / 60, seconds % 60)), nil)]
         if status.paused { lines.append((T("game.metalFX.status.paused"), T("game.metalFX.status.paused.info"))) }
         switch status.phase {
-        case .start: lines.append((T("game.metalFX.status.start", status.wait.limit), nil))
-        case .steady: lines.append((T("game.metalFX.status.steady", status.steady.value, status.steady.limit), T("game.metalFX.status.steady.info")))
+        case .start, .steady:
+            if status.phase == .start { lines.append((T("game.metalFX.status.start", status.wait.value, status.wait.limit), nil)) }
+            lines.append((T("game.metalFX.status.steady", status.steady.value, status.steady.limit), T("game.metalFX.status.steady.info")))
         case .measure:
             lines.append((T(status.withMetalFX ? "game.metalFX.status.with" : "game.metalFX.status.without",
-                            status.window.value, status.window.limit), nil))
+                            status.window.value, status.window.limit, status.second.value, status.second.limit), nil))
         case .stopped: break
         }
         if requested, status.canMeasureNow { lines.append((T("game.metalFX.progress.requested"), nil)) }
-        if status.phase == .measure || status.agreed.value > 0 || status.failed.value > 0 {
-            lines.append((T("game.metalFX.status.results", status.agreed.value, status.agreed.limit), nil))
-        }
-        if status.failed.value > 0 {
-            lines.append((T("game.metalFX.status.failed", status.failed.value, status.failed.limit), nil))
-            if let reason = reason(status) { lines.append((reason, nil)) }
-        }
+        lines.append((T("game.metalFX.status.results", status.agreed.value, status.agreed.limit), nil))
+        lines.append((T("game.metalFX.status.failed", status.failed.value, status.failed.limit), nil))
+        if status.failed.value > 0, let reason = reason(status) { lines.append((reason, nil)) }
         return lines
     }
 
-    private func reason(_ status: MetalFXUpscaling.CalibrationStatus?) -> String? {
+    private static func reason(_ status: MetalFXUpscaling.CalibrationStatus?) -> String? {
         switch status?.reason {
         case .frameRate: T("game.metalFX.status.reason.fps")
         case .scene: T("game.metalFX.status.reason.scene")

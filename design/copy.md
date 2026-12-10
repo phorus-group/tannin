@@ -332,10 +332,13 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `game.metalFX.calibrating` | Calibrating |
 | `game.metalFX.calibrating.info` | Measures the frame rate while you play. Takes at least 2 minutes. |
 | `game.metalFX.calibrate.stop` | Stop Calibrating |
-| `game.metalFX.status.start` | Measuring starts after %d seconds of play |
+| `game.metalFX.status.start` | Playing before measuring, %d of %d seconds |
+| `game.metalFX.status.elapsed` | Calibrating for %@ |
+| `game.metalFX.status.waiting` | Waiting for the game's first frames |
+| `game.metalFX.status.notMeasured` | The game isn't being measured. Quit it, then click Play in Tannin to measure it. |
 | `game.metalFX.status.steady` | Waiting for a steady frame rate, %d of %d seconds |
-| `game.metalFX.status.with` | Measuring with MetalFX, step %d of %d |
-| `game.metalFX.status.without` | Measuring without MetalFX, step %d of %d |
+| `game.metalFX.status.with` | Measuring with MetalFX, step %d of %d, second %d of %d |
+| `game.metalFX.status.without` | Measuring without MetalFX, step %d of %d, second %d of %d |
 | `game.metalFX.status.results` | %d of %d measurements kept |
 | `game.metalFX.status.failed` | %d of %d measurements discarded |
 | `game.metalFX.status.reason.fps` | The frame rate changed too much during the last measurement. |
@@ -350,7 +353,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `game.metalFX.progress.measureNow` | Measure Now |
 | `game.metalFX.progress.measureNow.info` | Skips the wait for a steady frame rate. |
 | `game.metalFX.progress.requested` | Measuring starts when you go back to the game |
-| `game.metalFX.progress.notRunning` | Calibration continues the next time you play. |
+| `game.metalFX.progress.notRunning` | The game isn't running. Calibration continues the next time you play it. |
 | `metalFX.details` | Calibration Details |
 | `metalFX.details.done` | Done |
 | `metalFX.details.mac.title` | Calibration details |

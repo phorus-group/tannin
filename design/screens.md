@@ -169,15 +169,19 @@ whose graphics support MetalFX, with the link Calibrate, `game.metalFX.calibrate
 follows what the player set on it, then the calibration of the game on this Mac, then the general
 switch `settings.general.metalFX`. Under it one line in `TypeStyle.callout`:
 `game.metalFX.calibrating` with an info icon of `.calibrating.info`, Show Progress and Stop Calibrating
-while the game is calibrating, and under it, while the game runs, the first line of the live state,
-read once a second. Show Progress opens the sheet `game.metalFX.progress.title` with
-`.progress.intro`, a linear progress bar of the current phase and every line of the state:
+while the game is calibrating, and under it the state, read once a second. The card and the sheet
+`game.metalFX.progress.title`, which Show Progress opens with `.progress.intro`, show the same state.
+While DXMT writes its state file, a linear progress bar of the current phase and every line of the
+state: `game.metalFX.status.elapsed` with the time since the game started,
 `game.metalFX.status.paused` with an info icon while the game is in the background,
-`game.metalFX.status.start`, `.steady` with an info icon, `.with` or `.without`, then `.results` once a
-comparison started, and `.failed` with `.reason.fps` or `.reason.scene` after a comparison that did
-not count. Measure Now with an info icon is enabled during the waits and adds
-`game.metalFX.progress.requested`, and Done closes the sheet. Without a running game the sheet shows
-`game.metalFX.progress.notRunning`. `game.metalFX.status.stopped` replaces the lines, with no bar,
+`game.metalFX.status.start` with the seconds played, `.steady` with an info icon and the steady
+seconds, `.with` or `.without` with the step and its second, `.results` and `.failed`, and
+`.reason.fps` or `.reason.scene` after a comparison that did not count. While the game runs and no
+state file is there, `game.metalFX.status.waiting` for the first 15 seconds and
+`game.metalFX.status.notMeasured` after that, or at once when the game's process runs without the
+measurement variable. Without a running game, `game.metalFX.progress.notRunning`. In the sheet,
+Measure Now with an info icon is enabled during the waits and adds `game.metalFX.progress.requested`,
+and Done closes the sheet. `game.metalFX.status.stopped` replaces the lines, with no bar,
 after six comparisons that did not count, and stays after the game quits until the next Play. An info
 icon is `info.circle` in `TypeStyle.callout`, its text shows as a help tag on hover and is its
 VoiceOver label. Otherwise the line is

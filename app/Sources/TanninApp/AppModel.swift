@@ -155,6 +155,8 @@ final class AppModel {
     private var startTimes: [Int: Date] = [:]
     private var launchFacts: [Int: (renderer: String, engine: String)] = [:]
     private var calibrationStops: Set<Int> = []
+    private var measuredGames: [Int: Bool] = [:]
+    private var calibrationRestarts: Set<String> = []
     static let shortRun: TimeInterval = 30
     var gameStartLimit: TimeInterval = 180
     var crashedGame: CrashedGame?
@@ -694,9 +696,10 @@ final class AppModel {
     func startSteamWindow(_ bottle: Bottle? = nil, requestedFrom page: Page? = nil) -> Task<Void, Never>? {
         guard let bottle = bottle ?? steamBottle, !movingBottles.contains(bottle.name), let runner = runner(for: bottle),
               let pin = bottle.settings.pins.first(where: { $0.path.lowercased().hasSuffix("steam.exe") }) else { return nil }
+        let environment = calibrationEnvironment(for: bottle)
         return Task.detached {
             do {
-                let result = try await runner.startResumingKnownSteamCrash(pin: pin) { line in
+                let result = try await runner.startResumingKnownSteamCrash(pin: pin, extraEnvironment: environment) { line in
                     Task { @MainActor in self.appendLog(line) }
                 }
                 if result.resumed { await MainActor.run { self.steamRestarted = true } }
@@ -752,9 +755,10 @@ final class AppModel {
         guard let bottle = steamBottle, !movingBottles.contains(bottle.name), let runner = runner(for: bottle), let exe = steamExe else { return nil }
         let page = page
         steamOpenWaitPage = nil
+        let environment = steamRunning ? [:] : calibrationEnvironment(for: bottle)
         return Task.detached {
             do {
-                try await runner.start(exe, arguments: [url])
+                try await runner.start(exe, arguments: [url], extraEnvironment: environment)
             } catch {
                 await self.recordSteamFailure(error, on: page, runner: runner)
             }
@@ -848,6 +852,8 @@ final class AppModel {
         let finishedFriendsGames = friendsGames.intersection(runningGames.keys).subtracting(now.keys)
         friendsGames.subtract(finishedFriendsGames)
         runningGames = now
+        checkMeasuredGames(now, in: bottle)
+        if now.isEmpty { restartSteamForCalibration() }
         writeRunningGames()
         if steamOpenWaitPage != nil, runner(for: bottle)?.steamGameIsRunning() != true {
             steamOpenWaitPage = nil
@@ -871,7 +877,7 @@ final class AppModel {
             guard !runner.steamGameIsRunning(), startingGame == nil else { return }
             do {
                 let sync = runner.launcherSync(for: pin.launchURL(driveC: bottle.driveC))
-                let environment = pin.environment.merging(sync?.environment ?? [:]) { $1 }
+                let environment = pin.environment.merging(sync?.environment ?? [:]) { $1 }.merging(self.calibrationEnvironment(for: bottle)) { $1 }
                 let outcome = try await runner.restartSteamIfMismatched(renderer: pin.renderer, extraEnvironment: environment)
                 guard startingGame == nil else { return }
                 switch outcome {
@@ -1517,6 +1523,54 @@ extension AppModel {
                                     removeStatus: removeStatus) != nil
             || MetalFXUpscaling.calibrationStopped(id, defaults: defaults) != stopped {
             upscalingRevision += 1
+        }
+    }
+
+    func calibrationEnvironment(for bottle: Bottle, defaults: UserDefaults = .standard) -> [String: String] {
+        guard bottle.name == Self.steamBottleName else { return [:] }
+        let ids = (defaults.stringArray(forKey: MetalFXUpscaling.calibratingKey) ?? []).sorted()
+        for id in ids {
+            guard id.hasPrefix("steam:"), let appid = Int(id.dropFirst("steam:".count)), upscalingApplies(appid) else { continue }
+            let env = MetalFXUpscaling.environment(libraryID: id, appid: appid, defaults: defaults, supported: upscalingSupported,
+                                                   withFriends: false, logicalMode: WineRunner.appliedScale(bottle.settings).retinaMode == "y")
+            guard env[MetalFXUpscaling.measureVariable] != nil else { continue }
+            try? FileManager.default.createDirectory(at: MetalFXUpscaling.folder(bottle: bottle.url, appid: appid), withIntermediateDirectories: true)
+            return env
+        }
+        return [:]
+    }
+
+    func gameMeasured(_ appid: Int) -> Bool? {
+        measuredGames[appid]
+    }
+
+    private func checkMeasuredGames(_ running: [Int: Date], in bottle: Bottle) {
+        var found: [Int: Bool] = [:]
+        for appid in running.keys where MetalFXUpscaling.isCalibrating(PlayLink.Target.steam(appid: appid).libraryID, defaults: .standard) {
+            guard let folder = game(appid)?.installed?.installdir else { continue }
+            let environments = ProcessTable.processes(ofPrefix: bottle.url).compactMap { ProcessTable.commandLineAndEnvironment(of: $0) }
+                .filter { $0.arguments.joined(separator: " ").contains(folder) }
+            guard !environments.isEmpty else { continue }
+            let expected = "C:\\tannin\\metalfx\\\(appid)"
+            found[appid] = environments.contains { $0.environment[MetalFXUpscaling.measureVariable] == expected }
+        }
+        measuredGames = found
+    }
+
+    @discardableResult
+    func restartSteamForCalibration() -> Task<Void, Never>? {
+        guard let bottle = steamBottle, steamRunning, startingGame == nil, !movingBottles.contains(bottle.name),
+              let runner = runner(for: bottle), !runner.steamGameIsRunning() else { return nil }
+        guard let wanted = calibrationEnvironment(for: bottle)[MetalFXUpscaling.measureVariable],
+              let live = runner.runningSteamEnvironment(), live[MetalFXUpscaling.measureVariable] != wanted,
+              !calibrationRestarts.contains(wanted) else { return nil }
+        calibrationRestarts.insert(wanted)
+        appendLog("note: restarting Steam so the game being calibrated is measured")
+        return Task {
+            try? await Task.detached { try await runner.stopSteam() }.value
+            await refreshProcesses()
+            guard startingGame == nil, !steamRunning else { return }
+            await startSteamWindow(bottle)?.value
         }
     }
 
