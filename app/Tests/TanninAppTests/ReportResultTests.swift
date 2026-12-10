@@ -37,10 +37,12 @@ final class ReportResultTests: XCTestCase {
         settings.rendererExplicit = true
         try Bottle(url: home.bottle.url, settings: settings).save()
         try home.install(appid: 620)
+        try home.installWineStandIn(in: home.engine)
         let model = home.model()
         model.reloadLibrary()
         let game = try XCTUnwrap(model.game(620))
-        await model.play(game, withFriends: false)?.value
+        model.play(game, withFriends: false)
+        _ = try await home.runningSteamEnvironment()
         let process = try home.startGame()
         try await Task.sleep(for: .milliseconds(200))
         await model.refreshProcesses()
