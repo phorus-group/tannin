@@ -99,16 +99,17 @@ struct CalibrationChecklist: View {
 
     static func result(_ record: MetalFXUpscaling.Measurement) -> String {
         let percent = { (value: Double) in String(format: "%.0f", value * 100) }
+        let averages = T("game.metalFX.check.averages", String(format: "%.1f", record.with), String(format: "%.1f", record.without))
         switch record.result {
         case .kept:
             return T(record.vote == true ? "game.metalFX.check.kept.on" : "game.metalFX.check.kept.off",
                      String(format: "%.1f", record.with), String(format: "%.1f", record.without))
         case .frameRate:
             let pair = record.withSteady ? (record.fps[1], record.fps[2], record.withoutApart) : (record.fps[0], record.fps[3], record.withApart)
-            return T("game.metalFX.check.discarded.fps", String(format: "%.1f", pair.0), String(format: "%.1f", pair.1), percent(pair.2))
+            return T("game.metalFX.check.discarded.fps", percent(pair.2), String(format: "%.1f", pair.0), String(format: "%.1f", pair.1))
+                + " " + averages
         case .scene:
-            return T("game.metalFX.check.discarded.scene", String(format: "%.2f", record.passes.min() ?? 0),
-                     String(format: "%.2f", record.passes.max() ?? 0), percent(record.passesApart))
+            return T("game.metalFX.check.discarded.scene") + " " + averages
         }
     }
 

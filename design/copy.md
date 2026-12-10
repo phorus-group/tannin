@@ -319,7 +319,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `game.details.graphics.value` | %@ for Direct3D %@ |
 | `game.macApp` | Keep in Applications |
 | `game.metalFX` | Upscale with MetalFX |
-| `metalFX.info` | The game renders at a lower resolution for a higher frame rate, and MetalFX scales the picture up to keep it sharp. It adds no frames beyond what the lower resolution gives. |
+| `metalFX.info` | The game renders at a lower resolution for a higher frame rate, and MetalFX scales the picture up to keep it sharp. |
 | `metalFX.warning` | If the picture shows glitches, turn MetalFX off for that game. |
 | `game.metalFX.result` | %@ fps with MetalFX, %@ fps without. |
 | `game.metalFX.result.on` | %@ fps with MetalFX, %@ fps without. Tannin turned MetalFX on. |
@@ -335,15 +335,15 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `game.metalFX.calibrating.info` | Measures the frame rate while you play. Takes at least 2 minutes. |
 | `game.metalFX.calibrate.stop` | Stop Calibrating |
 | `game.metalFX.status.elapsed` | Calibrating for %@ |
-| `game.metalFX.line.start` | First minute of play, %d of %d seconds, %@ fps |
-| `game.metalFX.line.steady` | Measurement %d, waiting for a steady frame rate, %d of %d seconds, %@ fps |
-| `game.metalFX.line.measure` | Measurement %d, step %d of 4, %@ fps |
-| `game.metalFX.line.done` | Measured. Tannin applies the result. |
+| `game.metalFX.line.start` | First minute of play · %d of %d seconds · %@ fps |
+| `game.metalFX.line.steady` | Measurement %d · waiting for a steady frame rate · %d of %d seconds · %@ fps |
+| `game.metalFX.line.measure` | Measurement %d · step %d of 4 · %@ fps |
+| `game.metalFX.line.done` | Applying the result |
 | `game.metalFX.check.measurement` | Measurement %d |
-| `game.metalFX.check.wait` | Wait for steady play |
+| `game.metalFX.check.wait` | Waiting for steady play |
 | `game.metalFX.check.wait.first` | %d of %d seconds played, %d of %d steady seconds in a row |
 | `game.metalFX.check.wait.again` | %d of %d steady seconds in a row |
-| `game.metalFX.check.wait.info` | A second is steady when its frame rate is within 10% of the second before and the game draws at least half the render passes of its busiest play so far. Up to 3 seconds of loading don't count. |
+| `game.metalFX.check.wait.info` | A second is steady when its frame rate is within 10% of the second before and the game draws at least half as much as at its busiest so far. Loading screens of up to 3 seconds are ignored. |
 | `game.metalFX.check.now` | %@ fps now |
 | `game.metalFX.check.step` | Step %d, %@ |
 | `game.metalFX.check.with` | with MetalFX |
@@ -352,21 +352,22 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `game.metalFX.check.step.running` | Second %d of %d, %@ fps now |
 | `game.metalFX.check.step.average` | Second %d of %d, %@ fps now, %@ fps average so far |
 | `game.metalFX.check.result` | Result |
-| `game.metalFX.check.kept.on` | Kept for MetalFX on: %@ fps with it and %@ without |
-| `game.metalFX.check.kept.off` | Kept for MetalFX off: %@ fps with it and %@ without |
-| `game.metalFX.check.discarded.fps` | Discarded: the frame rate changed, %@ and %@ fps are %@%% apart |
-| `game.metalFX.check.discarded.scene` | Discarded: the scene changed, %@ and %@ render passes are %@%% apart |
+| `game.metalFX.check.kept.on` | Counts for MetalFX on: %@ fps with it, %@ without |
+| `game.metalFX.check.kept.off` | Counts for MetalFX off: %@ fps with it, %@ without |
+| `game.metalFX.check.discarded.fps` | Discarded. The frame rate changed by %@%%, from %@ to %@ fps. |
+| `game.metalFX.check.discarded.scene` | Discarded. The scene changed too much. |
+| `game.metalFX.check.averages` | %@ fps with MetalFX, %@ without |
 | `game.metalFX.check.decision` | Decision |
 | `game.metalFX.check.decision.pending` | After two kept measurements that agree |
-| `game.metalFX.decision.on` | MetalFX on: %@ fps with it and %@ without. It needs at least %@ fps, %@%% of %@. |
-| `game.metalFX.decision.off` | MetalFX off: %@ fps with it and %@ without. It needs at least %@ fps, %@%% of %@. |
+| `game.metalFX.decision.on` | MetalFX on: %@ fps with it and %@ without. MetalFX stays on at %@ fps or more, %@%% of %@. |
+| `game.metalFX.decision.off` | MetalFX off: %@ fps with it and %@ without. MetalFX stays on at %@ fps or more, %@%% of %@. |
 | `game.metalFX.decision.full` | The game runs at the full resolution %@. MetalFX can't upscale it. |
 | `game.metalFX.data` | Show Measurements |
-| `game.metalFX.data.chart` | Frame rate per second |
+| `game.metalFX.data.chart` | Frame rate over time |
 | `game.metalFX.data.checks` | Checks |
-| `game.metalFX.data.check.with` | Measurement %d, steps 1 and 4 with MetalFX: %@ and %@ fps, %@%% apart. At most 10%% counts. |
-| `game.metalFX.data.check.without` | Measurement %d, steps 2 and 3 without MetalFX: %@ and %@ fps, %@%% apart. At most 10%% counts. |
-| `game.metalFX.data.check.passes` | Measurement %d, render passes per frame: %@ to %@, %@%% apart. At most 25%% counts. |
+| `game.metalFX.data.check.with` | Measurement %d, steps 1 and 4 with MetalFX: %@ and %@ fps, %@%% apart, 10%% or less counts. |
+| `game.metalFX.data.check.without` | Measurement %d, steps 2 and 3 without MetalFX: %@ and %@ fps, %@%% apart, 10%% or less counts. |
+| `game.metalFX.data.check.passes` | Measurement %d, render passes per frame: %@ and %@, %@%% apart, 25%% or less counts. |
 | `game.metalFX.data.samples` | Every second |
 | `game.metalFX.data.time` | Time |
 | `game.metalFX.data.fps` | Frame rate |
@@ -380,7 +381,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `game.metalFX.data.yes` | Yes |
 | `game.metalFX.data.no` | No |
 | `game.metalFX.data.stage.wait` | Wait |
-| `game.metalFX.data.stage.step` | %d, step %d |
+| `game.metalFX.data.stage.step` | Measurement %d, step %d |
 | `game.metalFX.data.stage.paused` | Paused |
 | `game.metalFX.data.stage.skipped` | Skipped |
 | `game.metalFX.status.waiting` | Waiting for the game's first frames |
@@ -615,7 +616,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `log.copy` | Copy Log |
 | `log.save` | Save Log |
 | `log.report` | Report a Problem |
-| `log.report.hint` | A GitHub issue opens in your browser with the newest log, your Mac model, the macOS version and the Tannin version filled in. |
+| `log.report.hint` | Opens a GitHub issue with your Mac model, macOS version, Tannin version and newest log filled in. |
 | `log.close` | Close |
 | `log.empty` | No log yet |
 

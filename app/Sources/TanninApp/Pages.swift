@@ -346,7 +346,10 @@ struct CalibrationStatusView: View {
 
     static func lines(status: MetalFXUpscaling.CalibrationStatus?, running: Bool, since: Date?, now: Date, measured: Bool?,
                       stopped: Bool, requested: Bool = false) -> [(text: String, info: String?)] {
-        if stopped { return [(T("game.metalFX.status.stopped", status?.failed.limit ?? 6), nil)] }
+        if stopped {
+            let line = (text: T("game.metalFX.status.stopped", status?.failed.limit ?? 6), info: String?.none)
+            return running ? [line] : [line, (T("game.metalFX.progress.notRunning"), nil)]
+        }
         guard running else { return [(T("game.metalFX.progress.notRunning"), nil)] }
         let elapsed = max(now.timeIntervalSince(since ?? now), 0)
         guard let status else {

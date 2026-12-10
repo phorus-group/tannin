@@ -1,0 +1,72 @@
+import AppKit
+import ApplicationServices
+import SwiftUI
+@testable import TanninApp
+
+@MainActor
+final class RenderedView {
+    struct Element: @unchecked Sendable {
+        let role: String
+        let label: String
+        let value: String
+        let help: String
+        let element: AXUIElement
+
+        @MainActor func press() -> Bool {
+            AXUIElementPerformAction(element, kAXPressAction as CFString) == .success
+        }
+    }
+
+    static var available: Bool { AXIsProcessTrusted() }
+
+    private let window: NSWindow
+    private let title = "rendered-\(UUID().uuidString)"
+
+    init<V: View>(_ view: V, width: CGFloat, height: CGFloat) {
+        NSApplication.shared.setActivationPolicy(.prohibited)
+        NSApplication.shared.finishLaunching()
+        window = NSWindow(contentRect: NSRect(x: -20_000, y: -20_000, width: width, height: height), styleMask: [.titled],
+                          backing: .buffered, defer: false)
+        window.title = title
+        window.contentView = NSHostingView(rootView: view)
+        window.orderFrontRegardless()
+    }
+
+    func elements() async -> [Element] {
+        let pid = getpid(), title = title
+        return await Task.detached {
+            func string(_ element: AXUIElement, _ attribute: String) -> String {
+                var value: CFTypeRef?
+                AXUIElementCopyAttributeValue(element, attribute as CFString, &value)
+                return value.map { "\($0)" } ?? ""
+            }
+            func children(_ element: AXUIElement) -> [AXUIElement] {
+                var value: CFTypeRef?
+                AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &value)
+                return (value as? [AXUIElement]) ?? []
+            }
+            var found: [Element] = []
+            func walk(_ element: AXUIElement) {
+                let label = [string(element, kAXTitleAttribute), string(element, kAXDescriptionAttribute)].first { !$0.isEmpty } ?? ""
+                found.append(Element(role: string(element, kAXRoleAttribute), label: label, value: string(element, kAXValueAttribute),
+                                     help: string(element, kAXHelpAttribute), element: element))
+                children(element).forEach(walk)
+            }
+            for window in children(AXUIElementCreateApplication(pid)) where string(window, kAXTitleAttribute) == title { walk(window) }
+            return found
+        }.value
+    }
+
+    func texts() async -> String {
+        await elements().flatMap { [$0.label, $0.value] }.filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+
+    func element(_ label: String) async -> Element? { await elements().first { $0.label == label } }
+
+    func settle(_ seconds: Double = 0.3) async throws {
+        window.contentView?.layoutSubtreeIfNeeded()
+        try await Task.sleep(for: .milliseconds(Int(seconds * 1000)))
+    }
+
+    func close() { window.orderOut(nil) }
+}

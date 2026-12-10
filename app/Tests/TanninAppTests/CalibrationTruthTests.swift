@@ -10,6 +10,13 @@ final class CalibrationLinesTests: XCTestCase {
         XCTAssertEqual(lines.map(\.text), [T("game.metalFX.progress.notRunning")])
     }
 
+    func testACalibrationStoppedAtTheLimitOfAGameThatQuitSaysBoth() {
+        let lines = CalibrationStatusView.lines(status: nil, running: false, since: nil, now: since, measured: nil, stopped: true)
+        XCTAssertEqual(lines.map(\.text), [T("game.metalFX.status.stopped", 6), T("game.metalFX.progress.notRunning")])
+        let running = CalibrationStatusView.lines(status: nil, running: true, since: since, now: since, measured: nil, stopped: true)
+        XCTAssertEqual(running.map(\.text), [T("game.metalFX.status.stopped", 6)])
+    }
+
     func testARunningGameWithoutTheVariablesIsNotMeasured() {
         let lines = CalibrationStatusView.lines(status: nil, running: true, since: since, now: since.addingTimeInterval(2), measured: false, stopped: false)
         XCTAssertEqual(lines.map(\.text), [T("game.metalFX.status.notMeasured")])
