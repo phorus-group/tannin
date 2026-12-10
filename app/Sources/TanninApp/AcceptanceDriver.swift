@@ -15,7 +15,8 @@ enum AcceptanceDriver {
                 try? await Task.sleep(for: .seconds(1))
                 let page = model.setupPage
                 let line = "\(page) \(model.enginePhase) \(model.steamStep)\n"
-                try? line.write(to: state, atomically: true, encoding: .utf8)
+                let games = "games " + model.games.map { String($0.appid) }.joined(separator: " ") + "\n"
+                try? (line + games).write(to: state, atomically: true, encoding: .utf8)
                 if shown?.line != line { shown = (line, Date()) }
                 guard let since = shown?.since, Date().timeIntervalSince(since) >= 10 else { continue }
                 switch page {

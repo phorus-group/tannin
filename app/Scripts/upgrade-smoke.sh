@@ -1,11 +1,11 @@
 #!/bin/zsh
 # Upgrade smoke: this build must still see the install the previous build left behind.
 #
-# Seeds a home the way a real user's looks after 0.8: an environment that is NOT the default
-# name ("CS"), holding an installed Steam game, written in the previous release's on-disk
-# shape. Then checks, through the CLI, that the environment lists as real (not DAMAGED).
-# With --screen it also launches the app on that home and requires a window within 30 s,
-# saving a capture to look at. Records private/upgrade-smoke/latest.json.
+# Seeds a home the way a real user's looks: the Steam bottle the app reads, holding an installed
+# Steam game, written in the previous release's on-disk shape. Then checks, through the CLI, that
+# the environment lists as real (not DAMAGED). With --screen it also launches the app on that home,
+# requires a window within 30 s, and requires the game in the library the app reports through
+# TANNIN_ACCEPTANCE_STATE. Records private/upgrade-smoke/latest.json.
 #
 # Why: the 0.8.0 regression (#21) was invisible to every existing check because each one
 # starts from an empty home. Unit tests cover the same contract headlessly
@@ -21,8 +21,8 @@ HB="$ROOT/.build/debug/tannin"
 [ -x "$HB" ] || swift build --package-path "$ROOT" >/dev/null
 SCREEN=0; [ "${1:-}" = "--screen" ] && SCREEN=1
 H="${UPGRADE_SMOKE_HOME:-${TMPDIR:-/tmp}/tannin-upgrade-smoke}"
-rm -rf "$H"; mkdir -p "$H/bottles/CS/drive_c/windows"
-STEAM="$H/bottles/CS/drive_c/Program Files (x86)/Steam"
+rm -rf "$H"; mkdir -p "$H/bottles/Steam/drive_c/windows"
+STEAM="$H/bottles/Steam/drive_c/Program Files (x86)/Steam"
 mkdir -p "$STEAM/steamapps/common/Counter-Strike Source"
 : > "$STEAM/steam.exe"
 cat > "$STEAM/steamapps/appmanifest_240.acf" <<'ACF'
@@ -36,7 +36,7 @@ cat > "$STEAM/steamapps/appmanifest_240.acf" <<'ACF'
 }
 ACF
 # The shape 0.8.0 writes (every key), kept in sync with UpgradeInstallTests.bottleJSON_0_8.
-cat > "$H/bottles/CS/bottle.json" <<'JSON'
+cat > "$H/bottles/Steam/bottle.json" <<'JSON'
 {
   "advertiseAVX" : false,
   "commandIsControl" : true,
@@ -51,7 +51,7 @@ cat > "$H/bottles/CS/bottle.json" <<'JSON'
   "formatVersion" : 3,
   "fpsCap" : 0,
   "metalHUD" : false,
-  "name" : "CS",
+  "name" : "Steam",
   "pins" : [],
   "recipes" : ["steam"],
   "renderer" : "dxmt",
@@ -78,7 +78,7 @@ PY
 
 echo "== CLI: the existing environment is seen"
 out="$("$HB" bottle list 2>&1)"; echo "$out"
-echo "$out" | grep -q '^CS' || fail "environment 'CS' not listed"
+echo "$out" | grep -q '^Steam' || fail "environment 'Steam' not listed"
 echo "$out" | grep -q 'DAMAGED' && fail "environment reported as damaged"
 
 if [ "$SCREEN" = 1 ]; then
@@ -86,7 +86,8 @@ if [ "$SCREEN" = 1 ]; then
   APP="$ROOT/dist/Tannin.app/Contents/MacOS/Tannin"
   [ -x "$APP" ] || "$ROOT/Scripts/make-app.sh" >/dev/null
   pkill -f "dist/Tannin.app/Contents/MacOS/Tannin" 2>/dev/null || true; sleep 1
-  "$APP" >/dev/null 2>&1 &
+  STATE="$H/acceptance-state"; rm -f "$STATE"
+  TANNIN_ACCEPTANCE_STATE="$STATE" "$APP" >/dev/null 2>&1 &
   sleep 1; pid=$(pgrep -n -f "dist/Tannin.app/Contents/MacOS/Tannin" || true)
   [ -n "$pid" ] || fail "app did not start"
   n=0; win=0
@@ -119,10 +120,10 @@ if [ "$SCREEN" = 1 ]; then
       fail "no window after 30 s"
     fi
   fi
-  sleep 4
-  screencapture -x "$ROOT/private/upgrade-smoke/library.png" 2>/dev/null || true
+  n=0; until grep -qE "^games( .*)? 240( |$)" "$STATE" 2>/dev/null || [ $n -ge 10 ]; do sleep 1; n=$((n+1)); done
   kill "$pid" 2>/dev/null || true
-  echo "   window appeared; capture at private/upgrade-smoke/library.png (look: the game should show, not 'prepare an environment')"
+  grep -qE "^games( .*)? 240( |$)" "$STATE" 2>/dev/null || fail "the library does not list Counter-Strike: Source ($(grep '^games' "$STATE" 2>/dev/null || echo 'no games line'))"
+  echo "   window appeared and the library lists Counter-Strike: Source"
 fi
 
 record true
