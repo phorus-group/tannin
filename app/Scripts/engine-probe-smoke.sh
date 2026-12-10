@@ -24,6 +24,9 @@
 set -u
 HB=${HB:-.build/debug/tannin}
 OUT=private/engine-probe; mkdir -p "$OUT"
+export TANNIN_HOME="$PWD/$OUT/home"
+rm -rf "$TANNIN_HOME"; mkdir -p "$TANNIN_HOME"
+trap 'rm -rf "$TANNIN_HOME"' EXIT
 PROBE=spike/lasterr/lasterr.exe
 if [ ! -x "$PROBE" ] && [ ! -f "$PROBE" ]; then
   command -v x86_64-w64-mingw32-gcc >/dev/null || { echo "engine-probe: no mingw to build $PROBE"; exit 3; }
@@ -37,15 +40,13 @@ if ! $HB engine list 2>/dev/null | cut -f1 | grep -qx "$engine_id"; then
   $HB engine install "$manifest" > "$OUT/install.txt" 2>&1 || { tail -3 "$OUT/install.txt"; echo "engine-probe: could not install $engine_id"; exit 3; }
 fi
 bottle="probe-$engine_id"
-# One probe environment per shipped revision; the ones for earlier revisions go.
-while IFS=$'\t' read -r name rest; do
-  case "$name" in probe-x64-*) [ "$name" = "$bottle" ] || $HB bottle delete "$name" >/dev/null 2>&1 ;; esac
-done < <($HB bottle list 2>/dev/null)
 if ! $HB bottle list 2>/dev/null | cut -f1 | grep -qx "$bottle"; then
   echo "engine-probe: creating $bottle (the Windows setup takes about 90 s)"
   $HB bottle create "$bottle" --engine "$engine_id" --renderer dxmt > "$OUT/create.txt" 2>&1 || { tail -3 "$OUT/create.txt"; echo "engine-probe: could not create $bottle"; exit 1; }
 fi
 $HB run "$bottle" "$PWD/$PROBE" --verbose > "$OUT/lasterr.txt" 2>&1
+status=$?
+[ "$status" = 0 ] || { tail -3 "$OUT/lasterr.txt"; echo "ENGINE PROBE FAILED on $bottle ($engine_id): lasterr exited with $status"; exit 1; }
 grep -E "^(DeleteFileW|after )" "$OUT/lasterr.txt"
 python3 - "$OUT/lasterr.txt" "$bottle" "$engine_id" <<'PY'
 import re, sys
