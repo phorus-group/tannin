@@ -66,3 +66,35 @@ final class EngineBlockedTests: XCTestCase {
         XCTAssertEqual(EngineUpgrade.blockedFile(in: engine)?.lastPathComponent, "winemetal.so")
     }
 }
+
+final class EngineMoveSafetyTests: XCTestCase {
+    private func home() throws -> (URL, TanninPaths, Bottle) {
+        let root = FileManager.default.temporaryDirectory.appending(path: "engine-move-\(UUID().uuidString)")
+        let paths = TanninPaths(home: root)
+        let bottle = Bottle(url: paths.bottle("testbottle"), settings: BottleSettings(name: "testbottle", engineID: "x64-r13"))
+        try FileManager.default.createDirectory(at: bottle.driveC, withIntermediateDirectories: true)
+        try bottle.save()
+        return (root, paths, bottle)
+    }
+
+    func testABottleWrittenBeforeTheChoiceWasRecordedCountsAsChosen() throws {
+        let json = #"{"name":"testbottle","engineID":"x64-r13","pins":[],"recipes":[]}"#
+        let settings = try JSONDecoder().decode(BottleSettings.self, from: Data(json.utf8))
+        XCTAssertTrue(settings.engineExplicit)
+        let bottle = Bottle(url: URL(fileURLWithPath: "/testhome/bottles/testbottle"), settings: settings)
+        XCTAssertTrue(EngineUpgrade.movable([bottle], to: "x64-r23").isEmpty)
+    }
+
+    func testABottleInUseOrChosenSinceIsNotMoved() throws {
+        let (root, paths, bottle) = try home()
+        defer { try? FileManager.default.removeItem(at: root) }
+        XCTAssertThrowsError(try EngineUpgrade.move(bottle, to: "x64-r23", paths: paths, inUse: { _ in true }))
+        XCTAssertEqual(try Bottle.load(bottle.url).settings.engineID, "x64-r13")
+        var chosen = try Bottle.load(bottle.url)
+        chosen.settings.engineExplicit = true
+        try chosen.save()
+        XCTAssertThrowsError(try EngineUpgrade.move(bottle, to: "x64-r23", paths: paths, inUse: { _ in false }))
+        XCTAssertEqual(try Bottle.load(bottle.url).settings.engineID, "x64-r13")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: paths.home.appending(path: "tannin-backups").path))
+    }
+}

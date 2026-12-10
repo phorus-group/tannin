@@ -54,4 +54,19 @@ final class EngineMoveTests: XCTestCase {
         model.checkEngineUpdate()
         XCTAssertEqual(model.engineUpdate, .available)
     }
+
+    @MainActor
+    func testABottleWithAGameFromAnEarlierSessionDoesNotMoveAtStart() async throws {
+        let home = try TestSteamHome(engineID: "x64-r13")
+        defer { home.tearDown() }
+        try home.installEngine("x64-r13")
+        try home.installEngine("x64-r23")
+        try home.install(appid: 620)
+        try home.startGame()
+        try await Task.sleep(for: .milliseconds(200))
+        let model = home.model()
+        model.chooseEngine()
+        await model.moveBottlesToEngine()
+        XCTAssertEqual(try Bottle.load(home.bottle.url).settings.engineID, "x64-r13")
+    }
 }

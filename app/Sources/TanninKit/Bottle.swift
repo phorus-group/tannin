@@ -553,7 +553,7 @@ public struct BottleSettings: Codable, Sendable {
         engineID = try c.decode(String.self, forKey: .engineID)
         renderer = try c.decodeIfPresent(Renderer.self, forKey: .renderer) ?? .dxmt
         rendererExplicit = try c.decodeIfPresent(Bool.self, forKey: .rendererExplicit) ?? false
-        engineExplicit = try c.decodeIfPresent(Bool.self, forKey: .engineExplicit) ?? false
+        engineExplicit = try c.decodeIfPresent(Bool.self, forKey: .engineExplicit) ?? true
         dxvkAppConfig = try c.decodeIfPresent([String: [String: String]].self, forKey: .dxvkAppConfig) ?? [:]
         windowsVersion = try c.decodeIfPresent(WindowsVersion.self, forKey: .windowsVersion) ?? .win10
         sync = try c.decodeIfPresent(SyncMode.self, forKey: .sync) ?? .msync

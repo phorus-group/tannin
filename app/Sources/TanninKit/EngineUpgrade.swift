@@ -52,9 +52,19 @@ public enum EngineUpgrade {
         return target
     }
 
-    public static func move(_ bottle: Bottle, to engineID: String, paths: TanninPaths, date: Date = Date()) throws -> Bottle {
-        var current = (try? Bottle.load(bottle.url)) ?? bottle
+    public static func inUse(_ bottle: Bottle) -> Bool {
+        ProcessTable.liveServer(forPrefix: bottle.url) != nil || !ProcessTable.processes(ofPrefix: bottle.url).isEmpty
+    }
+
+    public static func move(_ bottle: Bottle, to engineID: String, paths: TanninPaths, date: Date = Date(),
+                            inUse: (Bottle) -> Bool = EngineUpgrade.inUse) throws -> Bottle {
+        var current = try Bottle.load(bottle.url)
+        guard current.settings.engineID == bottle.settings.engineID, movable([current], to: engineID).count == 1 else {
+            throw TanninError.failed("the bottle \(current.settings.name) is not moved: its engine was chosen or changed")
+        }
+        guard !inUse(current) else { throw TanninError.failed("the bottle \(current.settings.name) is not moved: a program runs in it") }
         try backUp(current, into: backupFolder(paths: paths, engineID: engineID, date: date))
+        guard !inUse(current) else { throw TanninError.failed("the bottle \(current.settings.name) is not moved: a program started in it") }
         current.settings.engineID = engineID
         try current.save()
         return current

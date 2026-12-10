@@ -172,6 +172,7 @@ final class AppModel {
     private var gameDB = GameDB(directories: [])
     var bundledManifestURL: URL? = AppModel.engineManifestURL()
     var engineUpdate: EngineUpdate?
+    private(set) var movingBottles: Set<String> = []
     var settingsDefaults: UserDefaults
     var updatesGameList: Bool
     var openInBrowser: (URL) -> Void = { NSWorkspace.shared.open($0) }
@@ -362,23 +363,21 @@ final class AppModel {
     }
 
     func moveBottlesToEngine() async {
-        guard let engine else { return }
+        guard let engine, movingBottles.isEmpty else { return }
         reloadBottles()
+        let paths = paths
         for bottle in EngineUpgrade.movable(bottles, to: engine.id) {
-            let isSteam = bottle.name == Self.steamBottleName
-            if isSteam ? !runningGames.isEmpty || startingGame != nil : ProcessTable.liveServer(forPrefix: bottle.url) != nil {
-                continue
-            }
-            let steamWasRunning = isSteam && steamRunning
-            if steamWasRunning, let runner = runner(for: bottle) { try? await runner.stopSteam() }
-            do {
-                _ = try EngineUpgrade.move(bottle, to: engine.id, paths: paths)
-                appendLog("note: moved the bottle \(bottle.name) from \(bottle.settings.engineID) to \(engine.id)")
-            } catch {
-                appendLog("error: the bottle \(bottle.name) stays on \(bottle.settings.engineID): \(error.localizedDescription)")
+            guard startingGame == nil || bottle.name != Self.steamBottleName else { continue }
+            movingBottles.insert(bottle.name)
+            let result = await Task.detached(priority: .utility) {
+                Result { try EngineUpgrade.move(bottle, to: engine.id, paths: paths) }
+            }.value
+            movingBottles.remove(bottle.name)
+            switch result {
+            case .success: appendLog("note: moved the bottle \(bottle.name) from \(bottle.settings.engineID) to \(engine.id)")
+            case .failure(let error): appendLog("note: \(Self.problemText(error))")
             }
             reloadBottles()
-            if steamWasRunning { startSteamWindow() }
         }
     }
 
@@ -620,7 +619,7 @@ final class AppModel {
 
     @discardableResult
     func startSteamWindow(_ bottle: Bottle? = nil, requestedFrom page: Page? = nil) -> Task<Void, Never>? {
-        guard let bottle = bottle ?? steamBottle, let runner = runner(for: bottle),
+        guard let bottle = bottle ?? steamBottle, !movingBottles.contains(bottle.name), let runner = runner(for: bottle),
               let pin = bottle.settings.pins.first(where: { $0.path.lowercased().hasSuffix("steam.exe") }) else { return nil }
         return Task.detached {
             do {
@@ -905,6 +904,7 @@ final class AppModel {
 
     @discardableResult
     func launch(_ target: PlayLink.Target) -> Task<Void, Never>? {
+        guard movingBottles.isEmpty else { return nil }
         let id = target.libraryID
         switch target {
         case .steam:
@@ -1045,7 +1045,7 @@ final class AppModel {
 
     @discardableResult
     func play(_ game: LibraryGame, withFriends: Bool) -> Task<Void, Never>? {
-        guard let cached = steamBottle, steamExe != nil else { return nil }
+        guard let cached = steamBottle, steamExe != nil, !movingBottles.contains(cached.name) else { return nil }
         let bottle = (try? Bottle.load(cached.url)) ?? cached
         guard let engine = engine(for: bottle) else { return nil }
         startingGame = game.appid
