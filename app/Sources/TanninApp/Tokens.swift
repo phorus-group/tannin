@@ -135,6 +135,7 @@ enum Size {
     static let logHeight: CGFloat = 220
     static let alertWidth: CGFloat = 300
     static let tourCard: CGFloat = 320
+    static let chartHeight: CGFloat = 160
 
     static let all: [(String, String, String)] = [
         ("windowMin", "900 x 600", "Smallest main window"),
@@ -166,6 +167,7 @@ enum Size {
         ("logHeight", "220", "Visible part of the log in the log sheet"),
         ("alertWidth", "300", "Delete bottle alert"),
         ("tourCard", "320", "Card of a quick tour step"),
+        ("chartHeight", "160", "Frame rate chart in the calibration sheet"),
     ]
 }
 

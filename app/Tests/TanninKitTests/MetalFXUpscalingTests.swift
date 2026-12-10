@@ -304,3 +304,40 @@ final class MetalFXUpscalingTests: XCTestCase {
     }
 
 }
+
+final class CalibrationDataTests: XCTestCase {
+    func testEachSecondDXMTWroteIsRead() {
+        let samples = MetalFXUpscaling.parseSamples("1 58.3 3.10 1 1 0 0 1 0\n2 57.9 3.05 0 1 1 1 1 2\n3 12.0 1.00 1 0 0 0 1 -1\nbroken line\n")
+        XCTAssertEqual(samples.count, 3)
+        XCTAssertEqual(samples[1], MetalFXUpscaling.CalibrationSample(second: 2, fps: 57.9, passes: 3.05, metalFX: false, heavy: true, steady: true,
+                                                                     counted: true, measurement: 1, step: 2))
+        XCTAssertEqual(samples[2].step, -1)
+    }
+
+    func testTheStateCarriesEveryMeasurementAndTheDecision() throws {
+        let status = try XCTUnwrap(MetalFXUpscaling.parseStatus("""
+        phase done
+        keep 0.97
+        fps 58.3
+        measurement 1 fps 60.0 47.0 46.8 50.0 3.00 3.10 3.00 3.05
+        measurement 2 kept 60.0 47.0 46.8 59.0 3.00 3.10 3.00 3.05 on
+        measurement 3 scene 60.0 47.0 46.8 59.0 2.00 3.10 3.00 3.05
+        decision on 59.5 46.9
+        """))
+        XCTAssertEqual(status.phase, .done)
+        XCTAssertEqual(status.fps, 58.3)
+        XCTAssertEqual(status.keepRatio, 0.97)
+        XCTAssertEqual(status.measurements.map(\.number), [1, 2, 3])
+        XCTAssertEqual(status.measurements.map(\.result), [.frameRate, .kept, .scene])
+        XCTAssertEqual(status.measurements[1].fps, [60.0, 47.0, 46.8, 59.0])
+        XCTAssertEqual(status.measurements[1].vote, true)
+        XCTAssertEqual(status.measurements[1].with, 59.5, accuracy: 0.001)
+        XCTAssertEqual(status.measurements[1].without, 46.9, accuracy: 0.001)
+        XCTAssertEqual(status.measurements[0].withApart, 10.0 / 60.0, accuracy: 0.001)
+        XCTAssertFalse(status.measurements[0].withSteady)
+        XCTAssertTrue(status.measurements[0].withoutSteady)
+        XCTAssertEqual(status.measurements[2].passesApart, 1.1 / 3.1, accuracy: 0.001)
+        XCTAssertFalse(status.measurements[2].passesSteady)
+        XCTAssertEqual(status.decision, .upscaled(on: true, with: 59.5, without: 46.9))
+    }
+}

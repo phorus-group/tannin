@@ -101,7 +101,9 @@ Calibrating MetalFX for a game. The player clicks Calibrate next to Upscale with
 Details card and confirms with Play and Calibrate. The game starts as with Play, and the card shows
 `game.metalFX.calibrating` with Show Progress and Stop Calibrating, and under it the time since the
 game started, the current step with its counters, the measurements kept and discarded and a progress
-bar, updated each second. Show Progress opens a sheet with the same lines and Measure Now. Every
+bar, updated each second. Show Progress opens a sheet with a checklist of every measurement and its
+steps, each done with what it measured, running with its live values, or pending, and Show
+Measurements with the chart, the checks and every second DXMT measured. Every
 Steam that Tannin starts while a game is calibrating carries the measurement variables, and Tannin
 restarts an idle Steam that runs without them, so a game started from Steam's own window is measured
 too. A game that runs without them shows `game.metalFX.status.notMeasured`. The player plays

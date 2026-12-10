@@ -143,7 +143,7 @@ public enum MetalFXUpscaling {
     }
 
     public struct CalibrationStatus: Equatable, Sendable {
-        public enum Phase: String, Sendable { case start, steady, measure, stopped }
+        public enum Phase: String, Sendable { case start, steady, measure, stopped, done }
         public enum Reason: String, Sendable { case frameRate = "fps", scene }
         public struct Count: Equatable, Sendable {
             public var value: Int
@@ -160,6 +160,10 @@ public enum MetalFXUpscaling {
         public var agreed = Count(value: 0, limit: 0)
         public var reason: Reason?
         public var paused = false
+        public var fps: Double?
+        public var keepRatio = MetalFXUpscaling.keepRatio
+        public var measurements: [MetalFXUpscaling.Measurement] = []
+        public var decision: MetalFXUpscaling.Decision?
         public var canMeasureNow: Bool { phase == .start || phase == .steady }
         public var withMetalFX: Bool { window.value == 1 || window.value == window.limit }
         public var progress: Double {
@@ -169,9 +173,81 @@ public enum MetalFXUpscaling {
             case .steady: return part(steady)
             case .measure:
                 return part(Count(value: max(window.value - 1, 0) * second.limit + second.value, limit: window.limit * second.limit))
-            case .stopped: return 1
+            case .stopped, .done: return 1
             }
         }
+    }
+
+    public struct Measurement: Equatable, Sendable {
+        public enum Result: String, Sendable { case kept, frameRate = "fps", scene }
+        public var number: Int
+        public var result: Result
+        public var fps: [Double]
+        public var passes: [Double]
+        public var vote: Bool?
+        public var with: Double { (fps[0] + fps[3]) / 2 }
+        public var without: Double { (fps[1] + fps[2]) / 2 }
+        public var withApart: Double { Self.apart(fps[0], fps[3]) }
+        public var withoutApart: Double { Self.apart(fps[1], fps[2]) }
+        public var passesApart: Double { Self.apart(passes.min() ?? 0, passes.max() ?? 0) }
+        public var withSteady: Bool { withApart <= Self.frameRateLimit }
+        public var withoutSteady: Bool { withoutApart <= Self.frameRateLimit }
+        public var passesSteady: Bool { passesApart <= Self.passesLimit }
+        public static let frameRateLimit = 0.1
+        public static let passesLimit = 0.25
+
+        static func apart(_ a: Double, _ b: Double) -> Double {
+            let high = max(a, b)
+            return high > 0 ? abs(a - b) / high : 0
+        }
+    }
+
+    public enum Decision: Equatable, Sendable {
+        case upscaled(on: Bool, with: Double, without: Double)
+        case full(String)
+    }
+
+    public struct CalibrationSample: Equatable, Sendable {
+        public var second: Int
+        public var fps: Double
+        public var passes: Double
+        public var metalFX: Bool
+        public var heavy: Bool
+        public var steady: Bool
+        public var counted: Bool
+        public var measurement: Int
+        public var step: Int
+        public init(second: Int, fps: Double, passes: Double, metalFX: Bool, heavy: Bool, steady: Bool, counted: Bool, measurement: Int, step: Int) {
+            self.second = second; self.fps = fps; self.passes = passes; self.metalFX = metalFX; self.heavy = heavy
+            self.steady = steady; self.counted = counted; self.measurement = measurement; self.step = step
+        }
+    }
+
+    public static func parseSamples(_ text: String) -> [CalibrationSample] {
+        text.split(whereSeparator: \.isNewline).compactMap { line in
+            let parts = line.split(separator: " ").map(String.init)
+            guard parts.count == 9, let second = Int(parts[0]), let fps = Double(parts[1]), let passes = Double(parts[2]),
+                  let measurement = Int(parts[7]), let step = Int(parts[8]) else { return nil }
+            let flags = parts[3...6].map { $0 == "1" }
+            return CalibrationSample(second: second, fps: fps, passes: passes, metalFX: flags[0], heavy: flags[1], steady: flags[2],
+                                     counted: flags[3], measurement: measurement, step: step)
+        }
+    }
+
+    public static func samples(appid: Int, bottle: URL) -> [CalibrationSample] {
+        let files = ((try? FileManager.default.contentsOfDirectory(at: folder(bottle: bottle, appid: appid), includingPropertiesForKeys: [.contentModificationDateKey])) ?? [])
+            .filter { $0.pathExtension == "samples" && !steamPrograms.contains($0.deletingPathExtension().lastPathComponent.lowercased()) }
+            .sorted { modified($0) > modified($1) }
+        return files.first.flatMap { try? String(contentsOf: $0, encoding: .utf8) }.map(parseSamples) ?? []
+    }
+
+    static func parseMeasurement(_ parts: [String]) -> Measurement? {
+        guard parts.count >= 11, parts[0] == "measurement", let number = Int(parts[1]),
+              let result = Measurement.Result(rawValue: parts[2]) else { return nil }
+        let values = parts[3..<11].compactMap(Double.init)
+        guard values.count == 8 else { return nil }
+        let vote = parts.count > 11 ? parts[11] == "on" : nil
+        return .init(number: number, result: result, fps: Array(values[0..<4]), passes: Array(values[4..<8]), vote: vote)
     }
 
     public static func parseStatus(_ text: String) -> CalibrationStatus? {
@@ -191,6 +267,18 @@ public enum MetalFXUpscaling {
         status.agreed = count("agreed")
         status.reason = fields["reason"].flatMap(CalibrationStatus.Reason.init(rawValue:))
         status.paused = fields["paused"] == "1"
+        status.fps = fields["fps"].flatMap(Double.init)
+        if let keep = fields["keep"].flatMap(Double.init) { status.keepRatio = keep }
+        for line in text.split(whereSeparator: \.isNewline) {
+            let parts = line.split(separator: " ").map(String.init)
+            if let measurement = parseMeasurement(parts) { status.measurements.append(measurement) }
+            if parts.first == "decision", parts.count >= 2 {
+                if parts[1] == "full", parts.count == 3 { status.decision = .full(parts[2]) }
+                if parts.count == 4, let with = Double(parts[2]), let without = Double(parts[3]) {
+                    status.decision = .upscaled(on: parts[1] == "on", with: with, without: without)
+                }
+            }
+        }
         return status
     }
 
