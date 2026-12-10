@@ -158,3 +158,27 @@ final class StopAndLogTests: XCTestCase {
         XCTAssertEqual(model.logText, "")
     }
 }
+
+final class StopCalibratingEarlyTests: XCTestCase {
+    @MainActor
+    func testAStopBeforeTheFirstStateFileReachesTheGameOnceTheFileAppears() async throws {
+        let home = try TestSteamHome()
+        defer { home.tearDown() }
+        try home.install(appid: 620)
+        let model = home.model()
+        model.reloadLibrary()
+        let suite = "tannin-stop-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        MetalFXUpscaling.startCalibration("steam:620", defaults: defaults)
+        try home.startGame()
+        try await Task.sleep(for: .milliseconds(200))
+        await model.refreshProcesses()
+        model.stopCalibratingUpscaling(620, defaults: defaults)
+        let folder = MetalFXUpscaling.folder(bottle: home.bottle.url, appid: 620)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try "phase start\npaused 0\n".write(to: folder.appending(path: "game.exe.state"), atomically: true, encoding: .utf8)
+        await model.refreshProcesses()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appending(path: "game.exe.stop").path))
+    }
+}

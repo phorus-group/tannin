@@ -247,10 +247,15 @@ public enum MetalFXUpscaling {
     }
 
     public static func stopCalibrating(_ libraryID: String, appid: Int, bottle: URL, defaults: UserDefaults) {
-        for file in statusFiles(in: folder(bottle: bottle, appid: appid)) {
-            FileManager.default.createFile(atPath: file.deletingPathExtension().appendingPathExtension("stop").path, contents: Data())
-        }
+        requestStop(appid: appid, bottle: bottle)
         stopCalibration(libraryID, defaults: defaults)
+    }
+
+    public static func requestStop(appid: Int, bottle: URL) {
+        for file in statusFiles(in: folder(bottle: bottle, appid: appid)) {
+            let stop = file.deletingPathExtension().appendingPathExtension("stop")
+            if !FileManager.default.fileExists(atPath: stop.path) { FileManager.default.createFile(atPath: stop.path, contents: Data()) }
+        }
     }
 
     public static func stopCalibration(_ libraryID: String, defaults: UserDefaults) {

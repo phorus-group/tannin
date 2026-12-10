@@ -152,6 +152,7 @@ final class AppModel {
     private var crashHandlerSeen: Set<Int> = []
     private var stoppedGames: Set<Int> = []
     var gameLogs: [Int: URL] = [:]
+    private var calibrationStops: Set<Int> = []
     static let shortRun: TimeInterval = 30
     var gameStartLimit: TimeInterval = 180
     var crashedGame: CrashedGame?
@@ -789,6 +790,10 @@ final class AppModel {
             crashHandlerSeen.remove(appid)
         }
         for appid in Set(runningGames.keys).subtracting(now.keys) { collectUpscaling(appid) }
+        for appid in calibrationStops {
+            if now[appid] != nil { MetalFXUpscaling.requestStop(appid: appid, bottle: bottle.url) }
+            else if startingGame != appid { calibrationStops.remove(appid) }
+        }
         for appid in now.keys where MetalFXUpscaling.isCalibrating(PlayLink.Target.steam(appid: appid).libraryID, defaults: .standard) {
             collectUpscaling(appid, removeStatus: false)
         }
@@ -1449,6 +1454,7 @@ extension AppModel {
             return
         }
         MetalFXUpscaling.stopCalibrating(PlayLink.Target.steam(appid: appid).libraryID, appid: appid, bottle: bottle.url, defaults: defaults)
+        if runningGames[appid] != nil || startingGame == appid { calibrationStops.insert(appid) }
         upscalingRevision += 1
     }
 
