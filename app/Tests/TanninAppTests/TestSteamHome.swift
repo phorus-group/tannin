@@ -81,14 +81,14 @@ final class TestSteamHome {
     }
 
     @discardableResult
-    func startSteam() throws -> Process {
+    func startSteam(respawning: Bool = false) throws -> Process {
         let steam = steamRoot.appending(path: "steam.exe")
         try? FileManager.default.removeItem(at: steam)
         try FileManager.default.copyItem(at: URL(fileURLWithPath: "/bin/sleep"), to: steam)
         try Shell.run("/usr/bin/codesign", ["--force", "--sign", "-", steam.path])
         let process = Process()
-        process.executableURL = steam
-        process.arguments = ["60"]
+        process.executableURL = respawning ? URL(fileURLWithPath: "/bin/sh") : steam
+        process.arguments = respawning ? ["-c", "for i in 1 2 3 4 5 6 7 8 9 10; do \"$0\" 30; done", steam.path] : ["60"]
         process.environment = ["WINEPREFIX": bottle.url.path, "WINEMSYNC": "0", "WINEESYNC": "0"]
         process.currentDirectoryURL = bottle.driveC
         try process.run()

@@ -68,10 +68,13 @@ final class RepairSteamTests: XCTestCase {
     func testRepairDoesNotReinstallWhileSteamStillRuns() async throws {
         let home = try TestSteamHome()
         defer { home.tearDown() }
-        try home.startSteam()
+        let watcher = try home.startSteam(respawning: true)
+        defer { home.stop(watcher); _ = try? Shell.capture("/usr/bin/pkill", ["-f", home.steamRoot.path]) }
         try await Task.sleep(for: .milliseconds(200))
         let model = home.model()
         model.setupPage = .done
+        await model.refreshProcesses()
+        XCTAssertTrue(model.steamRunning, "the stand-in Steam runs")
         await model.repairSteam().value
         XCTAssertNotEqual(model.setupPage, .steamInstalling)
         XCTAssertEqual(model.alert?.title, T("steam.repair.stopFailed"))
