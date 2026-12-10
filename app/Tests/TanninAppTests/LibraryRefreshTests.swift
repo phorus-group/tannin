@@ -18,4 +18,17 @@ final class LibraryRefreshTests: XCTestCase {
         await model.tick()
         XCTAssertEqual(model.game(620)?.installed?.isFullyInstalled, true)
     }
+
+    @MainActor
+    func testAFirstReadOfABottleThatWentAwayIsNotShown() async throws {
+        let home = try TestSteamHome()
+        defer { home.tearDown() }
+        try home.install(appid: 620)
+        let model = home.model()
+        let read = model.loadLibraryFirstTime()
+        model.bottles = []
+        await read?.value
+        XCTAssertNil(model.game(620))
+        XCTAssertTrue(model.libraryLoaded)
+    }
 }

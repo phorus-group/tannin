@@ -840,27 +840,34 @@ final class AppModel {
 
     func reloadLibrary() {
         guard let bottle = steamBottle else { games = []; libraryLoaded = true; return }
-        setLibrary(installed: SteamLibrary.games(in: bottle), owned: SteamOwnedLibrary.games(in: bottle).map { ($0.appid, $0.name, $0.localCapsule) })
+        let stamp = SteamLibrary.manifestStamp(of: bottle)
+        setLibrary(installed: SteamLibrary.games(in: bottle), owned: SteamOwnedLibrary.games(in: bottle).map { ($0.appid, $0.name, $0.localCapsule) },
+                   stamp: stamp)
     }
 
-    private func loadLibraryFirstTime() {
-        guard let bottle = steamBottle else { reloadLibrary(); return }
+    @discardableResult
+    func loadLibraryFirstTime() -> Task<Void, Never>? {
+        guard let bottle = steamBottle else { reloadLibrary(); return nil }
         libraryLoaded = false
-        Task.detached(priority: .userInitiated) {
+        return Task.detached(priority: .userInitiated) {
+            let stamp = SteamLibrary.manifestStamp(of: bottle)
             let installed = SteamLibrary.games(in: bottle)
             let owned = SteamOwnedLibrary.games(in: bottle).map { ($0.appid, $0.name, $0.localCapsule) }
-            await MainActor.run { self.setLibrary(installed: installed, owned: owned) }
+            await MainActor.run {
+                guard self.steamBottle?.url == bottle.url else { self.reloadLibrary(); return }
+                self.setLibrary(installed: installed, owned: owned, stamp: stamp)
+            }
         }
     }
 
-    private func setLibrary(installed list: [SteamGame], owned ownedList: [(Int, String, URL?)]) {
+    private func setLibrary(installed list: [SteamGame], owned ownedList: [(Int, String, URL?)], stamp: [String: Date]) {
         libraryLoaded = true
         defer {
             let waiting = pendingLinks
             pendingLinks = []
             waiting.forEach(handle)
         }
-        libraryStamp = steamBottle.map(SteamLibrary.manifestStamp(of:)) ?? [:]
+        libraryStamp = stamp
         let installed = Dictionary(list.map { ($0.appid, $0) }) { a, _ in a }
         var owned = ownedList
         for game in installed.values where !owned.contains(where: { $0.0 == game.appid }) { owned.append((game.appid, game.name, nil)) }
