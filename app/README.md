@@ -71,7 +71,10 @@ available with Install Now. After the install each bottle on an older revision o
 moves to the new one once no game of it runs, unless its engine was set with `tannin bottle set
 <bottle> engine`. Before a bottle moves, its `AppData`, `Documents`, Steam's `userdata` and
 `bottle.json` are copied to `tannin-backups/<date>-before-engine-<engine>/<bottle>` in the Tannin
-folder.
+folder. The move and every launch take the bottle's lock, `.tannin-lock` in its folder, so a launch
+from the app or the command line waits for a move and then stops with a message to start it again.
+A bottle on an engine macOS blocks, or on a new engine whose check has not run yet, does not start
+until the check passes.
 
 ### A game's page
 
@@ -89,7 +92,8 @@ folder.
 A game with kernel-level anti-cheat shows why it is not supported in place of the buttons. A game
 that did not appear within three minutes of Play, that Steam refused to start, or that quit within
 30 seconds or after Wine's crash handler ran shows an error banner with the time it ran, Show Log
-and Play Again. Show Log opens the newest log of the Steam bottle, or says there is none. Open Store
+and Play Again. Show Log opens the log of that start, taken when Wine opened it, or the newest log of the
+Steam bottle when the start ended before Wine ran, or says there is none. Open Store
 Page opens the store in the Windows Steam client, or in the browser when Steam is not installed.
 The Game menu has Play, Stop, Show Log and Open Friends List for the game page that is open, and
 Play is enabled only when the page offers it.
@@ -327,7 +331,7 @@ bundle does. `bottle create` uses the newest installed engine unless `--engine` 
 | `bottle list`, `create`, `delete`, `set`, `duplicate`, `repair`, `ps`, `kill` | Manages bottles. `set` takes `engine`, which also keeps the bottle off automatic engine moves, `renderer`, `winver`, `sync`, `hud`, `avx`, `dpi`, `retina`, `dxvkasync`, `framegen`, `framegenadaptive`, `framegenflow`, `framegenperformance`, `framegenforcevsync`, `dlloverrides`, `keepfiles` and `env KEY=VALUE` |
 | `pin add`, `pin list`, `pin set` | Keeps a program of a bottle with its own arguments, variables and graphics layer |
 | `run <bottle> <program>` | Runs a pinned program, a Windows path or a Mac path in a bottle, with `--renderer` for one start, and exits with the program's status |
-| `library`, `play <id>` | Lists the library's games, with `--installed` and `--json`, and starts one as the Play button does: a Steam game, an Epic, GOG or Battle.net game, a pinned program, or with `launcher:<id>` a launcher. `play --wait` returns once the game has quit, and fails when it does not start within `--start-timeout` seconds, 600 by default |
+| `library`, `play <id>` | Lists the library's games, with `--installed` and `--json`, and starts one as the Play button does: a Steam game, an Epic, GOG or Battle.net game, a pinned program, or with `launcher:<id>` a launcher. `play --wait` follows its own request: it returns once the game has quit, fails when the start fails, and fails when it does not start within `--start-timeout` seconds, 600 by default |
 | `quit` | Stops every program in Tannin's bottles, Steam too, and quits the application, which `--keep-app` leaves open |
 | `recipe apply`, `recipe show` | Applies a recipe to a bottle, or prints it. Recipes are found in the downloaded compatibility list, in the application, and in `compat-data` when the tool runs from `app/` |
 | `tricks <bottle> <verbs>` | Runs winetricks verbs in a bottle, without questions, when the engine has winetricks in `tools/` |
