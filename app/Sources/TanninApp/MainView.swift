@@ -64,7 +64,7 @@ struct MainView: View {
     private func startTourIfDue() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
             guard model.tour == nil,
-                  GuidedTour.startsAutomatically(shown: UserDefaults.standard.bool(forKey: GuidedTour.shownKey), setupOpen: model.showSetup)
+                  GuidedTour.startsAutomatically(shown: AppDefaults.standard.bool(forKey: GuidedTour.shownKey), setupOpen: model.showSetup)
             else { return }
             model.startTour()
         }

@@ -80,7 +80,7 @@ final class EngineMoveTests: XCTestCase {
         try Data().write(to: library)
         let value = Data("0081;00000000;Safari;".utf8)
         _ = value.withUnsafeBytes { setxattr(library.path, "com.apple.quarantine", $0.baseAddress, value.count, 0, 0) }
-        let suite = "tannin-blocked-\(UUID().uuidString)"
+        let suite = "\(ProcessInfo.processInfo.environment["TANNIN_DEFAULTS"]!)-tannin-blocked-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let model = home.model()
@@ -117,7 +117,7 @@ final class EngineRestartTests: XCTestCase {
         let archive = home.root.appending(path: "missing.tar.xz")
         let json = #"{"id":"x64-r23","displayName":"x64-r23","arch":"x86_64","minMacOS":"14.0","components":{"wine":{"kind":"engine","url":"\#(archive.absoluteString)","sha256":"00","extract":{"into":"engine"}}}}"#
         try json.write(to: manifest, atomically: true, encoding: .utf8)
-        let suite = "tannin-restart-\(UUID().uuidString)"
+        let suite = "\(ProcessInfo.processInfo.environment["TANNIN_DEFAULTS"]!)-tannin-restart-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         let model = home.model()
         model.setupDefaults = defaults
@@ -161,7 +161,7 @@ final class EngineLaunchCheckTests: XCTestCase {
         defer { home.tearDown() }
         try home.installEngine("x64-r23")
         try home.install(appid: 620)
-        let suite = "tannin-launch-check-\(UUID().uuidString)"
+        let suite = "\(ProcessInfo.processInfo.environment["TANNIN_DEFAULTS"]!)-tannin-launch-check-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let model = home.model()

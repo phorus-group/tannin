@@ -34,9 +34,7 @@ public enum MacApps {
     }
 
     public static func folder(environment: [String: String] = ProcessInfo.processInfo.environment) -> URL {
-        let base = environment["TANNIN_HOME"].map { URL(fileURLWithPath: $0, isDirectory: true) }
-            ?? FileManager.default.homeDirectoryForCurrentUser
-        return base.appending(path: "Applications/Tannin", directoryHint: .isDirectory)
+        UserHome.url(environment: environment).appending(path: "Applications/Tannin", directoryHint: .isDirectory)
     }
 
     public static func installed(in folder: URL) -> [Installed] {

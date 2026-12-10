@@ -51,13 +51,13 @@ final class CalibrationSteamTests: XCTestCase {
         try FileManager.default.createDirectory(at: dll.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data(MetalFXUpscaling.keepVariable.utf8).write(to: dll)
         try home.install(appid: appid)
-        MetalFXUpscaling.startCalibration(PlayLink.Target.steam(appid: appid).libraryID, defaults: .standard)
+        MetalFXUpscaling.startCalibration(PlayLink.Target.steam(appid: appid).libraryID, defaults: AppDefaults.standard)
     }
 
     override func tearDown() {
-        UserDefaults.standard.removeObject(forKey: MetalFXUpscaling.calibratingKey)
-        UserDefaults.standard.removeObject(forKey: MetalFXUpscaling.overridesKey)
-        UserDefaults.standard.removeObject(forKey: MetalFXUpscaling.gameMeasurementsKey)
+        AppDefaults.standard.removeObject(forKey: MetalFXUpscaling.calibratingKey)
+        AppDefaults.standard.removeObject(forKey: MetalFXUpscaling.overridesKey)
+        AppDefaults.standard.removeObject(forKey: MetalFXUpscaling.gameMeasurementsKey)
     }
 
     @MainActor

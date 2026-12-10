@@ -39,7 +39,7 @@ final class SetupResumeTests: XCTestCase {
     func testSetupContinuesAtTheStepItReached() throws {
         let home = try TestSteamHome()
         defer { home.tearDown() }
-        let suite = "tannin-setup-\(UUID().uuidString)"
+        let suite = "\(ProcessInfo.processInfo.environment["TANNIN_DEFAULTS"]!)-tannin-setup-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let first = home.model()
@@ -169,7 +169,7 @@ final class StopCalibratingEarlyTests: XCTestCase {
         try home.install(appid: 620)
         let model = home.model()
         model.reloadLibrary()
-        let suite = "tannin-stop-\(UUID().uuidString)"
+        let suite = "\(ProcessInfo.processInfo.environment["TANNIN_DEFAULTS"]!)-tannin-stop-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         MetalFXUpscaling.startCalibration("steam:620", defaults: defaults)

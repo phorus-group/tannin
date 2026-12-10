@@ -3,7 +3,7 @@ import XCTest
 
 final class UpdateCheckTests: XCTestCase {
     func testTheLastCheckIsTheLastFeedCheckThatEndedWithoutAnError() throws {
-        let suite = "tannin-update-\(UUID().uuidString)"
+        let suite = "\(ProcessInfo.processInfo.environment["TANNIN_DEFAULTS"]!)-tannin-update-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let first = Date(timeIntervalSince1970: 1000), second = Date(timeIntervalSince1970: 2000), third = Date(timeIntervalSince1970: 3000)

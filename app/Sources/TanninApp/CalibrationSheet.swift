@@ -5,7 +5,7 @@ import TanninKit
 struct CalibrationProgressSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("calibrationMeasurementsOpen") private var measurementsOpen = false
+    @AppStorage("calibrationMeasurementsOpen", store: AppDefaults.standard) private var measurementsOpen = false
     let game: LibraryGame
 
     var body: some View {

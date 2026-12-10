@@ -14,7 +14,7 @@ extension AppModel {
         showTourStop()
     }
 
-    func tourNext(defaults: UserDefaults = .standard) {
+    func tourNext(defaults: UserDefaults = AppDefaults.standard) {
         guard var tour else { return }
         if tour.next() {
             self.tour = tour
@@ -29,7 +29,7 @@ extension AppModel {
         showTourStop()
     }
 
-    func endTour(defaults: UserDefaults = .standard) {
+    func endTour(defaults: UserDefaults = AppDefaults.standard) {
         defaults.set(true, forKey: GuidedTour.shownKey)
         tour = nil
         page = .games

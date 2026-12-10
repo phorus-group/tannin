@@ -26,7 +26,7 @@ final class TourTests: XCTestCase {
 
     @MainActor
     func testEachStepShowsThePageOrSettingsPaneOfItsControl() {
-        let defaults = UserDefaults(suiteName: "tannin-tour-\(UUID().uuidString)")!
+        let defaults = UserDefaults(suiteName: "\(ProcessInfo.processInfo.environment["TANNIN_DEFAULTS"]!)-tannin-tour-\(UUID().uuidString)")!
         let model = model(installed: true)
         model.page = .bottles
         model.settingsTab = .advanced
@@ -51,7 +51,7 @@ final class TourTests: XCTestCase {
 
     @MainActor
     func testBackLeavesSettingsAndSkipEndsTheTourForGood() {
-        let defaults = UserDefaults(suiteName: "tannin-tour-\(UUID().uuidString)")!
+        let defaults = UserDefaults(suiteName: "\(ProcessInfo.processInfo.environment["TANNIN_DEFAULTS"]!)-tannin-tour-\(UUID().uuidString)")!
         let model = model(installed: false)
         model.startTour()
         XCTAssertEqual(model.tour?.stops.contains(.play), false)

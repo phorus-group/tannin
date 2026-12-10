@@ -14,7 +14,9 @@ public struct TanninPaths: Sendable {
 
     /// `~/Library/Application Support/Tannin`, the home unless one is chosen.
     public static var defaultHome: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        if let home = ProcessInfo.processInfo.environment["TANNIN_HOME"] { return URL(fileURLWithPath: home, isDirectory: true) }
+        precondition(!TestProcess.isRunning, "A test reached ~/Library/Application Support/Tannin. Tests run with TANNIN_HOME set.")
+        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appending(path: "Tannin", directoryHint: .isDirectory)
     }
     /// The pointer to a chosen location, at the fixed default home so the app and the CLI read the
