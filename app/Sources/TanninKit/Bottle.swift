@@ -625,6 +625,7 @@ public struct BottleSettings: Codable, Sendable {
 public struct Bottle: Sendable {
     public let url: URL
     public var settings: BottleSettings
+    private var loaded: Data?
 
     public var name: String { settings.name }
     public var driveC: URL { url.appending(path: "drive_c", directoryHint: .isDirectory) }
@@ -643,23 +644,58 @@ public struct Bottle: Sendable {
     public static func load(_ url: URL) throws -> Bottle {
         let data = try Data(contentsOf: readableSettingsURL(in: url))
         let settings = try JSONDecoder.tannin.decode(BottleSettings.self, from: data)
-        return Bottle(url: url, settings: settings)
+        var bottle = Bottle(url: url, settings: settings)
+        bottle.loaded = try? JSONEncoder.tannin.encode(settings)
+        return bottle
     }
 
-    private static let heldLocks = OSAllocatedUnfairLock(initialState: Set<String>())
+    private final class PathLock: @unchecked Sendable {
+        let lock = NSRecursiveLock()
+        var depth = 0
+        var fd: Int32 = -1
+    }
+
+    public struct LockToken: Sendable {
+        fileprivate let key: String
+    }
+
+    private static let pathLocks = OSAllocatedUnfairLock(initialState: [String: PathLock]())
+
+    private static func pathLock(_ key: String) -> PathLock {
+        pathLocks.withLock { locks in
+            if let found = locks[key] { return found }
+            let made = PathLock()
+            locks[key] = made
+            return made
+        }
+    }
+
+    public static func lock(_ url: URL) -> LockToken {
+        let key = url.standardizedFileURL.path
+        let entry = pathLock(key)
+        entry.lock.lock()
+        if entry.depth == 0 {
+            entry.fd = open(url.appending(path: ".tannin-lock").path, O_CREAT | O_RDWR, 0o644)
+            if entry.fd >= 0 { flock(entry.fd, LOCK_EX) }
+        }
+        entry.depth += 1
+        return LockToken(key: key)
+    }
+
+    public static func unlock(_ token: LockToken) {
+        let entry = pathLock(token.key)
+        entry.depth -= 1
+        if entry.depth == 0, entry.fd >= 0 {
+            flock(entry.fd, LOCK_UN)
+            close(entry.fd)
+            entry.fd = -1
+        }
+        entry.lock.unlock()
+    }
 
     public static func withLock<T>(_ url: URL, _ body: () throws -> T) throws -> T {
-        let key = url.standardizedFileURL.path
-        if heldLocks.withLock({ $0.contains(key) }) { return try body() }
-        let fd = open(url.appending(path: ".tannin-lock").path, O_CREAT | O_RDWR, 0o644)
-        guard fd >= 0 else { return try body() }
-        flock(fd, LOCK_EX)
-        heldLocks.withLock { _ = $0.insert(key) }
-        defer {
-            heldLocks.withLock { _ = $0.remove(key) }
-            flock(fd, LOCK_UN)
-            close(fd)
-        }
+        let token = lock(url)
+        defer { unlock(token) }
         return try body()
     }
 
@@ -679,6 +715,17 @@ public struct Bottle: Sendable {
     private func write() throws {
         var data = try JSONEncoder.tannin.encode(settings)
         let source = Self.readableSettingsURL(in: url)
+        if let loaded, FileManager.default.fileExists(atPath: source.path),
+           let base = try JSONSerialization.jsonObject(with: loaded) as? [String: Any],
+           let onDisk = try? JSONDecoder.tannin.decode(BottleSettings.self, from: Data(contentsOf: source)),
+           let disk = try JSONSerialization.jsonObject(with: JSONEncoder.tannin.encode(onDisk)) as? [String: Any],
+           var ours = try JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            let same = { (a: Any?, b: Any?) in a.map { $0 as AnyObject }.flatMap { a in b.map { a.isEqual($0) } } ?? (a == nil && b == nil) }
+            for key in Set(base.keys).union(ours.keys).union(disk.keys) where BottleSettings.CodingKeys(rawValue: key) != nil && same(ours[key], base[key]) {
+                ours[key] = disk[key]
+            }
+            data = try JSONSerialization.data(withJSONObject: ours, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
+        }
         if FileManager.default.fileExists(atPath: source.path) {
             guard let previous = try JSONSerialization.jsonObject(with: Data(contentsOf: source)) as? [String: Any] else {
                 throw TanninError.invalid("Expected a JSON object in \(source.lastPathComponent)")

@@ -179,6 +179,12 @@ public struct WineRunner: Sendable {
         onOutput: (@Sendable (String) -> Void)? = nil
     ) async throws -> LaunchResult {
         try paths.ensure()
+        let lock = Bottle.lock(bottle.url)
+        var locked = true
+        defer { if locked { Bottle.unlock(lock) } }
+        if let current = try? Bottle.load(bottle.url), current.settings.engineID != bottle.settings.engineID {
+            throw TanninError.failed("The bottle \(bottle.name) moved to engine \(current.settings.engineID) while this program started. Start it again.")
+        }
         // A boot that died halfway would leave the bottle's real .NET shim set aside (see
         // setAsideForeignMscoree); put it back before anything runs in this prefix. The boot
         // itself is the one launch that must not, since it just set the file aside on purpose.
@@ -265,6 +271,8 @@ public struct WineRunner: Sendable {
             }
             throw error
         }
+        Bottle.unlock(lock)
+        locked = false
 
         let reader = pipe.fileHandleForReading
         // Wine's "Library x.dll ... not found" lines, kept so a failed run can be told apart
