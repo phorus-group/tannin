@@ -112,6 +112,10 @@ final class AppModel {
     var settingsTab: SettingsTab = .general
 
     private var gameDB = GameDB(directories: [])
+    var settingsDefaults: UserDefaults = AppSettings.defaults
+    var gameListUpdater: @Sendable (TanninPaths) async throws -> Void = { try await GameListUpdate.update(paths: $0) }
+    private var gameListUpdating = false
+    private var gameListFailed: Date?
     private var poll: Timer?
     private let servicesStarted: Bool
     private var macAppsTask: Task<Void, Never>?
@@ -137,7 +141,7 @@ final class AppModel {
             showSetup = true
         }
         poll = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
-            Task { @MainActor in await self?.refreshProcesses() }
+            Task { @MainActor in await self?.tick() }
         }
         Task { await refreshProcesses() }
         reloadLibrary()
@@ -166,23 +170,36 @@ final class AppModel {
         return Task.detached(priority: .utility) { LogPruner.prune(directory: logs) }
     }
 
-    func updateGameListIfDue() {
-        let defaults = AppSettings.defaults
-        guard AppSettings.gameListUpdateDue(enabled: defaults.object(forKey: AppSettings.updateGameListKey) as? Bool ?? true,
-                                            last: defaults.object(forKey: AppSettings.gameListCheckedKey) as? Date) else { return }
+    @discardableResult
+    func updateGameListIfDue() -> Task<Void, Never>? {
+        let defaults = settingsDefaults
+        guard !gameListUpdating, Date().timeIntervalSince(gameListFailed ?? .distantPast) > 3600,
+              AppSettings.gameListUpdateDue(enabled: defaults.object(forKey: AppSettings.updateGameListKey) as? Bool ?? true,
+                                            last: defaults.object(forKey: AppSettings.gameListCheckedKey) as? Date) else { return nil }
         let paths = paths
-        Task.detached {
+        let update = gameListUpdater
+        gameListUpdating = true
+        return Task.detached {
+            defer { Task { @MainActor in self.gameListUpdating = false } }
             do {
-                try await GameListUpdate.update(paths: paths)
+                try await update(paths)
                 await MainActor.run {
-                    AppSettings.defaults.set(Date(), forKey: AppSettings.gameListCheckedKey)
+                    defaults.set(Date(), forKey: AppSettings.gameListCheckedKey)
                     self.gameDB = GameDB(directories: Self.gameDirectories())
                     self.reloadLibrary()
                 }
             } catch {
-                await MainActor.run { self.appendLog("note: the compatibility list was not updated: \(error.localizedDescription)") }
+                await MainActor.run {
+                    self.gameListFailed = Date()
+                    self.appendLog("note: the compatibility list was not updated: \(error.localizedDescription)")
+                }
             }
         }
+    }
+
+    func tick() async {
+        await refreshProcesses()
+        updateGameListIfDue()
     }
 
     func quitSteamIfAsked() {

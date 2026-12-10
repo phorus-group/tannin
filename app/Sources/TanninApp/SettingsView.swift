@@ -102,6 +102,7 @@ struct SettingsView: View {
             Form {
                 Toggle(T("settings.updates.auto"), isOn: $checkUpdates)
                 Toggle(T("settings.updates.data"), isOn: $updateGameList)
+                    .onChange(of: updateGameList) { _, _ in model.updateGameListIfDue() }
                 HStack(spacing: Space.m) {
                     Button(T("settings.updates.check")) {
                         updater?.checkForUpdates()
