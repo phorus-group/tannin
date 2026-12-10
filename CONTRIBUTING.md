@@ -6,10 +6,10 @@ fixes/changes/improvements via pull requests.
 ## Submitting issues
 
 Both bug reports and feature requests are welcome.
-Submit issues [here](https://github.com/tannin-app/tannin/issues).
+Submit issues [here](https://github.com/phorus-group/tannin/issues).
 
 * To say how a game runs, use the `Report a Result` button on the game page in Tannin, or the
-  [game report form](https://github.com/tannin-app/tannin/issues/new?template=report.yml).
+  [game report form](https://github.com/phorus-group/tannin/issues/new?template=report.yml).
   A daily workflow opens a pull request that adds the report to `compat-data` and merges itself
   once its checks pass, and the next run closes the issue.
 * Search for existing issues to avoid reporting duplicates.
@@ -25,7 +25,7 @@ Submit issues [here](https://github.com/tannin-app/tannin/issues).
 
 ## Submitting PRs
 
-Submit PRs [here](https://github.com/tannin-app/tannin/pulls).
+Submit PRs [here](https://github.com/phorus-group/tannin/pulls).
 However, please keep in mind that maintainers will have to support the resulting code of the project,
 so do familiarize yourself with the following guidelines.
 

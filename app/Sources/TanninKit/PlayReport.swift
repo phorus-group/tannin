@@ -42,7 +42,7 @@ public enum PlayReport {
     public static func url(title: String, appid: Int?, renderer: String?, chip: String, macos: String,
                            engine: String, minutes: Int?, version: String? = nil, settings: String? = nil,
                            notes: String? = nil) -> URL {
-        var comps = URLComponents(string: "https://github.com/tannin-app/tannin/issues/new")!
+        var comps = URLComponents(string: "https://github.com/phorus-group/tannin/issues/new")!
         var items = [URLQueryItem(name: "template", value: template),
                      URLQueryItem(name: "title", value: title),
                      URLQueryItem(name: "game", value: title)]

@@ -19,11 +19,11 @@ requires, and each copied file keeps its own notice.
 
 | Project | Licence | Where Tannin uses it |
 |---|---|---|
-| [Wine](https://gitlab.winehq.org/wine/wine) | LGPL 2.1 or later | The engine, from the [wine](https://github.com/tannin-app/wine) fork |
+| [Wine](https://gitlab.winehq.org/wine/wine) | LGPL 2.1 or later | The engine, from the [wine](https://github.com/phorus-group/wine) fork |
 | [CrossOver sources](https://media.codeweavers.com/pub/crossover/source/) of CodeWeavers | LGPL 2.1 or later | The Mac changes in the `wine` fork |
 | [winecx](https://github.com/dappermint/winecx) | LGPL 2.1 or later, as changes of Wine | Commits in the `wine` fork |
 | [Mach9's Wine](https://github.com/athei/wine) | LGPL 2.1 or later | The bundle and `compatdb` commits of the `wine` fork, and its `arm64` branch |
-| [DXMT](https://github.com/3Shain/dxmt) | LGPL 2.1 or later | Direct3D 10 and 11 on Metal, from the [dxmt](https://github.com/tannin-app/dxmt) fork |
+| [DXMT](https://github.com/3Shain/dxmt) | LGPL 2.1 or later | Direct3D 10 and 11 on Metal, from the [dxmt](https://github.com/phorus-group/dxmt) fork |
 | [DXVK](https://github.com/doitsujin/dxvk) | zlib | Direct3D 9 to 11 on Vulkan |
 | [MoltenVK](https://github.com/KhronosGroup/MoltenVK) | Apache 2.0 | Vulkan on Metal |
 | [LLVM](https://github.com/llvm/llvm-project) | Apache 2.0 with LLVM exception | Linked into DXMT's `winemetal.so` |
@@ -67,9 +67,9 @@ LGPL v2.1.
 
 | Fork | Upstream | Licence |
 |---|---|---|
-| [wine](https://github.com/tannin-app/wine) | Wine | LGPL 2.1 or later |
-| [dxmt](https://github.com/tannin-app/dxmt) | DXMT | LGPL 2.1 or later, and MIT for its releases up to `v0.80` |
-| [mesa](https://github.com/tannin-app/mesa) | Mesa, with KosmicKrisp by LunarG | MIT for the core, each file's own licence otherwise |
+| [wine](https://github.com/phorus-group/wine) | Wine | LGPL 2.1 or later |
+| [dxmt](https://github.com/phorus-group/dxmt) | DXMT | LGPL 2.1 or later, and MIT for its releases up to `v0.80` |
+| [mesa](https://github.com/phorus-group/mesa) | Mesa, with KosmicKrisp by LunarG | MIT for the core, each file's own licence otherwise |
 
 ## Names
 

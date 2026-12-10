@@ -82,7 +82,7 @@ comes from an issue of this repository and `source` is its link. A line without 
 highball-db, and `issue` is the number of a highball-db issue.
 
 ```json
-{"issue": 3, "source": "https://github.com/tannin-app/tannin/issues/3", "date": "2026-12-10T09:12:00Z", "title": "Counter-Strike 2", "game_id": "counter-strike-2", "resolved_via": "appid+body-label+title-prefix", "steam_appid": "730", "rating": "4", "renderer": "dxmt", "chip": "Apple M4", "macos": "27.2.1", "model_identifier": null, "engine": "x64-r21", "version": "2026.12.1", "settings": null, "notes": null, "session": null, "issues": null, "ingested_by": "workflow"}
+{"issue": 3, "source": "https://github.com/phorus-group/tannin/issues/3", "date": "2026-12-10T09:12:00Z", "title": "Counter-Strike 2", "game_id": "counter-strike-2", "resolved_via": "appid+body-label+title-prefix", "steam_appid": "730", "rating": "4", "renderer": "dxmt", "chip": "Apple M4", "macos": "27.2.1", "model_identifier": null, "engine": "x64-r21", "version": "2026.12.1", "settings": null, "notes": null, "session": null, "issues": null, "ingested_by": "workflow"}
 ```
 
 `scripts/ingest_reports.py` writes the lines from the open issues with the label `report`. It reads

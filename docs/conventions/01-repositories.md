@@ -1,6 +1,6 @@
 # Repositories
 
-Tannin is kept in the GitHub organisation `tannin-app`, in these repositories.
+Tannin is kept in the GitHub organisation `phorus-group`, in these repositories.
 
 | Repository | What it has | Licence |
 |---|---|---|
@@ -31,5 +31,5 @@ The folders of `tannin`.
   repository, with the branches `upstream` and `main` as in the forks above.
 - A fork keeps upstream's tree unchanged apart from Phorus Group's commits. Fork files of Phorus
   Group go under `.github/` and `AGENTS.md`, outside upstream's paths.
-- The Homebrew tap stays in its own repository, because `brew tap tannin-app/tap` finds a tap by
+- The Homebrew tap stays in its own repository, because `brew tap phorus-group/tap` finds a tap by
   the name `homebrew-tap`.

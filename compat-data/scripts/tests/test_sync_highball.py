@@ -45,7 +45,7 @@ class SyncTest(unittest.TestCase):
         write(f"{self.data}/games/alpha.json", game(id="alpha", status="community", notes="Tannin note.", provenance="highball-db#1"))
         write(f"{self.data}/games/gone.json", game(id="gone", status="community", provenance="highball-db#2"))
         write(f"{self.data}/games/kept.json", game(id="kept", status="community", notes="Tannin.", provenance="highball-db#3"))
-        tannin_line = {"issue": 1, "source": "https://github.com/tannin-app/tannin/issues/1", "game_id": "alpha"}
+        tannin_line = {"issue": 1, "source": "https://github.com/phorus-group/tannin/issues/1", "game_id": "alpha"}
         write(f"{self.data}/reports/alpha.jsonl",
               json.dumps({"issue": 1, "game_id": "alpha", "rating": "4"}) + "\n" + json.dumps(tannin_line) + "\n")
         write(f"{self.data}/highball-db-commit.txt", self.base + "\n")
@@ -95,7 +95,7 @@ class SyncTest(unittest.TestCase):
         self.sync()
         lines = [json.loads(l) for l in self.read("reports/alpha.jsonl").splitlines()]
         self.assertEqual(lines[0], {"issue": 1, "game_id": "alpha", "rating": "5"})
-        self.assertEqual(lines[1]["source"], "https://github.com/tannin-app/tannin/issues/1")
+        self.assertEqual(lines[1]["source"], "https://github.com/phorus-group/tannin/issues/1")
         self.assertEqual(lines[2], {"issue": 7, "game_id": "alpha"})
         self.assertEqual(len(lines), 3)
         self.assertEqual(self.read("reports/beta.jsonl"), json.dumps({"issue": 8, "game_id": "beta"}) + "\n")

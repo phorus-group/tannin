@@ -68,7 +68,7 @@ class IngestTest(unittest.TestCase):
 
     def test_tannin_form_labels_are_read(self):
         i = issue(1691)
-        i["html_url"] = "https://github.com/tannin-app/tannin/issues/3"
+        i["html_url"] = "https://github.com/phorus-group/tannin/issues/3"
         i["body"] = ("### Game or launcher\n\nCounter-Strike 2\n\n### Steam app id\n\n730\n\n### Rating\n\n"
                      "4 Playable with small problems\n\n### Graphics mode\n\ndxmt\n\n### Chip\n\nApple M4\n\n"
                      "### macOS version\n\n27.2.1\n\n### Tannin version\n\n2026.12.1\n\n### Notes\n\n_No response_\n")

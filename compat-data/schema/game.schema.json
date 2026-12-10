@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/tannin-app/tannin/compat-data/schema/game.schema.json",
+  "$id": "https://github.com/phorus-group/tannin/compat-data/schema/game.schema.json",
   "title": "Game file",
   "type": "object",
   "required": ["id", "title", "status", "provenance"],

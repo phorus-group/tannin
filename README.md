@@ -103,10 +103,10 @@ To check a download, run `codesign -d -r- /Applications/Tannin.app`. The line it
 `certificate root = H"e4a3bd8beb15fb0af94c9d413c88a1198d1b0b01"`, the same SHA-1 in lower case.
 
 With Homebrew, the application will install from the tap of the
-[homebrew-tap](https://github.com/tannin-app/homebrew-tap) repository:
+[homebrew-tap](https://github.com/phorus-group/homebrew-tap) repository:
 
 ```bash
-brew tap tannin-app/tap
+brew tap phorus-group/tap
 brew install --cask tannin
 ```
 
@@ -156,7 +156,7 @@ has no window open.
 
 ### The engine
 
-The engine is Wine from the [wine](https://github.com/tannin-app/wine) fork, built for x86_64 with
+The engine is Wine from the [wine](https://github.com/phorus-group/wine) fork, built for x86_64 with
 32-bit support, with DXMT, DXVK, MoltenVK and the `compatdb` library inside. It runs under Rosetta
 on Apple silicon. [engine-build/README.md](engine-build/README.md) has its contents and its pins,
 and each release will have the exact source of every LGPL part next to the engine.

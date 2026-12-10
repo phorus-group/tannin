@@ -3,7 +3,7 @@ source "$(dirname "$0")/lib.sh"
 
 version="$(engine_version)"
 tannin_commit="$(git -C "$ENGINE_DIR" rev-parse HEAD)"
-tannin_source="https://github.com/tannin-app/tannin"
+tannin_source="https://github.com/phorus-group/tannin"
 out="$BUILD/sources"
 exclude=(':(exclude).github' ':(exclude)AGENTS.md')
 

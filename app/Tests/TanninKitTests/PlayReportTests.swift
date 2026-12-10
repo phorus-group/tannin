@@ -7,7 +7,7 @@ final class PlayReportTests: XCTestCase {
                                  macos: "26.6.2", engine: "x64-sikarugir10.0_6-r1", minutes: 23, version: "0.9.6")
         let comps = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false))
         XCTAssertEqual(comps.host, "github.com")
-        XCTAssertEqual(comps.path, "/tannin-app/tannin/issues/new")
+        XCTAssertEqual(comps.path, "/phorus-group/tannin/issues/new")
         let q = Dictionary(uniqueKeysWithValues: (comps.queryItems ?? []).map { ($0.name, $0.value ?? "") })
         XCTAssertEqual(q["template"], "report.yml")
         XCTAssertEqual(q["title"], "Counter-Strike 2")

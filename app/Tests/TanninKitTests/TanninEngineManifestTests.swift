@@ -20,7 +20,7 @@ final class TanninEngineManifestTests: XCTestCase {
         for manifest in try shippedManifests() {
             for (name, component) in manifest.components {
                 XCTAssertEqual(component.url.host, "github.com", "\(manifest.id) \(name): \(component.url)")
-                XCTAssertTrue(component.url.path.hasPrefix("/tannin-app/tannin/releases/download/"),
+                XCTAssertTrue(component.url.path.hasPrefix("/phorus-group/tannin/releases/download/"),
                               "\(manifest.id) \(name): \(component.url)")
             }
         }

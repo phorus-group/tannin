@@ -58,7 +58,7 @@ work="$root/tests/.work/$date"
 mkdir -p "$work"
 
 if [ -n "$release" ]; then
-  gh release download "$release" -R tannin-app/tannin -p 'tannin-engine-x86_64-*.tar.xz' -D "$work" --clobber
+  gh release download "$release" -R phorus-group/tannin -p 'tannin-engine-x86_64-*.tar.xz' -D "$work" --clobber
   mkdir -p "$work/engine"
   tar -xJf "$work"/tannin-engine-x86_64-*.tar.xz -C "$work/engine"
   engine="$(dirname "$(dirname "$(find "$work/engine" -path '*/bin/wine' -type f | head -n 1)")")"
@@ -187,9 +187,9 @@ if [ "$publish" = true ]; then
   git -C "$root" add "${records[@]}"
   git -C "$root" commit -m "Add the daily store client records of $date"
   git -C "$root" push origin "$branch"
-  gh pr create -R tannin-app/tannin --head "$branch" --title "Add the daily store client records of $date" --body ""
+  gh pr create -R phorus-group/tannin --head "$branch" --title "Add the daily store client records of $date" --body ""
   if [ "${#failed[@]}" -gt 0 ]; then
-    gh issue create -R tannin-app/tannin --label daily-failure --title "Daily store client run failed on $date" \
+    gh issue create -R phorus-group/tannin --label daily-failure --title "Daily store client run failed on $date" \
       --body "$(printf -- '- %s\n' "${failed[@]}")"
   fi
 fi

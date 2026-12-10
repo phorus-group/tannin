@@ -2,7 +2,7 @@ import Darwin
 import Foundation
 
 /// GitHub repo that receives community compatibility reports (owner/name).
-public let reportRepo = "tannin-app/tannin"
+public let reportRepo = "phorus-group/tannin"
 
 /// Filesystem layout for everything Tannin owns under `~/Library/Application Support/Tannin`,
 /// overridable with `TANNIN_HOME` for tests.
@@ -544,7 +544,7 @@ public enum BugReport {
             logDigest += "\(redactHome(found.url.path)):\n\(digest(found.text))"
         }
         func url(log: String) -> URL {
-            var comps = URLComponents(string: "https://github.com/tannin-app/tannin/issues/new")!
+            var comps = URLComponents(string: "https://github.com/phorus-group/tannin/issues/new")!
             comps.queryItems = [
                 URLQueryItem(name: "template", value: "bug.yml"),
                 URLQueryItem(name: "chip", value: "\(chip), macOS \(macos)"),

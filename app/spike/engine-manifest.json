@@ -9,7 +9,7 @@
   "components": {
     "wine": {
       "kind": "engine",
-      "url": "https://github.com/tannin-app/tannin/releases/download/v2026.12.1-0000000/tannin-engine-x86_64-2026.12.1.tar.xz",
+      "url": "https://github.com/phorus-group/tannin/releases/download/v2026.12.1-0000000/tannin-engine-x86_64-2026.12.1.tar.xz",
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "license": "LGPL-2.1-or-later",
       "extract": {

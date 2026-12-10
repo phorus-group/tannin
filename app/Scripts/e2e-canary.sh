@@ -12,7 +12,7 @@
 set -uo pipefail   # deliberately not -e: failures are aggregated, not fatal mid-run
 cd "$(dirname "$0")/.."
 
-REPO=tannin-app/tannin
+REPO=phorus-group/tannin
 DRIFT=0; AVAIL=0
 
 hash_check() { # name url expected-sha

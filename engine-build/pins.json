@@ -1,7 +1,7 @@
 {
   "wine": {
     "kind": "git",
-    "url": "https://github.com/tannin-app/wine.git",
+    "url": "https://github.com/phorus-group/wine.git",
     "ref": "main",
     "commit": "a0eb9d2984c61e070fa9c47190638272464bc442",
     "licence": "LGPL-2.1-or-later",
@@ -10,7 +10,7 @@
   },
   "wine-arm64": {
     "kind": "git",
-    "url": "https://github.com/tannin-app/wine.git",
+    "url": "https://github.com/phorus-group/wine.git",
     "ref": "arm64",
     "commit": "d0e725433e48b849c8b9f9c62dfb58148c0f4022",
     "licence": "LGPL-2.1-or-later",
@@ -19,7 +19,7 @@
   },
   "dxmt": {
     "kind": "git",
-    "url": "https://github.com/tannin-app/dxmt.git",
+    "url": "https://github.com/phorus-group/dxmt.git",
     "ref": "main",
     "commit": "1f8cd51339b77efaac74445fd6741a076934d4c5",
     "licence": "LGPL-2.1-or-later",

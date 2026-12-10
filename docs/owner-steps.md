@@ -18,17 +18,15 @@ official register.
 - https://tmsearch.uspto.gov/search/search-information
 - https://euipo.europa.eu/eSearch/
 
-### Create the organisation and the repository
+### Create the repository
 
-GitHub creates an organisation only on the web, at https://github.com/account/organizations/new.
-Name it `tannin-app`, on the free plan.
-
-Then, from this Mac, with `gh` signed in as an owner of the organisation:
+Tannin is kept in the organisation `phorus-group`. From this Mac, with `gh` signed in as an owner
+of the organisation:
 
 ```bash
 cd "$PROJECTS"/tannin
-gh repo create tannin-app/tannin --public --source=. --remote=origin --push
-gh api -X PUT repos/tannin-app/tannin/environments/production
+gh repo create phorus-group/tannin --public --source=. --remote=origin --push
+gh api -X PUT repos/phorus-group/tannin/environments/production
 ```
 
 ### Slack channels, variables and secrets
@@ -37,14 +35,14 @@ Create three Slack channels for Tannin, for failures, releases and vulnerabiliti
 Phorus Group bot, and set their ids:
 
 ```bash
-gh variable set SLACK_FAILURE_CHANNEL --repo tannin-app/tannin --body "<failures channel id>"
-gh variable set SLACK_RELEASES_CHANNEL --repo tannin-app/tannin --body "<releases channel id>"
-gh variable set SLACK_VULNERABILITIES_CHANNEL --repo tannin-app/tannin --body "<vulnerabilities channel id>"
-gh variable set CI_ASSISTANT_ADMIN_USERS --org tannin-app --visibility all --body "<github logins>"
-gh variable set CI_ASSISTANT_BANNED_USERS --org tannin-app --visibility all --body ""
-gh secret set SLACK_BOT_TOKEN --org tannin-app --visibility all
-gh secret set CLAUDE_CODE_OAUTH_TOKEN --org tannin-app --visibility all
-gh secret set CI_ASSISTANT_PRIVATE_KEY --org tannin-app --visibility all < <path to the App's .pem>
+gh variable set SLACK_FAILURE_CHANNEL --repo phorus-group/tannin --body "<failures channel id>"
+gh variable set SLACK_RELEASES_CHANNEL --repo phorus-group/tannin --body "<releases channel id>"
+gh variable set SLACK_VULNERABILITIES_CHANNEL --repo phorus-group/tannin --body "<vulnerabilities channel id>"
+gh variable set CI_ASSISTANT_ADMIN_USERS --org phorus-group --visibility all --body "<github logins>"
+gh variable set CI_ASSISTANT_BANNED_USERS --org phorus-group --visibility all --body ""
+gh secret set SLACK_BOT_TOKEN --org phorus-group --visibility all
+gh secret set CLAUDE_CODE_OAUTH_TOKEN --org phorus-group --visibility all
+gh secret set CI_ASSISTANT_PRIVATE_KEY --org phorus-group --visibility all < <path to the App's .pem>
 ```
 
 `gh secret set` without `--body` asks for the value, so the value is not written to the shell
@@ -52,9 +50,9 @@ history.
 
 ### Installed applications
 
-- Install the CI assistant GitHub App, id `3210197`, on `tannin-app`.
+- Install the CI assistant GitHub App, id `3210197`, on `phorus-group`.
 - Install Renovate on `tannin`.
-- Connect Codecov to `tannin`, then `gh secret set CODECOV_TOKEN --repo tannin-app/tannin`.
+- Connect Codecov to `tannin`, then `gh secret set CODECOV_TOKEN --repo phorus-group/tannin`.
 
 ### Organisation settings
 
@@ -69,7 +67,7 @@ cd "$PROJECTS"/tannin
 git switch -c feat/first-check
 git commit --allow-empty -m "Run the default workflow once"
 git push -u origin feat/first-check
-gh pr create --repo tannin-app/tannin --title "Run the default workflow once" --body ""
+gh pr create --repo phorus-group/tannin --title "Run the default workflow once" --body ""
 gh pr checks --watch
 ```
 
@@ -77,7 +75,7 @@ When "Enforce all checks" is green, close the pull request without merging and p
 
 ```bash
 gh pr close feat/first-check --delete-branch
-gh api -X PUT repos/tannin-app/tannin/branches/main/protection --input - <<'EOF'
+gh api -X PUT repos/phorus-group/tannin/branches/main/protection --input - <<'EOF'
 {
   "required_status_checks": { "strict": false, "checks": [{ "context": "Enforce all checks" }] },
   "enforce_admins": false,
@@ -117,14 +115,14 @@ The game list runs of each product wait for the game list of milestone 1.
 
 ### Repository wine
 
-Create the public repository `tannin-app/wine` on GitHub, empty, then push every branch from this
+Create the public repository `phorus-group/wine` on GitHub, empty, then push every branch from this
 Mac:
 
 ```bash
 cd "$PROJECTS"/tannin-forks/wine
-git remote add origin git@github.com:tannin-app/wine.git
+git remote add origin git@github.com:phorus-group/wine.git
 git push origin main upstream codeweavers/26.3.0
-gh repo edit tannin-app/wine --default-branch main
+gh repo edit phorus-group/wine --default-branch main
 ```
 
 Set the Slack and CI assistant variables and secrets of milestone 1 on `wine` as well, or as
@@ -161,9 +159,9 @@ keychain into GitHub, without a file or the shell history in between:
 
 ```bash
 security find-generic-password -s tannin-github-actions -a MAC_SIGNING_CERTIFICATE -w \
-  | gh secret set MAC_SIGNING_CERTIFICATE --repo tannin-app/tannin --env production
+  | gh secret set MAC_SIGNING_CERTIFICATE --repo phorus-group/tannin --env production
 security find-generic-password -s tannin-github-actions -a MAC_SIGNING_PASSWORD -w \
-  | gh secret set MAC_SIGNING_PASSWORD --repo tannin-app/tannin --env production
+  | gh secret set MAC_SIGNING_PASSWORD --repo phorus-group/tannin --env production
 ```
 
 A new certificate would change every release's designated requirement. Keep a backup of both values
@@ -200,19 +198,19 @@ done
 
 ```bash
 cd "$PROJECTS"/tannin-forks/homebrew-tap
-gh repo create tannin-app/homebrew-tap --public --source=. --remote=origin --push
-gh api -X PATCH repos/tannin-app/homebrew-tap -f allow_auto_merge=true
+gh repo create phorus-group/homebrew-tap --public --source=. --remote=origin --push
+gh api -X PATCH repos/phorus-group/homebrew-tap -f allow_auto_merge=true
 ```
 
 Protect `main` with the required status "Enforce all checks" in the same way as `tannin`. The
 install test of the tap fails until the first release, because the cask has zeros as version and
 SHA-256 until then.
 
-Make a fine-grained token that can write contents and pull requests of `tannin-app/homebrew-tap`
+Make a fine-grained token that can write contents and pull requests of `phorus-group/homebrew-tap`
 only, and set it:
 
 ```bash
-gh secret set HOMEBREW_TAP_TOKEN --repo tannin-app/tannin --env production
+gh secret set HOMEBREW_TAP_TOKEN --repo phorus-group/tannin --env production
 ```
 
 ### Sparkle keys
@@ -224,8 +222,8 @@ under account `SPARKLE_PUBLIC_KEY`:
 
 ```bash
 security find-generic-password -s tannin-github-actions -a SPARKLE_PRIVATE_KEY -w \
-  | gh secret set SPARKLE_PRIVATE_KEY --repo tannin-app/tannin --env production
-gh variable set SPARKLE_PUBLIC_KEY --repo tannin-app/tannin \
+  | gh secret set SPARKLE_PRIVATE_KEY --repo phorus-group/tannin --env production
+gh variable set SPARKLE_PUBLIC_KEY --repo phorus-group/tannin \
   --body "$(security find-generic-password -s tannin-github-actions -a SPARKLE_PUBLIC_KEY -w)"
 ```
 
@@ -260,14 +258,14 @@ On the test Mac, with a test account of
 [tests/docs/conventions/02-test-accounts.md](../tests/docs/conventions/02-test-accounts.md):
 
 ```bash
-git clone https://github.com/tannin-app/tannin.git ~/tannin-daily
+git clone https://github.com/phorus-group/tannin.git ~/tannin-daily
 gh auth login --with-token < <fine-grained token file>
-gh label create daily-failure --repo tannin-app/tannin
+gh label create daily-failure --repo phorus-group/tannin
 cp ~/tannin-daily/tests/app.tannin.daily.plist ~/Library/LaunchAgents/
 launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/app.tannin.daily.plist
 ```
 
-The token can write contents, pull requests and issues of `tannin-app/tannin` only. The job needs a
+The token can write contents, pull requests and issues of `phorus-group/tannin` only. The job needs a
 published release with an engine archive.
 
 ### First merge of a Wine release
@@ -278,7 +276,7 @@ git fetch winehq tag <newest wine tag>
 git switch -c merge/<newest wine tag> main
 git merge --no-ff <newest wine tag>
 git push origin merge/<newest wine tag>
-gh pr create --repo tannin-app/wine --base main --head merge/<newest wine tag> --title "Merge <newest wine tag>"
+gh pr create --repo phorus-group/wine --base main --head merge/<newest wine tag> --title "Merge <newest wine tag>"
 ```
 
 The merge commit lists its conflicts and fixes.
@@ -305,7 +303,7 @@ brew audit --cask --strict "$PROJECTS"/tannin-forks/homebrew-tap/Casks/tannin.rb
 
 ### Repositories dxmt and mesa
 
-`tannin-app/dxmt` and `tannin-app/mesa` are Phorus Group's own forks, and nothing from them is sent
+`phorus-group/dxmt` and `phorus-group/mesa` are Phorus Group's own forks, and nothing from them is sent
 upstream. Their commits have no AI attribution trailer. Code changes in the forks are allowed,
 because the ban in DXMT's `AGENTS.md` is on code for contributions to upstream DXMT. A change sent
 to DXMT or Mesa upstream follows that project's own `AGENTS.md`.
@@ -313,9 +311,9 @@ to DXMT or Mesa upstream follows that project's own `AGENTS.md`.
 ```bash
 for name in dxmt mesa; do
   cd "$PROJECTS"/tannin-forks/$name
-  gh repo create tannin-app/$name --public --source=. --remote=origin
+  gh repo create phorus-group/$name --public --source=. --remote=origin
   git push origin main upstream
-  gh repo edit tannin-app/$name --default-branch main
+  gh repo edit phorus-group/$name --default-branch main
 done
 cd "$PROJECTS"/tannin-forks/dxmt
 git push origin mullion
