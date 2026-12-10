@@ -32,7 +32,9 @@ Build scripts of the Tannin engine, Wine with its graphics layers, for x86_64.
 - FreeType for Wine's fonts, and GnuTLS with Nettle, GMP, libtasn1 and libunistring for TLS, built
   from their release archives by `scripts/hostlibs.sh` and copied into `lib/`.
 - `share/tannin/engine.json` with the version and the pins, `share/tannin/bundle.json` with the
-  identifier and entitlements, and `share/licenses/` with the licence texts.
+  identifier and entitlements, and `share/licenses/` with the licence texts, the texts of the
+  libraries inside Wine, DXMT, DXVK and MoltenVK, and the `NOTICE.md` of the repository.
+  `scripts/check-licences.sh` stops the packing when a part is missing its text.
 
 ## Pins
 
