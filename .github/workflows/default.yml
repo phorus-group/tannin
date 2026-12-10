@@ -86,6 +86,7 @@ jobs:
       runs-on: macos-26-intel
       working-directory: engine-build
       package-target: deps package
+      disable-reproduce: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
       disable-enforce-all-checks: true
       disable-publish: ${{ github.event_name != 'release' }}
       publish-environment: production
