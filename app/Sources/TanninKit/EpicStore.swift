@@ -350,6 +350,26 @@ public struct EpicStore: Sendable {
         return try runStreaming(Self.installArguments(appName: appName, basePath: base.path), control: control, onLine: onLine)
     }
 
+    public func installChecked(_ appName: String, into bottle: Bottle, onLine: (@Sendable (String) -> Void)? = nil) throws {
+        final class Lines: @unchecked Sendable {
+            let lock = NSLock()
+            var refused = false
+            var failure: String?
+        }
+        let seen = Lines()
+        let status = try install(appName, into: bottle) { line in
+            seen.lock.withLock {
+                if Self.refusedForLock(line) { seen.refused = true }
+                if seen.failure == nil { seen.failure = Self.installFailure(line) }
+            }
+            onLine?(line)
+        }
+        if seen.refused {
+            throw TanninError.failed("Legendary did not install \(appName): another Epic install is running. Wait for it to finish, then run the command again.")
+        }
+        guard status == 0 else { throw TanninError.failed(seen.failure ?? "legendary install exited with \(status)") }
+    }
+
     /// legendary refuses to start an install while another legendary holds its install lock,
     /// and returns as if it had succeeded, status 0, so the strip said Done over nothing
     /// installed (highball#323, a download from before a restart still running).

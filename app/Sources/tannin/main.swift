@@ -451,22 +451,7 @@ struct Run: AsyncParsableCommand {
             if let renderer { p.renderer = renderer }
             p.arguments += arguments
             p.environment.merge(scoped) { _, new in new }
-            if p.path.lowercased().hasSuffix("steam/steam.exe") {
-                switch WineRunner.steamInvocation(clientRunning: runner.steamIsRunning(), arguments: p.arguments) {
-                case .forward:
-                    print("Steam is already running in this bottle; handed it: \(p.arguments.joined(separator: " "))")
-                    if let forwarded = try await runner.forwardToRunningSteam(p.arguments, requiredSync: gameSync, onOutput: out) { result = forwarded }
-                    else { result = try await runner.start(pin: p, requiredSync: gameSync, onOutput: out) }
-                case .showWindow:
-                    print("Steam is already running in this bottle; asked it to show its window")
-                    if let shown = try await runner.showRunningSteam(onOutput: out) { result = shown }
-                    else { result = try await runner.start(pin: p, onOutput: out) }
-                case .start:
-                    result = try await runner.startResumingKnownSteamCrash(pin: p, requiredSync: gameSync, onOutput: out ?? { _ in }).result
-                }
-            } else {
-                result = try await runner.start(pin: p, requiredSync: gameSync, onOutput: out)
-            }
+            result = try await LibraryLaunch.pin(p, runner: runner, requiredSync: gameSync, onOutput: out) { print($0) }
         } else if program.contains(":") || program.contains("\\") {
             let named = b.resolve(windowsPath: program)
             WineReparsePoint.dematerializeAlong(named, driveC: b.driveC)
@@ -713,8 +698,11 @@ struct Epic: AsyncParsableCommand {
             _ = try await store.ensureInstalled()
             guard store.isAuthenticated else { fail("not signed in — run 'tannin epic login' first") }
             let b = try BottleStore().get(bottle)
-            let status = try store.install(app, into: b) { print($0) }
-            guard status == 0 else { fail("legendary install exited with \(status)") }
+            do {
+                try store.installChecked(app, into: b) { print($0) }
+            } catch {
+                fail("\(error)")
+            }
             print("Installed \(app) into \(b.name)")
         }
     }
@@ -726,16 +714,11 @@ struct Epic: AsyncParsableCommand {
         @Option var renderer: TanninKit.Renderer?
         @Flag(help: "Skip Epic online auth (for games that allow offline play).") var offline = false
         func run() async throws {
-            let store = EpicStore()
-            _ = try await store.ensureInstalled()
             let b = try BottleStore().get(bottle)
             let eng = try EngineStore().engine(b.settings.engineID)
-            let info = try store.launchInfo(app, offline: offline)
-            let runner = WineRunner(engine: eng, bottle: b)
-            let result = try await runner.start(info.executable, arguments: info.arguments,
-                                                renderer: renderer, extraEnvironment: info.environment,
-                                                workingDirectory: info.workingDirectory)
+            let result = try await LibraryLaunch.epic(app, bottle: b, engine: eng, offline: offline, renderer: renderer)
             print("exit=\(result.exitStatus) — log: \(result.log.path)")
+            throw ExitCode(result.exitStatus)
         }
     }
 }
@@ -834,110 +817,16 @@ struct GOG: AsyncParsableCommand {
         @Flag(help: "Run without comet (no achievements).") var noComet = false
         @Flag(help: "Skip the cloud-save sync before and after.") var noSaves = false
         func run() async throws {
-            let store = GOGStore()
             let b = try BottleStore().get(bottle)
-            guard let game = GOGStore.installedGames(driveC: b.driveC).first(where: { $0.id == id }),
-                  let task = game.launchTask(choice: GOGSettings.load(store).launchChoice[id]),
-                  let launch = GOGStore.launch(task, in: game) else { fail("GOG game \(id) is not installed in \(b.name)") }
+            guard GOGStore.installedGames(driveC: b.driveC).contains(where: { $0.id == id }) else { fail("GOG game \(id) is not installed in \(b.name)") }
             let eng = try EngineStore().engine(b.settings.engineID)
-            let runner = WineRunner(engine: eng, bottle: b)
-            let saves = GOGSaves(store: store)
-            let settings = GOGSettings.load(store)   // the game page's choices hold here too
-            var folders: [(GOGSaves.Location, URL)] = []
-            if !noSaves, !settings.cloudSavesOff.contains(id), store.isAuthenticated, let client = saves.clientID(for: game), let locations = try? saves.locations(clientID: client) {
-                folders = locations.compactMap { l in GOGSaves.resolve(l.template, game: game, driveC: b.driveC).map { (l, $0) } }
-                for (l, f) in folders { print("Saves \(l.name) down: \(Self.describe(saves.sync(game, location: l, folder: f, direction: .download), direction: .download))") }
-            }
-            var comet: Process?
-            if !noComet, settings.cometOff[id] == nil, store.isAuthenticated {
-                if let tools = try? await store.ensureComet() { _ = try? await GOGComet.installService(from: tools.service, runner: runner) }
-                let log = TanninPaths().logs.appending(path: "comet-\(id).log")
-                comet = try? GOGComet(store: store).start(log: log)
-                print(comet != nil ? "comet running (log \(log.path))" : "comet did not start; playing without achievements")
-            }
-            let result: LaunchResult
-            do {
-                result = try await runner.start(launch.executable, arguments: launch.arguments, renderer: renderer,
-                                                workingDirectory: launch.workingDirectory)
-            } catch {
-                GOGComet(store: store).stop(comet)   // it would hold port 9977 and its copy of the tokens
-                throw error
-            }
-            print("exit=\(result.exitStatus) — log: \(result.log.path)")
-            // A launcher task hands over to another program in the folder and exits: the session
-            // lasts while any of them runs in this bottle, so comet and the save upload wait for
-            // the game itself.
-            let markers = game.sessionMarkers(launching: launch.executable)
-            var handedOver = false
-            for _ in 0..<5 {   // the program it hands to can take a moment to appear
-                if !SessionWatch.pids(ofPrefix: b.url, markers: markers).isEmpty { handedOver = true; break }
-                try await Task.sleep(for: .seconds(2))
-            }
-            if handedOver {
-                print("The game is still running (handed over from \(launch.executable.lastPathComponent)); waiting for it to close")
-                while !SessionWatch.pids(ofPrefix: b.url, markers: markers).isEmpty {
-                    try await Task.sleep(for: .seconds(2))
-                }
-            }
-            GOGComet(store: store).stop(comet)
-            for (l, f) in folders { print("Saves \(l.name) up: \(Self.describe(saves.sync(game, location: l, folder: f, direction: .upload), direction: .upload))") }
-        }
-
-        static func describe(_ outcome: GOGSaves.Outcome, direction: GOGSaves.Direction) -> String {
-            switch outcome {
-            case .synced: return "synced"
-            case .conflict: return "both copies changed, nothing moved; play from the app to choose which to keep"
-            case .refused:
-                return direction == .upload
-                    ? "GOG's cloud has newer saves, nothing uploaded; they come down at the next play"
-                    : "this Mac's saves are newer, nothing downloaded; they go up after the game"
-            case .failed(let why): return "failed (\(why))"
-            }
+            let result = try await LibraryLaunch.gog(id, bottle: b, engine: eng, renderer: renderer, comet: !noComet, saves: !noSaves) { print($0) }
+            throw ExitCode(result.exitStatus)
         }
     }
 }
 
 // MARK: - tannin library / play (highball#432)
-
-/// The library as the app builds it, read from disk: the environments' Steam games, installed and
-/// owned, Steam for Mac's installs, Battle.net's installs, the GOG games in the environments, the
-/// programs added by hand, and with `epic` the Epic account's games, which asks legendary, and the
-/// GOG games' names and covers, which may ask GOG's database. Not-installed games are homed as the app homes them (AppState's
-/// defaultBottle: the Games environment, else the first with Steam, else the first).
-func currentLibrary(paths: TanninPaths, epic: Bool) -> [LibraryItem] {
-    let bottles = (try? BottleStore(paths: paths).list()) ?? []
-    let steam = Dictionary(bottles.map { ($0.name, SteamLibrary.games(in: $0)) }, uniquingKeysWith: { a, _ in a })
-    let owned = Dictionary(bottles.map { ($0.name, SteamOwnedLibrary.games(in: $0)) }, uniquingKeysWith: { a, _ in a })
-    var epicOwned: [EpicStore.Game] = [], epicInstalls: [String: String] = [:]
-    let store = EpicStore(paths: paths)
-    if epic, store.isAuthenticated {
-        epicOwned = (try? store.ownedGames()) ?? []
-        epicInstalls = EpicStore.installMap((try? store.installedGames()) ?? [])
-    }
-    let hasSteam = { (b: TanninKit.Bottle) in
-        FileManager.default.fileExists(atPath: b.driveC.appending(path: "Program Files (x86)/Steam/steam.exe").path)
-    }
-    let home = bottles.first { $0.name == "Games" } ?? bottles.first(where: hasSteam) ?? bottles.first
-    let battleNet = Dictionary(bottles.map { ($0.name, BattleNetLibrary.games(in: $0)) }, uniquingKeysWith: { a, _ in a })
-    // GOG as the app reads it: installs from disk, and the launch choices that decide which
-    // programs added by hand its tiles stand for, so both list the same ids.
-    let gogStore = GOGStore(paths: paths)
-    let gogInstalled = Dictionary(bottles.map { ($0.name, GOGStore.installedGames(driveC: $0.driveC)) }, uniquingKeysWith: { a, _ in a })
-    // The owned list the app saved, then installed games it doesn't hold (an offline installer's).
-    var gogGames: [GOGStore.Game] = []
-    if epic {
-        let owned = gogStore.isAuthenticated ? GOGStore.lastSeenOwnedGames(home: paths.home) : []
-        let installedOnly = Set(gogInstalled.values.joined().map(\.id)).subtracting(owned.map(\.id))
-        gogGames = owned + installedOnly.sorted().compactMap { gogStore.game($0) }
-    }
-    return LibraryIndex.build(bottles: bottles, steamByBottle: steam, steamOwnedByBottle: owned,
-                              macInstalled: MacSteam.installedGames(), epicOwned: epicOwned, epicInstalls: epicInstalls,
-                              gogGames: gogGames, gogInstalledByBottle: gogInstalled,
-                              gogLaunchChoice: GOGSettings.load(gogStore).launchChoice,
-                              battleNetByBottle: battleNet,
-                              plays: LibraryStore(paths: paths).load(), defaultBottle: home?.name,
-                              pinExists: { b, pin in FileManager.default.fileExists(atPath: pin.executableURL(driveC: b.driveC).path) })
-}
 
 /// Everything Tannin started, ended in one go: what a frontend runs when it closes (highball#432),
 /// since it knows games by id and has no idea which environment holds which. Every environment
@@ -979,7 +868,7 @@ struct LibraryCommand: AsyncParsableCommand {
         let paths = TanninPaths()
         let names = NameStore(paths: paths).names()
         let hiddenIDs = LibraryStore(paths: paths).hiddenIDs()
-        let entries = currentLibrary(paths: paths, epic: true)
+        let entries = LibraryIndex.current(paths: paths, epic: true)
             .filter { !installed || $0.installedAnywhere }
             .map { LibraryListing.entry($0, title: NameStore.name(for: $0.id, in: names) ?? $0.title,
                                         hidden: LibraryStore.isHidden($0.id, in: hiddenIDs)) }
@@ -1025,7 +914,7 @@ struct Play: AsyncParsableCommand {
                 fail("\(id) is not an installed Epic game in this Tannin. `tannin library --installed` lists what can be played.")
             }
         case .steam, .gog, .pin, .battlenet:
-            guard let item = currentLibrary(paths: paths, epic: false).first(where: { $0.id == target.libraryID }) else {
+            guard let item = LibraryIndex.current(paths: paths, epic: false).first(where: { $0.id == target.libraryID }) else {
                 fail("\(id) is not in this Tannin's library. `tannin library` lists the ids.")
             }
             notInstalled = !item.installed && !item.installedOnMac

@@ -1,0 +1,113 @@
+import Foundation
+
+public enum LibraryLaunch {
+    public static func epic(_ app: String, bottle: Bottle, engine: InstalledEngine, paths: TanninPaths = TanninPaths(),
+                            offline: Bool = false, renderer: Renderer? = nil) async throws -> LaunchResult {
+        let store = EpicStore(paths: paths)
+        _ = try await store.ensureInstalled()
+        let info = try store.launchInfo(app, offline: offline)
+        let runner = WineRunner(paths: paths, engine: engine, bottle: bottle)
+        return try await runner.start(info.executable, arguments: info.arguments, renderer: renderer,
+                                      extraEnvironment: info.environment, workingDirectory: info.workingDirectory)
+    }
+
+    public static func gog(_ id: String, bottle: Bottle, engine: InstalledEngine, paths: TanninPaths = TanninPaths(),
+                           renderer: Renderer? = nil, comet useComet: Bool = true, saves useSaves: Bool = true,
+                           report: @escaping @Sendable (String) -> Void = { _ in }) async throws -> LaunchResult {
+        let store = GOGStore(paths: paths)
+        let settings = GOGSettings.load(store)
+        guard let game = GOGStore.installedGames(driveC: bottle.driveC).first(where: { $0.id == id }),
+              let task = game.launchTask(choice: settings.launchChoice[id]),
+              let launch = GOGStore.launch(task, in: game) else { throw TanninError.missing("GOG game \(id) in \(bottle.name)") }
+        let runner = WineRunner(paths: paths, engine: engine, bottle: bottle)
+        let saves = GOGSaves(store: store)
+        var folders: [(GOGSaves.Location, URL)] = []
+        if useSaves, !settings.cloudSavesOff.contains(id), store.isAuthenticated, let client = saves.clientID(for: game),
+           let locations = try? saves.locations(clientID: client) {
+            folders = locations.compactMap { l in GOGSaves.resolve(l.template, game: game, driveC: bottle.driveC).map { (l, $0) } }
+            for (l, f) in folders { report("Saves \(l.name) down: \(describe(saves.sync(game, location: l, folder: f, direction: .download), direction: .download))") }
+        }
+        var comet: Process?
+        if useComet, settings.cometOff[id] == nil, store.isAuthenticated {
+            if let tools = try? await store.ensureComet() { _ = try? await GOGComet.installService(from: tools.service, runner: runner) }
+            let log = paths.logs.appending(path: "comet-\(id).log")
+            comet = try? GOGComet(store: store).start(log: log)
+            report(comet != nil ? "comet running (log \(log.path))" : "comet did not start; playing without achievements")
+        }
+        let result: LaunchResult
+        do {
+            result = try await runner.start(launch.executable, arguments: launch.arguments, renderer: renderer,
+                                            workingDirectory: launch.workingDirectory)
+        } catch {
+            GOGComet(store: store).stop(comet)
+            throw error
+        }
+        report("exit=\(result.exitStatus) — log: \(result.log.path)")
+        let markers = game.sessionMarkers(launching: launch.executable)
+        var handedOver = false
+        for _ in 0..<5 {
+            if !SessionWatch.pids(ofPrefix: bottle.url, markers: markers).isEmpty { handedOver = true; break }
+            try await Task.sleep(for: .seconds(2))
+        }
+        if handedOver {
+            report("The game is still running (handed over from \(launch.executable.lastPathComponent)); waiting for it to close")
+            while !SessionWatch.pids(ofPrefix: bottle.url, markers: markers).isEmpty {
+                try await Task.sleep(for: .seconds(2))
+            }
+        }
+        GOGComet(store: store).stop(comet)
+        for (l, f) in folders { report("Saves \(l.name) up: \(describe(saves.sync(game, location: l, folder: f, direction: .upload), direction: .upload))") }
+        return result
+    }
+
+    public static func describe(_ outcome: GOGSaves.Outcome, direction: GOGSaves.Direction) -> String {
+        switch outcome {
+        case .synced: return "synced"
+        case .conflict: return "both copies changed, nothing moved; this Mac's copy stays in the game folder and GOG's in its cloud"
+        case .refused:
+            return direction == .upload
+                ? "GOG's cloud has newer saves, nothing uploaded; they come down at the next play"
+                : "this Mac's saves are newer, nothing downloaded; they go up after the game"
+        case .failed(let why): return "failed (\(why))"
+        }
+    }
+
+    public static func battleNet(_ product: String, bottle: Bottle, engine: InstalledEngine, paths: TanninPaths = TanninPaths()) async throws -> LaunchResult {
+        guard let game = BattleNetLibrary.games(in: bottle).first(where: { $0.productCode == product }),
+              let launch = BattleNetLibrary.launch(game, client: BattleNetLibrary.client(in: bottle)) else {
+            throw TanninError.missing("Battle.net game \(product) in \(bottle.name)")
+        }
+        let runner = WineRunner(paths: paths, engine: engine, bottle: bottle)
+        return try await runner.start(launch.executable, arguments: launch.arguments, workingDirectory: launch.executable.deletingLastPathComponent())
+    }
+
+    public static func pin(_ pin: Pin, runner: WineRunner, requiredSync: SyncMode? = nil,
+                           onOutput: (@Sendable (String) -> Void)? = nil, report: @Sendable (String) -> Void = { _ in }) async throws -> LaunchResult {
+        guard pin.path.lowercased().hasSuffix("steam/steam.exe") else {
+            return try await runner.start(pin: pin, requiredSync: requiredSync, onOutput: onOutput)
+        }
+        switch WineRunner.steamInvocation(clientRunning: runner.steamIsRunning(), arguments: pin.arguments) {
+        case .forward:
+            report("Steam is already running in this bottle; handed it: \(pin.arguments.joined(separator: " "))")
+            if let forwarded = try await runner.forwardToRunningSteam(pin.arguments, requiredSync: requiredSync, onOutput: onOutput) { return forwarded }
+            return try await runner.start(pin: pin, requiredSync: requiredSync, onOutput: onOutput)
+        case .showWindow:
+            report("Steam is already running in this bottle; asked it to show its window")
+            if let shown = try await runner.showRunningSteam(onOutput: onOutput) { return shown }
+            return try await runner.start(pin: pin, onOutput: onOutput)
+        case .start:
+            return try await runner.startResumingKnownSteamCrash(pin: pin, requiredSync: requiredSync, onOutput: onOutput ?? { _ in }).result
+        }
+    }
+
+    public static func launcherPin(_ id: String, bottles: [Bottle], recipe: Recipe?) -> (Bottle, Pin)? {
+        guard let path = recipe?.steps.compactMap({ step -> String? in
+            if case let .pin(pin) = step { return pin.path }
+            return nil
+        }).first?.lowercased() else { return nil }
+        for bottle in bottles {
+            if let pin = bottle.settings.pins.first(where: { $0.path.lowercased() == path }) { return (bottle, pin) }
+        }
+        return nil
+    }
+}
