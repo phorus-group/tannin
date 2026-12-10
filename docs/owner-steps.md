@@ -77,8 +77,8 @@ The game list runs of each product wait for the game list of milestone 1.
 
 ### Workflows and actions of Phorus Group
 
-The macOS workflows are on `main` of `phorus-group/workflows`, and the actions they call are
-repositories of `phorus-group`: `make-build-action`, `meson-build-action`, `swift-build-action`,
+The macOS workflows are in `.github/workflows/` of the repositories that use them, and the
+actions they call are repositories of `phorus-group`: `make-build-action`, `meson-build-action`, `swift-build-action`,
 `swift-test-action`, `cargo-test-action`, `mac-sign-action`, `sparkle-appcast-action` and
 `homebrew-cask-bump-action`.
 

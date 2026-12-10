@@ -2,9 +2,11 @@
 
 ## Workflows
 
-Each file under `.github/workflows/` is a thin caller of a reusable workflow of
-`phorus-group/workflows` at `@main`, as in every Phorus Group repository. `player-reports.yml`
-has its own steps, because no reusable workflow adds game reports.
+The folder jobs of `default.yml` call the reusable workflows `mac.engine.make.yml`,
+`mac.lib.cargo.yml`, `mac.data.swift.yml`, `mac.app.swift.yml` and `mac.e2e.wine.yml` of this
+repository, because no other Phorus Group repository uses them. The other files call reusable
+workflows of `phorus-group/workflows` at `@main`, as in every Phorus Group repository.
+`player-reports.yml` has its own steps, because no reusable workflow adds game reports.
 
 | File | Trigger | What it does |
 |---|---|---|
