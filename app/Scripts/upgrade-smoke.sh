@@ -83,12 +83,13 @@ echo "$out" | grep -q 'DAMAGED' && fail "environment reported as damaged"
 
 if [ "$SCREEN" = 1 ]; then
   echo "== app: launches on that home and shows a window"
-  APP="$ROOT/dist/Tannin.app/Contents/MacOS/Tannin"
-  [ -x "$APP" ] || "$ROOT/Scripts/make-app.sh" >/dev/null
-  pkill -f "dist/Tannin.app/Contents/MacOS/Tannin" 2>/dev/null || true; sleep 1
+  [ -x "$ROOT/dist/Tannin.app/Contents/MacOS/Tannin" ] || "$ROOT/Scripts/make-app.sh" >/dev/null
+  source "$ROOT/Scripts/smoke-app.sh"; smoke_app "$H"; trap smoke_app_cleanup EXIT
+  APP="$SMOKE_APP/Contents/MacOS/Tannin"
+  pkill -f "smoke/Tannin.app/Contents/MacOS/Tannin" 2>/dev/null || true; sleep 1
   STATE="$H/acceptance-state"; rm -f "$STATE"
   TANNIN_ACCEPTANCE_STATE="$STATE" "$APP" >/dev/null 2>&1 &
-  sleep 1; pid=$(pgrep -n -f "dist/Tannin.app/Contents/MacOS/Tannin" || true)
+  sleep 1; pid=$(pgrep -n -f "smoke/Tannin.app/Contents/MacOS/Tannin" || true)
   [ -n "$pid" ] || fail "app did not start"
   n=0; win=0
   until [ "$win" -ge 1 ] || [ $n -ge 30 ]; do

@@ -51,11 +51,12 @@ TANNIN_HOME="$H" "$HB" engine list 2>&1 | cut -f1 | grep -qx "$WANT" || fail "en
 echo "   engine: $(TANNIN_HOME="$H" "$HB" engine list 2>&1 | head -1)"
 
 if [ "${1:-}" = "--screen" ]; then
-  APP="$ROOT/dist/Tannin.app/Contents/MacOS/Tannin"; WL="$ROOT/Scripts/winlist"
+  source "$ROOT/Scripts/smoke-app.sh"; smoke_app "$H"; trap smoke_app_cleanup EXIT
+  APP="$SMOKE_APP/Contents/MacOS/Tannin"; WL="$ROOT/Scripts/winlist"
   E="$H/empty"; rm -rf "$E"; mkdir -p "$E"       # truly empty: no engine, must show onboarding
-  pkill -f "dist/Tannin.app/Contents/MacOS/Tannin" 2>/dev/null; sleep 1
+  pkill -f "smoke/Tannin.app/Contents/MacOS/Tannin" 2>/dev/null; sleep 1
   TANNIN_HOME="$E" "$APP" >/dev/null 2>&1 &
-  sleep 1; pid=$(pgrep -n -f "dist/Tannin.app/Contents/MacOS/Tannin")
+  sleep 1; pid=$(pgrep -n -f "smoke/Tannin.app/Contents/MacOS/Tannin")
   n=0; until "$WL" 2>/dev/null | grep -E "pid=$pid" | grep -q on=true || [ $n -ge 20 ]; do sleep 1; n=$((n+1)); done
   sleep 4; id=$("$WL" 2>/dev/null | grep -E "pid=$pid" | grep on=true | head -1 | awk '{print $1}')
   if [ -z "$id" ]; then kill "$pid" 2>/dev/null; fail "the app showed no window within 24 s"; fi

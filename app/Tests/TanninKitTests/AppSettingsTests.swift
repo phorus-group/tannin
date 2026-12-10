@@ -50,3 +50,11 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(AppSettings.checkUpdatesKey, "SUEnableAutomaticChecks")
     }
 }
+
+final class SmokeDefaultsTests: XCTestCase {
+    func testASmokeCopyOfTheAppKeepsItsSettingsInItsOwnDomain() {
+        XCTAssertTrue(AppSettings.defaults(bundleID: "app.tannin.Tannin.smoke") === UserDefaults.standard)
+        XCTAssertTrue(AppSettings.defaults(bundleID: "app.tannin.Tannin") === UserDefaults.standard)
+        XCTAssertFalse(AppSettings.defaults(bundleID: "com.apple.dt.xctest.tool") === UserDefaults.standard)
+    }
+}
