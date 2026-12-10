@@ -341,7 +341,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `game.metalFX.check.wait` | Wait for steady play |
 | `game.metalFX.check.wait.first` | %d of %d seconds played, %d of %d steady seconds in a row |
 | `game.metalFX.check.wait.again` | %d of %d steady seconds in a row |
-| `game.metalFX.check.wait.info` | A second is steady when its frame rate is within 10% of the second before and the game draws at least half the render passes of its busiest second. |
+| `game.metalFX.check.wait.info` | A second is steady when its frame rate is within 10% of the second before and the game draws at least half the render passes of its busiest 5 seconds in a row. |
 | `game.metalFX.check.now` | %@ fps now |
 | `game.metalFX.check.step` | Step %d, %@ |
 | `game.metalFX.check.with` | with MetalFX |

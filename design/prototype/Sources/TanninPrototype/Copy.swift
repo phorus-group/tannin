@@ -237,7 +237,7 @@ let copyCatalog: [CopyEntry] = [
     e("game.metalFX.check.wait", "Game page", "Wait for steady play"),
     e("game.metalFX.check.wait.first", "Game page", "%d of %d seconds played, %d of %d steady seconds in a row"),
     e("game.metalFX.check.wait.again", "Game page", "%d of %d steady seconds in a row"),
-    e("game.metalFX.check.wait.info", "Game page", "A second is steady when its frame rate is within 10% of the second before and the game draws at least half the render passes of its busiest second."),
+    e("game.metalFX.check.wait.info", "Game page", "A second is steady when its frame rate is within 10% of the second before and the game draws at least half the render passes of its busiest 5 seconds in a row."),
     e("game.metalFX.check.now", "Game page", "%@ fps now"),
     e("game.metalFX.check.step", "Game page", "Step %d, %@"),
     e("game.metalFX.check.with", "Game page", "with MetalFX"),
