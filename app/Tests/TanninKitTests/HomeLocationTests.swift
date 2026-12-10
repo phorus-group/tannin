@@ -280,3 +280,14 @@ final class HomeLocationTests: XCTestCase {
         XCTAssertTrue(p.hasData)
     }
 }
+
+final class NewHomeFolderTests: XCTestCase {
+    func testTheFolderTheErrorNamesCanBeANewOne() throws {
+        let parent = FileManager.default.temporaryDirectory.appending(path: "home-parent-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: parent) }
+        try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
+        let target = parent.appending(path: "Tannin")
+        XCTAssertNil(TanninPaths.newLocationProblem(target))
+        XCTAssertNotNil(TanninPaths.newLocationProblem(parent.appending(path: "missing/Tannin")), "only the last folder is made")
+    }
+}

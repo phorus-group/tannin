@@ -996,7 +996,7 @@ struct Config: AsyncParsableCommand {
         }
         guard let value else { throw ValidationError("usage: tannin config home <folder> | --default") }
         let target = URL(fileURLWithPath: value, isDirectory: true)
-        if let why = TanninPaths.locationProblem(target) { throw ValidationError(why) }
+        if let why = TanninPaths.newLocationProblem(target) { throw ValidationError(why) }
         if let warning = TanninPaths.locationWarning(target) { print("warning: \(warning)") }
         if paths.hasData, target.standardizedFileURL != paths.home.standardizedFileURL {
             print("Moving engines, environments and downloads to \(target.path)…")

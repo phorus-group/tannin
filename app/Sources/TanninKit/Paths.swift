@@ -71,6 +71,20 @@ public struct TanninPaths: Sendable {
     ///
     /// A network share is not refused. Prefixes there have locking and speed problems of their
     /// own, so `locationWarning` tells the picker; the folder can still be used.
+    public static func newLocationProblem(_ url: URL, defaultHome: URL = defaultHome) -> String? {
+        let fm = FileManager.default
+        var isDir: ObjCBool = false
+        if !fm.fileExists(atPath: url.path), fm.fileExists(atPath: url.deletingLastPathComponent().path, isDirectory: &isDir), isDir.boolValue {
+            do { try fm.createDirectory(at: url, withIntermediateDirectories: false) } catch { return "Tannin cannot make that folder." }
+            if let why = locationProblem(url, defaultHome: defaultHome) {
+                try? fm.removeItem(at: url)
+                return why
+            }
+            return nil
+        }
+        return locationProblem(url, defaultHome: defaultHome)
+    }
+
     public static func locationProblem(_ url: URL, defaultHome: URL = defaultHome) -> String? {
         let fm = FileManager.default
         var isDir: ObjCBool = false
