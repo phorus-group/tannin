@@ -212,7 +212,6 @@ struct SetupSteamInstall: View {
         SetupPage(title: state == .failed ? T("setup.steam.failed.title") : T("setup.steam.installing.title"), showIcon: false) {
             VStack(alignment: .leading, spacing: Space.m) {
                 StepRow(title: T("setup.steam.step.bottle"), state: .done)
-                StepRow(title: T("setup.steam.step.fonts"), state: .done)
                 StepRow(title: T("setup.steam.step.download"), state: .done)
                 StepRow(title: T("setup.steam.step.install"), state: .done)
                 StepRow(title: T("setup.steam.step.firstStart"), state: state == .failed ? .failed : .now,

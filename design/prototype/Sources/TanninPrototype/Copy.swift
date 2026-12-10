@@ -81,8 +81,6 @@ let copyCatalog: [CopyEntry] = [
     e("setup.steam.installing.title", "Setup, Steam", "Installing Steam"),
     e("setup.steam.step.bottle", "Setup, Steam", "Create a bottle for Steam"),
     e("setup.steam.step.bottle.doing", "Setup, Steam", "creating a bottle for Steam"),
-    e("setup.steam.step.fonts", "Setup, Steam", "Install the fonts Steam needs"),
-    e("setup.steam.step.fonts.doing", "Setup, Steam", "installing the fonts Steam needs"),
     e("setup.steam.step.download", "Setup, Steam", "Download the Steam installer"),
     e("setup.steam.step.download.doing", "Setup, Steam", "downloading the Steam installer"),
     e("setup.steam.step.install", "Setup, Steam", "Run the Steam installer"),

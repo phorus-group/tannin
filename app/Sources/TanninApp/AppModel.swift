@@ -26,12 +26,11 @@ enum EnginePhase: Equatable {
 }
 
 enum SteamStep: Int, CaseIterable {
-    case bottle, fonts, download, install, firstStart
+    case bottle, download, install, firstStart
 
     var title: String {
         switch self {
         case .bottle: T("setup.steam.step.bottle")
-        case .fonts: T("setup.steam.step.fonts")
         case .download: T("setup.steam.step.download")
         case .install: T("setup.steam.step.install")
         case .firstStart: T("setup.steam.step.firstStart")
@@ -40,10 +39,13 @@ enum SteamStep: Int, CaseIterable {
 
     var doing: String { T("setup.steam.step.\(key).doing") }
 
+    func after(_ line: String) -> SteamStep {
+        self == .download && line.contains("] starting ") && line.localizedCaseInsensitiveContains("SteamSetup") ? .install : self
+    }
+
     private var key: String {
         switch self {
         case .bottle: "bottle"
-        case .fonts: "fonts"
         case .download: "download"
         case .install: "install"
         case .firstStart: "firstStart"
@@ -455,14 +457,13 @@ final class AppModel {
                 bottle = try await BottleStore(paths: paths).create(name: Self.steamBottleName, engine: engine)
             }
             reloadBottles()
-            steamStep = .fonts
             let recipe = try Self.recipe("steam", paths: paths)
             steamStep = .download
             var recipeRunner = RecipeRunner(paths: paths, engine: engine, bottle: bottle)
             let notes = try await recipeRunner.apply(recipe) { line in
                 Task { @MainActor in
                     self.appendLog(line)
-                    if line.localizedCaseInsensitiveContains("SteamSetup") && self.steamStep == .download { self.steamStep = .install }
+                    self.steamStep = self.steamStep.after(line)
                 }
             }
             for note in notes { appendLog("note: \(note)") }

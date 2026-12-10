@@ -91,7 +91,7 @@ reached, so a setup that is quit continues at that step.
 | `setup.engine.checksum` | Error banner `setup.engine.check.*` | Cancel, Download Again | Starts the download over |
 | `setup.engine.blocked` | Warning banner `setup.engine.blocked.*` with the file name and Open Privacy & Security | Check Again | `setup.engine.done` when the file opens |
 | `setup.steam.offer` | `setup.steam.offer.*` | Not Now, Install Steam | `setup.done` or `setup.steam.installing` |
-| `setup.steam.installing` | Five steps, done ones with a green check, the running one in bold with the first start note and the run time, a progress bar | Cancel | `setup.steam.signIn` |
+| `setup.steam.installing` | Four steps, done ones with a green check, the running one in bold with the first start note and the run time, a progress bar | Cancel | `setup.steam.signIn` |
 | `setup.steam.restarted` | As above with the info banner `setup.steam.restarted` | Cancel | `setup.steam.signIn` |
 | `setup.steam.failed` | The failed step with a red cross and an error banner with `setup.steam.failed.body` and the reason, and Show Log | Skip Steam, Try Again | `log.sheet`, `setup.done`, or the failed step |
 | `setup.steam.signIn` | A spinner with `setup.steam.signIn.waiting` | Sign In Later, Show Steam Window | `setup.done` when Steam reports the account |

@@ -151,7 +151,6 @@ struct SteamScreen: View {
                     Card {
                         SectionTitle(text: T("steam.repairing"))
                         StepRow(title: T("steam.quit"), state: .done)
-                        StepRow(title: T("setup.steam.step.fonts"), state: .done)
                         StepRow(title: T("setup.steam.step.firstStart"), state: .now)
                         ProgressBar(value: 0.55)
                     }

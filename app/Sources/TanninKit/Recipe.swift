@@ -644,6 +644,7 @@ public struct RecipeRunner: Sendable {
                 for link in WineReparsePoint.dematerializeTree(under: bottle.driveC, driveC: bottle.driveC) {
                     log?("[\(recipe.id)] removed the Mac link beside \(link.lastPathComponent), Wine follows the Windows link itself")
                 }
+                log?("[\(recipe.id)] starting \(url.lastPathComponent)")
                 let isMSI = file.pathExtension.lowercased() == "msi" || url.lastPathComponent.lowercased().contains(".msi")
                 let wineArgs = isMSI ? ["msiexec", "/i", file.path, "/qn"] + arguments : [file.path] + arguments
                 let before = Set(ProcessTable.processes(ofPrefix: bottle.url))

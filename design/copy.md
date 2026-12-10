@@ -115,8 +115,6 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 | `setup.steam.installing.title` | Installing Steam |
 | `setup.steam.step.bottle` | Create a bottle for Steam |
 | `setup.steam.step.bottle.doing` | creating a bottle for Steam |
-| `setup.steam.step.fonts` | Install the fonts Steam needs |
-| `setup.steam.step.fonts.doing` | installing the fonts Steam needs |
 | `setup.steam.step.download` | Download the Steam installer |
 | `setup.steam.step.download.doing` | downloading the Steam installer |
 | `setup.steam.step.install` | Run the Steam installer |

@@ -58,8 +58,8 @@ Errors during steps 3 and 4.
 1. `setup.steam.offer`. The player clicks Install Steam. Not now goes to `setup.done`, and the
    sidebar later offers Install Steam.
 2. `setup.steam.installing`. Tannin runs the Steam recipe of `compat-data` and shows its steps.
-   Make a bottle for Steam, Install the fonts Steam needs, Download the Steam installer, Run the
-   Steam installer, Start Steam the first time. The steps follow `docs/steam.md`.
+   Create a bottle for Steam, Download the Steam installer, Run the Steam installer, Update Steam.
+   The steps follow the Steam recipe.
 3. During the first start the page says that Steam downloads about 235 MB in 15 to 25 minutes and
    can look frozen, and shows how long it has run. Cancel stops Steam and goes back to the offer.
 4. If Steam quits after its first self-update, Tannin starts it again and shows
