@@ -41,4 +41,24 @@ final class SteamFirstStartFailureTests: XCTestCase {
         XCTAssertEqual(AppModel.steamWait(started: start, now: start.addingTimeInterval(60), limit: 120, ready: false, startEnded: true, running: false), .failed)
         XCTAssertEqual(AppModel.steamWait(started: start, now: start.addingTimeInterval(60), limit: 120, ready: false, startEnded: true, running: true), .wait)
     }
+
+    func testABrokenSteamIsNotReady() {
+        let start = Date(timeIntervalSince1970: 0)
+        XCTAssertEqual(AppModel.steamWait(started: start, now: start.addingTimeInterval(60), limit: 120, ready: true, startEnded: false,
+                                          running: true, broken: true), .failed)
+    }
+
+    @MainActor
+    func testTheSignInWaitEndsWhenSteamQuits() async throws {
+        let home = try TestSteamHome()
+        defer { home.tearDown() }
+        let model = home.model()
+        model.setupPage = .signIn
+        model.steamPollInterval = .milliseconds(50)
+        model.steamQuietLimit = 0.2
+        let wait = Task { await model.waitForSignIn() }
+        for _ in 0..<60 where model.setupPage == .signIn { try await Task.sleep(for: .milliseconds(30)) }
+        wait.cancel()
+        XCTAssertEqual(model.setupPage, .steamFailed)
+    }
 }

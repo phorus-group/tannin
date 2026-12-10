@@ -128,6 +128,7 @@ final class AppModel {
     private(set) var steamOpenWaitPage: Page?
     var steamPollInterval: Duration = .seconds(3)
     var steamFirstStartLimit: TimeInterval = 45 * 60
+    var steamQuietLimit: TimeInterval = 120
     private var steamTask: Task<Void, Never>?
 
     var bottles: [Bottle] = []
@@ -571,10 +572,16 @@ final class AppModel {
     }
 
     func waitForSignIn() async {
+        var quietSince: Date?
         while !Task.isCancelled, setupPage == .signIn {
             try? await Task.sleep(for: steamPollInterval)
             await refreshProcesses()
-            if steamSignedIn { setupPage = .done; reloadLibrary() }
+            if steamSignedIn { setupPage = .done; reloadLibrary(); return }
+            quietSince = steamRunning ? nil : quietSince ?? Date()
+            if steamBroken || Date().timeIntervalSince(quietSince ?? Date()) > steamQuietLimit {
+                appendLog("error: " + (steamBroken ? "Steam shows a black window" : "Steam quit before the sign-in"))
+                failSteamSetup(at: .firstStart)
+            }
         }
     }
 
@@ -606,7 +613,7 @@ final class AppModel {
             quietSince = ended.done && !steamRunning ? quietSince ?? Date() : nil
             let running = steamRunning || Date().timeIntervalSince(quietSince ?? Date()) < (ended.error == nil ? 30 : 0)
             switch Self.steamWait(started: started, now: Date(), limit: steamFirstStartLimit, ready: steamWindowReady,
-                                  startEnded: ended.done, running: running) {
+                                  startEnded: ended.done, running: running, broken: steamBroken) {
             case .wait: continue
             case .ready: setupPage = .signIn
             case .failed:
@@ -628,7 +635,9 @@ final class AppModel {
 
     enum SteamWait: Equatable { case wait, ready, failed }
 
-    nonisolated static func steamWait(started: Date, now: Date, limit: TimeInterval, ready: Bool, startEnded: Bool, running: Bool) -> SteamWait {
+    nonisolated static func steamWait(started: Date, now: Date, limit: TimeInterval, ready: Bool, startEnded: Bool, running: Bool,
+                                      broken: Bool = false) -> SteamWait {
+        if broken { return .failed }
         if ready { return .ready }
         if startEnded && !running { return .failed }
         return now.timeIntervalSince(started) > limit ? .failed : .wait
@@ -674,9 +683,13 @@ final class AppModel {
 
     func repairSteam() {
         steamRepairing = true
-        stopSteam()
         showSetup = true
-        installSteam()
+        let runner = steamBottle.flatMap { runner(for: $0) }
+        Task {
+            if let runner { try? await Task.detached { try await runner.stopSteam() }.value }
+            await refreshProcesses()
+            installSteam()
+        }
     }
 
     var steamExe: URL? { steamRoot?.appending(path: "steam.exe") }
