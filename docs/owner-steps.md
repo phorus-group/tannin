@@ -104,8 +104,9 @@ CrossOver 26.3 record per game is not made.
 ### Steam client runs that need a person
 
 The frankea Whisky fork and Highball bring no Wine inside the application, and Hadron runs games
-through the Mac Steam client. For each, open the application from `~/Applications/tannin-tests/`,
-let it set up its engine, install the Windows Steam client through it, and write down whether the
+through the Mac Steam client. For each, first install the application from its disk image in
+`tannin-forks/products` into `~/Applications/tannin-tests/`, as `tests/products.md` shows, then open
+it, let it set up its engine, install the Windows Steam client through it, and write down whether the
 sign-in window appears. Hadron needs a Steam sign-in with an account the tester agrees to risk.
 Add each result to `compat-data/records/free-products/steam-2026-12-07.json`.
 
