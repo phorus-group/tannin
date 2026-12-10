@@ -72,6 +72,11 @@ public enum PlayLink {
     public struct Request: Equatable, Sendable {
         public let target: Target
         public let token: String?
+        public var id: String? = nil
+    }
+
+    public static func requestID(in url: URL) -> String? {
+        URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "r" }?.value
     }
 
     /// Parses `tannin://play/steam/620?t=<token>`, `tannin://play/epic/<name>?t=...`,

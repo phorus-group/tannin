@@ -182,7 +182,8 @@ public struct RunningGames: Codable, Sendable, Equatable {
     public struct Outcome: Codable, Sendable, Equatable {
         public var at: Date
         public var status: Int32
-        public init(at: Date, status: Int32) { self.at = at; self.status = status }
+        public var request: String?
+        public init(at: Date, status: Int32, request: String? = nil) { self.at = at; self.status = status; self.request = request }
     }
     public var pid: Int32
     public var executable: String
@@ -239,9 +240,12 @@ public enum PlayWait {
 
     /// `running` is what RunningGames.current read: nil when no Tannin app runs.
     public static func step(_ phase: Phase, id: String, running: Set<String>?, waited: TimeInterval,
-                            startTimeout: TimeInterval, outcome: RunningGames.Outcome? = nil, since: Date = .distantPast) -> Step {
+                            startTimeout: TimeInterval, outcome: RunningGames.Outcome? = nil, since: Date = .distantPast,
+                            request: String? = nil) -> Step {
         let listed = running?.contains(id) == true
-        if let outcome, outcome.at >= since, !listed { return outcome.status == 0 ? .ended : .failed(outcome.status) }
+        if let outcome, !listed, request.map({ outcome.request == $0 || (outcome.request == nil && outcome.at >= since) }) ?? (outcome.at >= since) {
+            return outcome.status == 0 ? .ended : .failed(outcome.status)
+        }
         switch phase {
         case .starting:
             if listed { return .keepWaiting(.running) }

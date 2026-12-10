@@ -989,7 +989,7 @@ final class AppModel {
     }
 
     @discardableResult
-    func launch(_ target: PlayLink.Target) -> Task<Void, Never>? {
+    func launch(_ target: PlayLink.Target, request: String? = nil) -> Task<Void, Never>? {
         guard movingBottles.isEmpty else { return nil }
         let id = target.libraryID
         switch target {
@@ -997,20 +997,20 @@ final class AppModel {
             return nil
         case .pin:
             guard let program = program(id), let (bottle, pin) = pin(of: program) else { return nil }
-            return start(id: id, name: program.name, tracked: true) { [paths] in
+            return start(id: id, name: program.name, tracked: true, request: request) { [paths] in
                 guard let engine = await self.engine(for: bottle) else { throw TanninError.missing("engine \(bottle.settings.engineID)") }
                 return try await LibraryLaunch.pin(pin, runner: WineRunner(paths: paths, engine: engine, bottle: bottle)).exitStatus
             }
         case let .launcher(launcherID):
             let bottles = bottles
-            return start(id: id, name: launcherID, tracked: false) { [paths] in
+            return start(id: id, name: launcherID, tracked: false, request: request) { [paths] in
                 let recipe = try? AppModel.recipe(launcherID, paths: paths)
                 guard let (bottle, pin) = LibraryLaunch.launcherPin(launcherID, bottles: bottles, recipe: recipe),
                       let engine = await self.engine(for: bottle) else { throw TanninError.missing("\(launcherID) in a bottle") }
                 return try await LibraryLaunch.pin(pin, runner: WineRunner(paths: paths, engine: engine, bottle: bottle)).exitStatus
             }
         case .epic, .gog, .battlenet:
-            return start(id: id, name: id, tracked: true) { [paths] in
+            return start(id: id, name: id, tracked: true, request: request) { [paths] in
                 guard let item = LibraryIndex.current(paths: paths, epic: { if case .epic = target { return true }; return false }())
                         .first(where: { $0.id == id }), item.installed,
                       let bottle = try? BottleStore(paths: paths).get(item.bottleName ?? ""),
@@ -1025,7 +1025,7 @@ final class AppModel {
         }
     }
 
-    private func start(id: String, name: String, tracked: Bool, _ body: @escaping @Sendable () async throws -> Int32) -> Task<Void, Never> {
+    private func start(id: String, name: String, tracked: Bool, request: String?, _ body: @escaping @Sendable () async throws -> Int32) -> Task<Void, Never> {
         if tracked { otherGamesRunning.insert(id) }
         return Task.detached {
             var status: Int32 = 1
@@ -1036,7 +1036,7 @@ final class AppModel {
             }
             let ended = status
             await MainActor.run {
-                self.outcomes[id] = RunningGames.Outcome(at: Date(), status: ended)
+                self.outcomes[id] = RunningGames.Outcome(at: Date(), status: ended, request: request)
                 if tracked { self.otherGamesRunning.remove(id) }
                 self.writeRunningGames(force: true)
             }
@@ -1066,7 +1066,7 @@ final class AppModel {
         case .openSteam:
             openSteam()
         case .launch(let target):
-            launch(target)
+            launch(target, request: PlayLink.requestID(in: url))
         case .showProgram(let id):
             page = .program(id)
             showMainWindow()

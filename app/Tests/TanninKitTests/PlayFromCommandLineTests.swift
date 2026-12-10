@@ -126,3 +126,38 @@ final class PlayableIDTests: XCTestCase {
         XCTAssertTrue(LibraryIndex.appPlays(TanninKit.LibraryItem(source: .gog, id: "gog:1", title: "testgame", bottleName: "Games", installed: true, gogID: "1")))
     }
 }
+
+final class PlayWaitRequestTests: XCTestCase {
+    func testTheOutcomeOfThisRequestEndsTheWaitWhateverItsTime() {
+        let since = Date(timeIntervalSince1970: 1000)
+        let early = RunningGames.Outcome(at: since.addingTimeInterval(-1), status: 3, request: "testrequest")
+        XCTAssertEqual(PlayWait.step(.starting, id: "pin:b:x", running: [], waited: 2, startTimeout: 600, outcome: early, since: since,
+                                     request: "testrequest"), .failed(3))
+        let other = RunningGames.Outcome(at: since.addingTimeInterval(5), status: 3, request: "otherrequest")
+        XCTAssertEqual(PlayWait.step(.starting, id: "pin:b:x", running: [], waited: 2, startTimeout: 600, outcome: other, since: since,
+                                     request: "testrequest"), .keepWaiting(.starting))
+    }
+}
+
+final class HandoverWaitTests: XCTestCase {
+    func testTheWaitLastsWhileAProgramFromTheGamesFolderRuns() async throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: ".build/handover-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let driveC = root.appending(path: "drive_c")
+        let exe = driveC.appending(path: "Games/TestGame/launcher.exe")
+        try FileManager.default.createDirectory(at: exe.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let markers = LibraryLaunch.markers(forFolderOf: exe, driveC: driveC)
+        XCTAssertTrue(markers.contains("C:\\Games\\TestGame\\"))
+        let child = Process()
+        child.executableURL = URL(fileURLWithPath: "/bin/sh")
+        child.arguments = ["-c", "sleep 1; true", "C:\\Games\\TestGame\\game.exe"]
+        child.environment = ["WINEPREFIX": root.path]
+        child.currentDirectoryURL = driveC
+        try child.run()
+        let started = Date()
+        await LibraryLaunch.waitWhileRunning(markers: markers, prefix: root, poll: .milliseconds(100), tries: 3)
+        XCTAssertGreaterThan(Date().timeIntervalSince(started), 0.8, "the wait ended while the handed-over program ran")
+        child.waitUntilExit()
+    }
+}

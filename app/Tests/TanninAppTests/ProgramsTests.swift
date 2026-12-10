@@ -39,6 +39,13 @@ final class ProgramsTests: XCTestCase {
         XCTAssertTrue(model.otherGamesRunning.isEmpty)
         let outcome = try XCTUnwrap(RunningGames.read(paths: home.paths)?.outcomes?[target.libraryID])
         XCTAssertNotEqual(outcome.status, 0, "tannin play --wait sees the failed start")
+        var link = URLComponents(url: PlayLink.url(for: target, token: PlayLink.token(in: home.paths)), resolvingAgainstBaseURL: false)!
+        link.queryItems = (link.queryItems ?? []) + [URLQueryItem(name: "r", value: "testrequest")]
+        model.handle(link.url!)
+        for _ in 0..<50 where RunningGames.read(paths: home.paths)?.outcomes?[target.libraryID]?.request == nil {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertEqual(RunningGames.read(paths: home.paths)?.outcomes?[target.libraryID]?.request, "testrequest")
     }
 
     @MainActor

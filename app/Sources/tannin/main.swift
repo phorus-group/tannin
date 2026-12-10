@@ -920,7 +920,11 @@ struct Play: AsyncParsableCommand {
         }
         // The link the game's Mac app opens, with this install's token, so the app starts it
         // without asking; -g keeps Tannin behind the game (MacAppStub.launchScript).
-        let url = PlayLink.url(for: target, token: PlayLink.token(in: paths))
+        let request = UUID().uuidString
+        var link = URLComponents(url: PlayLink.url(for: target, token: PlayLink.token(in: paths)), resolvingAgainstBaseURL: false)!
+        link.queryItems = (link.queryItems ?? []) + [URLQueryItem(name: "r", value: request)]
+        let url = link.url!
+        let started = Date()
         let open = Process()
         open.executableURL = URL(fileURLWithPath: "/usr/bin/open")
         open.arguments = ["-g"] + (enclosingApp().map { ["-a", $0.path] } ?? []) + [url.absoluteString]
@@ -934,14 +938,13 @@ struct Play: AsyncParsableCommand {
         guard wait else { return }
         if case .launcher = target { return }   // a launcher is not a game the app follows
 
-        let started = Date()
         var phase = PlayWait.Phase.starting
         while true {
             try await Task.sleep(for: .seconds(2))
             let state = RunningGames.read(paths: paths)
             switch PlayWait.step(phase, id: target.libraryID, running: RunningGames.current(paths: paths),
                                  waited: Date().timeIntervalSince(started), startTimeout: TimeInterval(startTimeout),
-                                 outcome: state?.outcomes?[target.libraryID], since: started) {
+                                 outcome: state?.outcomes?[target.libraryID], since: started, request: request) {
             case .keepWaiting(let next): phase = next
             case .ended: return
             case .failed(let status): fail("\(id) ended with status \(status). Tannin's log has the details.")

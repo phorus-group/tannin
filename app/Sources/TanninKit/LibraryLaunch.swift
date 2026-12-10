@@ -7,8 +7,10 @@ public enum LibraryLaunch {
         _ = try await store.ensureInstalled()
         let info = try store.launchInfo(app, offline: offline)
         let runner = WineRunner(paths: paths, engine: engine, bottle: bottle)
-        return try await runner.start(info.executable, arguments: info.arguments, renderer: renderer,
-                                      extraEnvironment: info.environment, workingDirectory: info.workingDirectory)
+        let result = try await runner.start(info.executable, arguments: info.arguments, renderer: renderer,
+                                            extraEnvironment: info.environment, workingDirectory: info.workingDirectory)
+        await waitWhileRunning(markers: markers(forFolderOf: info.executable, driveC: bottle.driveC), prefix: bottle.url)
+        return result
     }
 
     public static func gog(_ id: String, bottle: Bottle, engine: InstalledEngine, paths: TanninPaths = TanninPaths(),
@@ -78,13 +80,18 @@ public enum LibraryLaunch {
             throw TanninError.missing("Battle.net game \(product) in \(bottle.name)")
         }
         let runner = WineRunner(paths: paths, engine: engine, bottle: bottle)
-        return try await runner.start(launch.executable, arguments: launch.arguments, workingDirectory: launch.executable.deletingLastPathComponent())
+        let result = try await runner.start(launch.executable, arguments: launch.arguments, workingDirectory: launch.executable.deletingLastPathComponent())
+        await waitWhileRunning(markers: markers(forFolderOf: game.folder.appending(path: "game.exe"), driveC: bottle.driveC), prefix: bottle.url)
+        return result
     }
 
     public static func pin(_ pin: Pin, runner: WineRunner, requiredSync: SyncMode? = nil,
                            onOutput: (@Sendable (String) -> Void)? = nil, report: @Sendable (String) -> Void = { _ in }) async throws -> LaunchResult {
         guard pin.path.lowercased().hasSuffix("steam/steam.exe") else {
-            return try await runner.start(pin: pin, requiredSync: requiredSync, onOutput: onOutput)
+            let result = try await runner.start(pin: pin, requiredSync: requiredSync, onOutput: onOutput)
+            let driveC = runner.bottle.driveC
+            await waitWhileRunning(markers: markers(forFolderOf: pin.executableURL(driveC: driveC), driveC: driveC), prefix: runner.bottle.url)
+            return result
         }
         switch WineRunner.steamInvocation(clientRunning: runner.steamIsRunning(), arguments: pin.arguments) {
         case .forward:
@@ -97,6 +104,28 @@ public enum LibraryLaunch {
             return try await runner.start(pin: pin, onOutput: onOutput)
         case .start:
             return try await runner.startResumingKnownSteamCrash(pin: pin, requiredSync: requiredSync, onOutput: onOutput ?? { _ in }).result
+        }
+    }
+
+    public static func markers(forFolderOf executable: URL, driveC: URL) -> [String] {
+        let folder = executable.deletingLastPathComponent().standardizedFileURL.path
+        let base = driveC.standardizedFileURL.path
+        var markers = [folder + "/"]
+        if folder.hasPrefix(base + "/") {
+            markers.append("C:\\" + folder.dropFirst(base.count + 1).replacingOccurrences(of: "/", with: "\\") + "\\")
+        }
+        return markers
+    }
+
+    public static func waitWhileRunning(markers: [String], prefix: URL, poll: Duration = .seconds(2), tries: Int = 5) async {
+        var seen = false
+        for _ in 0..<tries {
+            if !SessionWatch.pids(ofPrefix: prefix, markers: markers).isEmpty { seen = true; break }
+            try? await Task.sleep(for: poll)
+        }
+        guard seen else { return }
+        while !SessionWatch.pids(ofPrefix: prefix, markers: markers).isEmpty {
+            try? await Task.sleep(for: poll)
         }
     }
 
