@@ -7,7 +7,8 @@ struct TanninApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @AppStorage(AppSettings.menuBarIconKey) private var menuBarIcon = false
     private var model: AppModel { delegate.model }
-    private let updater = SPUStandardUpdaterController(startingUpdater: !((Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String) ?? "").isEmpty, updaterDelegate: nil, userDriverDelegate: nil)
+    private static let updaterDelegate = UpdaterDelegate()
+    private let updater = SPUStandardUpdaterController(startingUpdater: !((Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String) ?? "").isEmpty, updaterDelegate: TanninApp.updaterDelegate, userDriverDelegate: nil)
 
     var body: some Scene {
         Window("Tannin", id: "main") {

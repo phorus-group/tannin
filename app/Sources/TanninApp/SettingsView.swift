@@ -105,7 +105,7 @@ struct SettingsView: View {
                 HStack(spacing: Space.m) {
                     Button(T("settings.updates.check")) { updater?.checkForUpdates() }
                         .disabled(updater?.canCheckForUpdates != true)
-                    if let date = updater?.lastUpdateCheckDate {
+                    if let date = UpdateCheck.last() {
                         Text(T("settings.updates.last", date.formatted(date: .abbreviated, time: .shortened)))
                             .font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
                     }
