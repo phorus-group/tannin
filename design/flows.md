@@ -219,8 +219,9 @@ standard window has its own words, and the prototype shows Tannin's words.
 2. The game page shows `game.crashed` with the play time, Show Log and Play Again.
 3. Show Log opens `log.sheet`. It shows Tannin's lines and the engine lines of that run, with
    Copy Log, Save Log, Report a Problem and Close.
-4. Report a Problem opens a new GitHub issue in the browser, with the log and the Mac model filled
-   in. The player reads it and chooses whether to send it. Tannin sends nothing by itself.
+4. Report a Problem opens the bug form on GitHub in the browser, with the newest log, the Mac, macOS
+   and the Tannin version filled in. The player reads it and chooses whether to send it. Tannin
+   sends nothing by itself.
 
 The same sheet opens from More, Show Log on every game page, and from Show Log in
 `setup.steam.failed`.

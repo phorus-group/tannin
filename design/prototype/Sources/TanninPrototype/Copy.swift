@@ -387,7 +387,7 @@ let copyCatalog: [CopyEntry] = [
     e("log.copy", "Log sheet", "Copy Log"),
     e("log.save", "Log sheet", "Save Log"),
     e("log.report", "Log sheet", "Report a Problem"),
-    e("log.report.hint", "Log sheet", "A GitHub issue opens in your browser with the log and your Mac model already filled in."),
+    e("log.report.hint", "Log sheet", "A GitHub issue opens in your browser with the newest log, your Mac and the Tannin version already filled in."),
     e("log.close", "Log sheet", "Close"),
 
     e("update.app.title", "Update window", "Update available"),

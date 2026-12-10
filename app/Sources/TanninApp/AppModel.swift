@@ -735,10 +735,19 @@ final class AppModel {
     }
 
     func reportProblem() {
-        var c = URLComponents(string: "https://github.com/\(reportRepo)/issues/new")!
-        let model = Self.macModel()
-        c.queryItems = [URLQueryItem(name: "body", value: "Mac: \(model)\n\n```\n\(String(logText.suffix(4000)))\n```")]
-        if let url = c.url { NSWorkspace.shared.open(url) }
+        let paths = paths
+        Task.detached(priority: .userInitiated) {
+            let url = BugReport.url(version: Self.appVersion, paths: paths)
+            await MainActor.run { _ = NSWorkspace.shared.open(url) }
+        }
+    }
+
+    func problemReportURL(samplingLiveGames: Bool) -> URL? {
+        BugReport.url(version: Self.appVersion, paths: paths, samplingLiveGames: samplingLiveGames)
+    }
+
+    nonisolated static var appVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "source build"
     }
 
     func reportResult(_ game: LibraryGame) {
@@ -748,14 +757,6 @@ final class AppModel {
                                  minutes: nil, version: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
                                  settings: settings.map { PlayReport.settingsSummary($0) })
         NSWorkspace.shared.open(url)
-    }
-
-    static func macModel() -> String {
-        var size = 0
-        sysctlbyname("hw.model", nil, &size, nil, 0)
-        var bytes = [CChar](repeating: 0, count: size)
-        sysctlbyname("hw.model", &bytes, &size, nil, 0)
-        return String(cString: bytes)
     }
 }
 

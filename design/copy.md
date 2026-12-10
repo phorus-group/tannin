@@ -559,7 +559,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `log.copy` | Copy Log |
 | `log.save` | Save Log |
 | `log.report` | Report a Problem |
-| `log.report.hint` | A GitHub issue opens in your browser with the log and your Mac model already filled in. |
+| `log.report.hint` | A GitHub issue opens in your browser with the newest log, your Mac and the Tannin version already filled in. |
 | `log.close` | Close |
 
 ## Update window
