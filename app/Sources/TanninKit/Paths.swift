@@ -75,7 +75,7 @@ public struct TanninPaths: Sendable {
         let fm = FileManager.default
         var isDir: ObjCBool = false
         if !fm.fileExists(atPath: url.path), fm.fileExists(atPath: url.deletingLastPathComponent().path, isDirectory: &isDir), isDir.boolValue {
-            do { try fm.createDirectory(at: url, withIntermediateDirectories: false) } catch { return "Tannin cannot make that folder." }
+            do { try fm.createDirectory(at: url, withIntermediateDirectories: false) } catch { return "Couldn't create the folder \(url.path): \(error.localizedDescription)" }
             if let why = locationProblem(url, defaultHome: defaultHome) {
                 try? fm.removeItem(at: url)
                 return why

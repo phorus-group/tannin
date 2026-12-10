@@ -105,8 +105,8 @@ rate, updated each second. Show Progress opens a sheet with the same lines, a ch
 measurement and its steps, each done with what it measured, running with its live values, or
 pending, and Show Measurements, closed at first, with the chart, the checks and every second DXMT
 measured. Every Steam that Tannin starts while a game is calibrating carries the measurement
-variables, and Tannin restarts an idle Steam that runs without them, so a game started from Steam's
-own window is measured too. A game that runs without them shows `game.metalFX.status.notMeasured`.
+variables of every calibrating game, and Tannin restarts an idle Steam that runs without them, so a
+game started from Steam's own window is measured too. A game that runs without them shows `game.metalFX.status.notMeasured`.
 The player plays normally. Switching to another app pauses the calibration, and it goes on when the
 game is in front again. When the wait for steady play does not end, Measure Now in the sheet starts
 measuring. Once two comparisons agree, the result applies in the running game, and the card shows
@@ -229,8 +229,7 @@ standard window has its own words, and the prototype shows Tannin's words.
 3. Show Log opens `log.sheet`. It shows Tannin's lines and the engine lines of that run, with
    Copy Log, Save Log, Report a Problem and Close.
 4. Report a Problem opens the bug form on GitHub in the browser, with the newest log, the Mac
-   model, the macOS version and the Tannin version filled in. The player reads it and chooses whether to send it. Tannin
-   sends nothing by itself.
+   model, the macOS version and the Tannin version filled in. The player reads it and chooses whether to send it.
 
 The same sheet opens from More, Show Log on every game page, and from Show Log in
 `setup.steam.failed`.

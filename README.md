@@ -116,7 +116,7 @@ checks it against the SHA-256 of the Steam recipe or, for a file that Valve has 
 that it has a valid Authenticode signature of Valve Corp., runs it, and starts Steam until its window and sign-in appear. Signing in is done in
 the Steam window, with the Steam account.
 
-A setup that is quit goes on at the step it reached at the next start.
+If you quit setup, it continues from the same step the next time Tannin opens.
 
 When the library opens after setup, a quick tour points at a cover, Add Game, Play and Play with
 Friends when a game is installed, the Steam page when Steam is not installed, Bottles, and the menu

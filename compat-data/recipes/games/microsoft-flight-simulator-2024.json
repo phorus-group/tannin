@@ -13,7 +13,7 @@
     {
       "symptom": "Joysticks, yokes, throttles and pedals do not show up in the game's controls, only mouse and keyboard",
       "cause": "the preview engines before r6 never started Wine's controller support (a missing SDL3 library name)",
-      "fix": "this recipe's engine r6 starts it. Tannin does not install native arm64 engines yet, and Play uses the engine of the game's bottle"
+      "fix": "engine r6 of this recipe starts Wine's controller support, but Tannin doesn't install native arm64 engines yet. Play uses the engine of the game's bottle"
     },
     {
       "symptom": "A Honeycomb Bravo throttle quadrant shows up as a gamepad (Controller_1) and its levers move the menus, or the Alpha yoke does not show up at all",

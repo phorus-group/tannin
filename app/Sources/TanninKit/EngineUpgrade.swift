@@ -66,9 +66,9 @@ public enum EngineUpgrade {
             guard current.settings.engineID == bottle.settings.engineID, movable([current], to: engineID).count == 1 else {
                 throw TanninError.failed("the bottle \(current.settings.name) is not moved: its engine was chosen or changed")
             }
-            guard !inUse(current) else { throw TanninError.failed("the bottle \(current.settings.name) is not moved: a program runs in it") }
+            guard !inUse(current) else { throw TanninError.failed("the bottle \(current.settings.name) is not moved: a program is running in it") }
             try backUp(current, into: backupFolder(paths: paths, engineID: engineID, date: date))
-            guard !inUse(current) else { throw TanninError.failed("the bottle \(current.settings.name) is not moved: a program started in it") }
+            guard !inUse(current) else { throw TanninError.failed("the bottle \(current.settings.name) is not moved: a program started during the move") }
             var latest = try Bottle.load(bottle.url)
             guard latest.settings.engineID == current.settings.engineID, movable([latest], to: engineID).count == 1 else {
                 throw TanninError.failed("the bottle \(latest.settings.name) is not moved: its engine was chosen during the backup")

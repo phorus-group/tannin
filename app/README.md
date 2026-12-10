@@ -54,7 +54,7 @@ The setup window opens on the first start, and again from Settings with Run Setu
   offers to try again. Steam's first start fails when Steam does not start, quits without its
   window, or shows no window within 45 minutes.
 
-A setup that is quit goes on at the step it reached at the next start.
+If you quit setup, it continues from the same step the next time Tannin opens.
 
 ### The library
 

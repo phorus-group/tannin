@@ -27,7 +27,7 @@ public enum LibraryLaunch {
         if useSaves, !settings.cloudSavesOff.contains(id), store.isAuthenticated, let client = saves.clientID(for: game),
            let locations = try? saves.locations(clientID: client) {
             folders = locations.compactMap { l in GOGSaves.resolve(l.template, game: game, driveC: bottle.driveC).map { (l, $0) } }
-            for (l, f) in folders { report("Saves \(l.name) down: \(describe(saves.sync(game, location: l, folder: f, direction: .download), direction: .download))") }
+            for (l, f) in folders { report(saveLine(l.name, saves.sync(game, location: l, folder: f, direction: .download), direction: .download)) }
         }
         var comet: Process?
         if useComet, settings.cometOff[id] == nil, store.isAuthenticated {
@@ -58,14 +58,19 @@ public enum LibraryLaunch {
             }
         }
         GOGComet(store: store).stop(comet)
-        for (l, f) in folders { report("Saves \(l.name) up: \(describe(saves.sync(game, location: l, folder: f, direction: .upload), direction: .upload))") }
+        for (l, f) in folders { report(saveLine(l.name, saves.sync(game, location: l, folder: f, direction: .upload), direction: .upload)) }
         return result
+    }
+
+    public static func saveLine(_ location: String, _ outcome: GOGSaves.Outcome, direction: GOGSaves.Direction) -> String {
+        if case .conflict = outcome { return "Save conflict at \(location): " + describe(outcome, direction: direction) }
+        return "Saves \(location) \(direction == .upload ? "up" : "down"): " + describe(outcome, direction: direction)
     }
 
     public static func describe(_ outcome: GOGSaves.Outcome, direction: GOGSaves.Direction) -> String {
         switch outcome {
         case .synced: return "synced"
-        case .conflict: return "Save conflict: the saves changed on this Mac and in GOG's cloud. Tannin copied neither. This Mac's saves are in the game folder."
+        case .conflict: return "the saves changed on this Mac and in GOG's cloud. Tannin copied neither. This Mac's saves are in the game folder."
         case .refused:
             return direction == .upload
                 ? "GOG's cloud has newer saves, nothing uploaded; they come down at the next play"

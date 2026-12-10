@@ -915,7 +915,7 @@ struct Play: AsyncParsableCommand {
             }
             if let appid = item.steamAppID, item.installedAnywhere,
                !LibraryIndex.appPlaysSteam(appid: appid, bottles: (try? BottleStore(paths: paths).list()) ?? []) {
-                fail("\(id) is installed outside the Steam bottle, and the Tannin app plays Steam games of the Steam bottle only.")
+                fail("\(id) is installed outside the Steam bottle. Tannin plays only Steam games in the Steam bottle.")
             }
             notInstalled = !item.installed && !item.installedOnMac
                 && !(item.steamAppID.map { LibraryIndex.appPlaysSteam(appid: $0, bottles: (try? BottleStore(paths: paths).list()) ?? []) } ?? false)
