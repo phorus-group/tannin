@@ -258,9 +258,12 @@ detect.
 | `bottle.detail` | Back link, name, Show in Finder and Run a program, a Programs card, a Settings card with Windows version, Graphics, High resolution, engine, size and location, and Delete bottle at the bottom right |
 | `bottle.new` | Sheet with Name and Windows version, Cancel and Create |
 | `bottle.creating` | The same sheet with a spinner and `bottle.new.creating`, Create disabled |
+| `bottle.new.failed` | The same sheet with the error banner `bottle.new.failed` and the reason, Create enabled again. Add in the Add game sheet shows the same banner when its new bottle fails |
 | `bottle.deleteConfirm` | Alert with the app icon, `bottle.delete.title` and `.body`, Delete bottle in the red text style and Cancel. Neither button is the default, so Return does nothing. The HIG alerts page advises this for an alert people should read |
 
-Run a program opens a file panel for `.exe`, `.msi` and `.bat`. The Windows version menu lists
+Run a program opens a file panel for `.exe`, `.msi` and `.bat`. A program that does not start, a
+bottle that cannot be deleted and a setting that cannot be saved open an alert with
+`bottle.run.failed`, `bottle.delete.failed` or `bottle.save.failed`, the reason and OK. The Windows version menu lists
 Windows 10, Windows 11 and Windows 7.
 
 ### Log sheet

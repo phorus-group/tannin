@@ -9,6 +9,8 @@ struct AddGameSheet: View {
     @State private var file: URL?
     @State private var bottleName = ""
     @State private var choosing = false
+    @State private var problem: String?
+    @State private var adding = false
 
     var body: some View {
         @Bindable var model = model
@@ -24,7 +26,7 @@ struct AddGameSheet: View {
                 Spacer()
                 Button(T("addGame.cancel")) { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
                 if model.addGameTab == 1 {
-                    Button(T("addGame.program.add")) { add() }.buttonStyle(PrimaryButtonStyle()).disabled(file == nil).keyboardShortcut(.defaultAction)
+                    Button(T("addGame.program.add")) { add() }.buttonStyle(PrimaryButtonStyle()).disabled(file == nil || adding).keyboardShortcut(.defaultAction)
                 }
             }
         }
@@ -109,6 +111,15 @@ struct AddGameSheet: View {
                 Text(T("addGame.program.newBottle")).tag("")
                 ForEach(model.bottles, id: \.name) { Text($0.name).tag($0.name) }
             }
+            if adding {
+                HStack(spacing: Space.s) {
+                    ProgressView().controlSize(.small)
+                    Text(T("bottle.new.creating")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                }
+            }
+            if let problem {
+                Banner(.error, title: T("bottle.new.failed"), message: problem)
+            }
             Spacer()
         }
         .fileImporter(isPresented: $choosing, allowedContentTypes: BottlePage.programTypes) { result in
@@ -120,8 +131,14 @@ struct AddGameSheet: View {
         guard let file else { return }
         let name = bottleName.isEmpty ? BottleStore.freeName(BottleStore.safeName(fromTitle: file.deletingPathExtension().lastPathComponent),
                                                              taken: Set(model.bottles.map(\.name))) : bottleName
+        problem = nil
         Task {
-            if bottleName.isEmpty { try? await model.createBottle(name: name, windows: .win10) }
+            if bottleName.isEmpty {
+                adding = true
+                problem = await model.createBottleProblem(name: name, windows: .win10)
+                adding = false
+                guard problem == nil else { return }
+            }
             if let bottle = model.bottles.first(where: { $0.name == name }) { model.run(file, in: bottle) }
             dismiss()
         }
@@ -134,6 +151,7 @@ struct NewBottleSheet: View {
     @State private var name = ""
     @State private var windows: WindowsVersion = .win10
     @State private var creating = false
+    @State private var problem: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.l) {
@@ -150,15 +168,19 @@ struct NewBottleSheet: View {
                     Text(T("bottle.new.creating")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
                 }
             }
+            if let problem {
+                Banner(.error, title: T("bottle.new.failed"), message: problem)
+            }
             HStack {
                 Spacer()
                 Button(T("addGame.cancel")) { dismiss() }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
                 Button(T("bottle.new.create")) {
                     creating = true
+                    problem = nil
                     Task {
-                        try? await model.createBottle(name: name, windows: windows)
+                        problem = await model.createBottleProblem(name: name, windows: windows)
                         creating = false
-                        dismiss()
+                        if problem == nil { dismiss() }
                     }
                 }
                 .buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.defaultAction)

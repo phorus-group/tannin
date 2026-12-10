@@ -536,6 +536,15 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `bottle.delete.confirm` | Delete |
 | `bottle.delete.cancel` | Cancel |
 
+## Bottle errors
+
+| Key | Text |
+|---|---|
+| `bottle.run.failed` | Couldn't run %@ |
+| `bottle.delete.failed` | Couldn't delete the bottle |
+| `bottle.save.failed` | Couldn't save the bottle's settings |
+| `alert.ok` | OK |
+
 ## New bottle sheet
 
 | Key | Text |
@@ -545,6 +554,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `bottle.new.windows` | Windows version |
 | `bottle.new.create` | Create |
 | `bottle.new.creating` | Creating bottle |
+| `bottle.new.failed` | Couldn't create the bottle |
 
 ## Log sheet
 

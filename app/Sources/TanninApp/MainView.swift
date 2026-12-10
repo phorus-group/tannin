@@ -45,6 +45,11 @@ struct MainView: View {
         } message: {
             Text(model.bottleToDelete == nil ? "" : T("bottle.delete.body"))
         }
+        .alert(model.alert?.title ?? "", isPresented: Binding(get: { model.alert != nil }, set: { if !$0 { model.alert = nil } })) {
+            Button(T("alert.ok")) { model.alert = nil }
+        } message: {
+            Text(model.alert?.message ?? "")
+        }
         .onAppear {
             model.openMainWindow = { openWindow(id: "main") }
             TourController.shared.openSettings = { openSettings() }

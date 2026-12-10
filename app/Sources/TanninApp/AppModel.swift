@@ -15,6 +15,11 @@ enum SetupPage: String, Equatable {
     case welcome, checks, engine, steamOffer, steamInstalling, steamFailed, signIn, done
 }
 
+struct AppAlert: Equatable {
+    let title: String
+    let message: String
+}
+
 struct CrashedGame: Equatable {
     let appid: Int
     let ranFor: TimeInterval
@@ -125,6 +130,7 @@ final class AppModel {
     static let shortRun: TimeInterval = 30
     var gameStartLimit: TimeInterval = 180
     var crashedGame: CrashedGame?
+    var alert: AppAlert?
     var steamBroken = false
     private(set) var steamRunningSince: Date?
     var steamRepairing = false
@@ -959,15 +965,58 @@ final class AppModel {
         reloadBottles()
     }
 
+    func createBottleProblem(name: String, windows: WindowsVersion) async -> String? {
+        do {
+            try await createBottle(name: name, windows: windows)
+            return nil
+        } catch {
+            appendLog("error: \(error)")
+            return Self.problemText(error)
+        }
+    }
+
+    nonisolated static func problemText(_ error: Error) -> String {
+        let text: String
+        switch error as? TanninError {
+        case let .invalid(what)?, let .failed(what)?, let .syncModeInUse(what)?: text = what
+        default: text = error.localizedDescription
+        }
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+
+    func report(_ error: Error, title: String) {
+        appendLog("error: \(error)")
+        alert = AppAlert(title: title, message: Self.problemText(error))
+    }
+
     func deleteBottle(_ bottle: Bottle) {
-        _ = try? BottleStore(paths: paths).delete(bottle.name)
+        do {
+            _ = try BottleStore(paths: paths).delete(bottle.name)
+        } catch {
+            report(error, title: T("bottle.delete.failed"))
+        }
         reloadBottles()
         if page == .bottle(bottle.name) { page = .bottles }
     }
 
-    func run(_ file: URL, in bottle: Bottle) {
-        guard let runner = runner(for: bottle) else { return }
-        Task.detached { _ = try? await runner.start(file) }
+    func saveSettings(of bottle: Bottle) {
+        do { try bottle.save() } catch { report(error, title: T("bottle.save.failed")) }
+        reloadBottles()
+    }
+
+    @discardableResult
+    func run(_ file: URL, in bottle: Bottle) -> Task<Void, Never>? {
+        guard let runner = runner(for: bottle) else {
+            alert = AppAlert(title: T("bottle.run.failed", file.lastPathComponent), message: Self.problemText(TanninError.missing("engine \(bottle.settings.engineID)")))
+            return nil
+        }
+        return Task.detached {
+            do {
+                _ = try await runner.start(file)
+            } catch {
+                await MainActor.run { self.report(error, title: T("bottle.run.failed", file.lastPathComponent)) }
+            }
+        }
     }
 
     static func duration(_ seconds: TimeInterval) -> String {

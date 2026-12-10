@@ -566,7 +566,7 @@ struct BottlePage: View {
                                 b.settings.autoScale = on
                                 b.settings.retinaAt100 = false
                                 if !on { b.settings.dpiScale = 96 }
-                                try? b.save(); model.reloadBottles()
+                                model.saveSettings(of: b)
                             }))
                             .toggleStyle(.switch).labelsHidden()
                         }

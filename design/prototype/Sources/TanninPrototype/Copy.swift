@@ -372,11 +372,17 @@ let copyCatalog: [CopyEntry] = [
     e("bottle.delete.confirm", "Delete bottle alert", "Delete"),
     e("bottle.delete.cancel", "Delete bottle alert", "Cancel"),
 
+    e("bottle.run.failed", "Bottle errors", "Couldn't run %@"),
+    e("bottle.delete.failed", "Bottle errors", "Couldn't delete the bottle"),
+    e("bottle.save.failed", "Bottle errors", "Couldn't save the bottle's settings"),
+    e("alert.ok", "Bottle errors", "OK"),
+
     e("bottle.new.title", "New bottle sheet", "New bottle"),
     e("bottle.new.name", "New bottle sheet", "Name"),
     e("bottle.new.windows", "New bottle sheet", "Windows version"),
     e("bottle.new.create", "New bottle sheet", "Create"),
     e("bottle.new.creating", "New bottle sheet", "Creating bottle"),
+    e("bottle.new.failed", "New bottle sheet", "Couldn't create the bottle"),
 
     e("log.title", "Log sheet", "%@ log"),
     e("log.copy", "Log sheet", "Copy Log"),
