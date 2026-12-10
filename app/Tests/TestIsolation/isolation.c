@@ -37,5 +37,6 @@ __attribute__((constructor)) static void isolate(void) {
     setenv("TANNIN_HOME", path, 1);
     snprintf(path, sizeof path, "%s/defaults", root);
     setenv("TANNIN_DEFAULTS", path, 1);
+    setenv("TANNIN_APPLE_GPU", "1", 0);
     atexit(remove_root);
 }
