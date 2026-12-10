@@ -9,7 +9,6 @@ extension EnvironmentValues {
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.updater) private var updater
-    @State private var lastCheck: Date?
     @AppStorage("showUnsupported") private var showUnsupported = true
     @AppStorage(AppSettings.startSteamKey) private var startSteam = true
     @AppStorage(AppSettings.quitSteamKey) private var quitSteam = false
@@ -104,12 +103,9 @@ struct SettingsView: View {
                 Toggle(T("settings.updates.data"), isOn: $updateGameList)
                     .onChange(of: updateGameList) { _, _ in model.updateGameListIfDue() }
                 HStack(spacing: Space.m) {
-                    Button(T("settings.updates.check")) {
-                        updater?.checkForUpdates()
-                        lastCheck = Date()
-                    }
-                    .disabled(updater?.canCheckForUpdates != true)
-                    if let date = lastCheck ?? updater?.lastUpdateCheckDate {
+                    Button(T("settings.updates.check")) { updater?.checkForUpdates() }
+                        .disabled(updater?.canCheckForUpdates != true)
+                    if let date = updater?.lastUpdateCheckDate {
                         Text(T("settings.updates.last", date.formatted(date: .abbreviated, time: .shortened)))
                             .font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
                     }

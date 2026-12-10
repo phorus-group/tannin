@@ -29,4 +29,12 @@ final class LogTitleTests: XCTestCase {
         model.openLog("Steam")
         XCTAssertEqual(model.logTitle, "Steam")
     }
+
+    @MainActor
+    func testShowLogWithoutALogShowsNoOtherText() {
+        let model = AppModel(paths: TanninPaths(home: FileManager.default.temporaryDirectory.appending(path: "log-\(UUID().uuidString)")), startServices: false)
+        model.logText = "testline"
+        model.openLog("Steam", title: "testgame")
+        XCTAssertEqual(model.logText, "")
+    }
 }

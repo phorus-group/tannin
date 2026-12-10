@@ -340,6 +340,7 @@ let copyCatalog: [String: String] = [
     "log.report": "Report a Problem",
     "log.report.hint": "A GitHub issue opens in your browser with the newest log, your Mac and the Tannin version already filled in.",
     "log.close": "Close",
+    "log.empty": "No log yet.",
     "update.app.title": "Update available",
     "update.app.body": "Tannin %@ is available. Install it now?",
     "update.app.notes": "What\u{2019}s new",

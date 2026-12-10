@@ -235,7 +235,7 @@ struct LogSheet: View {
             Text(T("log.title", model.logTitle ?? model.logSubject ?? "")).font(TypeStyle.title).accessibilityAddTraits(.isHeader)
             ScrollViewReader { proxy in
                 ScrollView {
-                    Text(model.logText).font(TypeStyle.mono).textSelection(.enabled)
+                    Text(model.logText.isEmpty ? T("log.empty") : model.logText).font(TypeStyle.mono).textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(Space.m)
                     Color.clear.frame(height: 1).id("end")
                 }

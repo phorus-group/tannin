@@ -1196,6 +1196,8 @@ final class AppModel {
         if let newest = logs.filter({ $0.lastPathComponent.contains(subject) }).max(by: { $0.modificationDate < $1.modificationDate }),
            let text = try? String(contentsOf: newest, encoding: .utf8) {
             logText = String(text.suffix(300_000))
+        } else {
+            logText = ""
         }
         logTitle = title ?? subject
         logSubject = subject

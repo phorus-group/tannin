@@ -393,6 +393,7 @@ let copyCatalog: [CopyEntry] = [
     e("log.report", "Log sheet", "Report a Problem"),
     e("log.report.hint", "Log sheet", "A GitHub issue opens in your browser with the newest log, your Mac and the Tannin version already filled in."),
     e("log.close", "Log sheet", "Close"),
+    e("log.empty", "Log sheet", "No log yet."),
 
     e("update.app.title", "Update window", "Update available"),
     e("update.app.body", "Update window", "Tannin %@ is available. Install it now?"),
