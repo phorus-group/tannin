@@ -824,6 +824,7 @@ final class AppModel {
                                               reason: stopped ? "stopped" : "ended",
                                               renderer: launchFacts[appid]?.renderer ?? playRenderer(appid, in: bottle),
                                               engine: launchFacts[appid]?.engine ?? bottle.settings.engineID), to: paths.logs)
+            launchFacts[appid] = nil
             if !stopped, ranFor < Self.shortRun || crashHandlerSeen.contains(appid) { crashedGame = CrashedGame(appid: appid, ranFor: ranFor) }
             crashHandlerSeen.remove(appid)
         }
@@ -1200,7 +1201,10 @@ final class AppModel {
                                            bottle: bottle, withFriends: withFriends, upscaling: upscaling,
                                            resolve: { id in try? AppModel.recipe(id, paths: paths) },
                                            log: { line in Task { @MainActor in self.appendLog(line) } })
-                await MainActor.run { self.gameLogs[game.appid] = result.log }
+                await MainActor.run {
+                    self.gameLogs[game.appid] = result.log
+                    if let facts = AppModel.launchFacts(fromLog: result.log) { self.launchFacts[game.appid] = facts }
+                }
                 if result.exitStatus != 0 {
                     await self.clearFailedLaunch(game.appid, crashed: true)
                 }
@@ -1379,6 +1383,19 @@ final class AppModel {
                                  chip: Machine.chip(), macos: Machine.macOSVersion(), engine: bottle.settings.engineID,
                                  minutes: nil, version: Self.appVersion, settings: PlayReport.settingsSummary(bottle.settings))
         openInBrowser(url)
+    }
+
+    nonisolated static func launchFacts(fromLog log: URL) -> (renderer: String, engine: String)? {
+        guard let handle = try? FileHandle(forReadingFrom: log), let data = try? handle.read(upToCount: 4096) else { return nil }
+        try? handle.close()
+        guard let first = String(decoding: data, as: UTF8.self).split(whereSeparator: \.isNewline).first, first.hasPrefix("# tannin ") else { return nil }
+        let parts = first.split(separator: " ")
+        guard parts.count > 2, let renderer = parts.first(where: { $0.hasPrefix("renderer=") }) else { return nil }
+        return (String(renderer.dropFirst("renderer=".count)), String(parts[2]))
+    }
+
+    func recordLaunchFacts(_ appid: Int, renderer: String, engine: String) {
+        launchFacts[appid] = (renderer, engine)
     }
 
     func playRenderer(_ appid: Int, in bottle: Bottle) -> String {
