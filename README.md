@@ -215,12 +215,13 @@ source of each value, and the install recipes of the store clients. The library 
 window show from it whether a game works, has issues, fails, is not tested, or is not supported.
 [compat-data/README.md](compat-data/README.md) has the formats.
 
-The `Report a Result` button on the game page opens the game report form with the Mac, the engine
-and the game filled in. Once a day `player-reports.yml` adds the open reports to
-`compat-data/reports/` and closes their issues after the change is merged. If no game file matches a
-report, the issue gets the label `report-no-game` and a comment, and adding a line `game_id: <id>` to
-the issue fixes it. A maintainer updates a game file from its reports, and each release carries the
-game files.
+`Report a Result` on a game page opens the report form with the game, the engine and your Mac
+details already filled in. Once a day, `player-reports.yml` opens a pull request that adds the open
+reports to `compat-data/reports/`. Their issues are closed when it is merged. A report that matches
+no game file gets the `report-no-game` label and a comment. When the reporter adds a line
+`game_id: <id>` to the issue, the next run adds the report and removes the label.
+
+Maintainers use the reports to update the game files. Game files ship with each release.
 
 ## Not supported
 
