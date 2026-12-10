@@ -96,4 +96,17 @@ final class ProgramInstallFlowTests: XCTestCase {
         model.finishInstall([], in: bottle)
         XCTAssertEqual(model.programChoice, ProgramChoice(bottle: "testbottle", files: []))
     }
+
+    @MainActor
+    func testAPlayLinkThatArrivesBeforeTheLibraryIsReadStartsTheGameOnceItIs() throws {
+        let home = try TestSteamHome()
+        defer { home.tearDown() }
+        try home.install(appid: 620)
+        let model = home.model()
+        model.libraryLoaded = false
+        model.handle(PlayLink.url(for: .steam(appid: 620), token: PlayLink.token(in: home.paths)))
+        XCTAssertNil(model.startingGame)
+        model.reloadLibrary()
+        XCTAssertEqual(model.startingGame, 620)
+    }
 }

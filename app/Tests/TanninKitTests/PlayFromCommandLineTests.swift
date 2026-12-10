@@ -114,3 +114,15 @@ final class PlayWaitOutcomeTests: XCTestCase {
         XCTAssertEqual(PlayWait.step(.starting, id: "pin:b:x", running: [], waited: 2, startTimeout: 600, outcome: old, since: since), .keepWaiting(.starting))
     }
 }
+
+final class PlayableIDTests: XCTestCase {
+    func testTheAppPlaysSteamGamesOfItsSteamBottleOnly() {
+        func steam(_ bottle: String?, installed: Bool, mac: Bool = false) -> TanninKit.LibraryItem {
+            TanninKit.LibraryItem(source: .steam, id: "steam:620", title: "testgame", bottleName: bottle, installed: installed, installedOnMac: mac, steamAppID: 620)
+        }
+        XCTAssertTrue(LibraryIndex.appPlays(steam("Steam", installed: true)))
+        XCTAssertFalse(LibraryIndex.appPlays(steam("Games", installed: true)))
+        XCTAssertFalse(LibraryIndex.appPlays(steam(nil, installed: false, mac: true)))
+        XCTAssertTrue(LibraryIndex.appPlays(TanninKit.LibraryItem(source: .gog, id: "gog:1", title: "testgame", bottleName: "Games", installed: true, gogID: "1")))
+    }
+}

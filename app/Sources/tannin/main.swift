@@ -913,6 +913,9 @@ struct Play: AsyncParsableCommand {
             guard let item = LibraryIndex.current(paths: paths, epic: false).first(where: { $0.id == target.libraryID }) else {
                 fail("\(id) is not in this Tannin's library. `tannin library` lists the ids.")
             }
+            if item.steamAppID != nil, item.installedAnywhere, !LibraryIndex.appPlays(item) {
+                fail("\(id) is installed outside the Steam bottle, and the Tannin app plays Steam games of the Steam bottle only.")
+            }
             notInstalled = !item.installed && !item.installedOnMac
         }
         // The link the game's Mac app opens, with this install's token, so the app starts it

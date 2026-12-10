@@ -133,6 +133,7 @@ final class AppModel {
     var bottles: [Bottle] = []
     var programs: [LibraryProgram] = []
     var pendingProgramFile: URL?
+    private var pendingLinks: [URL] = []
     var programChoice: ProgramChoice?
     var steamRunning = false
     var steamSignedIn = false
@@ -832,6 +833,11 @@ final class AppModel {
 
     private func setLibrary(installed list: [SteamGame], owned ownedList: [(Int, String, URL?)]) {
         libraryLoaded = true
+        defer {
+            let waiting = pendingLinks
+            pendingLinks = []
+            waiting.forEach(handle)
+        }
         libraryStamp = steamBottle.map(SteamLibrary.manifestStamp(of:)) ?? [:]
         let installed = Dictionary(list.map { ($0.appid, $0) }) { a, _ in a }
         var owned = ownedList
@@ -990,6 +996,10 @@ final class AppModel {
     }
 
     func handle(_ url: URL) {
+        if !libraryLoaded, case .steam? = PlayLink.parse(url)?.target {
+            pendingLinks.append(url)
+            return
+        }
         switch linkAction(url) {
         case .play(let appid):
             if let game = game(appid) { play(game, withFriends: false) }

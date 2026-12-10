@@ -40,4 +40,10 @@ extension LibraryIndex {
                                   plays: LibraryStore(paths: paths).load(), defaultBottle: home?.name,
                                   pinExists: { b, pin in FileManager.default.fileExists(atPath: pin.executableURL(driveC: b.driveC).path) })
     }
+
+    public static let steamBottleName = "Steam"
+
+    public static func appPlays(_ item: LibraryItem) -> Bool {
+        item.steamAppID == nil || (item.bottleName == steamBottleName && item.installed)
+    }
 }
