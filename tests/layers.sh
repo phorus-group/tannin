@@ -48,12 +48,20 @@ export WINEPREFIX="$work/prefix" WINEDEBUG="${WINEDEBUG:--all}" WINEMSYNC=0 WINE
 export WINEDLLOVERRIDES="mscoree,mshtml=;winedbg.exe=d"
 "$wine" wineboot -i > "$work/wineboot.log" 2>&1
 
+prefix_pids() {
+  local pid cwd
+  for pid in $(pgrep -f "$1"); do
+    cwd=$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')
+    case "$cwd" in "$WINEPREFIX"|"$WINEPREFIX"/*) echo "$pid" ;; esac
+  done
+}
+
 for layer in "${layer_list[@]}"; do
   WINE_COMPATDB="exe=check-feature-support.exe;dxgi=$layer" "$wine" "$program" > "$work/$layer.json" 2> "$work/$layer.log" &
   pid=$!
   waited=0
   while kill -0 "$pid" 2> /dev/null && [ "$waited" -lt "$run_seconds" ]; do
-    if [ "$(pgrep -f '[.]exe' | wc -l | tr -d ' ')" -gt "$max_processes" ]; then
+    if [ "$(prefix_pids '[.]exe' | wc -l | tr -d ' ')" -gt "$max_processes" ]; then
       echo "stopped: more than $max_processes processes" >> "$work/$layer.log"
       break
     fi
@@ -91,3 +99,6 @@ json.dump({"date": date, "chip": chip, "macos": macos, "engine": engine,
 open(record, "a").write("\n")
 PY
 echo "$record"
+for layer in "${layer_list[@]}"; do
+  [ "$(cat "$work/$layer.status")" = 0 ] || { echo "the $layer run exited with $(cat "$work/$layer.status")" >&2; exit 1; }
+done

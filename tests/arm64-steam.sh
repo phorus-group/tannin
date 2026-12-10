@@ -58,11 +58,19 @@ note_processes() {
   done < <(ps -axo pid=,flags=,command= | grep -E '[.]exe|wineserver|/bin/wine' | grep -v grep || true)
 }
 
+prefix_pids() {
+  local pid cwd
+  for pid in $(pgrep -f "$1"); do
+    cwd=$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')
+    case "$cwd" in "$WINEPREFIX"|"$WINEPREFIX"/*) echo "$pid" ;; esac
+  done
+}
+
 watch_until() {
   local pid="$1" seconds="$2" waited=0
   while [ "$waited" -lt "$seconds" ]; do
     note_processes
-    if [ "$(pgrep -f '[.]exe' | wc -l | tr -d ' ')" -gt "$max_processes" ]; then
+    if [ "$(prefix_pids '[.]exe' | wc -l | tr -d ' ')" -gt "$max_processes" ]; then
       echo "more than $max_processes processes" >> "$log"
       "$engine/bin/wineserver" -k || true
       return 3
@@ -92,7 +100,7 @@ if [ -f "$WINEPREFIX/drive_c/$pin" ]; then
   WINEMSYNC=0 WINEESYNC=0 "$wine" "C:/$pin" >> "$log" 2>&1 &
   status=0
   watch_until any "$run_seconds" || status=$?
-  if [ "$status" != 3 ] && pgrep -f "$(basename "$pin")" > /dev/null; then
+  if [ "$status" != 3 ] && [ -n "$(prefix_pids "$(basename "$pin")")" ]; then
     checks+=("pin-runs=passed")
   else
     checks+=("pin-runs=failed")

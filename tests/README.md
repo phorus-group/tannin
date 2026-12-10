@@ -45,9 +45,10 @@ tests/layers.sh --engine engine-build/build/stage --layers "wined3d dxmt"
 `feature-support/check-feature-support.c` is a Windows console program built with llvm-mingw. It
 prints the DXGI adapter, the Direct3D 11 feature level, and the Direct3D 12 feature level, shader
 model, tiled resources, resource binding, ray tracing and mesh shader tiers, or the error of each
-device creation, as JSON. `layers.sh` runs it in a new prefix once per DXGI layer, chosen with a
-`WINE_COMPATDB` rule, and writes `compat-data/records/layers/feature-support-<date>.json` with the
-output, the exit code and the compatdb lines of each run. The games of the list and the user's own
+device creation, as JSON. `layers.sh` runs it once per DXGI layer in one new prefix, the layer
+chosen with a `WINE_COMPATDB` rule, writes `compat-data/records/layers/feature-support-<date>.json`
+with the output, the exit code and the compatdb lines of each run, and exits 1 when a run exited
+with another code than 0. The games of the list and the user's own
 D3DMetal will be added as rows when the game list exists.
 
 ## arm64-steam.sh
