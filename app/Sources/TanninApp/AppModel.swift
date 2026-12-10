@@ -151,6 +151,7 @@ final class AppModel {
     var startingSince: Date?
     private var crashHandlerSeen: Set<Int> = []
     private var stoppedGames: Set<Int> = []
+    var gameLogs: [Int: URL] = [:]
     static let shortRun: TimeInterval = 30
     var gameStartLimit: TimeInterval = 180
     var crashedGame: CrashedGame?
@@ -779,11 +780,12 @@ final class AppModel {
         if lines.contains(where: { $0.localizedCaseInsensitiveContains("winedbg") }) { crashHandlerSeen.formUnion(now.keys) }
         for appid in Set(runningGames.keys).subtracting(now.keys) {
             let ranFor = Date().timeIntervalSince(runningGames[appid] ?? Date())
+            let stopped = stoppedGames.remove(appid) != nil
             SessionWatch.append(SessionRecord(title: game(appid)?.name ?? String(appid), bottle: bottle.name, appid: appid,
                                               started: runningGames[appid] ?? Date(), ended: Date(),
-                                              reason: stoppedGames.remove(appid) != nil ? "stopped" : "ended",
+                                              reason: stopped ? "stopped" : "ended",
                                               renderer: playRenderer(appid, in: bottle)), to: paths.logs)
-            if ranFor < Self.shortRun || crashHandlerSeen.contains(appid) { crashedGame = CrashedGame(appid: appid, ranFor: ranFor) }
+            if !stopped, ranFor < Self.shortRun || crashHandlerSeen.contains(appid) { crashedGame = CrashedGame(appid: appid, ranFor: ranFor) }
             crashHandlerSeen.remove(appid)
         }
         for appid in Set(runningGames.keys).subtracting(now.keys) { collectUpscaling(appid) }
@@ -1132,6 +1134,7 @@ final class AppModel {
                                            bottle: bottle, withFriends: withFriends, upscaling: upscaling,
                                            resolve: { id in try? AppModel.recipe(id, paths: paths) },
                                            log: { line in Task { @MainActor in self.appendLog(line) } })
+                await MainActor.run { self.gameLogs[game.appid] = result.log }
                 if result.exitStatus != 0 {
                     await self.clearFailedLaunch(game.appid, crashed: true)
                 }
@@ -1263,6 +1266,12 @@ final class AppModel {
     func appendLog(_ line: String) {
         logText += line.hasSuffix("\n") ? line : line + "\n"
         if logText.count > 400_000 { logText = String(logText.suffix(300_000)) }
+    }
+
+    func openGameLog(_ appid: Int, title: String) {
+        logText = gameLogs[appid].flatMap { try? String(contentsOf: $0, encoding: .utf8) }.map { String($0.suffix(300_000)) } ?? ""
+        logTitle = title
+        logSubject = AppModel.steamBottleName
     }
 
     func openLog(_ subject: String, title: String? = nil) {

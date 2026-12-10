@@ -31,7 +31,7 @@ struct GamePage: View {
                     if !fromStore, let crashed = model.crashedGame, crashed.appid == appid {
                         Banner(.error, title: crashed.ranFor >= 1 ? T("game.crashed.title", game.name) : T("game.notStarted.title", game.name),
                                message: crashed.ranFor >= 1 ? T("game.crashed.body", AppModel.duration(crashed.ranFor)) : nil) {
-                            Button(T("game.crashed.log")) { model.openLog(model.steamBottle?.name ?? AppModel.steamBottleName, title: game.name) }
+                            Button(T("game.crashed.log")) { model.openGameLog(game.appid, title: game.name) }
                                 .buttonStyle(SecondaryButtonStyle())
                             if model.canPlay(game) {
                                 Button(T("game.crashed.again")) { model.play(game, withFriends: false) }.buttonStyle(SecondaryButtonStyle())
@@ -116,7 +116,7 @@ struct GamePage: View {
             if let folder = game.installed?.installFolder {
                 Button(T("game.menu.files")) { NSWorkspace.shared.activateFileViewerSelecting([folder]) }
             }
-            Button(T("game.menu.log")) { model.openLog(model.steamBottle?.name ?? AppModel.steamBottleName, title: game.name) }
+            Button(T("game.menu.log")) { model.openGameLog(game.appid, title: game.name) }
             Button(T("game.menu.bottle")) { model.page = .bottle(AppModel.steamBottleName) }
             Button(T("game.menu.store")) { model.openStorePage(game.appid) }
             Button(T("game.menu.report")) { model.reportProblem() }

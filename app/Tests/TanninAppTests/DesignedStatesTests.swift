@@ -124,3 +124,37 @@ final class SteamBrokenStateTests: XCTestCase {
         XCTAssertFalse(model.steamBroken)
     }
 }
+
+final class StopAndLogTests: XCTestCase {
+    @MainActor
+    func testStoppingAGameIsNotACrash() async throws {
+        let home = try TestSteamHome()
+        defer { home.tearDown() }
+        try home.install(appid: 620)
+        let model = home.model()
+        model.reloadLibrary()
+        let game = try home.startGame()
+        try await Task.sleep(for: .milliseconds(200))
+        await model.refreshProcesses()
+        model.stop(try XCTUnwrap(model.game(620)))
+        home.stop(game)
+        await model.refreshProcesses()
+        XCTAssertNil(model.crashedGame)
+    }
+
+    @MainActor
+    func testShowLogOpensTheLogOfThatGamesLastRun() throws {
+        let home = try TestSteamHome()
+        defer { home.tearDown() }
+        try FileManager.default.createDirectory(at: home.paths.logs, withIntermediateDirectories: true)
+        let first = home.paths.logs.appending(path: "1-Steam-steam.exe.log"), second = home.paths.logs.appending(path: "2-Steam-steam.exe.log")
+        try "testgame one".write(to: first, atomically: true, encoding: .utf8)
+        try "testgame two".write(to: second, atomically: true, encoding: .utf8)
+        let model = home.model()
+        model.gameLogs[10] = first
+        model.openGameLog(10, title: "testgame")
+        XCTAssertEqual(model.logText, "testgame one")
+        model.openGameLog(20, title: "testgame")
+        XCTAssertEqual(model.logText, "")
+    }
+}
