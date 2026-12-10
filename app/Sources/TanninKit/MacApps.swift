@@ -76,16 +76,21 @@ public enum MacApps {
             let png = icon(for: entry, framed: framed).flatMap(TanninIconFrame.png)
             let app = try MacAppStub.write(title: entry.title, libraryID: entry.libraryID, url: entry.link, in: folder, iconPNG: png,
                                            framed: framed, name: name)
-            _ = try? Shell.run(lsregister, ["-f", app.path])
+            register(["-f", app.path])
             kept.insert(app)
             changes.written.append(app)
         }
         for app in present where !kept.contains(app.url) {
-            _ = try? Shell.run(lsregister, ["-u", app.url.path])
+            register(["-u", app.url.path])
             try FileManager.default.removeItem(at: app.url)
             changes.removed.append(app.url)
         }
         return changes
+    }
+
+    static func register(_ arguments: [String]) {
+        guard !TestProcess.isRunning else { return }
+        _ = try? Shell.run(lsregister, arguments)
     }
 
     static func icon(for entry: Entry, framed: Bool) -> CGImage? {
