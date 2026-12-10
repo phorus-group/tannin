@@ -62,6 +62,6 @@ final class InstallerHandoverTests: XCTestCase {
         let started = Date()
         await ProgramInstall.waitForInstaller(prefix: root, before: before, poll: .milliseconds(100))
         XCTAssertGreaterThan(Date().timeIntervalSince(started), 0.7)
-        child.waitUntilExit()
+        if child.isRunning { child.terminate() }
     }
 }
