@@ -68,7 +68,7 @@ struct GamePage: View {
         } else if game.compat == .notSupported {
             EmptyView()
         } else if fromStore {
-            Button(T("game.menu.store")) { model.steamURL("steam://store/\(game.appid)") }.buttonStyle(PrimaryButtonStyle(large: true))
+            Button(T("game.menu.store")) { model.openStorePage(game.appid) }.buttonStyle(PrimaryButtonStyle(large: true))
             Text(T("game.store.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
         } else if model.canPlay(game) {
             HStack(spacing: Space.s) {
@@ -108,7 +108,7 @@ struct GamePage: View {
             }
             Button(T("game.menu.log")) { model.openLog(model.steamBottle?.name ?? AppModel.steamBottleName, title: game.name) }
             Button(T("game.menu.bottle")) { model.page = .bottle(AppModel.steamBottleName) }
-            Button(T("game.menu.store")) { model.steamURL("steam://store/\(game.appid)") }
+            Button(T("game.menu.store")) { model.openStorePage(game.appid) }
             Button(T("game.menu.report")) { model.reportProblem() }
             if game.installed != nil { Button(T("game.menu.uninstall")) { model.steamURL("steam://uninstall/\(game.appid)") } }
         }

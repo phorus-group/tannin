@@ -73,7 +73,7 @@ struct AddGameSheet: View {
             if owned {
                 Text(T("addGame.row.owned")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
             } else if !kernel, let appid = entry.steam_appid {
-                Button(T("addGame.row.store")) { model.steamURL("steam://store/\(appid)") }.buttonStyle(SecondaryButtonStyle())
+                Button(T("addGame.row.store")) { model.openStorePage(appid) }.buttonStyle(SecondaryButtonStyle())
             }
             if entry.steam_appid != nil {
                 Image(systemName: "chevron.right").foregroundStyle(Palette.textSecondary.color).accessibilityHidden(true)

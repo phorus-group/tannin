@@ -113,6 +113,7 @@ final class AppModel {
 
     private var gameDB = GameDB(directories: [])
     var settingsDefaults: UserDefaults = AppSettings.defaults
+    var openInBrowser: (URL) -> Void = { NSWorkspace.shared.open($0) }
     var gameListUpdater: @Sendable (TanninPaths) async throws -> Void = { try await GameListUpdate.update(paths: $0) }
     private var gameListUpdating = false
     private var gameListFailed: Date?
@@ -469,6 +470,11 @@ final class AppModel {
 
     var steamExe: URL? { steamRoot?.appending(path: "steam.exe") }
 
+    func openStorePage(_ appid: Int) {
+        if steamExe.map({ FileManager.default.fileExists(atPath: $0.path) }) == true, steamURL("steam://store/\(appid)") != nil { return }
+        openInBrowser(URL(string: "https://store.steampowered.com/app/\(appid)")!)
+    }
+
     @discardableResult
     func steamURL(_ url: String) -> Task<Void, Never>? {
         guard let bottle = steamBottle, let runner = runner(for: bottle), let exe = steamExe else { return nil }
@@ -777,7 +783,7 @@ final class AppModel {
         let paths = paths
         Task.detached(priority: .userInitiated) {
             let url = BugReport.url(version: Self.appVersion, paths: paths)
-            await MainActor.run { _ = NSWorkspace.shared.open(url) }
+            await MainActor.run { self.openInBrowser(url) }
         }
     }
 
