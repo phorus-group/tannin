@@ -299,7 +299,7 @@ public enum MetalFXUpscaling {
     public static func status(appid: Int, bottle: URL, now: Date = Date()) -> CalibrationStatus? {
         for file in statusFiles(in: folder(bottle: bottle, appid: appid)) {
             guard var status = (try? String(contentsOf: file, encoding: .utf8)).flatMap(parseStatus) else { continue }
-            if status.phase != .stopped, now.timeIntervalSince(modified(file)) > 3 { status.paused = true }
+            if status.phase != .stopped, status.phase != .done, now.timeIntervalSince(modified(file)) > 3 { status.paused = true }
             return status
         }
         return nil

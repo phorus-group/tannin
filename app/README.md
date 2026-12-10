@@ -267,8 +267,8 @@ From engine r22 DXMT also writes `<program>.state` in that folder once a second 
 the phase, whether the game is in the background, the seconds of play waited of 60, the steady seconds of 20, the part of the comparison of 4 and
 its second of 6, the comparison number, the comparisons that did not count of 6, those that agree
 of 2, and why the last one did not count. `MetalFXUpscaling.status` reads the newest one that is not
-Steam's, and marks it paused when the file is more than 3 seconds old, since a game that stops
-drawing writes nothing. From engine r25 the state file also has the frame rate of the last second,
+Steam's, and marks it paused when the file is more than 3 seconds old and the calibration has not
+ended, since a game that stops drawing writes nothing. From engine r25 the state file also has the frame rate of the last second,
 the 97% rule, a `measurement` line for each finished comparison with its four frame rates and render
 passes and whether it was kept, and the `decision` line, and DXMT keeps it with `phase done` after
 the result. It also appends one line per second to `<program>.samples`: the frame rate, the render

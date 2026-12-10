@@ -275,6 +275,10 @@ final class MetalFXUpscalingTests: XCTestCase {
         XCTAssertEqual(MetalFXUpscaling.status(appid: 10, bottle: bottle, now: written.addingTimeInterval(1))?.paused, false)
         XCTAssertEqual(MetalFXUpscaling.status(appid: 10, bottle: bottle, now: written.addingTimeInterval(5))?.paused, true,
                        "a game that stopped drawing writes nothing")
+        try write("phase done\npaused 0\ndecision on 61.2 61.4\n", appid: 10, program: "game.exe", ext: "state")
+        XCTAssertEqual(MetalFXUpscaling.status(appid: 10, bottle: bottle, now: Date().addingTimeInterval(30))?.paused, false,
+                       "DXMT stops writing once the calibration is done")
+        try write("phase steady\npaused 0\nsteady 7 20\n", appid: 10, program: "game.exe", ext: "state")
 
         XCTAssertTrue(MetalFXUpscaling.measureNow(appid: 10, bottle: bottle))
         XCTAssertTrue(FileManager.default.fileExists(atPath: MetalFXUpscaling.folder(bottle: bottle, appid: 10).appending(path: "game.exe.start").path),
