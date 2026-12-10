@@ -223,6 +223,15 @@ source of each value, and the install recipes of the store clients. The library 
 window show from it whether a game works, has issues, fails, is not tested, or is not supported.
 [compat-data/README.md](compat-data/README.md) has the formats.
 
+`Report a Result` on a game page opens a new issue in this repository, filled in with the game, the
+engine, the chip and the macOS version. Once a day, the workflow `player-reports.yml` opens or
+updates a pull request that adds the open reports to `compat-data/reports/`. The next run after the
+merge closes those issues. A report that matches no game file gets the `report-no-game` label and a
+comment. When the reporter adds a line `game_id: <id>` to the issue, the next run adds the report
+and removes the label.
+
+Maintainers update the game files from the reports, and each release includes the game files.
+
 ## Not supported
 
 Windows games with kernel-level anti-cheat are not supported, because Vanguard and Easy Anti-Cheat

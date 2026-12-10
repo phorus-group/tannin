@@ -724,6 +724,15 @@ final class AppModel {
         if let url = c.url { NSWorkspace.shared.open(url) }
     }
 
+    func reportResult(_ game: LibraryGame) {
+        let settings = steamBottle?.settings
+        let url = PlayReport.url(title: game.name, appid: game.appid, renderer: game.renderer ?? settings?.renderer.rawValue,
+                                 chip: Machine.chip(), macos: Machine.macOSVersion(), engine: settings?.engineID ?? "",
+                                 minutes: nil, version: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
+                                 settings: settings.map { PlayReport.settingsSummary($0) })
+        NSWorkspace.shared.open(url)
+    }
+
     static func macModel() -> String {
         var size = 0
         sysctlbyname("hw.model", nil, &size, nil, 0)

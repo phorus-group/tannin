@@ -1,0 +1,103 @@
+name: "Player Reports"
+
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: player-reports
+  cancel-in-progress: false
+
+jobs:
+  reports:
+    name: Add player reports
+    runs-on: macos-26
+    permissions:
+      contents: read
+    env:
+      BRANCH: feat/player-reports
+      NO_GAME_LABEL: report-no-game
+    steps:
+      - uses: actions/create-github-app-token@v2
+        id: token
+        with:
+          app-id: "3210197"
+          private-key: ${{ secrets.CI_ASSISTANT_PRIVATE_KEY }}
+
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ steps.token.outputs.token }}
+
+      - name: Read the open report issues
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues?labels=report&state=open&per_page=100" \
+            | jq 'add // []' > "$RUNNER_TEMP/issues.json"
+
+      - name: Add the reports
+        run: python3 compat-data/scripts/ingest_reports.py "$RUNNER_TEMP/issues.json" compat-data "$RUNNER_TEMP/result.json"
+
+      - name: Copy the reports and game files highball-db changed
+        run: |
+          git clone --quiet --filter=blob:none https://github.com/gauthierpiarrette/highball-db.git "$RUNNER_TEMP/highball-db"
+          python3 compat-data/scripts/sync_highball.py "$RUNNER_TEMP/highball-db" compat-data | tee "$RUNNER_TEMP/sync.txt"
+          cat "$RUNNER_TEMP/sync.txt" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check the data
+        run: |
+          python3 -m unittest discover -s compat-data/scripts/tests
+          swift run --package-path app/CompatCheck compat-check compat-data
+
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          if [ -z "$(git status --porcelain -- compat-data)" ]; then
+            echo "No changes in compat-data"
+            exit 0
+          fi
+          numbers="$(jq -r '[.written[] | "#\(.number)"] | join(", ")' "$RUNNER_TEMP/result.json")"
+          {
+            echo "Add player reports and the highball-db changes"
+            echo
+            if [ -n "$numbers" ]; then echo "Reports from $numbers."; echo; fi
+            cat "$RUNNER_TEMP/sync.txt"
+          } > "$RUNNER_TEMP/message.txt"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git add compat-data
+          git commit --quiet --file "$RUNNER_TEMP/message.txt"
+          git push --force origin "$BRANCH"
+          if [ "$(gh pr view "$BRANCH" --json state --jq .state 2>/dev/null)" != OPEN ]; then
+            gh pr create --base main --head "$BRANCH" --title "Add player reports" --body ""
+          fi
+          gh pr merge "$BRANCH" --auto --squash
+
+      - name: Close the issues whose reports are on main
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          jq -c '.close[]' "$RUNNER_TEMP/result.json" | while read -r entry; do
+            jq -r .comment <<< "$entry" > "$RUNNER_TEMP/comment.md"
+            gh issue close "$(jq -r .number <<< "$entry")" --comment "$(cat "$RUNNER_TEMP/comment.md")"
+          done
+
+      - name: Label the issues without a game and unlabel the ones added
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          gh label create "$NO_GAME_LABEL" --color d93f0b \
+            --description "No game file in compat-data matches this report" --force
+          jq -c '.no_game[]' "$RUNNER_TEMP/result.json" | while read -r entry; do
+            number="$(jq -r .number <<< "$entry")"
+            jq -r .comment <<< "$entry" > "$RUNNER_TEMP/comment.md"
+            gh issue comment "$number" --body-file "$RUNNER_TEMP/comment.md"
+            gh issue edit "$number" --add-label "$NO_GAME_LABEL"
+          done
+          jq -r '.unlabel[]' "$RUNNER_TEMP/result.json" | while read -r number; do
+            gh issue edit "$number" --remove-label "$NO_GAME_LABEL"
+          done

@@ -8,6 +8,9 @@ fixes/changes/improvements via pull requests.
 Both bug reports and feature requests are welcome.
 Submit issues [here](https://github.com/tannin-app/tannin/issues).
 
+* To say how a game runs, use the `Report a Result` button on the game page in Tannin, or the
+  [game report form](https://github.com/tannin-app/tannin/issues/new?template=report.yml).
+  A daily workflow adds the report to `compat-data` and closes the issue.
 * Search for existing issues to avoid reporting duplicates.
 * When submitting a bug report:
     * Test it against the most recently released version. It might have been already fixed.
@@ -56,7 +59,7 @@ Each folder builds on its own, from the root of the repository.
 | `app` | The build command of the application base, and `swift test --package-path app/CompatCheck` |
 | `engine-build` | `make -C engine-build package` |
 | `compatdb` | `cargo test --manifest-path compatdb/Cargo.toml` |
-| `compat-data` | `swift run --package-path app/CompatCheck compat-check compat-data` |
+| `compat-data` | `swift run --package-path app/CompatCheck compat-check compat-data` and `python3 -m unittest discover -s compat-data/scripts/tests` |
 | `tests` | `tests/<script> --dry-run` for each script |
 
 The workflow files are checked with `actionlint`.

@@ -3,7 +3,8 @@
 ## Workflows
 
 Each file under `.github/workflows/` is a thin caller of a reusable workflow of
-`phorus-group/workflows` at `@main`, as in every Phorus Group repository.
+`phorus-group/workflows` at `@main`, as in every Phorus Group repository. `player-reports.yml`
+has its own steps, because no reusable workflow adds game reports.
 
 | File | Trigger | What it does |
 |---|---|---|
@@ -13,6 +14,7 @@ Each file under `.github/workflows/` is a thin caller of a reusable workflow of
 | `release-reminder.yml` | Mondays at 09:00 | Posts to Slack when unreleased commits wait |
 | `vulnerability.yml` | Daily at 12:00 | Runs Trivy over the Swift and Cargo manifests |
 | `upstream-watch.yml` | Mondays at 07:00 | Opens an issue for each new upstream release |
+| `player-reports.yml` | Daily at 05:00, by hand | Adds the open game reports and the highball-db changes to `compat-data` in the pull request of branch `feat/player-reports`, then closes the issues whose reports are on `main` |
 
 `default.yml` runs a folder job when its folder changed, or when a folder it depends on changed.
 

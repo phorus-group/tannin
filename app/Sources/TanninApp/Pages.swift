@@ -136,7 +136,7 @@ struct GamePage: View {
                 if !T("game.compat.untested").isEmpty {
                     Text(T("game.compat.untested")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
                 }
-                Button(T("game.compat.report")) { model.reportProblem() }.buttonStyle(SecondaryButtonStyle())
+                Button(T("game.compat.report")) { model.reportResult(game) }.buttonStyle(SecondaryButtonStyle())
             }
             Divider().overlay(Palette.separator.color)
             SectionTitle(text: T("game.anticheat.title"))
