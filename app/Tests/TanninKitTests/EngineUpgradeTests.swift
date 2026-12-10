@@ -9,7 +9,9 @@ final class EngineUpgradeTests: XCTestCase {
         XCTAssertFalse(EngineUpgrade.isNewer("x64-r23", than: "x64-r23"))
         XCTAssertFalse(EngineUpgrade.isNewer("x64-r23", than: "arm64-wine11.18-r6"))
         XCTAssertTrue(EngineUpgrade.isNewer("x64-2026.12.10", than: "x64-2026.12.9"), "a release engine is named by its CalVer tag")
-        XCTAssertFalse(EngineUpgrade.isNewer("x64-2026.12.1", than: "x64-r23"))
+        XCTAssertTrue(EngineUpgrade.isNewer("x64-2026.12.1", than: "x64-r23"), "a release engine follows the numbered builds before the first release")
+        XCTAssertFalse(EngineUpgrade.isNewer("x64-r23", than: "x64-2026.12.1"))
+        XCTAssertFalse(EngineUpgrade.isNewer("x64-2026.12.1", than: "arm64-wine11.18-r6"))
     }
 
     func testOnlyBottlesOnAnOlderEngineOfTheSameLineThatThePersonDidNotChooseMove() {

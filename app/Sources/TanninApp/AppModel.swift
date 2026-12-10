@@ -29,6 +29,7 @@ struct CrashedGame: Equatable {
 enum EngineUpdate: Equatable {
     case available
     case installing(Double)
+    case blocked(String)
 }
 
 enum EnginePhase: Equatable {
@@ -118,7 +119,9 @@ final class AppModel {
     private var engineTask: Task<Void, Never>?
 
     var steamStep: SteamStep = .bottle
-    var steamFailedStep: SteamStep?
+    var steamFailedStep: SteamStep? {
+        didSet { setupDefaults.set(steamFailedStep?.rawValue, forKey: Self.failedStepKey) }
+    }
     var steamDownloadDamaged = false
     var steamStarted: Date?
     var steamRestarted = false
@@ -157,6 +160,8 @@ final class AppModel {
     var setupDefaults: UserDefaults = .standard
     static let setupPageKey = "setupPage"
     static let steamOfferDoneKey = "steamOfferDone"
+    static let failedStepKey = "setupFailedStep"
+    static let blockedEnginesKey = "blockedEngines"
     var logSubject: String?
     var logTitle: String?
     var logText = ""
@@ -199,11 +204,7 @@ final class AppModel {
         chooseEngine()
         reloadBottles()
         checkEngineUpdate()
-        if let page = resumePage() {
-            setupPage = page
-            showSetup = true
-            if page == .signIn { steamTask = Task { await waitForSignIn() } }
-        }
+        if let page = resumePage() { resumeSetup(at: page) }
         poll = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.tick() }
         }
@@ -328,7 +329,8 @@ final class AppModel {
     }
 
     func chooseEngine() {
-        let complete = ((try? EngineStore(paths: paths).installedEngines()) ?? []).filter(\.isComplete)
+        let blocked = Set(setupDefaults.stringArray(forKey: Self.blockedEnginesKey) ?? [])
+        let complete = ((try? EngineStore(paths: paths).installedEngines()) ?? []).filter { $0.isComplete && !blocked.contains($0.id) }
         engine = EngineStore.defaultEngine(installed: complete, bundledID: bundledManifest?.id)
     }
 
@@ -347,19 +349,38 @@ final class AppModel {
         let paths = paths
         return Task {
             do {
-                _ = try await EngineStore(paths: paths).install(manifest) { _, done, total in
+                let installed = try await EngineStore(paths: paths).install(manifest) { _, done, total in
                     Task { @MainActor in
                         if let total, total > 0 { self.engineUpdate = .installing(Double(done) / Double(total)) }
                     }
                 }
-                engineUpdate = nil
-                chooseEngine()
-                await moveBottlesToEngine()
+                await finishEngineUpdate(installed)
             } catch {
                 engineUpdate = .available
                 appendLog("error: the new engine was not installed: \(error.localizedDescription)")
             }
         }
+    }
+
+    func checkEngineUpdateAgain() {
+        guard let id = bundledManifest?.id, let installed = try? EngineStore(paths: paths).engine(id) else { return }
+        Task { await finishEngineUpdate(installed) }
+    }
+
+    func finishEngineUpdate(_ installed: InstalledEngine) async {
+        var blocked = Set(setupDefaults.stringArray(forKey: Self.blockedEnginesKey) ?? [])
+        let file = await Task.detached(priority: .userInitiated) { EngineUpgrade.blockedFile(in: installed) }.value
+        if let file {
+            blocked.insert(installed.id)
+            setupDefaults.set(Array(blocked), forKey: Self.blockedEnginesKey)
+            engineUpdate = .blocked(file.lastPathComponent)
+            return
+        }
+        blocked.remove(installed.id)
+        setupDefaults.set(Array(blocked), forKey: Self.blockedEnginesKey)
+        engineUpdate = nil
+        chooseEngine()
+        await moveBottlesToEngine()
     }
 
     func moveBottlesToEngine() async {
@@ -1001,13 +1022,28 @@ final class AppModel {
 
     func resumePage() -> SetupPage? {
         let stored = setupDefaults.string(forKey: Self.setupPageKey).flatMap(SetupPage.init(rawValue:))
-        guard engine != nil else { return stored == .checks || stored == .engine ? .checks : .welcome }
+        if stored == .engine { return .engine }
+        guard engine != nil else { return stored == .checks ? .checks : .welcome }
         switch stored {
         case .signIn where steamBottle != nil: return .signIn
-        case .steamOffer, .steamInstalling, .steamFailed, .signIn: return .steamOffer
+        case .steamInstalling, .steamFailed, .steamOffer: return stored
+        case .signIn: return .steamOffer
         default: break
         }
         return steamBottle == nil && !setupDefaults.bool(forKey: Self.steamOfferDoneKey) ? .steamOffer : nil
+    }
+
+    func resumeSetup(at page: SetupPage) {
+        setupPage = page
+        showSetup = true
+        switch page {
+        case .signIn: steamTask = Task { await waitForSignIn() }
+        case .engine:
+            if let engine { checkEngineBlocked(engine) } else { startEngineInstall() }
+        case .steamInstalling: installSteam()
+        case .steamFailed: steamFailedStep = (setupDefaults.object(forKey: Self.failedStepKey) as? Int).flatMap(SteamStep.init(rawValue:)) ?? .firstStart
+        default: break
+        }
     }
 
     func checkEngineBlocked(_ engine: InstalledEngine) {

@@ -149,11 +149,14 @@ struct LibraryPage: View {
         let count = games.count + programs.count
         Group {
             if model.steamBottle == nil && model.games.isEmpty && model.programs.isEmpty {
-                EmptyState(symbol: "square.grid.2x2", title: T("library.empty.title"), message: T("library.empty.body")) {
-                    Button(T("library.empty.addProgram")) { model.addGameOpen = true }.buttonStyle(SecondaryButtonStyle())
-                    Button(T("library.empty.installSteam")) { model.setupPage = .steamOffer; model.showSetup = true }.buttonStyle(PrimaryButtonStyle())
+                VStack(spacing: 0) {
+                    EngineUpdateBanner().padding(Space.xl)
+                    EmptyState(symbol: "square.grid.2x2", title: T("library.empty.title"), message: T("library.empty.body")) {
+                        Button(T("library.empty.addProgram")) { model.addGameOpen = true }.buttonStyle(SecondaryButtonStyle())
+                        Button(T("library.empty.installSteam")) { model.setupPage = .steamOffer; model.showSetup = true }.buttonStyle(PrimaryButtonStyle())
+                    }
+                    .tourAnchor(.library)
                 }
-                .tourAnchor(.library)
             } else if !model.libraryLoaded {
                 ScrollView {
                     VStack(alignment: .leading, spacing: Space.l) {
@@ -245,6 +248,14 @@ struct EngineUpdateBanner: View {
         case .installing(let fraction):
             Banner(.info, title: T("update.engine.installing")) {
                 ProgressBar(value: fraction).frame(width: Size.inlineProgress)
+            }
+        case .blocked(let file):
+            Banner(.warning, title: T("setup.engine.blocked.title"), message: T("setup.engine.blocked.body", file)) {
+                Button(T("setup.engine.blocked.button")) {
+                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension")!)
+                }
+                .buttonStyle(SecondaryButtonStyle())
+                Button(T("setup.engine.blocked.retry")) { model.checkEngineUpdateAgain() }.buttonStyle(SecondaryButtonStyle())
             }
         case nil:
             EmptyView()

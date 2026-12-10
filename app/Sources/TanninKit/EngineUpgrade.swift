@@ -7,6 +7,9 @@ public enum EngineUpgrade {
             let a = id.split(separator: "-"), b = other.split(separator: "-")
             return a[0] == b[0] && a[1].compare(b[1], options: .numeric) == .orderedDescending
         }
+        if id.range(of: calendar, options: .regularExpression) != nil, other.range(of: #"^([a-z0-9]+)-r\d+$"#, options: .regularExpression) != nil {
+            return id.split(separator: "-")[0] == other.split(separator: "-")[0]
+        }
         guard let line = EngineManifest.line(of: id), line == EngineManifest.line(of: other),
               let new = EngineManifest.revision(of: id), let old = EngineManifest.revision(of: other) else { return false }
         return new > old

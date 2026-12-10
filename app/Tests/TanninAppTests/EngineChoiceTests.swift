@@ -69,4 +69,26 @@ final class EngineMoveTests: XCTestCase {
         await model.moveBottlesToEngine()
         XCTAssertEqual(try Bottle.load(home.bottle.url).settings.engineID, "x64-r13")
     }
+
+    @MainActor
+    func testANewEngineMacOSBlocksIsNotUsedAndTheBannerSaysSo() async throws {
+        let home = try TestSteamHome(engineID: "x64-r13")
+        defer { home.tearDown() }
+        try home.installEngine("x64-r13")
+        let fresh = try home.installEngine("x64-r23")
+        let library = fresh.root.appending(path: "engine/lib/wine/x86_64-unix/winemetal.so")
+        try Data().write(to: library)
+        let value = Data("0081;00000000;Safari;".utf8)
+        _ = value.withUnsafeBytes { setxattr(library.path, "com.apple.quarantine", $0.baseAddress, value.count, 0, 0) }
+        let suite = "tannin-blocked-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let model = home.model()
+        model.setupDefaults = defaults
+        model.engine = try XCTUnwrap(EngineStore(paths: home.paths).installedEngines().first { $0.id == "x64-r13" })
+        await model.finishEngineUpdate(fresh)
+        XCTAssertEqual(model.engineUpdate, .blocked("winemetal.so"))
+        XCTAssertEqual(model.engine?.id, "x64-r13")
+        XCTAssertEqual(try Bottle.load(home.bottle.url).settings.engineID, "x64-r13")
+    }
 }

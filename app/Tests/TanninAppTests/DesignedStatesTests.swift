@@ -36,22 +36,49 @@ final class GameCrashedTests: XCTestCase {
 
 final class SetupResumeTests: XCTestCase {
     @MainActor
-    func testSetupContinuesAtTheSteamStepAfterAQuitDuringTheSteamInstall() throws {
+    func testSetupContinuesAtTheStepItReached() throws {
         let home = try TestSteamHome()
         defer { home.tearDown() }
-        try FileManager.default.removeItem(at: home.bottle.url)
         let suite = "tannin-setup-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let first = home.model()
         first.setupDefaults = defaults
+        func next(_ engine: Bool = true) -> AppModel {
+            let model = home.model()
+            model.setupDefaults = defaults
+            if !engine { model.engine = nil }
+            return model
+        }
         first.setupPage = .steamInstalling
-        let next = home.model()
-        next.setupDefaults = defaults
-        XCTAssertEqual(next.resumePage(), .steamOffer)
-        next.engine = nil
-        defaults.set(SetupPage.engine.rawValue, forKey: AppModel.setupPageKey)
-        XCTAssertEqual(next.resumePage(), .checks)
+        XCTAssertEqual(next().resumePage(), .steamInstalling)
+        first.steamFailedStep = .download
+        first.setupPage = .steamFailed
+        let failed = next()
+        XCTAssertEqual(failed.resumePage(), .steamFailed)
+        failed.resumeSetup(at: .steamFailed)
+        XCTAssertEqual(failed.steamFailedStep, .download)
+        first.setupPage = .engine
+        XCTAssertEqual(next(false).resumePage(), .engine)
+        XCTAssertEqual(next().resumePage(), .engine)
+        first.setupPage = .signIn
+        XCTAssertEqual(next().resumePage(), .signIn)
+    }
+
+    @MainActor
+    func testAResumedEngineStepChecksTheEngineMacOSBlocked() throws {
+        let home = try TestSteamHome()
+        defer { home.tearDown() }
+        let engine = try home.installEngine("x64-r23")
+        let library = engine.root.appending(path: "engine/lib/wine/x86_64-unix/winemetal.so")
+        try Data().write(to: library)
+        let value = Data("0081;00000000;Safari;".utf8)
+        _ = value.withUnsafeBytes { setxattr(library.path, "com.apple.quarantine", $0.baseAddress, value.count, 0, 0) }
+        let model = home.model()
+        model.engine = engine
+        model.resumeSetup(at: .engine)
+        XCTAssertEqual(model.setupPage, .engine)
+        XCTAssertEqual(model.enginePhase, .blocked("winemetal.so"))
     }
 }
 
