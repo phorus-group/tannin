@@ -184,3 +184,27 @@ final class StopCalibratingEarlyTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appending(path: "game.exe.stop").path))
     }
 }
+
+final class LogOfThisStartTests: XCTestCase {
+    @MainActor
+    func testShowLogDuringAFailedStartOpensTheLogOfThatStartAndNotTheLastOne() async throws {
+        let home = try TestSteamHome()
+        defer { home.tearDown() }
+        try home.install(appid: 620)
+        try FileManager.default.createDirectory(at: home.paths.logs, withIntermediateDirectories: true)
+        let old = home.paths.logs.appending(path: "1-Steam-steam.exe.log")
+        try "testgame earlier".write(to: old, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(-600)], ofItemAtPath: old.path)
+        let model = home.model()
+        model.reloadLibrary()
+        model.gameLogs[620] = old
+        let game = try XCTUnwrap(model.game(620))
+        let start = model.play(game, withFriends: false)
+        XCTAssertNil(model.gameLogs[620], "the last start's log is not this start's")
+        await start?.value
+        let fresh = home.paths.logs.appending(path: "2-Steam-steam.exe.log")
+        try "testgame now".write(to: fresh, atomically: true, encoding: .utf8)
+        model.openGameLog(620, title: "testgame")
+        XCTAssertEqual(model.logText, "testgame now")
+    }
+}

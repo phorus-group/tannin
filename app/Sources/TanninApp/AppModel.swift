@@ -152,6 +152,7 @@ final class AppModel {
     private var crashHandlerSeen: Set<Int> = []
     private var stoppedGames: Set<Int> = []
     var gameLogs: [Int: URL] = [:]
+    private var startTimes: [Int: Date] = [:]
     private var launchFacts: [Int: (renderer: String, engine: String)] = [:]
     private var calibrationStops: Set<Int> = []
     static let shortRun: TimeInterval = 30
@@ -1179,6 +1180,8 @@ final class AppModel {
         guard let engine = engine(for: bottle) else { return nil }
         startingGame = game.appid
         startingSince = Date()
+        gameLogs[game.appid] = nil
+        startTimes[game.appid] = Date()
         if crashedGame?.appid == game.appid { crashedGame = nil }
         if withFriends {
             friendsGames.insert(game.appid)
@@ -1333,6 +1336,11 @@ final class AppModel {
     }
 
     func openGameLog(_ appid: Int, title: String) {
+        if gameLogs[appid] == nil, let since = startTimes[appid] {
+            let logs = (try? FileManager.default.contentsOfDirectory(at: paths.logs, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+            gameLogs[appid] = logs.filter { $0.lastPathComponent.contains("-\(AppModel.steamBottleName)-") && $0.modificationDate >= since.addingTimeInterval(-1) }
+                .max { $0.modificationDate < $1.modificationDate }
+        }
         logText = gameLogs[appid].flatMap { try? String(contentsOf: $0, encoding: .utf8) }.map { String($0.suffix(300_000)) } ?? ""
         logTitle = title
         logSubject = AppModel.steamBottleName
