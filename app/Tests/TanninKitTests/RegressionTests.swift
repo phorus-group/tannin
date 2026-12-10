@@ -1839,3 +1839,13 @@ extension RegressionTests {
         XCTAssertEqual(WineRunner.steamInvocation(clientRunning: true, arguments: ["-applaunch", "730"]), .forward)
     }
 }
+
+final class VerifierVerdictTests: XCTestCase {
+    func testARunWithoutAnyCaptureIsNotCalledABlackScreen() {
+        XCTAssertEqual(Verifier.verdict(started: true, survived: true, alive: 90, runSeconds: 90, luminances: []), .noCapture)
+        XCTAssertEqual(Verifier.verdict(started: true, survived: true, alive: 90, runSeconds: 90, luminances: [0.01]), .blackScreen)
+        XCTAssertEqual(Verifier.verdict(started: true, survived: true, alive: 90, runSeconds: 90, luminances: [0.3]), .renders)
+        XCTAssertEqual(Verifier.verdict(started: true, survived: false, alive: 20, runSeconds: 90, luminances: []), .crashed)
+        XCTAssertEqual(Verifier.verdict(started: false, survived: false, alive: 0, runSeconds: 90, luminances: []), .neverStarted)
+    }
+}

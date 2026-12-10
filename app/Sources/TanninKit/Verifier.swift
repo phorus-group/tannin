@@ -5,7 +5,7 @@ import ImageIO
 /// Automated compatibility runs: launch a Steam game under a renderer, watch whether it
 /// survives and actually draws something, and record a provenance-complete verdict.
 public struct VerifyOutcome: Codable, Sendable {
-    public enum Verdict: String, Codable, Sendable { case renders, blackScreen, crashed, neverStarted }
+    public enum Verdict: String, Codable, Sendable { case renders, blackScreen, crashed, neverStarted, noCapture }
     public var appid: Int
     public var title: String
     public var renderer: Renderer
@@ -80,10 +80,13 @@ public struct Verifier {
             log?("[\(game.name)] game process up after \(waited)s; observing \(runSeconds)s…")
             while alive < runSeconds && gameAlive() {
                 try await Task.sleep(for: .seconds(10)); alive += 10
-                if alive >= 30, let lum = Self.screenLuminance() { luminances.append(lum) }
+                if alive >= 30, let lum = Self.windowLuminance(pids: SessionWatch.pids(ofPrefix: bottle.url, markers: markers)) {
+                    luminances.append(lum)
+                }
             }
         }
         let survived = gameAlive()
+        let launchLog = (try? await launch.value)?.log.path ?? ""
         // Tear down.
         try? WineRunner(paths: paths, engine: engine, bottle: bottle).kill()
         launch.cancel()
@@ -93,17 +96,14 @@ public struct Verifier {
         let overlayApplied: Bool? = renderer == .wined3d ? nil : served != "wined3d"
 
         let meanLum = luminances.isEmpty ? 0 : luminances.reduce(0, +) / Double(luminances.count)
-        let verdict: VerifyOutcome.Verdict =
-            !started ? .neverStarted :
-            (!survived && alive < runSeconds ? .crashed :
-            (meanLum < 0.02 ? .blackScreen : .renders))
+        let verdict = Self.verdict(started: started, survived: survived, alive: alive, runSeconds: runSeconds, luminances: luminances)
 
         let chip = Machine.chip()
         let macos = Machine.macOSVersion()
         let outcome = VerifyOutcome(appid: game.appid, title: game.name, renderer: renderer, verdict: verdict,
                                     secondsAlive: alive, meanLuminance: (meanLum * 1000).rounded() / 1000,
                                     date: ISO8601DateFormatter().string(from: Date()),
-                                    engine: engine.id, chip: chip, macos: macos, log: "",
+                                    engine: engine.id, chip: chip, macos: macos, log: launchLog,
                                     served: served, overlayApplied: overlayApplied)
         try append(outcome)
         let via = overlayApplied == false ? " via \(served), OVERLAY NOT APPLIED" : " via \(served)"
@@ -142,10 +142,31 @@ public struct Verifier {
     }
 
     /// Mean luminance of the main display, 0…1. Requires Screen Recording permission and an awake display.
-    public static func screenLuminance() -> Double? {
+    public static func verdict(started: Bool, survived: Bool, alive: Int, runSeconds: Int, luminances: [Double]) -> VerifyOutcome.Verdict {
+        let meanLum = luminances.isEmpty ? 0 : luminances.reduce(0, +) / Double(luminances.count)
+        if !started { return .neverStarted }
+        if !survived && alive < runSeconds { return .crashed }
+        if luminances.isEmpty { return .noCapture }
+        return meanLum < 0.02 ? .blackScreen : .renders
+    }
+
+    public static func windowLuminance(pids: [pid_t]) -> Double? {
+        let windows = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]) ?? []
+        let owned = windows.filter { ($0[kCGWindowOwnerPID as String] as? Int).map { pids.contains(pid_t($0)) } == true }
+        let largest = owned.max { area($0) < area($1) }
+        guard let id = largest?[kCGWindowNumber as String] as? Int else { return nil }
+        return screenLuminance(window: id)
+    }
+
+    static func area(_ window: [String: Any]) -> Double {
+        let bounds = window[kCGWindowBounds as String] as? [String: Double] ?? [:]
+        return (bounds["Width"] ?? 0) * (bounds["Height"] ?? 0)
+    }
+
+    public static func screenLuminance(window: Int? = nil) -> Double? {
         let tmp = FileManager.default.temporaryDirectory.appending(path: "hb-verify-\(UUID().uuidString).png")
         defer { try? FileManager.default.removeItem(at: tmp) }
-        guard (try? Shell.run("/usr/sbin/screencapture", ["-x", "-t", "png", tmp.path])) != nil,
+        guard (try? Shell.run("/usr/sbin/screencapture", ["-x", "-t", "png"] + (window.map { ["-l", String($0)] } ?? []) + [tmp.path])) != nil,
               let src = CGImageSourceCreateWithURL(tmp as CFURL, nil),
               let img = CGImageSourceCreateThumbnailAtIndex(src, 0, [
                   kCGImageSourceCreateThumbnailFromImageAlways: true,
