@@ -4,9 +4,9 @@ import XCTest
 
 final class CalibrationSteamStartTests: XCTestCase {
     override func tearDown() {
-        UserDefaults.standard.removeObject(forKey: MetalFXUpscaling.calibratingKey)
-        UserDefaults.standard.removeObject(forKey: MetalFXUpscaling.overridesKey)
-        UserDefaults.standard.removeObject(forKey: MetalFXUpscaling.gameMeasurementsKey)
+        AppDefaults.standard.removeObject(forKey: MetalFXUpscaling.calibratingKey)
+        AppDefaults.standard.removeObject(forKey: MetalFXUpscaling.overridesKey)
+        AppDefaults.standard.removeObject(forKey: MetalFXUpscaling.gameMeasurementsKey)
     }
 
     @MainActor private func calibrating(_ home: TestSteamHome, engine: InstalledEngine? = nil, measuresByApp: Bool = true) throws {
@@ -18,7 +18,7 @@ final class CalibrationSteamStartTests: XCTestCase {
         try home.install(appid: 620, name: "testgame", installdir: "testgame")
         try home.install(appid: 730, name: "testgame2", installdir: "testgame2")
         for appid in [730, 620] {
-            MetalFXUpscaling.startCalibration(PlayLink.Target.steam(appid: appid).libraryID, defaults: .standard)
+            MetalFXUpscaling.startCalibration(PlayLink.Target.steam(appid: appid).libraryID, defaults: AppDefaults.standard)
         }
     }
 
@@ -72,7 +72,7 @@ final class CalibrationSteamStartTests: XCTestCase {
         let new = try home.installEngine("x64-r28")
         try home.installWineStandIn(in: old)
         try calibrating(home, engine: new)
-        let suite = "tannin-startup-\(UUID().uuidString)"
+        let suite = "\(ProcessInfo.processInfo.environment["TANNIN_DEFAULTS"]!)-tannin-startup-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set(false, forKey: AppSettings.updateGameListKey)

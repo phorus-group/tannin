@@ -7,8 +7,8 @@ final class CalibrationSheetViewTests: XCTestCase {
     private let openKey = "calibrationMeasurementsOpen"
 
     override func tearDown() {
-        UserDefaults.standard.removeObject(forKey: openKey)
-        UserDefaults.standard.removeObject(forKey: MetalFXUpscaling.calibratingKey)
+        AppDefaults.standard.removeObject(forKey: openKey)
+        AppDefaults.standard.removeObject(forKey: MetalFXUpscaling.calibratingKey)
     }
 
     private func state(steady: Int, fps: Double) -> String {
@@ -41,7 +41,7 @@ final class CalibrationSheetViewTests: XCTestCase {
     @MainActor
     func testTheSheetShowsWhatIsMeasuredAndKeepsTheMeasurementsOpen() async throws {
         try XCTSkipUnless(RenderedView.available, "reading the sheet needs the accessibility permission")
-        UserDefaults.standard.removeObject(forKey: openKey)
+        AppDefaults.standard.removeObject(forKey: openKey)
         let home = try TestSteamHome()
         defer { home.tearDown() }
         try home.install(appid: 620)
@@ -76,20 +76,18 @@ final class CalibrationSheetViewTests: XCTestCase {
         XCTAssertEqual(disclosure.label, T("game.metalFX.data"))
         let pressed = disclosure.press()
         XCTAssertTrue(pressed)
-        try await sheet.settle()
-        texts = await sheet.texts()
+        texts = try await sheet.texts(waitingFor: T("game.metalFX.data.chart"))
         XCTAssertTrue(texts.contains(T("game.metalFX.data.chart")), "the chart shows once the measurements open:\n\(texts)")
         XCTAssertTrue(texts.contains(T("game.metalFX.data.check.with", 1, "60.0", "62.0", "3.2")), "the checks show:\n\(texts)")
         XCTAssertTrue(texts.contains("1:34"), "the newest second is in the table")
-        XCTAssertTrue(UserDefaults.standard.bool(forKey: openKey), "the open state is saved")
+        XCTAssertTrue(AppDefaults.standard.bool(forKey: openKey), "the open state is saved")
 
         let again = RenderedView(CalibrationProgressSheet(game: game).environment(model), width: 700, height: 1200)
         defer { again.close() }
-        try await again.settle()
-        let reopened = await again.texts()
+        let reopened = try await again.texts(waitingFor: T("game.metalFX.data.chart"))
         XCTAssertTrue(reopened.contains(T("game.metalFX.data.chart")), "a sheet opened again shows the measurements open")
 
-        let found = await sheet.element(T("game.metalFX.progress.measureNow"))
+        let found = try await sheet.element(T("game.metalFX.progress.measureNow"), waiting: 5)
         let measureNow = try XCTUnwrap(found)
         let measured = measureNow.press()
         XCTAssertTrue(measured)

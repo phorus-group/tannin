@@ -209,7 +209,8 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
 
     public static let needsAppleGPU: Set<Renderer> = [.dxmt]
 
-    public static let hostHasAppleGPU: Bool = MTLCreateSystemDefaultDevice()?.supportsFamily(.apple7) ?? false
+    public static let hostHasAppleGPU: Bool = ProcessInfo.processInfo.environment["TANNIN_APPLE_GPU"].map { $0 == "1" }
+        ?? (MTLCreateSystemDefaultDevice()?.supportsFamily(.apple7) ?? false)
 
     public func availability(in engine: InstalledEngine, macOSMajor: Int = Renderer.hostMacOSMajor, appleGPU: Bool = Renderer.hostHasAppleGPU) -> Availability {
         if self == .wined3d { return .available }

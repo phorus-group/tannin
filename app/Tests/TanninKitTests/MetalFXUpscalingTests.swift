@@ -7,7 +7,7 @@ final class MetalFXUpscalingTests: XCTestCase {
     private var bottle: URL!
 
     override func setUp() {
-        suite = "tannin-metalfx-\(UUID().uuidString)"
+        suite = "\(ProcessInfo.processInfo.environment["TANNIN_DEFAULTS"]!)-tannin-metalfx-\(UUID().uuidString)"
         defaults = UserDefaults(suiteName: suite)
         bottle = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: ".build/tannin-metalfx-\(UUID().uuidString)")

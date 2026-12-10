@@ -223,7 +223,7 @@ struct GamePage: View {
 
 struct MacAppSwitch: View {
     @Environment(AppModel.self) private var model
-    @AppStorage(AppSettings.macAppsShownKey) private var macApps = true
+    @AppStorage(AppSettings.macAppsShownKey, store: AppDefaults.standard) private var macApps = true
     let label: String
     let libraryID: String
 
@@ -248,8 +248,8 @@ struct UpscalingSwitch: View {
     var body: some View {
         let _ = model.upscalingRevision
         let id = PlayLink.Target.steam(appid: game.appid).libraryID
-        let calibrating = MetalFXUpscaling.isCalibrating(id, defaults: .standard)
-        let measured = MetalFXUpscaling.gameMeasurement(id, defaults: .standard)
+        let calibrating = MetalFXUpscaling.isCalibrating(id, defaults: AppDefaults.standard)
+        let measured = MetalFXUpscaling.gameMeasurement(id, defaults: AppDefaults.standard)
         VStack(alignment: .leading, spacing: Space.xs) {
             HStack(spacing: Space.s) {
                 Text(T("game.metalFX")).font(TypeStyle.body).lineLimit(1).fixedSize()
@@ -288,7 +288,7 @@ struct UpscalingSwitch: View {
         .onAppear { model.collectUpscaling(game.appid, removeStatus: model.runningGames[game.appid] == nil) }
         .sheet(isPresented: $showingDetails) {
             UpscalingDetailsSheet(title: T("metalFX.details.game.title", game.name),
-                                  sections: MetalFXUpscaling.gameDetails(id, defaults: .standard).map(UpscalingDetailsSheet.sections) ?? [])
+                                  sections: MetalFXUpscaling.gameDetails(id, defaults: AppDefaults.standard).map(UpscalingDetailsSheet.sections) ?? [])
         }
         .sheet(isPresented: $showingProgress) { CalibrationProgressSheet(game: game) }
         .alert(T("game.metalFX.calibrate.title", game.name), isPresented: $confirming) {
@@ -303,7 +303,7 @@ struct UpscalingSwitch: View {
         if calibrating { return T("game.metalFX.calibrating") }
         switch measured {
         case .upscaled:
-            guard let result = MetalFXUpscaling.gameResult(PlayLink.Target.steam(appid: game.appid).libraryID, defaults: .standard) else { return nil }
+            guard let result = MetalFXUpscaling.gameResult(PlayLink.Target.steam(appid: game.appid).libraryID, defaults: AppDefaults.standard) else { return nil }
             let key = result.turnedOn.map { $0 ? "game.metalFX.result.on" : "game.metalFX.result.off" } ?? "game.metalFX.result"
             return T(key, String(format: "%.0f", result.with), String(format: "%.0f", result.without))
         case .fullResolution:
@@ -326,7 +326,7 @@ struct CalibrationStatusView: View {
             let live = model.runningGames[appid] == nil ? nil
                 : model.steamBottle.flatMap { MetalFXUpscaling.status(appid: appid, bottle: $0.url, now: context.date) }
             let stopped = live.map { $0.phase == .stopped }
-                ?? MetalFXUpscaling.calibrationStopped(PlayLink.Target.steam(appid: appid).libraryID, defaults: .standard)
+                ?? MetalFXUpscaling.calibrationStopped(PlayLink.Target.steam(appid: appid).libraryID, defaults: AppDefaults.standard)
             let all = Self.lines(status: live, running: model.runningGames[appid] != nil, since: model.runningGames[appid], now: context.date,
                                  measured: model.gameMeasured(appid), stopped: stopped, requested: requested)
             VStack(alignment: .leading, spacing: Space.xs) {

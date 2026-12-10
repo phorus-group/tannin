@@ -44,8 +44,8 @@ final class MetalFXHelpTests: XCTestCase {
         model.reloadLibrary()
         let game = try XCTUnwrap(model.game(620))
         let id = PlayLink.Target.steam(appid: 620).libraryID
-        UserDefaults.standard.set([id: "input 1728x1117\noutput 3456x2234\non 132.4\noff 190.2\n"], forKey: MetalFXUpscaling.gameMeasurementsKey)
-        defer { UserDefaults.standard.removeObject(forKey: MetalFXUpscaling.gameMeasurementsKey) }
+        AppDefaults.standard.set([id: "input 1728x1117\noutput 3456x2234\non 132.4\noff 190.2\n"], forKey: MetalFXUpscaling.gameMeasurementsKey)
+        defer { AppDefaults.standard.removeObject(forKey: MetalFXUpscaling.gameMeasurementsKey) }
         let rendered = RenderedView(UpscalingSwitch(game: game).environment(model), width: 900, height: 700)
         defer { rendered.close() }
         try await rendered.settle()

@@ -7,7 +7,7 @@ final class GameListUpdateTests: XCTestCase {
     func testAPollTickUpdatesTheCompatibilityListWhenTheLastUpdateIsADayOld() async throws {
         let home = try TestSteamHome()
         defer { home.tearDown() }
-        let suite = "tannin-test-\(UUID().uuidString)"
+        let suite = "\(ProcessInfo.processInfo.environment["TANNIN_DEFAULTS"]!)-tannin-test-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set(Date().addingTimeInterval(-2 * 86_400), forKey: AppSettings.gameListCheckedKey)
