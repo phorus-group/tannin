@@ -35,6 +35,7 @@ struct MainView: View {
         .sheet(isPresented: $model.addGameOpen, onDismiss: { model.addGameTab = 0 }) { AddGameSheet() }
         .sheet(isPresented: $model.newBottleOpen) { NewBottleSheet() }
         .sheet(isPresented: $model.friendsSheetOpen) { FriendsSheet() }
+        .sheet(isPresented: Binding(get: { model.programChoice != nil }, set: { if !$0 { model.programChoice = nil } })) { ProgramChoiceSheet() }
         .sheet(isPresented: Binding(get: { model.logSubject != nil }, set: { if !$0 { model.logSubject = nil } })) { LogSheet() }
         .alert(model.bottleToDelete.map { T("bottle.delete.title", $0.name) } ?? "",
                isPresented: Binding(get: { model.bottleToDelete != nil }, set: { if !$0 { model.bottleToDelete = nil } })) {
@@ -78,6 +79,7 @@ struct MainView: View {
         case .steam: SteamPage()
         case .bottles: BottlesPage()
         case .bottle(let name): BottlePage(name: name)
+        case .program(let id): ProgramPage(id: id)
         }
     }
 }
@@ -115,7 +117,7 @@ struct Sidebar: View {
 
     private var sidebarSelection: Page? {
         switch model.page {
-        case .game, .storeGame: .games
+        case .game, .storeGame, .program: .games
         case .bottle: .bottles
         default: model.page
         }
@@ -143,8 +145,10 @@ struct LibraryPage: View {
 
     var body: some View {
         let games = model.listedGames.filter { !installedOnly || $0.installed != nil }
+        let programs = model.listedPrograms
+        let count = games.count + programs.count
         Group {
-            if model.steamBottle == nil && model.games.isEmpty {
+            if model.steamBottle == nil && model.games.isEmpty && model.programs.isEmpty {
                 EmptyState(symbol: "square.grid.2x2", title: T("library.empty.title"), message: T("library.empty.body")) {
                     Button(T("library.empty.addProgram")) { model.addGameOpen = true }.buttonStyle(SecondaryButtonStyle())
                     Button(T("library.empty.installSteam")) { model.setupPage = .steamOffer; model.showSetup = true }.buttonStyle(PrimaryButtonStyle())
@@ -169,7 +173,7 @@ struct LibraryPage: View {
                     }
                     .padding(Space.xl)
                 }
-            } else if !model.search.isEmpty && games.isEmpty {
+            } else if !model.search.isEmpty && count == 0 {
                 EmptyState(symbol: "magnifyingglass", title: T("library.search.none", model.search), message: T("library.search.hint")) {
                     Button(T("library.search.add")) { model.addGameOpen = true }.buttonStyle(SecondaryButtonStyle())
                 }
@@ -182,7 +186,7 @@ struct LibraryPage: View {
                                 Button(T("library.error.openSteam")) { model.openSteam() }.buttonStyle(SecondaryButtonStyle())
                             }
                         }
-                        PageTitle(text: installedOnly ? T("library.installed.title") : T("library.title"), detail: games.count == 1 ? T("library.count.one") : T("library.count", games.count))
+                        PageTitle(text: installedOnly ? T("library.installed.title") : T("library.title"), detail: count == 1 ? T("library.count.one") : T("library.count", count))
                         let hidden = model.games.filter { $0.compat == .notSupported }.count
                         if !model.showUnsupported && hidden > 0 {
                             Text(hidden == 1 ? T("library.unsupportedHidden.one") : T("library.unsupportedHidden", hidden)).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
@@ -192,6 +196,7 @@ struct LibraryPage: View {
                             ForEach(games) { game in
                                 CoverTile(game: game).background { if game.id == games.first?.id { TourAnchor(stop: .library) } }
                             }
+                            ForEach(programs) { program in ProgramTile(program: program) }
                         }
                     }
                     .padding(Space.xl)
@@ -244,5 +249,81 @@ struct EngineUpdateBanner: View {
         case nil:
             EmptyView()
         }
+    }
+}
+
+struct ProgramPage: View {
+    @Environment(AppModel.self) private var model
+    let id: String
+
+    var body: some View {
+        if let program = model.program(id) {
+            let running = model.otherGamesRunning.contains(id)
+            ScrollView {
+                VStack(alignment: .leading, spacing: Space.l) {
+                    Button { model.page = .games } label: { Label(T("game.back"), systemImage: "chevron.left") }
+                        .buttonStyle(LinkButtonStyle())
+                    HStack(alignment: .top, spacing: Space.xl) {
+                        Cover(name: program.name, hue: program.hue, appid: nil, art: nil, width: Size.heroCover.width, height: Size.heroCover.height)
+                        VStack(alignment: .leading, spacing: Space.m) {
+                            StatusBadge(compat: .untested)
+                            Text(program.name).font(TypeStyle.largeTitle).foregroundStyle(Palette.textPrimary.color).accessibilityAddTraits(.isHeader)
+                            HStack(spacing: Space.s) {
+                                if running {
+                                    Button(T("game.stop")) { model.stop(program) }.buttonStyle(PrimaryButtonStyle(large: true))
+                                        .keyboardShortcut(".", modifiers: .command)
+                                } else {
+                                    Button(T("game.play")) { model.launch(.pin(bottle: program.bottle, id: program.pinID)) }
+                                        .buttonStyle(PrimaryButtonStyle(large: true)).keyboardShortcut(.defaultAction)
+                                }
+                                Menu(T("game.more")) {
+                                    Button(T("game.menu.log")) { model.openLog(program.bottle, title: program.name) }
+                                    Button(T("game.menu.bottle")) { model.page = .bottle(program.bottle) }
+                                }
+                                .fixedSize()
+                            }
+                            if running {
+                                Text(T("game.stop.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                            }
+                        }
+                    }
+                    HStack(alignment: .top, spacing: Space.l) {
+                        Card {
+                            SectionTitle(text: T("game.compat.title"))
+                            Button(T("game.compat.report")) { model.reportResult(program) }.buttonStyle(SecondaryButtonStyle())
+                        }
+                        Card {
+                            SectionTitle(text: T("game.details.title"))
+                            InfoRow(label: T("game.details.bottle"), value: program.bottle)
+                        }
+                        .frame(width: Size.sideColumn)
+                    }
+                }
+                .padding(Space.xl)
+            }
+        } else {
+            EmptyState(symbol: "questionmark", title: T("library.title"), message: "") { EmptyView() }
+        }
+    }
+}
+
+struct ProgramTile: View {
+    @Environment(AppModel.self) private var model
+    let program: LibraryProgram
+
+    var body: some View {
+        let line = model.otherGamesRunning.contains(program.id) ? T("cover.running") : T("cover.installed")
+        Button { model.page = .program(program.id) } label: {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Cover(name: program.name, hue: program.hue, appid: nil, art: nil)
+                Text(program.name).font(TypeStyle.headline).foregroundStyle(Palette.textPrimary.color).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                StatusBadge(compat: .untested)
+                Text(line).font(TypeStyle.caption).foregroundStyle(Palette.textSecondary.color)
+            }
+            .frame(width: Size.coverWidth, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(T("ax.cover", program.name, Compat.untested.label, line))
     }
 }

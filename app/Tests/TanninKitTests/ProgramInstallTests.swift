@@ -1,0 +1,45 @@
+import XCTest
+@testable import TanninKit
+
+final class ProgramInstallTests: XCTestCase {
+    func testAnInstallerIsToldFromAProgramByItsName() {
+        XCTAssertTrue(ProgramInstall.isInstaller(URL(fileURLWithPath: "/testdir/setup_testgame_1.0.exe")))
+        XCTAssertTrue(ProgramInstall.isInstaller(URL(fileURLWithPath: "/testdir/testgame.msi")))
+        XCTAssertTrue(ProgramInstall.isInstaller(URL(fileURLWithPath: "/testdir/TestGameInstaller.exe")))
+        XCTAssertFalse(ProgramInstall.isInstaller(URL(fileURLWithPath: "/testdir/testgame.exe")))
+    }
+
+    func testTheProgramsAnInstallerAddedLeaveOutUninstallersAndTheWindowsFolder() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "program-install-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let driveC = root.appending(path: "drive_c")
+        func make(_ path: String) throws {
+            let url = driveC.appending(path: path)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data().write(to: url)
+        }
+        try make("windows/system32/notepad.exe")
+        let before = ProgramInstall.programs(in: driveC)
+        try make("Games/TestGame/TestGame.exe")
+        try make("Games/TestGame/unins000.exe")
+        try make("windows/system32/newtool.exe")
+        XCTAssertEqual(ProgramInstall.added(before: before, after: ProgramInstall.programs(in: driveC)), ["Games/TestGame/TestGame.exe"])
+    }
+
+    func testAProgramIsPinnedInItsBottle() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "program-pin-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let paths = TanninPaths(home: root)
+        let bottle = Bottle(url: paths.bottle("testbottle"), settings: BottleSettings(name: "testbottle", engineID: "testengine"))
+        try FileManager.default.createDirectory(at: bottle.driveC.appending(path: "Games/TestGame"), withIntermediateDirectories: true)
+        let exe = bottle.driveC.appending(path: "Games/TestGame/TestGame.exe")
+        try Data().write(to: exe)
+        try bottle.save()
+        try ProgramInstall.pin(exe, in: bottle, paths: paths)
+        let pins = try Bottle.load(bottle.url).settings.pins
+        XCTAssertEqual(pins.map(\.name), ["TestGame"])
+        XCTAssertEqual(pins.first?.path, "Games/TestGame/TestGame.exe")
+        try ProgramInstall.pin(exe, in: try Bottle.load(bottle.url), paths: paths)
+        XCTAssertEqual(try Bottle.load(bottle.url).settings.pins.count, 1)
+    }
+}

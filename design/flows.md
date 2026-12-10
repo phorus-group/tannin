@@ -118,8 +118,12 @@ installs as usual, or in the browser when Steam is not installed. A Not supporte
 `game.notSupported.none`, with the reason, and no Open Store Page.
 
 A Windows program. In `addGame.list` the player switches to From a File, `addGame.program`,
-chooses or drops an `.exe` or `.msi`, picks a bottle or New Bottle, and clicks Add. Tannin runs it
-in the bottle, and an installed program appears in the library with status Untested.
+chooses or drops an `.exe` or `.msi`, picks a bottle or New Bottle, and clicks Add. A program
+goes into the library at once. An installer, a `.msi` or a file with "setup" or "install" in its
+name, runs first, and the program it added goes into the library when it ends. When it added
+more than one, `addGame.program.pick` asks which. A program in the library has status Untested
+and its own page with Play. Opening an `.exe`, `.msi` or `.bat` from Finder with Tannin opens
+`addGame.program` with that file.
 
 From an empty library. `library.empty` offers Install Steam, which runs the Steam flow from step
 2, and Add Game.

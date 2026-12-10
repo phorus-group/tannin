@@ -441,6 +441,9 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `addGame.program.newBottle` | New Bottle |
 | `addGame.program.add` | Add |
 | `addGame.cancel` | Cancel |
+| `addGame.program.pick.title` | Which program did the installer add? |
+| `addGame.program.pick.add` | Add to Library |
+| `addGame.program.pick.skip` | Skip |
 
 ## Play with friends sheet
 

@@ -23,8 +23,8 @@ Main window
     Stores    Steam
     Manage    Bottles
   Toolbar     Add Game, Search games
-  Pages       Games, Installed, Game page, Steam, Bottles, Bottle page
-  Sheets      Add game, How joining works, Log, New bottle
+  Pages       Games, Installed, Game page, Program page, Steam, Bottles, Bottle page
+  Sheets      Add game, Which program, How joining works, Log, New bottle
   Alert       Delete bottle
 Update window
 Settings window   General, Engine, Updates, Advanced
@@ -209,12 +209,22 @@ the game's file in `compat-data`, or `game.compat.lastTest` with the date alone 
 no chip. A game without a test date in its file shows no line. The graphics line reads the layer and the Direct3D version from the
 per-game file.
 
+### Program page
+
+`program.page`. A program added from a file has a tile after the games in Games and Installed,
+with its name drawn on a gradient, the badge Untested and the install line. Its page has the back
+link to Games, the cover, the badge, the name, Play or Stop with `game.stop.hint`, and More with
+Show Log and Open Bottle. Under it a Compatibility card with Report a Result, and Details with the
+bottle. Play runs the program in its bottle with its own settings, as `tannin run <bottle>
+<program>` does.
+
 ### Add game sheet
 
 | State | Shows |
 |---|---|
 | `addGame.list` | Segmented control All Games and From a File, a search field, `addGame.search.hint`, and a list of rows with a small cover, name, status badge, the anti-cheat line `addGame.row.anticheat.*`, `addGame.row.owned` or Open Store Page, and a chevron. Not supported rows have no Open Store Page. A click or Return on a row opens `addGame.game`, or `game.notSupported.*` for a Not supported game |
-| `addGame.program` | `addGame.program.body`, a dashed drop area with Choose File and `addGame.program.drop`, and the bottle menu with New Bottle first. Add stays disabled until a file is chosen |
+| `addGame.program` | `addGame.program.body`, a dashed drop area with Choose File and `addGame.program.drop`, and the bottle menu with New Bottle first. Add stays disabled until a file is chosen. A double click on an `.exe`, `.msi` or `.bat` in Finder opens this tab with the file chosen |
+| `addGame.program.pick` | After an installer added more than one program, a sheet with `addGame.program.pick.title`, the new programs as radio buttons, and Skip and Add to Library |
 
 Escape closes the sheet.
 

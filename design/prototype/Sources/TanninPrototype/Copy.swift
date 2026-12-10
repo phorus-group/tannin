@@ -313,6 +313,9 @@ let copyCatalog: [CopyEntry] = [
     e("addGame.program.newBottle", "Add game sheet", "New Bottle"),
     e("addGame.program.add", "Add game sheet", "Add"),
     e("addGame.cancel", "Add game sheet", "Cancel"),
+    e("addGame.program.pick.title", "Add game sheet", "Which program did the installer add?"),
+    e("addGame.program.pick.add", "Add game sheet", "Add to Library"),
+    e("addGame.program.pick.skip", "Add game sheet", "Skip"),
 
     e("friends.title", "Play with friends sheet", "Play with friends"),
     e("friends.s1", "Play with friends sheet", "Click Open Friends List on the game page. Right-click a friend and choose Join Game, or accept their invite."),

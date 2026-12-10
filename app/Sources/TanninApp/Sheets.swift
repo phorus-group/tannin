@@ -33,6 +33,14 @@ struct AddGameSheet: View {
         .padding(Space.xl)
         .frame(width: Size.sheetWidthWide, height: 560)
         .background(Palette.surfaceRaised.color)
+        .onAppear(perform: takePendingFile)
+        .onChange(of: model.pendingProgramFile) { _, _ in takePendingFile() }
+    }
+
+    private func takePendingFile() {
+        guard let pending = model.pendingProgramFile else { return }
+        file = pending
+        model.pendingProgramFile = nil
     }
 
     private var list: some View {
@@ -139,7 +147,7 @@ struct AddGameSheet: View {
                 adding = false
                 guard problem == nil else { return }
             }
-            if let bottle = model.bottles.first(where: { $0.name == name }) { model.run(file, in: bottle) }
+            if let bottle = model.bottles.first(where: { $0.name == name }) { model.addProgram(file, to: bottle) }
             dismiss()
         }
     }
@@ -257,5 +265,39 @@ struct LogSheet: View {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "\(model.logSubject ?? "tannin").log"
         if panel.runModal() == .OK, let url = panel.url { try? model.logText.write(to: url, atomically: true, encoding: .utf8) }
+    }
+}
+
+struct ProgramChoiceSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var chosen = ""
+
+    var body: some View {
+        let choice = model.programChoice
+        VStack(alignment: .leading, spacing: Space.l) {
+            Text(T("addGame.program.pick.title")).font(TypeStyle.title).accessibilityAddTraits(.isHeader)
+            Picker("", selection: $chosen) {
+                ForEach(choice?.files ?? [], id: \.self) { Text($0).tag($0) }
+            }
+            .pickerStyle(.radioGroup).labelsHidden()
+            HStack {
+                Spacer()
+                Button(T("addGame.program.pick.skip")) { model.programChoice = nil; dismiss() }
+                    .buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
+                Button(T("addGame.program.pick.add")) {
+                    if let choice, let bottle = model.bottles.first(where: { $0.name == choice.bottle }) {
+                        model.pinProgram(bottle.driveC.appending(path: chosen), in: bottle)
+                    }
+                    model.programChoice = nil
+                    dismiss()
+                }
+                .buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.defaultAction).disabled(chosen.isEmpty)
+            }
+        }
+        .padding(Space.xl)
+        .frame(width: Size.sheetWidth)
+        .background(Palette.surfaceRaised.color)
+        .onAppear { chosen = choice?.files.first ?? "" }
     }
 }

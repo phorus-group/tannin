@@ -7,6 +7,7 @@ import TanninKit
 enum Page: Hashable {
     case games, installed, steam, bottles
     case game(Int)
+    case program(String)
     case storeGame(Int)
     case bottle(String)
 }
@@ -64,6 +65,19 @@ enum SteamStep: Int, CaseIterable {
     }
 }
 
+struct LibraryProgram: Identifiable, Hashable {
+    let id: String
+    let name: String
+    let bottle: String
+    let pinID: UUID
+    var hue: Double { Double(abs(id.hashValue) % 997) / 997 }
+}
+
+struct ProgramChoice: Equatable {
+    let bottle: String
+    let files: [String]
+}
+
 struct LibraryGame: Identifiable, Hashable {
     let appid: Int
     let name: String
@@ -114,6 +128,9 @@ final class AppModel {
     private var steamTask: Task<Void, Never>?
 
     var bottles: [Bottle] = []
+    var programs: [LibraryProgram] = []
+    var pendingProgramFile: URL?
+    var programChoice: ProgramChoice?
     var steamRunning = false
     var steamSignedIn = false
     var macSteamOpen = false
@@ -375,6 +392,12 @@ final class AppModel {
 
     func reloadBottles() {
         bottles = ((try? BottleStore(paths: paths).list()) ?? []).sorted { $0.name < $1.name }
+        programs = bottles.flatMap { bottle in
+            bottle.settings.pins.filter {
+                !LibraryIndex.isLauncherPin($0) && FileManager.default.fileExists(atPath: $0.executableURL(driveC: bottle.driveC).path)
+            }.map { LibraryProgram(id: PlayLink.Target.pin(bottle: bottle.name, id: $0.id).libraryID, name: $0.name, bottle: bottle.name, pinID: $0.id) }
+        }
+        .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
     func runner(for bottle: Bottle) -> WineRunner? {
@@ -817,6 +840,7 @@ final class AppModel {
     }
 
     func showMainWindow() {
+        guard NSApp != nil else { openMainWindow?(); return }
         NSApp.setActivationPolicy(.regular)
         if let openMainWindow {
             openMainWindow()
@@ -824,6 +848,111 @@ final class AppModel {
             NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("main") == true }?.makeKeyAndOrderFront(nil)
         }
         NSApp.activate()
+    }
+
+    func openFiles(_ urls: [URL]) {
+        guard let file = urls.first(where: { $0.isFileURL && ["exe", "msi", "bat"].contains($0.pathExtension.lowercased()) }) else { return }
+        pendingProgramFile = file
+        addGameTab = 1
+        addGameOpen = true
+        showMainWindow()
+    }
+
+    func program(_ id: String) -> LibraryProgram? { programs.first { $0.id == id } }
+
+    var listedPrograms: [LibraryProgram] {
+        programs.filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) }
+    }
+
+    @discardableResult
+    func addProgram(_ file: URL, to bottle: Bottle) -> Task<Void, Never>? {
+        guard ProgramInstall.isInstaller(file) else {
+            pinProgram(file, in: bottle)
+            return run(file, in: bottle)
+        }
+        let driveC = bottle.driveC
+        return Task {
+            let before = await Task.detached(priority: .utility) { ProgramInstall.programs(in: driveC) }.value
+            await run(file, in: bottle)?.value
+            let after = await Task.detached(priority: .utility) { ProgramInstall.programs(in: driveC) }.value
+            finishInstall(ProgramInstall.added(before: before, after: after), in: bottle)
+        }
+    }
+
+    func finishInstall(_ added: [String], in bottle: Bottle) {
+        if added.count == 1 {
+            pinProgram(bottle.driveC.appending(path: added[0]), in: bottle)
+        } else if added.count > 1 {
+            programChoice = ProgramChoice(bottle: bottle.name, files: added)
+        }
+    }
+
+    func pinProgram(_ file: URL, in bottle: Bottle) {
+        do { try ProgramInstall.pin(file, in: bottle, paths: paths) } catch { report(error, title: T("bottle.save.failed")) }
+        reloadBottles()
+    }
+
+    func pin(of program: LibraryProgram) -> (Bottle, Pin)? {
+        guard let bottle = bottles.first(where: { $0.name == program.bottle }),
+              let pin = bottle.settings.pins.first(where: { $0.id == program.pinID }) else { return nil }
+        return (bottle, pin)
+    }
+
+    @discardableResult
+    func launch(_ target: PlayLink.Target) -> Task<Void, Never>? {
+        let id = target.libraryID
+        switch target {
+        case .steam:
+            return nil
+        case .pin:
+            guard let program = program(id), let (bottle, pin) = pin(of: program) else { return nil }
+            return start(id: id, name: program.name, tracked: true) { [paths] in
+                guard let engine = await self.engine(for: bottle) else { throw TanninError.missing("engine \(bottle.settings.engineID)") }
+                _ = try await LibraryLaunch.pin(pin, runner: WineRunner(paths: paths, engine: engine, bottle: bottle))
+            }
+        case let .launcher(launcherID):
+            let bottles = bottles
+            return start(id: id, name: launcherID, tracked: false) { [paths] in
+                let recipe = try? AppModel.recipe(launcherID, paths: paths)
+                guard let (bottle, pin) = LibraryLaunch.launcherPin(launcherID, bottles: bottles, recipe: recipe),
+                      let engine = await self.engine(for: bottle) else { throw TanninError.missing("\(launcherID) in a bottle") }
+                _ = try await LibraryLaunch.pin(pin, runner: WineRunner(paths: paths, engine: engine, bottle: bottle))
+            }
+        case .epic, .gog, .battlenet:
+            return start(id: id, name: id, tracked: true) { [paths] in
+                guard let item = LibraryIndex.current(paths: paths, epic: { if case .epic = target { return true }; return false }())
+                        .first(where: { $0.id == id }), item.installed,
+                      let bottle = try? BottleStore(paths: paths).get(item.bottleName ?? ""),
+                      let engine = await self.engine(for: bottle) else { throw TanninError.missing("\(id) installed in a bottle") }
+                switch target {
+                case let .epic(name): _ = try await LibraryLaunch.epic(name, bottle: bottle, engine: engine, paths: paths)
+                case let .gog(gogID): _ = try await LibraryLaunch.gog(gogID, bottle: bottle, engine: engine, paths: paths)
+                case let .battlenet(product): _ = try await LibraryLaunch.battleNet(product, bottle: bottle, engine: engine, paths: paths)
+                default: break
+                }
+            }
+        }
+    }
+
+    private func start(id: String, name: String, tracked: Bool, _ body: @escaping @Sendable () async throws -> Void) -> Task<Void, Never> {
+        if tracked { otherGamesRunning.insert(id) }
+        return Task.detached {
+            do {
+                try await body()
+            } catch {
+                await MainActor.run { self.report(error, title: T("bottle.run.failed", name)) }
+            }
+            if tracked { await MainActor.run { _ = self.otherGamesRunning.remove(id) } }
+        }
+    }
+
+    func stop(_ program: LibraryProgram) {
+        guard let (bottle, pin) = pin(of: program) else { return }
+        let exe = pin.executableURL(driveC: bottle.driveC).lastPathComponent
+        let pids = ProcessTable.processes(ofPrefix: bottle.url).filter { pid in
+            ProcessTable.commandLineAndEnvironment(of: pid)?.arguments.joined(separator: " ").localizedCaseInsensitiveContains(exe) == true
+        }
+        _ = ProcessTable.terminate(pids)
     }
 
     func handle(_ url: URL) {
@@ -835,6 +964,13 @@ final class AppModel {
             showMainWindow()
         case .openSteam:
             openSteam()
+        case .launch(let target):
+            launch(target)
+        case .showProgram(let id):
+            page = .program(id)
+            showMainWindow()
+        case .showWindow:
+            showMainWindow()
         case nil:
             appendLog("note: Tannin cannot open \(url.absoluteString)")
         }
@@ -1075,6 +1211,14 @@ final class AppModel {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "source build"
     }
 
+    func reportResult(_ program: LibraryProgram) {
+        guard let bottle = bottles.first(where: { $0.name == program.bottle }) else { return }
+        let url = PlayReport.url(title: program.name, appid: nil, renderer: bottle.settings.renderer.rawValue,
+                                 chip: Machine.chip(), macos: Machine.macOSVersion(), engine: bottle.settings.engineID,
+                                 minutes: nil, version: Self.appVersion, settings: PlayReport.settingsSummary(bottle.settings))
+        openInBrowser(url)
+    }
+
     func reportResult(_ game: LibraryGame) {
         let settings = steamBottle?.settings
         let url = PlayReport.url(title: game.name, appid: game.appid, renderer: game.renderer ?? settings?.renderer.rawValue,
@@ -1087,6 +1231,7 @@ final class AppModel {
 
 enum LinkAction: Equatable {
     case play(Int), showGame(Int), openSteam
+    case launch(PlayLink.Target), showProgram(String), showWindow
 }
 
 extension AppModel {
@@ -1110,8 +1255,11 @@ extension AppModel {
             return trusted && menuBarInstalled.contains(game) ? .play(appid) : .showGame(appid)
         case .launcher(let id) where id == "steam":
             return .openSteam
-        default:
-            return nil
+        case .pin:
+            guard program(request.target.libraryID) != nil else { return nil }
+            return request.token == PlayLink.token(in: paths) ? .launch(request.target) : .showProgram(request.target.libraryID)
+        case .epic, .gog, .battlenet, .launcher:
+            return request.token == PlayLink.token(in: paths) ? .launch(request.target) : .showWindow
         }
     }
 

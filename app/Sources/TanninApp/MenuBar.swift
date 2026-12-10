@@ -30,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls where url.scheme == PlayLink.scheme { model.handle(url) }
+        model.openFiles(urls.filter(\.isFileURL))
         WindowPolicy.update()
     }
 }

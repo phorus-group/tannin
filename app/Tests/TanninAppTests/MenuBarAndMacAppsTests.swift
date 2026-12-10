@@ -53,7 +53,8 @@ final class MenuBarAndMacAppsTests: XCTestCase {
         XCTAssertEqual(model.linkAction(PlayLink.url(for: .steam(appid: 4), token: token)), .showGame(4))
         XCTAssertEqual(model.linkAction(PlayLink.url(for: .launcher(id: "steam"), token: token)), .openSteam)
         XCTAssertNil(model.linkAction(PlayLink.url(for: .steam(appid: 99), token: token)))
-        XCTAssertNil(model.linkAction(PlayLink.url(for: .gog(id: "1"), token: token)))
+        XCTAssertEqual(model.linkAction(PlayLink.url(for: .gog(id: "1"), token: token)), .launch(.gog(id: "1")))
+        XCTAssertEqual(model.linkAction(PlayLink.url(for: .gog(id: "1"), token: "other")), .showWindow)
     }
 
     @MainActor
