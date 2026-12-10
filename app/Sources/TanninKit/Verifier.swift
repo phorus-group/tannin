@@ -86,10 +86,9 @@ public struct Verifier {
             }
         }
         let survived = gameAlive()
-        let launchLog = (try? await launch.value)?.log.path ?? ""
         // Tear down.
         try? WineRunner(paths: paths, engine: engine, bottle: bottle).kill()
-        launch.cancel()
+        let launchLog = (try? await launch.value)?.log.path ?? ""
         let served = Self.servedImplementation(logsDirectory: bottle.driveC.appending(path: "tannin/logs"), since: runStart)
         // Every renderer but wined3d routes Direct3D 9 through the d9vk overlay, so "dxvk" under a
         // dxmt run is still an overlay; only Wine's own implementation means the ask was ignored.
