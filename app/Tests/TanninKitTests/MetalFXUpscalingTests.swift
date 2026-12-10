@@ -288,4 +288,19 @@ final class MetalFXUpscalingTests: XCTestCase {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try text.write(to: folder.appending(path: "\(program).\(ext)"), atomically: true, encoding: .utf8)
     }
+
+    func testStopCalibratingAsksDXMTToStopAndKeepsNoLateResult() throws {
+        let id = "steam:10"
+        MetalFXUpscaling.startCalibration(id, defaults: defaults)
+        let folder = MetalFXUpscaling.folder(bottle: bottle, appid: 10)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try "phase measure\npaused 0\n".write(to: folder.appending(path: "game.exe.state"), atomically: true, encoding: .utf8)
+        MetalFXUpscaling.stopCalibrating(id, appid: 10, bottle: bottle, defaults: defaults)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appending(path: "game.exe.stop").path))
+        XCTAssertFalse(MetalFXUpscaling.isCalibrating(id, defaults: defaults))
+        try write("input 1728x1117\noutput 3456x2234\non 60.0\noff 58.8\nruns 2\n", appid: 10, program: "game.exe")
+        XCTAssertNil(MetalFXUpscaling.collect(appid: 10, libraryID: id, bottle: bottle, defaults: defaults))
+        XCTAssertNil(MetalFXUpscaling.gameMeasurement(id, defaults: defaults))
+    }
+
 }

@@ -123,6 +123,7 @@ public enum MetalFXUpscaling {
                 return (text.split(whereSeparator: \.isNewline).joined(separator: "\n") + "\n", measurement)
             }
         for file in files where removeStatus || file.pathExtension == "txt" { try? FileManager.default.removeItem(at: file) }
+        guard isCalibrating(libraryID, defaults: defaults) else { return nil }
         guard let found = readings.first(where: { choice(for: $0.measurement) != nil }) ?? readings.first else {
             if stopped, !calibrationStopped(libraryID, defaults: defaults) {
                 defaults.set((defaults.stringArray(forKey: stoppedKey) ?? []) + [libraryID], forKey: stoppedKey)
@@ -243,6 +244,13 @@ public enum MetalFXUpscaling {
         defaults.set(measured, forKey: gameMeasurementsKey)
         defaults.set(Array(Set(calibrating(defaults)).union([libraryID])).sorted(), forKey: calibratingKey)
         clearStopped(libraryID, defaults: defaults)
+    }
+
+    public static func stopCalibrating(_ libraryID: String, appid: Int, bottle: URL, defaults: UserDefaults) {
+        for file in statusFiles(in: folder(bottle: bottle, appid: appid)) {
+            FileManager.default.createFile(atPath: file.deletingPathExtension().appendingPathExtension("stop").path, contents: Data())
+        }
+        stopCalibration(libraryID, defaults: defaults)
     }
 
     public static func stopCalibration(_ libraryID: String, defaults: UserDefaults) {

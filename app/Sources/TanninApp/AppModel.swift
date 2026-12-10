@@ -1040,7 +1040,12 @@ extension AppModel {
     }
 
     func stopCalibratingUpscaling(_ appid: Int, defaults: UserDefaults = .standard) {
-        MetalFXUpscaling.stopCalibration(PlayLink.Target.steam(appid: appid).libraryID, defaults: defaults)
+        guard let bottle = steamBottle else {
+            MetalFXUpscaling.stopCalibration(PlayLink.Target.steam(appid: appid).libraryID, defaults: defaults)
+            upscalingRevision += 1
+            return
+        }
+        MetalFXUpscaling.stopCalibrating(PlayLink.Target.steam(appid: appid).libraryID, appid: appid, bottle: bottle.url, defaults: defaults)
         upscalingRevision += 1
     }
 
