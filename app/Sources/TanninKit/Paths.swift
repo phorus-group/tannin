@@ -103,7 +103,7 @@ public struct TanninPaths: Sendable {
             let bad = part.hasSuffix(".") || part.hasSuffix(" ")
                 || part.unicodeScalars.contains { "<>:\"|?*".unicodeScalars.contains($0) || $0.value < 0x20 }
             if bad {
-                return "Wine can't use Tannin's folder because the folder \"\(part)\" in its path has a name Windows can't use (it ends with a period or a space, or holds one of <>:\"|?*). In Tannin's settings, under Environments, use Change… to keep Tannin's data in a folder outside it, such as one in /Users/Shared."
+                return "Wine can't use Tannin's folder because the folder \"\(part)\" in its path has a name Windows can't use (it ends with a period or a space, or uses one of <>:\"|?*). Move Tannin's data to a folder outside it with the command tannin config home /Users/Shared/Tannin."
             }
         }
         return nil

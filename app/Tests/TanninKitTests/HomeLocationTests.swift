@@ -50,6 +50,8 @@ final class HomeLocationTests: XCTestCase {
         XCTAssertNil(TanninPaths.windowsPathProblem(URL(fileURLWithPath: "/Users/a/Library/Application Support/Tannin")))
         XCTAssertNil(TanninPaths.windowsPathProblem(URL(fileURLWithPath: "/Users/a.b/.hidden/Tannin")), "a period inside or in front is fine")
         XCTAssertNotNil(TanninPaths.windowsPathProblem(URL(fileURLWithPath: "/Users/a./Library/Application Support/Tannin")))
+        XCTAssertTrue(TanninPaths.windowsPathProblem(URL(fileURLWithPath: "/Users/a./Library/Application Support/Tannin"))?
+            .contains("tannin config home /Users/Shared/Tannin") == true, "the fix is one the person can run")
         XCTAssertNotNil(TanninPaths.windowsPathProblem(URL(fileURLWithPath: "/Volumes/Games /Tannin")), "a trailing space is dropped too")
         XCTAssertNotNil(TanninPaths.windowsPathProblem(URL(fileURLWithPath: "/tmp/Hi?ball")))
         let dotted = tmp.appending(path: "x.", directoryHint: .isDirectory)
