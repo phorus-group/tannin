@@ -43,3 +43,25 @@ final class ProgramInstallTests: XCTestCase {
         XCTAssertEqual(try Bottle.load(bottle.url).settings.pins.count, 1)
     }
 }
+
+final class InstallerHandoverTests: XCTestCase {
+    func testTheScanWaitsForAProcessTheInstallerLeftRunning() async throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: ".build/installer-handover-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let driveC = root.appending(path: "drive_c")
+        try FileManager.default.createDirectory(at: driveC, withIntermediateDirectories: true)
+        let before = Set(ProcessTable.processes(ofPrefix: root))
+        let child = Process()
+        child.executableURL = URL(fileURLWithPath: "/bin/sh")
+        child.arguments = ["-c", "sleep 1; true", "C:\\users\\testuser\\Temp\\setup-child.exe"]
+        child.environment = ["WINEPREFIX": root.path]
+        child.currentDirectoryURL = driveC
+        try child.run()
+        try await Task.sleep(for: .milliseconds(100))
+        let started = Date()
+        await ProgramInstall.waitForInstaller(prefix: root, before: before, poll: .milliseconds(100))
+        XCTAssertGreaterThan(Date().timeIntervalSince(started), 0.7)
+        child.waitUntilExit()
+    }
+}

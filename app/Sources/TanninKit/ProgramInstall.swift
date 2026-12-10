@@ -45,4 +45,14 @@ public enum ProgramInstall {
         try store.update(current)
         return pin
     }
+
+    public static func waitForInstaller(prefix: URL, before: Set<pid_t>, poll: Duration = .seconds(2), limit: TimeInterval = 4 * 3600) async {
+        let end = Date().addingTimeInterval(limit)
+        while Date() < end {
+            let left = Set(ProcessTable.processes(ofPrefix: prefix)).subtracting(before)
+                .filter { !ProcessTable.isPlumbing($0, prefix: prefix) }
+            if left.isEmpty { return }
+            try? await Task.sleep(for: poll)
+        }
+    }
 }

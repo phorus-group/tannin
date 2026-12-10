@@ -963,7 +963,10 @@ final class AppModel {
         let driveC = bottle.driveC
         return Task {
             let before = await Task.detached(priority: .utility) { ProgramInstall.programs(in: driveC) }.value
+            let prefix = bottle.url
+            let running = Set(ProcessTable.processes(ofPrefix: prefix))
             guard await run(file, in: bottle)?.value == 0 else { return }
+            await ProgramInstall.waitForInstaller(prefix: prefix, before: running)
             let after = await Task.detached(priority: .utility) { ProgramInstall.programs(in: driveC) }.value
             finishInstall(ProgramInstall.added(before: before, after: after), in: bottle)
         }
