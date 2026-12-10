@@ -54,7 +54,10 @@ struct SettingsView: View {
                 Section {
                     Toggle(isOn: Binding(get: { upscalingOn }, set: { model.setUpscalingDefault($0) })) {
                         VStack(alignment: .leading, spacing: Space.xs) {
-                            Text(T("settings.general.metalFX"))
+                            HStack(spacing: Space.xs) {
+                                Text(T("settings.general.metalFX"))
+                                MetalFXHelpIcons()
+                            }
                             if !T("settings.general.metalFX.hint").isEmpty {
                                 Text(T("settings.general.metalFX.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
                             }

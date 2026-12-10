@@ -254,6 +254,7 @@ struct UpscalingSwitch: View {
         VStack(alignment: .leading, spacing: Space.xs) {
             HStack(spacing: Space.s) {
                 Text(T("game.metalFX")).font(TypeStyle.body).lineLimit(1).fixedSize()
+                MetalFXHelpIcons()
                 Spacer(minLength: Space.l)
                 Toggle(T("game.metalFX"), isOn: Binding(get: { model.upscalingOn(game.appid) }, set: { model.setUpscaling(game.appid, on: $0) }))
                     .toggleStyle(.switch).labelsHidden()

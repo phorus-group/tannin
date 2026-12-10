@@ -361,3 +361,16 @@ struct PlayTriangle: Shape {
         return p
     }
 }
+
+struct MetalFXHelpIcons: View {
+    static var texts: [String] { [T("metalFX.info"), T("metalFX.warning")] }
+
+    var body: some View {
+        HStack(spacing: Space.xs) {
+            InfoTip(text: T("metalFX.info"))
+            Image(systemName: "exclamationmark.triangle").font(TypeStyle.callout).foregroundStyle(Palette.statusIssues.color)
+                .help(T("metalFX.warning"))
+                .accessibilityLabel(T("metalFX.warning"))
+        }
+    }
+}

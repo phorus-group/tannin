@@ -215,6 +215,8 @@ let copyCatalog: [CopyEntry] = [
     e("game.details.graphics.value", "Game page", "%@ for Direct3D %@"),
     e("game.macApp", "Game page", "Keep in Applications"),
     e("game.metalFX", "Game page", "Upscale with MetalFX"),
+    e("metalFX.info", "Game page", "The game renders at a lower resolution for a higher frame rate, and MetalFX scales the picture up to keep it sharp. It adds no frames beyond what the lower resolution gives."),
+    e("metalFX.warning", "Game page", "If the picture shows glitches, turn MetalFX off for that game."),
     e("game.metalFX.result", "Game page", "%@ fps with MetalFX, %@ fps without."),
     e("game.metalFX.result.on", "Game page", "%@ fps with MetalFX, %@ fps without. Tannin turned MetalFX on."),
     e("game.metalFX.result.off", "Game page", "%@ fps with MetalFX, %@ fps without. Tannin turned MetalFX off."),

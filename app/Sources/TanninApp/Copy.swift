@@ -180,6 +180,8 @@ let copyCatalog: [String: String] = [
     "game.details.graphics.value": "%@ for Direct3D %@",
     "game.macApp": "Keep in Applications",
     "game.metalFX": "Upscale with MetalFX",
+    "metalFX.info": "The game renders at a lower resolution for a higher frame rate, and MetalFX scales the picture up to keep it sharp. It adds no frames beyond what the lower resolution gives.",
+    "metalFX.warning": "If the picture shows glitches, turn MetalFX off for that game.",
     "game.metalFX.result": "%@ fps with MetalFX, %@ fps without.",
     "game.metalFX.result.on": "%@ fps with MetalFX, %@ fps without. Tannin turned MetalFX on.",
     "game.metalFX.result.off": "%@ fps with MetalFX, %@ fps without. Tannin turned MetalFX off.",
