@@ -96,6 +96,39 @@ final class TestSteamHome {
         return process
     }
 
+    func installWineStandIn(in engine: InstalledEngine, measuresByApp: Bool = true) throws {
+        let bin = engine.engineDir.appending(path: "bin")
+        try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
+        let steam = steamRoot.appending(path: "steam.exe")
+        try? FileManager.default.removeItem(at: steam)
+        try FileManager.default.copyItem(at: URL(fileURLWithPath: "/bin/sleep"), to: steam)
+        try Shell.run("/usr/bin/codesign", ["--force", "--sign", "-", steam.path])
+        let script = """
+        #!/bin/sh
+        case "$1" in
+        *[Ss]team.exe) [ "$2" = -shutdown ] || TANNIN_TEST_ENGINE=\(engine.id) exec "$1" 60 ;;
+        esac
+        exit 0
+        """
+        for name in ["wine", "wineserver"] {
+            try script.write(to: bin.appending(path: name), atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: bin.appending(path: name).path)
+        }
+        let dll = engine.engineDir.appending(path: "lib/wine/dxgi/dxmt/x86_64-windows/d3d11.dll")
+        try FileManager.default.createDirectory(at: dll.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let strings = [MetalFXUpscaling.keepVariable] + (measuresByApp ? [MetalFXUpscaling.appsVariable] : [])
+        try Data(strings.joined(separator: "\0").utf8).write(to: dll)
+    }
+
+    func runningSteamEnvironment(within seconds: Double = 20) async throws -> [String: String]? {
+        let deadline = Date().addingTimeInterval(seconds)
+        while Date() < deadline {
+            if let env = WineRunner(paths: paths, engine: engine, bottle: bottle).runningSteamEnvironment() { return env }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        return nil
+    }
+
     func stop(_ process: Process) {
         if process.isRunning { process.terminate() }
         process.waitUntilExit()
@@ -103,6 +136,7 @@ final class TestSteamHome {
 
     func tearDown() {
         for process in processes { stop(process) }
+        _ = ProcessTable.terminate(ProcessTable.processes(ofPrefix: bottle.url))
         try? FileManager.default.removeItem(at: root)
     }
 }

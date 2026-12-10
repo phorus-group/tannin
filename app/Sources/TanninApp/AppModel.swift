@@ -638,9 +638,10 @@ final class AppModel {
             failSteamSetup(at: .firstStart)
             return
         }
+        let environment = calibrationEnvironment(for: bottle)
         Task.detached {
             do {
-                let result = try await runner.startResumingKnownSteamCrash(pin: pin) { line in
+                let result = try await runner.startResumingKnownSteamCrash(pin: pin, extraEnvironment: environment) { line in
                     Task { @MainActor in self.appendLog(line) }
                 }
                 if result.resumed { await MainActor.run { self.steamRestarted = true } }
@@ -1500,13 +1501,13 @@ extension AppModel {
         let env = MetalFXUpscaling.environment(libraryID: PlayLink.Target.steam(appid: game.appid).libraryID, appid: game.appid,
                                                defaults: defaults, supported: upscalingSupported, withFriends: withFriends,
                                                logicalMode: WineRunner.appliedScale(bottle.settings).retinaMode == "y")
-        if env[MetalFXUpscaling.measureVariable] != nil {
-            MetalFXUpscaling.clearStopped(PlayLink.Target.steam(appid: game.appid).libraryID, defaults: defaults)
-            upscalingRevision += 1
-            try? FileManager.default.createDirectory(at: MetalFXUpscaling.folder(bottle: bottle.url, appid: game.appid),
-                                                     withIntermediateDirectories: true)
-        }
-        return env
+        guard env[MetalFXUpscaling.measureVariable] != nil else { return env }
+        MetalFXUpscaling.clearStopped(PlayLink.Target.steam(appid: game.appid).libraryID, defaults: defaults)
+        upscalingRevision += 1
+        try? FileManager.default.createDirectory(at: MetalFXUpscaling.folder(bottle: bottle.url, appid: game.appid),
+                                                 withIntermediateDirectories: true)
+        let everyGame = calibrationEnvironment(for: bottle, defaults: defaults)
+        return MetalFXUpscaling.measures(appid: game.appid, environment: everyGame) ? env.merging(everyGame) { $1 } : env
     }
 
     func collectUpscaling(_ appid: Int, defaults: UserDefaults = .standard, removeStatus: Bool = true) {
@@ -1527,17 +1528,18 @@ extension AppModel {
     }
 
     func calibrationEnvironment(for bottle: Bottle, defaults: UserDefaults = .standard) -> [String: String] {
-        guard bottle.name == Self.steamBottleName else { return [:] }
-        let ids = (defaults.stringArray(forKey: MetalFXUpscaling.calibratingKey) ?? []).sorted()
-        for id in ids {
-            guard id.hasPrefix("steam:"), let appid = Int(id.dropFirst("steam:".count)), upscalingApplies(appid) else { continue }
-            let env = MetalFXUpscaling.environment(libraryID: id, appid: appid, defaults: defaults, supported: upscalingSupported,
-                                                   withFriends: false, logicalMode: WineRunner.appliedScale(bottle.settings).retinaMode == "y")
-            guard env[MetalFXUpscaling.measureVariable] != nil else { continue }
-            try? FileManager.default.createDirectory(at: MetalFXUpscaling.folder(bottle: bottle.url, appid: appid), withIntermediateDirectories: true)
-            return env
+        guard bottle.name == Self.steamBottleName, let engine = engine(for: bottle) else { return [:] }
+        let appids = (defaults.stringArray(forKey: MetalFXUpscaling.calibratingKey) ?? []).compactMap { id -> Int? in
+            guard id.hasPrefix("steam:"), let appid = Int(id.dropFirst("steam:".count)), upscalingApplies(appid) else { return nil }
+            return appid
         }
-        return [:]
+        let env = MetalFXUpscaling.calibrationEnvironment(appids: appids, defaults: defaults, supported: upscalingSupported,
+                                                          logicalMode: WineRunner.appliedScale(bottle.settings).retinaMode == "y",
+                                                          measuresByApp: MetalFXUpscaling.engineMeasuresByApp(engineDir: engine.engineDir))
+        for appid in appids where MetalFXUpscaling.measures(appid: appid, environment: env) {
+            try? FileManager.default.createDirectory(at: MetalFXUpscaling.folder(bottle: bottle.url, appid: appid), withIntermediateDirectories: true)
+        }
+        return env
     }
 
     func gameMeasured(_ appid: Int) -> Bool? {
@@ -1551,8 +1553,7 @@ extension AppModel {
             let environments = ProcessTable.processes(ofPrefix: bottle.url).compactMap { ProcessTable.commandLineAndEnvironment(of: $0) }
                 .filter { $0.arguments.joined(separator: " ").contains(folder) }
             guard !environments.isEmpty else { continue }
-            let expected = "C:\\tannin\\metalfx\\\(appid)"
-            found[appid] = environments.contains { $0.environment[MetalFXUpscaling.measureVariable] == expected }
+            found[appid] = environments.contains { MetalFXUpscaling.measures(appid: appid, environment: $0.environment) }
         }
         measuredGames = found
     }
@@ -1561,14 +1562,16 @@ extension AppModel {
     func restartSteamForCalibration() -> Task<Void, Never>? {
         guard let bottle = steamBottle, steamRunning, startingGame == nil, !movingBottles.contains(bottle.name),
               let runner = runner(for: bottle), !runner.steamGameIsRunning() else { return nil }
-        guard let wanted = calibrationEnvironment(for: bottle)[MetalFXUpscaling.measureVariable],
-              let live = runner.runningSteamEnvironment(), live[MetalFXUpscaling.measureVariable] != wanted,
-              !calibrationRestarts.contains(wanted) else { return nil }
-        calibrationRestarts.insert(wanted)
+        let wanted = calibrationEnvironment(for: bottle)
+        guard !wanted.isEmpty, let live = runner.runningSteamEnvironment(), wanted.contains(where: { live[$0.key] != $0.value }) else { return nil }
+        let key = wanted.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: "\n")
+        guard !calibrationRestarts.contains(key) else { return nil }
+        calibrationRestarts.insert(key)
         appendLog("note: restarting Steam so the game being calibrated is measured")
         return Task {
             try? await Task.detached { try await runner.stopSteam() }.value
             await refreshProcesses()
+            if steamRunning { calibrationRestarts.remove(key) }
             guard startingGame == nil, !steamRunning else { return }
             await startSteamWindow(bottle)?.value
         }

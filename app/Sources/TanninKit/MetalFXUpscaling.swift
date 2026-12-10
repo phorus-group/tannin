@@ -15,6 +15,8 @@ public enum MetalFXUpscaling {
     public static let logicalModeVariable = "WINE_LOGICAL_MODE"
     public static let variable = "DXMT_METALFX_SPATIAL_SWAPCHAIN"
     public static let measureVariable = "DXMT_METALFX_MEASURE"
+    public static let appsVariable = "DXMT_METALFX_MEASURE_APPS"
+    public static let measureRoot = "C:\\tannin\\metalfx"
     static let steamPrograms: Set<String> = ["steam.exe", "steamwebhelper.exe", "steamservice.exe"]
 
     public struct MacMeasurement: Equatable, Sendable {
@@ -88,6 +90,29 @@ public enum MetalFXUpscaling {
         return env
     }
 
+    public static func calibrationEnvironment(appids: [Int], defaults: UserDefaults, supported: Bool, logicalMode: Bool,
+                                              measuresByApp: Bool) -> [String: String] {
+        let ids = appids.sorted().filter { isCalibrating(PlayLink.Target.steam(appid: $0).libraryID, defaults: defaults) }
+        guard supported, let first = ids.first else { return [:] }
+        guard measuresByApp else {
+            return environment(libraryID: PlayLink.Target.steam(appid: first).libraryID, appid: first, defaults: defaults,
+                               supported: supported, withFriends: false, logicalMode: logicalMode)
+        }
+        var env = [variable: "auto", measureVariable: measureRoot, appsVariable: ids.map(String.init).joined(separator: ","),
+                   keepVariable: String(keepRatio)]
+        if logicalMode {
+            env[logicalModeVariable] = "1"
+            env["WINE_COMPATDB"] = ids.map { "exe=steam:\($0);dpi_aware=false" }.joined(separator: "\n")
+        }
+        return env
+    }
+
+    public static func measures(appid: Int, environment: [String: String]) -> Bool {
+        guard let folder = environment[measureVariable] else { return false }
+        if folder == measureRoot + "\\\(appid)" { return true }
+        return folder == measureRoot && (environment[appsVariable] ?? "").split(separator: ",").contains { $0 == String(appid) }
+    }
+
     public static func applies(entry: GameDBEntry?, settings: BottleSettings, osMajor: Int = Renderer.hostMacOSMajor) -> Bool {
         let wanted = settings.rendererExplicit ? nil : entry?.effectiveRenderer(osMajor: osMajor)
         return (wanted ?? settings.renderer) == .dxmt
@@ -102,6 +127,18 @@ public enum MetalFXUpscaling {
         if let known = supportCache.withLock({ $0[key] }) { return known }
         let found = (try? Data(contentsOf: dll, options: .mappedIfSafe))?.range(of: Data(keepVariable.utf8)) != nil
         supportCache.withLock { $0[key] = found }
+        return found
+    }
+
+    private static let appsCache = OSAllocatedUnfairLock(initialState: [String: Bool]())
+
+    public static func engineMeasuresByApp(engineDir: URL) -> Bool {
+        let dll = engineDir.appending(path: "lib/wine/dxgi/dxmt/x86_64-windows/d3d11.dll")
+        let modified = (try? dll.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?.timeIntervalSince1970 ?? 0
+        let key = "\(dll.path)@\(modified)"
+        if let known = appsCache.withLock({ $0[key] }) { return known }
+        let found = (try? Data(contentsOf: dll, options: .mappedIfSafe))?.range(of: Data(appsVariable.utf8)) != nil
+        appsCache.withLock { $0[key] = found }
         return found
     }
 

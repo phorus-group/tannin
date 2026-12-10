@@ -248,11 +248,16 @@ screen, the sizes and the frame rates of each counted run, which DXMT writes fro
 
 A game follows its own switch when the player set it, then its calibration, then the general switch.
 Calibrate asks first, then adds the game to `metalFXCalibrating` and starts it as Play does. While
-the game is in that list, Play also sets `DXMT_METALFX_MEASURE=C:\tannin\metalfx\<app id>` and
-`DXMT_METALFX_MEASURE_KEEP=0.97`. DXMT waits at least 60 seconds and for 20 seconds in a row of
-steady frame rate with at least half the render passes per frame of the busiest play so far, the
-fourth busiest second of any 10 in a row, which leaves out a loading screen of up to 3 seconds.
-Engines before r27 take the busiest single second. DXMT then counts frames for 5 seconds with
+the game is in that list, Play also sets `DXMT_METALFX_MEASURE=C:\tannin\metalfx`,
+`DXMT_METALFX_MEASURE_APPS` to the app ids of every calibrating game, and
+`DXMT_METALFX_MEASURE_KEEP=0.97`. From engine r28 DXMT measures a game whose `SteamAppId` is in that
+list, in the folder named after its app id. Older engines get
+`DXMT_METALFX_MEASURE=C:\tannin\metalfx\<app id>` of one game. DXMT waits at least 60 seconds and
+for 20 seconds in a row with a frame rate within 10% of the second before and at least half the
+render passes per frame of the play level. The play level is the fourth busiest second of the last
+10, taken once 10 seconds are seen, so a loading screen of up to 3 seconds is left out. Engines
+before r27 take the busiest single second. From engine r28 a second in the background or a frame
+longer than 2 seconds starts the 20 seconds again. DXMT then counts frames for 5 seconds with
 MetalFX, twice without and once more with, keeping the drawable at the same size. A run counts when
 both halves of each pair are within 10% and the render passes within 25%. When two runs agree it
 turns MetalFX off at once if the rate with it is below 97% of the rate without, and writes the rates
@@ -283,8 +288,9 @@ they measured, and under Show Measurements a chart of every second, the checks o
 and the table of every second. While a calibrating game runs and no state file comes within 15
 seconds, or its process runs without `DXMT_METALFX_MEASURE`, the page shows
 `game.metalFX.status.notMeasured`. Every Steam the app starts in the Steam bottle while a game is
-calibrating gets the measurement variables, and the app restarts Steam once when it runs without
-them and no game runs. Measure Now in the sheet creates `<program>.start` next to the newest state
+calibrating gets the measurement variables of every calibrating game, at app start, from the Steam
+window, through a Steam link, from Repair and from Play. When Steam runs without them and no game
+runs, the app restarts it, and tries again at the next poll when Steam did not stop. Measure Now in the sheet creates `<program>.start` next to the newest state
 file through `MetalFXUpscaling.measureNow`, and DXMT starts a comparison at its next second. DXMT
 measures only while a window of the game's process is in front, so seconds in the background restart
 the current part of a comparison and count toward no wait. While a calibrating game runs, the 3
