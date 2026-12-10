@@ -99,19 +99,19 @@ From the Steam library.
 
 Calibrating MetalFX for a game. The player clicks Calibrate next to Upscale with MetalFX in the
 Details card and confirms with Play and Calibrate. The game starts as with Play, and the card shows
-`game.metalFX.calibrating` with Show Progress and Stop Calibrating, and under it the time since the
-game started, the current step with its counters, the measurements kept and discarded and a progress
-bar, updated each second. Show Progress opens a sheet with a checklist of every measurement and its
-steps, each done with what it measured, running with its live values, or pending, and Show
-Measurements with the chart, the checks and every second DXMT measured. Every
-Steam that Tannin starts while a game is calibrating carries the measurement variables, and Tannin
-restarts an idle Steam that runs without them, so a game started from Steam's own window is measured
-too. A game that runs without them shows `game.metalFX.status.notMeasured`. The player plays
-normally. Switching to another app pauses the calibration, and it goes on when the game is in front
-again. When the wait for steady play does not end, Measure Now in the sheet starts measuring. Once two comparisons agree, the result applies in the
-running game, and the card shows the two frame rates a few seconds later. After six comparisons that
-did not count the card shows `game.metalFX.status.stopped`. A session without a result calibrates
-again at the next Play.
+`game.metalFX.calibrating` with Show Progress and Stop Calibrating, and under it a progress bar of
+the whole calibration, the time since the game started, and the current measurement, step and frame
+rate, updated each second. Show Progress opens a sheet with the same lines, a checklist of every
+measurement and its steps, each done with what it measured, running with its live values, or
+pending, and Show Measurements, closed at first, with the chart, the checks and every second DXMT
+measured. Every Steam that Tannin starts while a game is calibrating carries the measurement
+variables, and Tannin restarts an idle Steam that runs without them, so a game started from Steam's
+own window is measured too. A game that runs without them shows `game.metalFX.status.notMeasured`.
+The player plays normally. Switching to another app pauses the calibration, and it goes on when the
+game is in front again. When the wait for steady play does not end, Measure Now in the sheet starts
+measuring. Once two comparisons agree, the result applies in the running game, and the card shows
+the two frame rates a few seconds later. After six comparisons that did not count the card shows
+`game.metalFX.status.stopped`. A session without a result calibrates again at the next Play.
 [Upscaling with MetalFX](screens.md#upscaling-with-metalfx)
 
 Games the player does not have yet. The player clicks Add Game in the toolbar. `addGame.list`
