@@ -18,74 +18,31 @@ official register.
 - https://tmsearch.uspto.gov/search/search-information
 - https://euipo.europa.eu/eSearch/
 
-### Create the repository
+### Repository and its settings
 
-Tannin is kept in the organisation `phorus-group`. From this Mac, with `gh` signed in as an owner
-of the organisation:
+`phorus-group/tannin` is public, with the environment `production`. It has the repository settings,
+labels and organisation ruleset of the other `phorus-group` repositories, the labels `report` and
+`daily-failure`, and the repository ruleset "Enforced Check" that requires the status "Enforce all
+checks" on `main`, as `kt-platform` has.
 
-```bash
-cd "$PROJECTS"/tannin
-gh repo create phorus-group/tannin --public --source=. --remote=origin --push
-gh api -X PUT repos/phorus-group/tannin/environments/production
-```
-
-### Slack channels, variables and secrets
-
-Create three Slack channels for Tannin, for failures, releases and vulnerabilities, invite the
-Phorus Group bot, and set their ids:
+Tannin posts to the Slack channels of the other Phorus Group projects, set as the repository
+variables `SLACK_FAILURE_CHANNEL`, `SLACK_RELEASES_CHANNEL` and `SLACK_VULNERABILITIES_CHANNEL`.
+`SLACK_BOT_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `CI_ASSISTANT_PRIVATE_KEY`, `CODECOV_TOKEN`,
+`CI_ASSISTANT_ADMIN_USERS` and `CI_ASSISTANT_BANNED_USERS` are organisation values of
+`phorus-group` that every repository sees. For channels of Tannin's own, create them, invite the
+Phorus Group bot and set the ids:
 
 ```bash
 gh variable set SLACK_FAILURE_CHANNEL --repo phorus-group/tannin --body "<failures channel id>"
 gh variable set SLACK_RELEASES_CHANNEL --repo phorus-group/tannin --body "<releases channel id>"
 gh variable set SLACK_VULNERABILITIES_CHANNEL --repo phorus-group/tannin --body "<vulnerabilities channel id>"
-gh variable set CI_ASSISTANT_ADMIN_USERS --org phorus-group --visibility all --body "<github logins>"
-gh variable set CI_ASSISTANT_BANNED_USERS --org phorus-group --visibility all --body ""
-gh secret set SLACK_BOT_TOKEN --org phorus-group --visibility all
-gh secret set CLAUDE_CODE_OAUTH_TOKEN --org phorus-group --visibility all
-gh secret set CI_ASSISTANT_PRIVATE_KEY --org phorus-group --visibility all < <path to the App's .pem>
 ```
-
-`gh secret set` without `--body` asks for the value, so the value is not written to the shell
-history.
 
 ### Installed applications
 
-- Install the CI assistant GitHub App, id `3210197`, on `phorus-group`.
-- Install Renovate on `tannin`.
-- Connect Codecov to `tannin`, then `gh secret set CODECOV_TOKEN --repo phorus-group/tannin`.
-
-### Organisation settings
-
-In the organisation's Actions settings, set "Require approval for all external contributors".
-
-### Branch protection and the first green check
-
-The required status has to exist once before it can be required, so a pull request runs first:
-
-```bash
-cd "$PROJECTS"/tannin
-git switch -c feat/first-check
-git commit --allow-empty -m "Run the default workflow once"
-git push -u origin feat/first-check
-gh pr create --repo phorus-group/tannin --title "Run the default workflow once" --body ""
-gh pr checks --watch
-```
-
-When "Enforce all checks" is green, close the pull request without merging and protect `main`:
-
-```bash
-gh pr close feat/first-check --delete-branch
-gh api -X PUT repos/phorus-group/tannin/branches/main/protection --input - <<'EOF'
-{
-  "required_status_checks": { "strict": false, "checks": [{ "context": "Enforce all checks" }] },
-  "enforce_admins": false,
-  "required_pull_request_reviews": null,
-  "restrictions": null
-}
-EOF
-```
-
-This green run is the check of milestone 1.
+In the organisation settings under GitHub Apps, check that the CI assistant App, id `3210197`,
+Renovate and Codecov have access to `tannin`, `wine`, `dxmt`, `mesa` and `homebrew-tap`, and add
+the repositories where they are missing.
 
 ### Lists of games and computers
 
@@ -116,47 +73,23 @@ The game list runs of each product wait for the game list of milestone 1.
 
 ### Repository wine
 
-Create the public repository `phorus-group/wine` on GitHub, empty, then push every branch from this
-Mac:
+`phorus-group/wine` has the branches `main`, `upstream`, `codeweavers/26.3.0` and `arm64`.
 
-```bash
-cd "$PROJECTS"/tannin-forks/wine
-git remote add origin git@github.com:phorus-group/wine.git
-git push origin main upstream codeweavers/26.3.0
-gh repo edit phorus-group/wine --default-branch main
-```
+### Workflows and actions of Phorus Group
 
-Set the Slack and CI assistant variables and secrets of milestone 1 on `wine` as well, or as
-organisation values.
-
-### Workflows of Phorus Group
-
-Push the branch with `mac.c.make.yml` and `mac.engine.make.yml` and open its pull request:
-
-```bash
-cd "$PROJECTS"/tannin-forks/phorus-workflows
-git push -u origin tannin-mac-workflows
-gh pr create --repo phorus-group/workflows --base main --head tannin-mac-workflows --title "Add macOS workflows for C builds and the Wine engine" --body ""
-```
-
-The callers use `@main`. The tannin and wine workflows run only after this pull request is merged.
-
-### Action repositories
-
-```bash
-for name in make-build-action mac-sign-action; do
-  cd "$PROJECTS"/tannin-forks/$name
-  gh repo create phorus-group/$name --public --source=. --remote=origin --push
-done
-```
+The macOS workflows are on `main` of `phorus-group/workflows`, and the actions they call are
+repositories of `phorus-group`: `make-build-action`, `meson-build-action`, `swift-build-action`,
+`swift-test-action`, `cargo-test-action`, `mac-sign-action`, `sparkle-appcast-action` and
+`homebrew-cask-bump-action`.
 
 ### Signing certificate
 
 The certificate "Tannin Code Signing" was made on 2026-12-09 and its SHA-1,
 `E4A3BD8BEB15FB0AF94C9D413C88A1198D1B0B01`, is in the "Installing" section of `README.md`. The `.p12`
 is base64 in the login keychain, service `tannin-github-actions`, account `MAC_SIGNING_CERTIFICATE`,
-and its password under account `MAC_SIGNING_PASSWORD`. These commands pipe the values from the
-keychain into GitHub, without a file or the shell history in between:
+and its password under account `MAC_SIGNING_PASSWORD`. Both are secrets of the environment
+`production` of `tannin`. These commands set them again from the keychain, without a file or the
+shell history in between:
 
 ```bash
 security find-generic-password -s tannin-github-actions -a MAC_SIGNING_CERTIFICATE -w \
@@ -182,28 +115,10 @@ by the steps of `tests/products.md` and sign in with a test account.
 
 ## Milestone 4
 
-### Workflows and action repositories
-
-The branch `tannin-mac-workflows` of `tannin-forks/phorus-workflows` now also has
-`mac.lib.cargo.yml`, `mac.data.swift.yml`, `mac.app.swift.yml`, `mac.tap.brew.yml` and
-`vulnerability.fs.yml`. The push and pull request of milestone 3 carry them.
-
-```bash
-for name in cargo-test-action swift-build-action swift-test-action sparkle-appcast-action homebrew-cask-bump-action; do
-  cd "$PROJECTS"/tannin-forks/$name
-  gh repo create phorus-group/$name --public --source=. --remote=origin --push
-done
-```
-
 ### Repository homebrew-tap
 
-```bash
-cd "$PROJECTS"/tannin-forks/homebrew-tap
-gh repo create phorus-group/homebrew-tap --public --source=. --remote=origin --push
-gh api -X PATCH repos/phorus-group/homebrew-tap -f allow_auto_merge=true
-```
-
-Protect `main` with the required status "Enforce all checks" in the same way as `tannin`. The
+`phorus-group/homebrew-tap` allows auto-merge and has the same ruleset "Enforced Check" as
+`tannin`, with its status "tap / Enforce all checks". The
 install test of the tap fails until the first release, because the cask has zeros as version and
 SHA-256 until then.
 
@@ -219,7 +134,8 @@ gh secret set HOMEBREW_TAP_TOKEN --repo phorus-group/tannin --env production
 The key pair was made on 2026-12-09 with Sparkle's `generate_keys --account tannin`. Sparkle's
 `sign_update --account tannin` reads the private key from the login keychain. For GitHub the private
 key is also under service `tannin-github-actions`, account `SPARKLE_PRIVATE_KEY`, and the public key
-under account `SPARKLE_PUBLIC_KEY`:
+under account `SPARKLE_PUBLIC_KEY`. The private key is a secret of the environment `production` of
+`tannin` and the public key a repository variable. These commands set them again:
 
 ```bash
 security find-generic-password -s tannin-github-actions -a SPARKLE_PRIVATE_KEY -w \
@@ -247,12 +163,6 @@ owner on Windows. Write down each step that needed help.
 
 ## Milestone 5
 
-### Workflows
-
-The branch `tannin-mac-workflows` of `tannin-forks/phorus-workflows` also has `mac.e2e.wine.yml`,
-`upstream-watch.yml` and the `runs-on` input of `ci-assistant.yml`. The push and pull request of
-milestone 3 carry them.
-
 ### Daily run on a test Mac
 
 On the test Mac, with a test account of
@@ -261,7 +171,6 @@ On the test Mac, with a test account of
 ```bash
 git clone https://github.com/phorus-group/tannin.git ~/tannin-daily
 gh auth login --with-token < <fine-grained token file>
-gh label create daily-failure --repo phorus-group/tannin
 cp ~/tannin-daily/tests/app.tannin.daily.plist ~/Library/LaunchAgents/
 launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/app.tannin.daily.plist
 ```
@@ -304,34 +213,12 @@ brew audit --cask --strict "$PROJECTS"/tannin-forks/homebrew-tap/Casks/tannin.rb
 
 ### Repositories dxmt and mesa
 
-`phorus-group/dxmt` and `phorus-group/mesa` are Phorus Group's own forks, and nothing from them is sent
-upstream. Their commits have no AI attribution trailer. Code changes in the forks are allowed,
-because the ban in DXMT's `AGENTS.md` is on code for contributions to upstream DXMT. A change sent
-to DXMT or Mesa upstream follows that project's own `AGENTS.md`.
-
-```bash
-for name in dxmt mesa; do
-  cd "$PROJECTS"/tannin-forks/$name
-  gh repo create phorus-group/$name --public --source=. --remote=origin
-  git push origin main upstream
-  gh repo edit phorus-group/$name --default-branch main
-done
-cd "$PROJECTS"/tannin-forks/dxmt
-git push origin mullion
-```
-
-The `main` of the `wine` fork has one more commit since milestone 3, the compatdb hooks copied from
-Mach9. The push of milestone 3 carries it.
-
-### Meson action and workflow
-
-```bash
-cd "$PROJECTS"/tannin-forks/meson-build-action
-gh repo create phorus-group/meson-build-action --public --source=. --remote=origin --push
-```
-
-The branch `tannin-mac-workflows` of `tannin-forks/phorus-workflows` also has `mac.c.meson.yml`,
-which the `dxmt` and `mesa` forks call. The push and pull request of milestone 3 carry it.
+`phorus-group/dxmt` and `phorus-group/mesa` are Phorus Group's own forks, with the branches `main`
+and `upstream`, and `mullion` for `dxmt`. Nothing from them is sent upstream. Phorus Group's commits in
+them have no AI attribution trailer. Code changes in the forks are allowed, because the ban in DXMT's
+`AGENTS.md` is on code for contributions to upstream DXMT. A change sent to DXMT or Mesa upstream
+follows that project's own `AGENTS.md`. DXMT's own `ci.yml` workflow is disabled in the fork,
+because it uses an action outside the organisation's allowed actions.
 
 ### D3DMetal comparison
 
@@ -347,13 +234,6 @@ store account. Install a 64-bit game of the list with a test account, start it i
 engine, and check that `ps -o flags= -p <pid>` of its Wine process does not have `0x20000`
 set. The Windows Steam installer, `SteamSetup.exe`, is 32-bit and uses the x86_64 engine through
 Rosetta.
-
-### Repository wine, arm64 branch
-
-```bash
-cd "$PROJECTS"/tannin-forks/wine
-git push origin arm64
-```
 
 ### Decision on the arm64 entitlement
 
