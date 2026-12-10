@@ -46,7 +46,7 @@ export PATH="$bison_dir:$PATH"
 if [ "$ARCH" = arm64 ]; then
   options+=("--with-mingw=$(llvm_mingw)/bin/clang")
   export CPPFLAGS="-DWINE_HIGH_USER_SHARED_DATA $CPPFLAGS"
-  export CROSSCFLAGS="-O2 -DWINE_HIGH_USER_SHARED_DATA"
+  export CROSSCFLAGS="-O2 -DWINE_HIGH_USER_SHARED_DATA -ffile-prefix-map=$HOME=/home"
 fi
 
 mkdir -p "$obj"
