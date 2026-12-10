@@ -38,6 +38,7 @@ public typealias DownloadProgress = @Sendable (String, Int64, Int64?) -> Void
 /// Installed layout: `engines/<id>/{engine, frameworks, renderers/<name>/..., manifest.json}`
 public struct EngineStore: Sendable {
     public let paths: TanninPaths
+    public static var nativeARM64Available: Bool { ProcessInfo.processInfo.environment["TANNIN_NATIVE_ARM64"] == "1" }
 
     public init(paths: TanninPaths = TanninPaths()) { self.paths = paths }
 
@@ -309,6 +310,9 @@ public struct EngineStore: Sendable {
         progress: DownloadProgress? = nil
     ) async throws -> InstalledEngine {
         try paths.ensure()
+        if manifest.isNativeARM64, !Self.nativeARM64Available {
+            throw TanninError.failed("The native arm64 engine is not available yet: its first Windows setup stops at once, and no bottle can be made with it.")
+        }
         // An engine measured only on a newer macOS is neither offered nor installed on an older one (highball#85).
         // The engine picker and the updates filtered on it, but Play's engine ask could still install one: the arm64
         // line on macOS 26.4, where it cannot start (2026-10-19).

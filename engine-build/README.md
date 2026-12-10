@@ -93,7 +93,12 @@ and i386 parts, and with `WINE_HIGH_USER_SHARED_DATA`, which lets it run without
 cross-architecture entitlement. The loader is signed ad hoc with `config/arm64-entitlements.plist`.
 FEX runs the x86 code: its `libarm64ecfex.dll` is installed as `xtajit64.dll` for 64-bit programs
 and its `libwow64fex.dll` as `xtajit.dll` for 32-bit ones. The app refuses an arm64 engine without
-both files. compatdb is installed as `lib/wine/aarch64-unix/compatdb.so`. `LLVM_MINGW_PATH` points
+both files. compatdb is installed as `lib/wine/aarch64-unix/compatdb.so`.
+
+The app and the `tannin` tool refuse to install a native arm64 engine. The first Windows setup in
+a new bottle on the engine built from these pins stops at once with exit 29, with and without the
+i386 part, and no bottle can be made with it. `TANNIN_NATIVE_ARM64=1` lets `tannin engine install`
+take one for work on the build. `LLVM_MINGW_PATH` points
 at an unpacked llvm-mingw in place of the pinned download.
 
 `WINE_SOURCE` and `DXMT_SOURCE` point the build at local clones of the forks, which must have the

@@ -291,3 +291,17 @@ final class DownloadFileNameTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: bottleDir.path))
     }
 }
+
+final class NativeARM64UnavailableTests: XCTestCase {
+    func testTheNativeArm64EngineIsNotInstalledUntilItCanMakeABottle() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "arm64-off-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let manifest = EngineManifest(id: "arm64-r24", displayName: "testengine", arch: "arm64", minMacOS: "14.0", components: [:])
+        do {
+            _ = try await EngineStore(paths: TanninPaths(home: root)).install(manifest)
+            XCTFail("installed")
+        } catch {
+            XCTAssertTrue("\(error)".contains("not available yet"), "\(error)")
+        }
+    }
+}
