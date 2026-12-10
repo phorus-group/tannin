@@ -619,8 +619,9 @@ struct Report: AsyncParsableCommand {
 
     func run() async throws {
         let b = try BottleStore().get(bottle)
-        let url = PlayReport.url(title: title, appid: nil, renderer: b.settings.renderer.rawValue, chip: Machine.chip(),
-                                 macos: Machine.macOSVersion(), engine: b.settings.engineID, minutes: nil,
+        let session = SessionWatch.last(title: title, bottle: b.name, in: TanninPaths().logs)
+        let url = PlayReport.url(title: title, appid: session?.appid, renderer: session?.renderer ?? b.settings.renderer.rawValue, chip: Machine.chip(),
+                                 macos: Machine.macOSVersion(), engine: session?.engine ?? b.settings.engineID, minutes: session.map { max(1, $0.seconds / 60) },
                                  settings: PlayReport.settingsSummary(b.settings), notes: notes)
         if printOnly { print(url.absoluteString) } else {
             try Shell.run("/usr/bin/open", [url.absoluteString])

@@ -49,9 +49,11 @@ public struct SessionRecord: Codable, Sendable, Equatable {
     /// "ended" when the game went away on its own, "stopped" when Tannin ended it.
     public var reason: String
     public var renderer: String?
-    public init(title: String, bottle: String, appid: Int?, started: Date, ended: Date, reason: String, renderer: String? = nil) {
+    public var engine: String?
+    public init(title: String, bottle: String, appid: Int?, started: Date, ended: Date, reason: String, renderer: String? = nil,
+                engine: String? = nil) {
         self.title = title; self.bottle = bottle; self.appid = appid; self.started = started; self.ended = ended; self.reason = reason
-        self.renderer = renderer
+        self.renderer = renderer; self.engine = engine
     }
 }
 
@@ -142,6 +144,14 @@ public enum SessionWatch {
 
     public static func pids(ofPrefix prefix: URL, session: GameSession) -> [pid_t] {
         pids(ofPrefix: prefix, markers: session.markers, excluding: session.excluding)
+    }
+
+    public static func last(title: String, bottle: String, in logs: URL) -> SessionRecord? {
+        guard let text = try? String(contentsOf: logs.appending(path: "sessions.jsonl"), encoding: .utf8) else { return nil }
+        let dec = JSONDecoder(); dec.dateDecodingStrategy = .iso8601
+        return text.split(whereSeparator: \.isNewline).reversed()
+            .compactMap { try? dec.decode(SessionRecord.self, from: Data($0.utf8)) }
+            .first { $0.bottle == bottle && $0.title.caseInsensitiveCompare(title) == .orderedSame }
     }
 
     public static func last(appid: Int, in logs: URL) -> SessionRecord? {

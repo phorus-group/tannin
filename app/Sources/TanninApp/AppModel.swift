@@ -152,6 +152,7 @@ final class AppModel {
     private var crashHandlerSeen: Set<Int> = []
     private var stoppedGames: Set<Int> = []
     var gameLogs: [Int: URL] = [:]
+    private var launchFacts: [Int: (renderer: String, engine: String)] = [:]
     private var calibrationStops: Set<Int> = []
     static let shortRun: TimeInterval = 30
     var gameStartLimit: TimeInterval = 180
@@ -785,7 +786,8 @@ final class AppModel {
             SessionWatch.append(SessionRecord(title: game(appid)?.name ?? String(appid), bottle: bottle.name, appid: appid,
                                               started: runningGames[appid] ?? Date(), ended: Date(),
                                               reason: stopped ? "stopped" : "ended",
-                                              renderer: playRenderer(appid, in: bottle)), to: paths.logs)
+                                              renderer: launchFacts[appid]?.renderer ?? playRenderer(appid, in: bottle),
+                                              engine: launchFacts[appid]?.engine ?? bottle.settings.engineID), to: paths.logs)
             if !stopped, ranFor < Self.shortRun || crashHandlerSeen.contains(appid) { crashedGame = CrashedGame(appid: appid, ranFor: ranFor) }
             crashHandlerSeen.remove(appid)
         }
@@ -1131,6 +1133,9 @@ final class AppModel {
         }
         let entry = gameDB[game.appid]
         let recipe = Self.gameRecipe(for: entry, paths: paths)
+        let plan = SteamPlay.plan(appid: game.appid, entry: entry, recipe: recipe, settings: bottle.settings, engine: engine, withFriends: withFriends)
+        let used = (try? bottle.effectiveRenderer(requested: plan.renderer, engine: engine))?.renderer ?? bottle.settings.renderer
+        launchFacts[game.appid] = (used.rawValue, engine.id)
         let paths = paths
         let upscaling = upscalingEnvironment(game, in: bottle, withFriends: withFriends)
         return Task.detached {
@@ -1309,7 +1314,9 @@ final class AppModel {
 
     func reportResult(_ program: LibraryProgram) {
         guard let bottle = bottles.first(where: { $0.name == program.bottle }) else { return }
-        let url = PlayReport.url(title: program.name, appid: nil, renderer: bottle.settings.renderer.rawValue,
+        let pinRenderer = bottle.settings.pins.first { $0.id == program.pinID }?.renderer
+        let used = engine(for: bottle).flatMap { try? bottle.effectiveRenderer(requested: pinRenderer, engine: $0).renderer } ?? pinRenderer ?? bottle.settings.renderer
+        let url = PlayReport.url(title: program.name, appid: nil, renderer: used.rawValue,
                                  chip: Machine.chip(), macos: Machine.macOSVersion(), engine: bottle.settings.engineID,
                                  minutes: nil, version: Self.appVersion, settings: PlayReport.settingsSummary(bottle.settings))
         openInBrowser(url)
@@ -1323,9 +1330,11 @@ final class AppModel {
 
     func reportResult(_ game: LibraryGame) {
         let settings = steamBottle?.settings
-        let minutes = SessionWatch.last(appid: game.appid, in: paths.logs).map { max(1, $0.seconds / 60) }
-        let url = PlayReport.url(title: game.name, appid: game.appid, renderer: steamBottle.map { playRenderer(game.appid, in: $0) } ?? game.renderer,
-                                 chip: Machine.chip(), macos: Machine.macOSVersion(), engine: settings?.engineID ?? "",
+        let session = SessionWatch.last(appid: game.appid, in: paths.logs)
+        let minutes = session.map { max(1, $0.seconds / 60) }
+        let url = PlayReport.url(title: game.name, appid: game.appid,
+                                 renderer: session?.renderer ?? steamBottle.map { playRenderer(game.appid, in: $0) } ?? game.renderer,
+                                 chip: Machine.chip(), macos: Machine.macOSVersion(), engine: session?.engine ?? settings?.engineID ?? "",
                                  minutes: minutes, version: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
                                  settings: settings.map { PlayReport.settingsSummary($0) })
         openInBrowser(url)
