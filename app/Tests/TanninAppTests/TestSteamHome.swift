@@ -1,0 +1,79 @@
+import Foundation
+import XCTest
+@testable import TanninKit
+@testable import TanninApp
+
+@MainActor
+final class TestSteamHome {
+    let root: URL
+    let paths: TanninPaths
+    let engine: InstalledEngine
+    let bottle: Bottle
+    private var processes: [Process] = []
+
+    init(engineID: String = "testengine") throws {
+        root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appending(path: ".build/tannin-test-home-\(UUID().uuidString)")
+        paths = TanninPaths(home: root)
+        engine = InstalledEngine(
+            manifest: EngineManifest(id: engineID, displayName: "Test", arch: "x86_64", minMacOS: "14.0", components: [:]),
+            root: root.appending(path: "engine"))
+        var settings = BottleSettings(name: AppModel.steamBottleName, engineID: engine.id)
+        settings.renderer = .wined3d
+        settings.recipes = ["steam"]
+        settings.pins = [Pin(name: "Steam", path: SteamPlay.steamPath)]
+        bottle = Bottle(url: paths.bottle(AppModel.steamBottleName), settings: settings)
+        try FileManager.default.createDirectory(at: steamapps, withIntermediateDirectories: true)
+        try Data().write(to: steamRoot.appending(path: "steam.exe"))
+        try bottle.save()
+    }
+
+    var steamRoot: URL { bottle.driveC.appending(path: SteamPlay.steamPath).deletingLastPathComponent() }
+    var steamapps: URL { steamRoot.appending(path: "steamapps") }
+
+    func model() -> AppModel {
+        let model = AppModel(paths: paths, startServices: false)
+        model.engine = engine
+        model.reloadBottles()
+        return model
+    }
+
+    func install(appid: Int, name: String = "testgame", installdir: String = "testgame", downloading: Bool = false) throws {
+        try FileManager.default.createDirectory(at: steamapps.appending(path: "common/\(installdir)"), withIntermediateDirectories: true)
+        let acf = """
+        "AppState"
+        {
+        \t"appid"\t\t"\(appid)"
+        \t"name"\t\t"\(name)"
+        \t"StateFlags"\t\t"\(downloading ? 1026 : 4)"
+        \t"installdir"\t\t"\(installdir)"
+        \t"SizeOnDisk"\t\t"1000"
+        \t"BytesToDownload"\t\t"\(downloading ? 1000 : 0)"
+        \t"BytesDownloaded"\t\t"\(downloading ? 500 : 0)"
+        }
+        """
+        try acf.write(to: steamapps.appending(path: "appmanifest_\(appid).acf"), atomically: true, encoding: .utf8)
+    }
+
+    @discardableResult
+    func startGame(installdir: String = "testgame") throws -> Process {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = ["-c", "sleep 60; true", "C:\\Program Files (x86)\\Steam\\steamapps\\common\\\(installdir)\\game.exe"]
+        process.environment = ["WINEPREFIX": bottle.url.path]
+        process.currentDirectoryURL = bottle.driveC
+        try process.run()
+        processes.append(process)
+        return process
+    }
+
+    func stop(_ process: Process) {
+        if process.isRunning { process.terminate() }
+        process.waitUntilExit()
+    }
+
+    func tearDown() {
+        for process in processes { stop(process) }
+        try? FileManager.default.removeItem(at: root)
+    }
+}

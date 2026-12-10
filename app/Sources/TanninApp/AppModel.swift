@@ -93,6 +93,10 @@ final class AppModel {
     var macSteamOpen = false
     var games: [LibraryGame] = []
     var runningGames: [Int: Date] = [:]
+    var otherGamesRunning: Set<String> = [] {
+        didSet { writeRunningGames() }
+    }
+    private var lastWrittenRunning: [String]?
     private(set) var friendsGames: Set<Int> = []
     var startingGame: Int?
     var logSubject: String?
@@ -147,7 +151,10 @@ final class AppModel {
         updateGameListIfDue()
         if MetalFXUpscaling.macMeasurement(defaults: .standard) == nil { measureMac() }
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.quitSteamIfAsked() }
+            MainActor.assumeIsolated {
+                self?.writeRunningGames(quitting: true)
+                self?.quitSteamIfAsked()
+            }
         }
         AcceptanceDriver.start(self)
     }
@@ -477,6 +484,8 @@ final class AppModel {
             steamSignedIn = false
             friendsGames.removeAll()
             steamOpenWaitPage = nil
+            runningGames = [:]
+            writeRunningGames()
             return
         }
         let prefix = bottle.url
@@ -501,12 +510,20 @@ final class AppModel {
         let finishedFriendsGames = friendsGames.intersection(runningGames.keys).subtracting(now.keys)
         friendsGames.subtract(finishedFriendsGames)
         runningGames = now
+        writeRunningGames()
         if steamOpenWaitPage != nil, runner(for: bottle)?.steamGameIsRunning() != true {
             steamOpenWaitPage = nil
         }
         if !finishedFriendsGames.isEmpty, now.isEmpty, startingGame == nil {
             restoreSteamWindow(in: bottle)
         }
+    }
+
+    func writeRunningGames(quitting: Bool = false) {
+        let ids = quitting ? [] : runningGames.keys.sorted().map { PlayLink.Target.steam(appid: $0).libraryID } + otherGamesRunning.sorted()
+        guard quitting || ids != lastWrittenRunning else { return }
+        lastWrittenRunning = ids
+        RunningGames.write(ids, paths: paths)
     }
 
     private func restoreSteamWindow(in bottle: Bottle) {
