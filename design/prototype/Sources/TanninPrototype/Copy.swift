@@ -568,7 +568,7 @@ let copyCatalog: [CopyEntry] = [
 let copyNotes: [String: String] = [
     "First open guide": "The steps follow Apple's support page https://support.apple.com/en-us/102445, where the warning comes back with an Open button after the password.",
     "Games, search": "The search pair is the default text of SwiftUI's `ContentUnavailableView.search`, as https://useyourloaf.com/blog/content-unavailable-views/ shows it rendered.",
-    "Quick tour": "Each tour body is the approved text of the screen it points at, word for word: `setup.done.body`, `addGame.search.hint`, `friends.s2`, `setup.steam.offer.note`, `bottles.intro` and `settings.general.menuBar.hint`. A step with nothing more to say than its title has no body.",
+    "Quick tour": "Each tour body is the approved text of the screen it points at, word for word: `setup.done.body`, `addGame.search.hint`, `friends.s2`, `setup.steam.offer.note`, `bottles.intro` and `settings.general.menuBar.hint`. A step with nothing more to say than its title has no body.\n\nThe Help menu item follows Apple's \"Photos Quick Tour\" in the Help menu of Photos.",
 ]
 
 private let copyIndex: [String: String] = Dictionary(uniqueKeysWithValues: copyCatalog.map { ($0.key, $0.text) })

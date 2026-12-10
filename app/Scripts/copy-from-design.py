@@ -22,8 +22,8 @@ for line in source.read_text().splitlines():
     m = re.match(r"^\| `([^`]+)` \| (.*) \|$", line)
     if m:
         entries.append((m.group(1), screen, m.group(2).strip().replace("\\|", "|")))
-    elif screen and line.strip() and not line.startswith("|") and screen not in notes:
-        notes[screen] = line.strip()
+    elif screen and line.strip() and not line.startswith("|"):
+        notes[screen] = notes[screen] + "\n\n" + line.strip() if screen in notes else line.strip()
 
 if not entries:
     sys.exit("no copy entries in " + str(source))
@@ -37,7 +37,7 @@ if args.copyright:
 
 
 def swift(text):
-    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
 
 
 def typographic(text):
