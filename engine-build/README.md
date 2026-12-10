@@ -62,7 +62,8 @@ names.
 
 ## Building
 
-The engine builds on an Intel Mac with full Xcode and its Metal toolchain, Homebrew and Cargo:
+The engine builds on an Intel or an Apple silicon Mac with full Xcode and its Metal toolchain,
+Homebrew and Cargo:
 
 ```bash
 make -C engine-build deps package
@@ -76,7 +77,7 @@ make -C engine-build deps package
 | `winetricks` | Downloads the pinned winetricks release, checks its SHA-256 and installs its script as `build/stage/tools/winetricks` |
 | `compatdb` | Builds `../compatdb` with Cargo for the deployment target of the built `ntdll.so` and installs it as `lib/wine/x86_64-unix/cxcompatdb.so` |
 | `package` | Writes `build/dist/tannin-engine-x86_64-<version>.tar.xz` |
-| `fex` | Builds FEX's `libwow64fex.dll` and `libarm64ecfex.dll` with llvm-mingw and their unix libraries, and copies `libarm64ecfex.dll` as `xtajit64.dll` |
+| `fex` | Builds FEX's `libwow64fex.dll` and `libarm64ecfex.dll` with llvm-mingw and their unix libraries, and copies them as `xtajit.dll` and `xtajit64.dll` |
 | `package-arm64` | Runs `wine`, `fex` and `compatdb` for arm64 and writes `build/dist/tannin-engine-arm64-<version>.tar.xz` |
 | `sources` | Writes the source pack into `build/sources` |
 | `install`, `install-sources` | Copy the engine or the source pack to `DESTDIR` |
@@ -92,10 +93,11 @@ and i386 parts, and with `WINE_HIGH_USER_SHARED_DATA`, which lets it run without
 cross-architecture entitlement. The loader is signed ad hoc with `config/arm64-entitlements.plist`.
 FEX runs the x86 code: its `libarm64ecfex.dll` is installed as `xtajit64.dll` for 64-bit programs
 and its `libwow64fex.dll` as `xtajit.dll` for 32-bit ones. The app refuses an arm64 engine without
-both files. compatdb is installed as `lib/wine/aarch64-unix/compatdb.so`. `LLVM_MINGW_PATH` points at an unpacked
-llvm-mingw in place of the pinned download.
+both files. compatdb is installed as `lib/wine/aarch64-unix/compatdb.so`. `LLVM_MINGW_PATH` points
+at an unpacked llvm-mingw in place of the pinned download.
 
-`WINE_SOURCE` points the build at a local clone of the fork, and `WINE_CONFIGURE_EXTRA` adds
+`WINE_SOURCE` and `DXMT_SOURCE` point the build at local clones of the forks, which must have the
+pinned commits, and `WINE_CONFIGURE_EXTRA` adds
 `configure` options, such as `--without-freetype` on a Mac without x86_64 libraries.
 Wine Mono is left out of the engine, and a new prefix opens the Wine Mono install window.
 `WINEDLLOVERRIDES=mscoree,mshtml=` skips it. `ENGINE_VERSION` sets the version. On a published

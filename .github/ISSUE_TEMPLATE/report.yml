@@ -49,7 +49,7 @@ body:
     id: macos
     attributes:
       label: macOS version
-      placeholder: "26.1"
+      placeholder: "27.0"
   - type: input
     id: engine
     attributes:

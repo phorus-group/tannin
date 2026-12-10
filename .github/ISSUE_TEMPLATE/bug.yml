@@ -16,7 +16,7 @@ body:
     id: chip
     attributes:
       label: Chip and macOS version
-      placeholder: "Apple M1 Pro, macOS 26.1"
+      placeholder: "Apple M1 Pro, macOS 27.0"
   - type: input
     id: version
     attributes:
