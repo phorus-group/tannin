@@ -107,9 +107,10 @@ final class CalibrationSteamStartTests: XCTestCase {
         defer { home.stop(steam) }
         try await Task.sleep(for: .milliseconds(300))
         model.steamRunning = true
-        let restart = model.restartSteamForCalibration()
-        XCTAssertNotNil(restart, "a Steam that measures only one of two calibrating games is restarted")
-        for _ in 0..<450 where steam.isRunning { try await Task.sleep(for: .milliseconds(100)) }
+        _ = model.restartSteamForCalibration()
+        let restart = try XCTUnwrap(model.calibrationRestart, "a Steam that measures only one of two calibrating games is restarted")
+        await restart.value
+        for _ in 0..<50 where steam.isRunning { try await Task.sleep(for: .milliseconds(100)) }
         XCTAssertFalse(steam.isRunning)
     }
 

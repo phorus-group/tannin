@@ -96,8 +96,10 @@ final class CalibrationSteamTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(300))
         await model.refreshProcesses()
         XCTAssertTrue(model.steamRunning)
-        await model.restartSteamForCalibration()?.value
-        for _ in 0..<450 where steam.isRunning { try await Task.sleep(for: .milliseconds(100)) }
+        _ = model.restartSteamForCalibration()
+        let restart = try XCTUnwrap(model.calibrationRestart, "an idle Steam without the measurement is not restarted")
+        await restart.value
+        for _ in 0..<50 where steam.isRunning { try await Task.sleep(for: .milliseconds(100)) }
         XCTAssertFalse(steam.isRunning, "Steam kept running without the measurement")
     }
 }

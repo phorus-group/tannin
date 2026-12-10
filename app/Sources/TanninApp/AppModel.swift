@@ -166,6 +166,7 @@ final class AppModel {
     private var calibrationStops: Set<Int> = []
     private var measuredGames: [Int: Bool] = [:]
     private var calibrationRestarts: Set<String> = []
+    private(set) var calibrationRestart: Task<Void, Never>?
     static let shortRun: TimeInterval = 30
     var gameStartLimit: TimeInterval = 180
     var crashedGame: CrashedGame?
@@ -1647,13 +1648,15 @@ extension AppModel {
         guard !calibrationRestarts.contains(key) else { return nil }
         calibrationRestarts.insert(key)
         appendLog("note: restarting Steam so the game being calibrated is measured")
-        return Task {
+        let restart = Task {
             try? await Task.detached { try await runner.stopSteam() }.value
             await refreshProcesses()
             if steamRunning { calibrationRestarts.remove(key) }
             guard startingGame == nil, !steamRunning else { return }
             await startSteamWindow(bottle)?.value
         }
+        calibrationRestart = restart
+        return restart
     }
 
     func upscalingApplies(_ appid: Int) -> Bool {
