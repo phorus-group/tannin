@@ -19,7 +19,7 @@
     },
     {
       "type": "note",
-      "text": "DirectX 12 only: needs Apple's D3DMetal, which Play offers with Apple's licence, on the Wine 11 engine (CrossOver 26.3 tree) that CrossOver users play it on. GameGuard runs in user mode and CrossOver 26 users play online through it; a game patch can break that until the next one. Not verified on Tannin yet: the first report that reaches the ship is the row."
+      "text": "DirectX 12 only: needs Apple's D3DMetal, which an engine runs after its licence is accepted with tannin engine accept, on the Wine 11 engine (CrossOver 26.3 tree) that CrossOver users play it on. GameGuard runs in user mode and CrossOver 26 users play online through it; a game patch can break that until the next one. Not verified on Tannin yet: the first report that reaches the ship is the row."
     }
   ],
   "knownIssues": [

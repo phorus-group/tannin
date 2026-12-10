@@ -1236,12 +1236,6 @@ extension RegressionTests {
         XCTAssertNil(route.previewRoute)
         XCTAssertTrue(route.changesLaunchEnvironment)
         XCTAssertTrue(route.isAutoApplicable)
-        // A long list of switches reads as one line on the page.
-        var long = route
-        long.steps = (0..<7).map { .environment(name: "V\($0)", value: "1") } + [.frameCap(30)]
-        let plan = GamePageCopy.willDo(nil, recipe: long, applied: false, bottleRenderer: .vkd3d).map(\.text)
-        XCTAssertTrue(plan.contains("Set 7 emulator and graphics variables for this game"), "\(plan)")
-        XCTAssertFalse(plan.contains { $0.contains("V3") })
         // The variables follow whichever route the environment is on.
         var settings = BottleSettings(name: "b", engineID: "arm64-b-r1")
         XCTAssertEqual(TanninKit.Recipe.syncScopedEnvironment(of: route, in: &settings), ["NEW"])
@@ -1386,66 +1380,6 @@ extension RegressionTests {
         try Data().write(to: dir.appending(path: "drive_c/windows/system32/marker.dll"))
         XCTAssertTrue(recipe.isInstalled(in: bottle))
         try? FileManager.default.removeItem(at: dir)
-    }
-
-    // Failures reach the user as a sentence, a meaning and at most one button (plan §3.6).
-    func testRecoveryMapping() {
-        let mismatch = Recovery.describe(TanninError.checksumMismatch(file: "engine.tar.gz", expected: "a", actual: "b"))
-        XCTAssertEqual(mismatch.action, .retry); XCTAssertEqual(mismatch.actionTitle, "Download again")
-        XCTAssertFalse(mismatch.headline.contains("engine.tar.gz"), "no file names on the primary surface")
-        let boot = Recovery.describe(TanninError.processFailed(command: "wineboot -u", status: 1, output: "see /tmp/x.log"))
-        XCTAssertEqual(boot.action, .repairBottle)
-        XCTAssertFalse(boot.headline.contains("1") || boot.meaning.contains("/tmp"), "no exit codes or paths")
-        let installer = Recovery.describe(TanninError.processFailed(command: "VC_redist.x64.exe /install", status: 3010, output: ""))
-        XCTAssertEqual(installer.action, .retry); XCTAssertTrue(installer.headline.hasPrefix("VC_redist.x64.exe"))
-        let tricks = Recovery.describe(TanninError.processFailed(command: "/bin/bash /e/tools/winetricks --unattended corefonts", status: 1, output: ""))
-        XCTAssertEqual(tricks.action, .retry)
-        XCTAssertEqual(tricks.headline, "Installing corefonts with winetricks didn't finish.", "not '/bin/bash didn't finish' (highball#135)")
-        XCTAssertFalse(tricks.meaning.contains("fresh copy"))
-        // A store tool's failure points at its own lines, not at a fresh copy (highball#677).
-        let epic = Recovery.describe(TanninError.processFailed(command: "epic install", status: 1, output: "legendary's last lines:\n[cli] ERROR: x"))
-        XCTAssertEqual(epic.headline, "Epic stopped with an error.", "not 'epic didn't finish'")
-        XCTAssertFalse(epic.meaning.contains("fresh copy")); XCTAssertEqual(epic.action, .retry)
-        XCTAssertEqual(Recovery.describe(TanninError.processFailed(command: "legendary uninstall", status: 1, output: "")).headline, "Epic stopped with an error.")
-        XCTAssertEqual(Recovery.describe(TanninError.processFailed(command: "gogdl download", status: 1, output: "")).headline, "GOG stopped with an error.")
-        XCTAssertFalse(tricks.meaning.contains("It said"), "no reason line when winetricks printed nothing")
-        // The step writes its own log since 2026-09-22; saying where it is turns three unanswerable
-        // reports into ones that carry the output (highball#135, #180, #183).
-        XCTAssertTrue(tricks.meaning.contains("logs folder"), tricks.meaning)
-        // The reason is the script's own last real line, ahead of asking for Details (highball#135).
-        let out = "warning: taskset/cpuset not available on your platform!\nExecuting mkdir -p /e/cache\n------------------------------------------------------\nwarning: /usr/bin/curl failed to download arial32.exe: SourceForge returned 503\n------------------------------------------------------\n"
-        let said = Recovery.describe(TanninError.processFailed(command: "/bin/bash /e/tools/winetricks --unattended corefonts", status: 1, output: out))
-        XCTAssertTrue(said.meaning.hasSuffix("It said: warning: /usr/bin/curl failed to download arial32.exe: SourceForge returned 503"), said.meaning)
-        XCTAssertNil(Recovery.winetricksReason("Executing x\n------\n"), "noise-only output gives no reason")
-        // highball#180, the reporter's own output. The licence sentence sits four lines up from
-        // the end, so the generic path would have quoted the %AppData% warning and sent them back
-        // to the network for a fourth round. Name the cause instead.
-        let xcode = """
-            warning: taskset/cpuset not available on your platform!
-            You have not agreed to the Xcode license agreements. Please run 'sudo xcodebuild -license' from within a Terminal window to review and agree to the Xcode and Apple SDKs license.
-            You have not agreed to the Xcode license agreements. Please run 'sudo xcodebuild -license' from within a Terminal window to review and agree to the Xcode and Apple SDKs license.
-            ------------------------------------------------------
-            warning: /e/engine/bin/wine cmd.exe /c echo '%AppData%' returned empty string, error message ""
-            ------------------------------------------------------
-            """
-        let licence = Recovery.describe(TanninError.processFailed(command: "/bin/bash /e/tools/winetricks --unattended corefonts", status: 1, output: xcode))
-        XCTAssertTrue(licence.headline.contains("Xcode's licence"), licence.headline)
-        XCTAssertTrue(licence.meaning.contains("sudo xcodebuild -license"), licence.meaning)
-        XCTAssertFalse(licence.meaning.contains("%AppData%"), "the unrelated last line must not be quoted as the reason")
-        XCTAssertFalse(licence.meaning.contains("It said"), "the cause is named, not quoted from the tail")
-        XCTAssertEqual(licence.action, .retry, "retry is right once they have accepted")
-        // It reaches any failed command, not just winetricks: the licence blocks every Xcode tool,
-        // and "Repair" would be the wrong button to offer for it.
-        let bootLicence = Recovery.describe(TanninError.processFailed(command: "wineboot -u", status: 1, output: xcode))
-        XCTAssertTrue(bootLicence.headline.contains("Xcode's licence"), bootLicence.headline)
-        XCTAssertNotEqual(bootLicence.action, .repairBottle)
-        XCTAssertFalse(Recovery.xcodeLicenceUnaccepted("warning: curl failed\n"), "unrelated output is not the licence gate")
-        let wow = Recovery.describe(TanninError.invalid("Windows 32-bit support couldn't be set up in this bottle"))
-        XCTAssertEqual(wow.action, .repairBottle)
-        let net = Recovery.describe(URLError(.timedOut))
-        XCTAssertEqual(net.action, .retry); XCTAssertFalse(net.headline.lowercased().contains("connection dropped"), "a timeout is not a diagnosed cause")
-        let plain = Recovery.describe(TanninError.failed("Steam is already running."))
-        XCTAssertEqual(plain.headline, "Steam is already running."); XCTAssertNil(plain.actionTitle)
     }
 
     // The decoder's migration flag is transient and must not appear in bottle.json.

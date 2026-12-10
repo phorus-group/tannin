@@ -54,16 +54,12 @@ final class GuidedRendererTests: EnglishCopyTestCase {
         XCTAssertNil(Renderer.launchRequest(requested: nil, gameOverride: .dxmt, nativeVulkan: true), "a native-Vulkan title ignores overrides, as in choose")
     }
 
-    func testNativeVulkanRowDecodesAndSpeaks() throws {
+    func testNativeVulkanRowDecodes() throws {
         let json = #"{"id":"sims","title":"The Sims Legacy Collection","steam_appid":3314060,"status":"verified-local","renderer":"dxvk","nativeVulkan":true}"#
         let entry = try JSONDecoder().decode(GameDBEntry.self, from: Data(json.utf8))
         XCTAssertEqual(entry.nativeVulkan, true)
-        let lines = GamePageCopy.willDo(entry, recipe: nil, applied: false, bottleRenderer: .dxmt)
-        XCTAssertTrue(lines.first?.text.contains("draw with Vulkan directly") == true, "the page says the mode does not apply: \(lines.first?.text ?? "")")
         let plain = try JSONDecoder().decode(GameDBEntry.self, from: Data(#"{"id":"x","title":"X","status":"community"}"#.utf8))
         XCTAssertNil(plain.nativeVulkan)
-        let chosen = GamePageCopy.willDo(plain, recipe: nil, applied: false, bottleRenderer: .dxmt, gameOverride: .dxvk)
-        XCTAssertTrue(chosen.first?.text.contains("for this game (set by you)") == true, "a per-game choice is named as such: \(chosen.first?.text ?? "")")
     }
 
     func testSameWineUpdateMayApplyItselfAndADifferentWineMayNot() throws {

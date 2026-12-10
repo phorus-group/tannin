@@ -13,7 +13,7 @@
     {
       "symptom": "Joysticks, yokes, throttles and pedals do not show up in the game's controls, only mouse and keyboard",
       "cause": "the preview engines before r6 never started Wine's controller support (a missing SDL3 library name)",
-      "fix": "this recipe's engine r6 starts it, and Tannin offers the move when you press Play"
+      "fix": "this recipe's engine r6 starts it. Play uses the engine of the game's bottle, which tannin bottle set <bottle> engine arm64-wine11.18-r6 changes"
     },
     {
       "symptom": "A Honeycomb Bravo throttle quadrant shows up as a gamepad (Controller_1) and its levers move the menus, or the Alpha yoke does not show up at all",
@@ -23,7 +23,7 @@
     {
       "symptom": "On the Intel engines the game refuses to start with 'Your graphics card does not support Shader Model 6.7', or quits during its first loading screen",
       "cause": "D3DMetal 3 and the first D3DMetal 4 betas report Shader Model 6.6, and past that check the game stops during its first load under Rosetta",
-      "fix": "this recipe asks for the native arm64 preview engine, which Play offers for this game"
+      "fix": "this recipe asks for the native arm64 preview engine. Play uses the engine of the game's bottle, which tannin bottle set <bottle> engine arm64-wine11.18-r6 changes"
     },
     {
       "symptom": "A short freeze of one to two seconds a few times a flight, more in daylight",

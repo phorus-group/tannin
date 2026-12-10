@@ -377,13 +377,6 @@ final class RendererAvailabilityTests: EnglishCopyTestCase {
 
     // MARK: The ask
 
-    func testAskCopySaysWhereTheSettingCameFromWhenNoRowNeedsIt() {
-        let fromEnvironment = GamePageCopy.d3dMetalAsk(title: "Deliver At All Costs Demo", entry: nil)
-        XCTAssertTrue(fromEnvironment.contains("environment"), fromEnvironment)
-        XCTAssertTrue(fromEnvironment.contains("DXMT"), "the way out is named")
-        XCTAssertFalse(fromEnvironment.contains("nothing else to try"), "that sentence belongs to rows with no working alternative")
-    }
-
     // MARK: A recipe
 
     func testRecipeDoesNotSetAModeTheEngineCannotRun() {

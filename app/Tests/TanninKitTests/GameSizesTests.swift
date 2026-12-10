@@ -3,7 +3,7 @@ import XCTest
 
 /// How much room a game takes: the store's estimate before an install, the folders after.
 final class GameSizesTests: XCTestCase {
-    func testPinnedUnrealSizeIncludesContentAndEngineButNotOtherGames() throws {
+    func testAPinnedUnrealGameIsItsWholeFolder() throws {
         let drive = FileManager.default.temporaryDirectory.appending(path: "game-size-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: drive) }
         let root = drive.appending(path: "Games/Jedi")
@@ -19,9 +19,6 @@ final class GameSizesTests: XCTestCase {
         let pin = Pin(name: "Jedi", path: Pin.storagePath(for: executable, driveC: drive))
         let folder = pin.installFolder(driveC: drive)
         XCTAssertEqual(folder.path, root.path)
-        XCTAssertEqual(DiskUsage.bytes(at: folder), DiskUsage.bytes(at: root))
-        XCTAssertGreaterThan(try XCTUnwrap(DiskUsage.bytes(at: folder)), try XCTUnwrap(DiskUsage.bytes(at: executable.deletingLastPathComponent())))
-        XCTAssertLessThan(try XCTUnwrap(DiskUsage.bytes(at: folder)), try XCTUnwrap(DiskUsage.bytes(at: drive.appending(path: "Games"))))
     }
 
     func testPinnedFolderRequiresUnrealMarkersAndSupportsWin32AndAbsolutePaths() throws {
@@ -57,25 +54,6 @@ final class GameSizesTests: XCTestCase {
         try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: drive)
         let aliased = Pin(name: "Program", path: alias.appending(path: pin.path).path)
         XCTAssertEqual(aliased.installFolder(driveC: drive).lastPathComponent, "Win64")
-    }
-
-    func testFolderSizeCountsFilesAndNotLinks() throws {
-        let dir = FileManager.default.temporaryDirectory.appending(path: "size-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: dir) }
-        try FileManager.default.createDirectory(at: dir.appending(path: "sub"), withIntermediateDirectories: true)
-        try Data(count: 10_000).write(to: dir.appending(path: "a.bin"))
-        try Data(count: 50_000).write(to: dir.appending(path: "sub/b.bin"))
-        let outside = FileManager.default.temporaryDirectory.appending(path: "big-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: outside) }
-        try FileManager.default.createDirectory(at: outside, withIntermediateDirectories: true)
-        try Data(count: 500_000).write(to: outside.appending(path: "c.bin"))
-        try FileManager.default.createSymbolicLink(at: dir.appending(path: "Documents"), withDestinationURL: outside)
-
-        let size = try XCTUnwrap(DiskUsage.bytes(at: dir))
-        XCTAssertGreaterThanOrEqual(size, 60_000)
-        XCTAssertLessThan(size, 500_000, "a linked folder is not the game's")
-        XCTAssertNil(DiskUsage.bytes(at: dir.appending(path: "missing")))
-        XCTAssertNil(DiskUsage.bytes(at: [dir.appending(path: "missing")]))
     }
 
     func testEpicEstimateComesFromLegendarysManifest() {

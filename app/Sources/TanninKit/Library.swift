@@ -216,41 +216,6 @@ public enum LibraryIndex {
         return LibraryItem(source: .pin, id: found.pinItemID, title: pin.name, bottleName: bottle.name, installed: true, pinID: pin.id)
     }
 
-    /// Hands what a program added by hand had to the GOG tile that now stands for it
-    /// (gogCoveredPins, while the tile plays the same program), once per program, so the program's
-    /// tile can leave the library without the game playing or looking different: the arguments its
-    /// GOG task does not already pass, the display, the graphics mode, and the name and cover the
-    /// player gave it. A setting goes only where the GOG tile has none of its own, since one set
-    /// there was the player's choice for the game. When it was last played needs no carrying: the
-    /// GOG tile shows the latest play of the programs it stands for (build). The program keeps its
-    /// own copy of everything, so its tile comes back as it was when the GOG tile stops standing
-    /// for it. Returns a line per program for the log.
-    @discardableResult
-    public static func carryOver(_ covered: [CoveredPin], paths: TanninPaths, settings: inout GOGSettings) -> [String] {
-        let store = LibraryStore(paths: paths), names = NameStore(paths: paths), covers = CoverStore(paths: paths)
-        var lines: [String] = []
-        for pin in covered where pin.tilePlaysIt && !wasCarriedOver(pin.pinItemID, in: settings.carriedOverPins) {
-            let (from, to) = (pin.pinItemID, pin.gogItemID)
-            if !pin.extraArguments.isEmpty, store.launchArguments()[to] == nil {
-                store.setLaunchArguments(pin.extraArguments, for: to)
-            }
-            let displays = store.displayChoices()
-            if let display = displays[from], displays[to] == nil { store.setDisplay(display, for: to) }
-            let overrides = store.rendererOverrides()
-            if let renderer = overrides[from], overrides[to] == nil { store.setRendererOverride(renderer, for: to) }
-            let custom = names.names()
-            if let name = NameStore.name(for: from, in: custom), NameStore.name(for: to, in: custom) == nil {
-                try? names.setName(name, for: to)
-            }
-            if covers.coverURL(for: from) != nil, covers.coverURL(for: to) == nil { try? covers.copyCover(from: from, to: to) }
-            let hidden = store.hiddenIDs()
-            if LibraryStore.isHidden(from, in: hidden), !LibraryStore.isHidden(to, in: hidden) { store.setHidden(true, for: to) }
-            settings.carriedOverPins.insert(from)
-            lines.append("\(from): shown as its GOG game (\(to)) from now on; its settings, name and cover went along")
-        }
-        return lines
-    }
-
     /// Whether a program's things went to its GOG tile already, also under an earlier name of its
     /// environment (PinID): a rename gives the program a new id, and carrying again would put back
     /// a name or cover the player has since cleared on the GOG tile.
@@ -478,29 +443,6 @@ public enum LibraryListing {
     }
 }
 
-/// Which existing environment a game that needs another engine should use (highball-db#318).
-/// The engine ask offers the best one before "New environment", so pressing Play again after
-/// making one never makes a second. An environment holding the game comes first, then one
-/// with the game's fix applied, then any other on an engine the fix accepts.
-public enum EnvironmentFit {
-    public struct Candidate: Equatable, Sendable {
-        public let name: String
-        public let holdsGame: Bool
-        public let hasFix: Bool
-        public init(name: String, holdsGame: Bool, hasFix: Bool) {
-            self.name = name; self.holdsGame = holdsGame; self.hasFix = hasFix
-        }
-    }
-
-    /// `candidates` are already on an engine the fix accepts, in the order the app lists them.
-    public static func best(_ candidates: [Candidate]) -> Candidate? {
-        func rank(_ c: Candidate) -> Int { c.holdsGame ? 0 : (c.hasFix ? 1 : 2) }
-        return candidates.enumerated().min { a, b in
-            rank(a.element) != rank(b.element) ? rank(a.element) < rank(b.element) : a.offset < b.offset
-        }?.element
-    }
-}
-
 /// Last-played persistence for the Continue shelf. Lives in its own library.json at the
 /// Tannin home — NOT in bottle.json: an Epic item's bottle is derived, dedup makes the
 /// timestamp belong to the game identity, and a duplicated bottle must not duplicate play
@@ -688,136 +630,6 @@ public struct LibraryStore: Sendable {
         if let data = try? JSONEncoder.tannin.encode(whole) {
             try? data.write(to: fileURL, options: .atomic)
         }
-    }
-}
-
-/// User-chosen cover art (Phase 3): a local image per library item, overriding the store's
-/// artwork. Pure files under covers/ at the Tannin home — no API, no keys; the automatic
-/// pipeline (SteamGridDB) stays a deliberate non-feature until its ToS/key story is decided.
-public struct CoverStore: Sendable {
-    public let paths: TanninPaths
-    public init(paths: TanninPaths = TanninPaths()) { self.paths = paths }
-
-    var dir: URL { paths.home.appending(path: "covers", directoryHint: .isDirectory) }
-
-    /// Item ids contain ':'; filenames must not. Deterministic and collision-safe for our
-    /// id shapes (bottle names already reject path characters — issue #12).
-    static func filename(for id: String) -> String {
-        id.replacingOccurrences(of: ":", with: "_").replacingOccurrences(of: "/", with: "_")
-    }
-
-    static let extensions = ["png", "jpg", "jpeg", "heic", "webp"]
-
-    /// The stored override for an item, if any. A program's cover is found by its own id when
-    /// the environment it lives in was renamed since (PinID).
-    public func coverURL(for id: String) -> URL? {
-        let base = dir.appending(path: Self.filename(for: id))
-        for ext in Self.extensions {
-            let url = base.appendingPathExtension(ext)
-            if FileManager.default.fileExists(atPath: url.path) { return url }
-        }
-        guard let uuid = PinID.uuid(in: id) else { return nil }
-        let suffix = "_" + uuid
-        return ((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? [])
-            .filter { Self.extensions.contains($0.pathExtension.lowercased()) }
-            .filter { $0.deletingPathExtension().lastPathComponent.hasPrefix("pin_") && $0.deletingPathExtension().lastPathComponent.hasSuffix(suffix) }
-            .sorted { $0.lastPathComponent < $1.lastPathComponent }
-            .first
-    }
-
-    /// Copies the chosen image in (replacing any previous override).
-    /// The tile's aspect and the stored cover's cap. Covers are normalized at import: centre-
-    /// cropped to 2:3, capped at `maxHeight` pixels tall, written as PNG, orientation applied.
-    /// The crop belongs here and not to a layout: a macOS 27 beta drew nothing for a tile image
-    /// of any other aspect (#64), and a 20 MB photo should not travel the library as a texture.
-    public static let aspect: Double = 2.0 / 3.0
-    public static let maxHeight = 900
-
-    public func setCover(for id: String, from source: URL) throws {
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let png = try Self.normalized(imageAt: source)
-        clearCover(for: id)
-        let dest = dir.appending(path: Self.filename(for: id)).appendingPathExtension("png")
-        try png.write(to: dest, options: .atomic)
-    }
-
-    /// Same, from image bytes rather than a file. An image dragged out of a browser arrives as
-    /// data with no file behind it, and refusing that would make the drop look broken (#175).
-    public func setCover(for id: String, imageData: Data) throws {
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let png = try Self.normalized(imageData: imageData)
-        clearCover(for: id)
-        try png.write(to: dir.appending(path: Self.filename(for: id)).appendingPathExtension("png"), options: .atomic)
-    }
-
-    public static func normalized(imageData: Data) throws -> Data {
-        guard let src = CGImageSourceCreateWithData(imageData as CFData, nil),
-              let image = CGImageSourceCreateThumbnailAtIndex(src, 0, [
-                  kCGImageSourceCreateThumbnailFromImageAlways: true,
-                  kCGImageSourceCreateThumbnailWithTransform: true,
-                  kCGImageSourceThumbnailMaxPixelSize: 4096] as CFDictionary) else {
-            throw TanninError.invalid("That is not an image Tannin can read. Drop a PNG, JPEG or HEIC file.")
-        }
-        return try normalized(image)
-    }
-
-    /// The stored form of an image file: 2:3, capped, PNG. Refuses what ImageIO cannot read.
-    public static func normalized(imageAt url: URL) throws -> Data {
-        // A thumbnail request applies the EXIF orientation and pre-shrinks a huge photo before
-        // any pixel is touched; the max size keeps the crop below at full quality for covers.
-        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let image = CGImageSourceCreateThumbnailAtIndex(src, 0, [
-                  kCGImageSourceCreateThumbnailFromImageAlways: true,
-                  kCGImageSourceCreateThumbnailWithTransform: true,
-                  kCGImageSourceThumbnailMaxPixelSize: 4096] as CFDictionary) else {
-            throw TanninError.invalid("\(url.lastPathComponent) is not an image Tannin can read. Choose a PNG, JPEG or HEIC file.")
-        }
-        return try normalized(image)
-    }
-
-    static func normalized(_ image: CGImage) throws -> Data {
-        let w = image.width, h = image.height
-        var cropW = w, cropH = h
-        if Double(w) / Double(h) > aspect { cropW = max(1, Int((Double(h) * aspect).rounded())) }
-        else { cropH = max(1, Int((Double(w) / aspect).rounded())) }
-        let rect = CGRect(x: (w - cropW) / 2, y: (h - cropH) / 2, width: cropW, height: cropH)
-        guard let cropped = image.cropping(to: rect) else { throw TanninError.invalid("could not crop the cover") }
-        let scale = min(1, Double(maxHeight) / Double(cropped.height))
-        let outW = max(1, Int((Double(cropped.width) * scale).rounded()))
-        let outH = max(1, Int((Double(cropped.height) * scale).rounded()))
-        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
-              let ctx = CGContext(data: nil, width: outW, height: outH, bitsPerComponent: 8, bytesPerRow: 0,
-                                  space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
-            throw TanninError.invalid("could not prepare the cover")
-        }
-        ctx.interpolationQuality = .high
-        ctx.draw(cropped, in: CGRect(x: 0, y: 0, width: outW, height: outH))
-        let data = NSMutableData()
-        guard let out = ctx.makeImage(),
-              let dest = CGImageDestinationCreateWithData(data, "public.png" as CFString, 1, nil) else {
-            throw TanninError.invalid("could not encode the cover")
-        }
-        CGImageDestinationAddImage(dest, out, nil)
-        guard CGImageDestinationFinalize(dest) else { throw TanninError.invalid("could not encode the cover") }
-        return data as Data
-    }
-
-    /// Removes the item's override, and for a program every copy kept under an earlier name of
-    /// its environment, so Reset cover really resets.
-    public func clearCover(for id: String) {
-        for _ in 0..<8 {
-            guard let existing = coverURL(for: id) else { return }
-            guard (try? FileManager.default.removeItem(at: existing)) != nil else { return }
-        }
-    }
-
-    /// Copies one item's chosen cover, as it is, to another item (a program's cover to the GOG
-    /// tile that now stands for it). Nothing happens when the first has none.
-    public func copyCover(from source: String, to target: String) throws {
-        guard let file = coverURL(for: source) else { return }
-        clearCover(for: target)
-        let dest = dir.appending(path: Self.filename(for: target)).appendingPathExtension(file.pathExtension.lowercased())
-        try FileManager.default.copyItem(at: file, to: dest)
     }
 }
 

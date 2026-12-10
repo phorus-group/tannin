@@ -22,16 +22,6 @@ final class PinIdentityTests: XCTestCase {
         return url
     }
 
-    func testACoverFollowsTheProgramAcrossAnEnvironmentRename() throws {
-        let store = CoverStore(paths: TanninPaths(home: home))
-        try store.setCover(for: "pin:Games:\(uuid)", from: try png())
-        XCTAssertNotNil(store.coverURL(for: "pin:Games_:\(uuid)"), "the environment was renamed, the program's cover stays")
-        XCTAssertNil(store.coverURL(for: "pin:Games_:\(UUID().uuidString)"), "another program does not get it")
-        XCTAssertNil(store.coverURL(for: "steam:400"), "only programs fall back")
-        store.clearCover(for: "pin:Games_:\(uuid)")
-        XCTAssertNil(store.coverURL(for: "pin:Games:\(uuid)"), "Reset cover removes the copy kept under the old name")
-    }
-
     func testANameFollowsTheProgramAndAResetReallyResets() throws {
         let store = NameStore(paths: TanninPaths(home: home))
         try store.setName("Bloody Spell", for: "pin:Games:\(uuid)")

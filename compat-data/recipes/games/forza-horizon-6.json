@@ -47,7 +47,7 @@
     {
       "symptom": "'Your graphics card is not supported (Code: FH205)' or a crash with Code FHE21 right after the splash",
       "cause": "the environment is not on a D3DMetal 4 engine (r18 or later), or the recipe's graphics card setting is missing",
-      "fix": "apply this recipe and accept the engine Play offers"
+      "fix": "apply this recipe in a bottle on a D3DMetal 4 engine, r18 or later, which tannin bottle set <bottle> engine sets"
     },
     {
       "symptom": "Asked to sign in to Xbox again on every start",

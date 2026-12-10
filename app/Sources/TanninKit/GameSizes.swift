@@ -9,33 +9,6 @@ public struct DownloadEstimate: Sendable, Equatable {
     public init(download: Int64?, disk: Int64?) { self.download = download; self.disk = disk }
 }
 
-public enum DiskUsage {
-    /// The space a file or folder takes on disk, as Finder counts it (allocated, not logical,
-    /// size). Links are not followed, so a folder linked into an environment (the Mac's
-    /// Documents) is never counted as the game's. nil when nothing is there.
-    public static func bytes(at url: URL) -> Int64? {
-        let fm = FileManager.default
-        var isFolder: ObjCBool = false
-        guard fm.fileExists(atPath: url.path, isDirectory: &isFolder) else { return nil }
-        let keys: [URLResourceKey] = [.totalFileAllocatedSizeKey, .fileAllocatedSizeKey, .isRegularFileKey]
-        func size(_ file: URL) -> Int64 {
-            guard let values = try? file.resourceValues(forKeys: Set(keys)), values.isRegularFile == true else { return 0 }
-            return Int64(values.totalFileAllocatedSize ?? values.fileAllocatedSize ?? 0)
-        }
-        guard isFolder.boolValue else { return size(url) }
-        var total: Int64 = 0
-        let walker = fm.enumerator(at: url, includingPropertiesForKeys: keys, options: [], errorHandler: { _, _ in true })
-        while let file = walker?.nextObject() as? URL { total += size(file) }
-        return total
-    }
-
-    /// The total over several places, nil when none of them exists.
-    public static func bytes(at urls: [URL]) -> Int64? {
-        let sizes = urls.compactMap { bytes(at: $0) }
-        return sizes.isEmpty ? nil : sizes.reduce(0, +)
-    }
-}
-
 extension Pin {
     /// The installed game folder used by disk usage and Show in Finder.
     public func installFolder(driveC: URL) -> URL {

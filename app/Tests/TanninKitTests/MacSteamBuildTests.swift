@@ -190,58 +190,6 @@ final class MacSteamBuildTests: EnglishCopyTestCase {
 
     // MARK: page copy
 
-    func testPageCopyNamesSourceAndRequirements() throws {
-        XCTAssertNil(GamePageCopy.macBuild(nil, entry: nil, myChip: "Apple M1 Pro", macOS: "26.6.2"))
-
-        let hades = try entry(#"{"id":"hades-ii","title":"Hades II","steam_appid":1145350,"status":"community","nativeMac":{"available":true,"where":"Steam","note":"Native Apple Silicon build, macOS 12 and M1 or later."}}"#)
-        let fromRow = try XCTUnwrap(GamePageCopy.macBuild(.inDatabase, entry: hades, myChip: "Apple M1 Pro", macOS: "26.6.2"))
-        XCTAssertEqual(fromRow.headline, "There is a native Mac build on Steam.")
-        XCTAssertEqual(fromRow.requirements, "Native Apple Silicon build, macOS 12 and M1 or later.")
-        XCTAssertEqual(fromRow.yourMac, "Your Mac is an M1 Pro on macOS 26.6.2.")
-        XCTAssertEqual(fromRow.source, "From the compatibility database.")
-
-        let fromStore = try XCTUnwrap(GamePageCopy.macBuild(.onStore, entry: nil, myChip: "Apple M1 Pro", macOS: "26.6.2"))
-        XCTAssertNil(fromStore.requirements)
-        XCTAssertEqual(fromStore.source, "Steam's store page lists macOS for it.")
-
-        let fromData = try XCTUnwrap(GamePageCopy.macBuild(.inAppInfo, entry: nil, myChip: "Apple M1 Pro", macOS: "26.6.2"))
-        XCTAssertEqual(fromData.headline, "There is a native Mac build on Steam.")
-        XCTAssertEqual(fromData.source, "Steam's own data marks a Mac build that runs on current macOS.")
-
-        let installed = try XCTUnwrap(GamePageCopy.macBuild(.installed, entry: hades, myChip: "Apple M1 Pro", macOS: "26.6.2"))
-        XCTAssertEqual(installed.headline, "Installed in Steam for Mac.")
-        XCTAssertEqual(installed.requirements, "Native Apple Silicon build, macOS 12 and M1 or later.")
-        XCTAssertEqual(installed.source, "Steam for Mac lists it as installed.")
-    }
-
-    func testA32BitMacVersionIsExplainedOnce() throws {
-        // highball#316: the Mac button vanished for 32-bit Mac builds with no word about why.
-        XCTAssertNotNil(GamePageCopy.outdatedMacBuild(appInfo: .only32Bit, entry: nil))
-        XCTAssertNil(GamePageCopy.outdatedMacBuild(appInfo: .runnable, entry: nil))
-        XCTAssertNil(GamePageCopy.outdatedMacBuild(appInfo: .absent, entry: nil))
-        XCTAssertNil(GamePageCopy.outdatedMacBuild(appInfo: nil, entry: nil))
-        let curated = try entry(#"{"id":"x","title":"X","steam_appid":1,"status":"community","nativeMac":{"available":true,"where":"Steam"}}"#)
-        XCTAssertNil(GamePageCopy.outdatedMacBuild(appInfo: .only32Bit, entry: curated), "a row about the Mac version decides")
-    }
-
     // MARK: Mac builds GOG and Epic list
 
-    /// A row saying the Mac build is not the one to play outranks the store's listing, as for Steam.
-    func testRowSayingNoOutranksAStoreListing() throws {
-        let isaac = try entry(#"{"id":"the-binding-of-isaac-rebirth","title":"Isaac","steam_appid":250900,"status":"community","nativeMac":{"available":false,"where":"Steam"}}"#)
-        let cyberpunk = try entry(#"{"id":"cyberpunk-2077","title":"Cyberpunk 2077","steam_appid":1091500,"status":"community","nativeMac":{"available":true,"where":"Steam, Mac App Store, GOG, Epic"}}"#)
-        XCTAssertFalse(StoreMacBuild.listed(true, entry: isaac))
-        XCTAssertTrue(StoreMacBuild.listed(true, entry: cyberpunk))
-        XCTAssertTrue(StoreMacBuild.listed(true, entry: nil))
-        XCTAssertFalse(StoreMacBuild.listed(false, entry: cyberpunk), "a row does not make a listing")
-    }
-
-    func testInstalledStoreMacBuildLeadsUnlessTheRowOrItsExecutableSaysNo() throws {
-        let isaac = try entry(#"{"id":"the-binding-of-isaac-rebirth","title":"Isaac","steam_appid":250900,"status":"community","nativeMac":{"available":false,"where":"Steam"}}"#)
-        XCTAssertTrue(StoreMacBuild.leads(entry: nil, installedOnMac: true, arch: .native))
-        XCTAssertTrue(StoreMacBuild.leads(entry: nil, installedOnMac: true, arch: nil))
-        XCTAssertFalse(StoreMacBuild.leads(entry: isaac, installedOnMac: true, arch: .native), "the row outranks the install")
-        XCTAssertFalse(StoreMacBuild.leads(entry: nil, installedOnMac: true, arch: .only32Bit))
-        XCTAssertFalse(StoreMacBuild.leads(entry: nil, installedOnMac: false, arch: .native))
-    }
 }

@@ -60,7 +60,9 @@ A recipe has an `id` equal to its file name, a `kind`, a `title` and `steps`. It
 ## Game file
 
 A game file has an `id` equal to its file name, a `title`, a `status` and a `provenance` that says
-where its values come from. The example is the start of `games/half-life-2.json`.
+where its values come from. The game page of the app shows `lastVerified`, the date of the last
+test, with `verified.chip` when the file has it. The example is the start of
+`games/half-life-2.json`.
 
 ```json
 {

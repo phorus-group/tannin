@@ -10,11 +10,13 @@ Submit issues [here](https://github.com/tannin-app/tannin/issues).
 
 * To say how a game runs, use the `Report a Result` button on the game page in Tannin, or the
   [game report form](https://github.com/tannin-app/tannin/issues/new?template=report.yml).
-  A daily workflow adds the report to `compat-data` and closes the issue.
+  A daily workflow opens a pull request that adds the report to `compat-data` and merges itself
+  once its checks pass, and the next run closes the issue.
 * Search for existing issues to avoid reporting duplicates.
 * When submitting a bug report:
     * Test it against the most recently released version. It might have been already fixed.
-    * Include the log the application saves, with the engine, recipe and game entry it names.
+    * Use Report a Problem in the Help menu of Tannin, which fills in the bug form with the Mac,
+      macOS, the Tannin version and the newest log, or `tannin bugreport`, which prints the same link.
     * Explain what behavior you expected and what you got.
 * When submitting a feature request:
     * Explain why you need the feature: what's your use-case.
@@ -56,7 +58,7 @@ Each folder builds on its own, from the root of the repository.
 
 | Folder | Command |
 |---|---|
-| `app` | The build command of the application base, and `swift test --package-path app/CompatCheck` |
+| `app` | `swift build --package-path app`, `swift test --package-path app` and `swift test --package-path app/CompatCheck`. `app/Scripts/make-app.sh debug` makes `app/dist/Tannin.app` |
 | `engine-build` | `make -C engine-build package` |
 | `compatdb` | `cargo test --manifest-path compatdb/Cargo.toml` |
 | `compat-data` | `swift run --package-path app/CompatCheck compat-check compat-data` and `python3 -m unittest discover -s compat-data/scripts/tests` |

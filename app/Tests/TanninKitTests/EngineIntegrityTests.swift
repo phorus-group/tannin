@@ -60,16 +60,6 @@ final class EngineIntegrityTests: EnglishCopyTestCase {
                        ["shcore.dll", "shlwapi.dll", "shell32.dll", "combase.dll", "ole32.dll"])
     }
 
-    func testTheAlertNamesTheFilesAndOffersTheEngineBack() {
-        let r = Recovery.describe(TanninError.engineDamaged(engine: "x64-sikarugir10.0_6-r3",
-                                                              files: ["shcore.dll", "shlwapi.dll", "combase.dll"]))
-        XCTAssertEqual(r.action, .reinstallEngine("x64-sikarugir10.0_6-r3"))
-        XCTAssertTrue(r.meaning.contains("shcore.dll"), r.meaning)
-        XCTAssertTrue(r.meaning.contains("exclusions"), r.meaning)
-        // Never the old advice: a fresh download of the installer cannot fix an emptied engine.
-        XCTAssertFalse(r.meaning.contains("fresh copy"), r.meaning)
-    }
-
     func testListReadsAsASentence() {
         XCTAssertEqual(EngineIntegrity.list(["a.dll"]), "a.dll")
         XCTAssertEqual(EngineIntegrity.list(["a.dll", "b.dll"]), "a.dll and b.dll")

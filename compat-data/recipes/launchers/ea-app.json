@@ -62,7 +62,7 @@
     {
       "symptom": "On the default Wine 10 engine the installer ends with 'Something went wrong' (INST-14-1603, INST-14-1627, or INST-14-112 with 13.841 on r30 in highball#861) and rolls everything back",
       "cause": "measured 2026-10-05 on an M4 (engine x64-sikarugir10.0_6-r21) with +msi,+service traces: the package's custom action JunoSetupSymlinkMode moves the installed files into EA Desktop\\<version> and replaces EA Desktop\\EA Desktop with a directory symbolic link, then the background service is started through that path. The prebuilt Wine 10 reports success for CreateSymbolicLinkW without creating anything (mklink /D exits 0 and leaves nothing on disk), so the service's file is gone and StartServices fails with error 2. The Wine 11 engine creates the link and the install completes.",
-      "fix": "install the EA app on the Wine 11 engine, which this recipe asks for; Play offers it (highball-db#318)"
+      "fix": "install the EA app in a bottle on the Wine 11 engine, which this recipe asks for and tannin bottle set <bottle> engine sets (highball-db#318)"
     },
     {
       "symptom": "Fresh environment on x64-crossover26.3-r10: the installer starts, logs 'Detect complete' in its own bootstrapper log, then sits with no window and no CPU (2026-09-18, seven minutes, screen unlocked)",

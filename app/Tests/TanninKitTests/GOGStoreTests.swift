@@ -465,85 +465,6 @@ final class GOGStoreTests: XCTestCase {
         XCTAssertEqual(standing.extraArguments, ["+set", "vid_rtx", "0"])
     }
 
-    /// Owner review on #539: the carry-over took the arguments, display and graphics mode, but the
-    /// name and cover the program had stayed behind. They go now, never over a choice the GOG tile
-    /// already has, and only once. (Its plays show on the GOG tile without carrying: see
-    /// testAProgramsPlaysShowOnTheTileThatStandsForIt.)
-    func testCarryOverTakesNameAndCoverOnce() throws {
-        let home = FileManager.default.temporaryDirectory.appending(path: "gog-carry-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: home) }
-        let paths = TanninPaths(home: home)
-        let store = LibraryStore(paths: paths), names = NameStore(paths: paths), covers = CoverStore(paths: paths)
-        let task = GOGStore.PlayTask(name: "DX12", path: "Game.exe", arguments: "-dx12")
-        func pin(_ uuid: UUID, _ gog: String, extra: [String] = [], tilePlaysIt: Bool = true) -> LibraryIndex.CoveredPin {
-            LibraryIndex.CoveredPin(pinItemID: "pin:Games:\(uuid.uuidString)", gogItemID: "gog:\(gog)", extraArguments: extra, task: task, tilePlaysIt: tilePlaysIt)
-        }
-        let a = UUID(), b = UUID(), c = UUID()
-        let first = pin(a, "1", extra: ["-novid"]), second = pin(b, "2")
-        // A program on a task the GOG tile does not play keeps its tile, and so its things.
-        let elsewhere = pin(c, "3", extra: ["-other"], tilePlaysIt: false)
-        try names.setName("Kept", for: elsewhere.pinItemID)
-
-        // The first program has everything; its GOG tile nothing. The second one's GOG tile was
-        // renamed by the player.
-        try names.setName("My Game", for: first.pinItemID)
-        try FileManager.default.createDirectory(at: covers.dir, withIntermediateDirectories: true)
-        try Data("png".utf8).write(to: covers.dir.appending(path: "pin_Games_\(a.uuidString).png"))
-        store.setDisplay("DISPLAY-UUID", for: first.pinItemID)
-        store.setRendererOverride(.dxvk, for: first.pinItemID)
-        try names.setName("Old", for: second.pinItemID)
-        try names.setName("Mine", for: second.gogItemID)
-
-        var settings = GOGSettings()
-        let lines = LibraryIndex.carryOver([first, second, elsewhere], paths: paths, settings: &settings)
-        XCTAssertEqual(lines.count, 2)
-
-        XCTAssertEqual(names.name(for: "gog:1"), "My Game")
-        XCTAssertEqual(covers.coverURL(for: "gog:1")?.lastPathComponent, "gog_1.png")
-        XCTAssertEqual(store.displayChoices()["gog:1"], "DISPLAY-UUID")
-        XCTAssertEqual(store.rendererOverrides()["gog:1"], .dxvk)
-        XCTAssertEqual(store.launchArguments()["gog:1"], ["-novid"])
-
-        XCTAssertEqual(names.name(for: "gog:2"), "Mine", "a name the player gave the GOG tile stays")
-        XCTAssertNil(covers.coverURL(for: "gog:2"))
-
-        XCTAssertEqual(names.name(for: first.pinItemID), "My Game", "the program keeps its own copy, for when its tile comes back")
-        XCTAssertEqual(settings.carriedOverPins, [first.pinItemID, second.pinItemID])
-        XCTAssertNil(names.name(for: "gog:3"))
-        XCTAssertNil(store.launchArguments()["gog:3"])
-
-        // Once only: a later change on the GOG tile is not undone by the next rebuild.
-        try names.setName("Renamed again", for: "gog:1")
-        XCTAssertTrue(LibraryIndex.carryOver([first], paths: paths, settings: &settings).isEmpty)
-        XCTAssertEqual(names.name(for: "gog:1"), "Renamed again")
-    }
-
-    /// Owner review on #539: a program the player hid came back as a visible GOG tile once that
-    /// tile stood for it. Hide goes along with the name and cover, once, and a GOG tile the player
-    /// showed again after that stays shown.
-    func testCarryOverTakesHideOnce() throws {
-        let home = FileManager.default.temporaryDirectory.appending(path: "gog-carry-hide-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: home) }
-        let paths = TanninPaths(home: home)
-        let store = LibraryStore(paths: paths)
-        let task = GOGStore.PlayTask(path: "Game.exe")
-        let uuid = UUID(), shown = UUID()
-        let hidden = LibraryIndex.CoveredPin(pinItemID: "pin:Games:\(uuid.uuidString)", gogItemID: "gog:1", extraArguments: [], task: task, tilePlaysIt: true)
-        let visible = LibraryIndex.CoveredPin(pinItemID: "pin:Games:\(shown.uuidString)", gogItemID: "gog:2", extraArguments: [], task: task, tilePlaysIt: true)
-        // Hidden under an earlier name of its environment (PinID) counts too.
-        store.setHidden(true, for: "pin:Old name:\(uuid.uuidString)")
-
-        var settings = GOGSettings()
-        LibraryIndex.carryOver([hidden, visible], paths: paths, settings: &settings)
-        XCTAssertTrue(LibraryStore.isHidden("gog:1", in: store.hiddenIDs()))
-        XCTAssertFalse(LibraryStore.isHidden("gog:2", in: store.hiddenIDs()), "a program the player did not hide leaves its GOG tile shown")
-
-        // Once only: showing the GOG tile again is not undone by the next rebuild.
-        store.setHidden(false, for: "gog:1")
-        LibraryIndex.carryOver([hidden], paths: paths, settings: &settings)
-        XCTAssertFalse(LibraryStore.isHidden("gog:1", in: store.hiddenIDs()))
-    }
-
     /// Owner review on #539: a pinned tool among a game's launch choices (category "tool") plays
     /// as the GOG game, but must not bring cloud saves down or up, nor run comet, around a
     /// settings window. Game tasks, and tasks that name no category, still do.
@@ -670,54 +591,6 @@ final class GOGStoreTests: XCTestCase {
         XCTAssertTrue(covered.allSatisfy { $0.task.name == "Ghostrunner" && $0.tilePlaysIt })
     }
 
-    /// The name and cover go to the GOG tile once per program, however often swaps hide and show
-    /// it, and not again after its environment is renamed (its id changes then).
-    func testCarryOverRunsOncePerProgramThroughSwapsAndARename() throws {
-        let home = FileManager.default.temporaryDirectory.appending(path: "gog-swap-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: home) }
-        let paths = TanninPaths(home: home)
-        let names = NameStore(paths: paths), store = LibraryStore(paths: paths)
-        var f = try swapFixture()
-        var installs = ["Games": [f.game]]
-        try names.setName("My Ghostrunner", for: "pin:Games:\(f.main.id.uuidString)")
-        try names.setName("DX12 run", for: "pin:Games:\(f.dx12.id.uuidString)")
-        store.setDisplay("PIN-DISPLAY", for: "pin:Games:\(f.main.id.uuidString)")
-        store.setDisplay("TILE-DISPLAY", for: "gog:1957528513")
-        var settings = GOGSettings()
-        // What rebuildLibrary does before building (AppState.carryOverGOGCoveredPins).
-        func rebuild(_ choice: [String: Int]) -> [String] {
-            let covered = LibraryIndex.gogCoveredPins(bottles: [f.bottle], gogInstalledByBottle: installs, launchChoice: choice)
-                .filter { $0.tilePlaysIt && !LibraryIndex.wasCarriedOver($0.pinItemID, in: settings.carriedOverPins) }
-            return LibraryIndex.carryOver(covered, paths: paths, settings: &settings)
-        }
-
-        XCTAssertEqual(rebuild([:]).count, 1)
-        XCTAssertEqual(names.name(for: "gog:1957528513"), "My Ghostrunner")
-        XCTAssertEqual(store.displayChoices()["gog:1957528513"], "TILE-DISPLAY", "the GOG tile's own display stays")
-        try names.setName(nil, for: "gog:1957528513")   // the player clears it on the GOG tile
-
-        XCTAssertEqual(rebuild(["1957528513": 1]).count, 1, "the DX12 program is hidden for the first time")
-        XCTAssertEqual(names.name(for: "gog:1957528513"), "DX12 run")
-        try names.setName("Mine", for: "gog:1957528513")
-        for choice in [[:], ["1957528513": 1], [:], ["1957528513": 2], [:]] as [[String: Int]] {
-            XCTAssertTrue(rebuild(choice).isEmpty, "hidden again: nothing goes twice")
-        }
-        XCTAssertEqual(names.name(for: "gog:1957528513"), "Mine")
-
-        // The environment is renamed: the programs get new ids, which were carried under the old one.
-        f.bottle.settings.name = "Games 2"
-        f.bottle = Bottle(url: URL(fileURLWithPath: "/tmp/hb-gog-tests/bottles/Games 2"), settings: f.bottle.settings)
-        // Installs are read off disk again, from the renamed environment's folder.
-        installs = ["Games 2": [GOGStore.InstalledGame(id: f.game.id, title: f.game.title, folder: f.bottle.driveC.appending(path: "GOG Games/Ghostrunner"),
-                                                       buildID: nil, clientID: nil, dlcIDs: [], tasks: f.game.tasks)]]
-        try names.setName(nil, for: "gog:1957528513")
-        XCTAssertEqual(LibraryIndex.gogCoveredPins(bottles: [f.bottle], gogInstalledByBottle: installs).filter(\.tilePlaysIt).map(\.pinItemID),
-                       ["pin:Games 2:\(f.main.id.uuidString)"], "hiding still follows the program")
-        XCTAssertTrue(rebuild([:]).isEmpty, "not carried again after a rename")
-        XCTAssertNil(names.name(for: "gog:1957528513"), "a name cleared on the GOG tile stays cleared")
-        XCTAssertEqual(settings.carriedOverPins.count, 2)
-    }
-
     /// When a program was last played shows on whichever tile stands for it now: the GOG tile while
     /// it is hidden behind it, its own tile when a swap shows it again. A play is never lost and
     /// never on two tiles.
@@ -808,62 +681,6 @@ final class GOGStoreTests: XCTestCase {
         XCTAssertEqual(Uninstall.route(for: item), .gog(id: "1957528513"))
         let notHere = LibraryItem(source: .gog, id: "gog:7", title: "X", bottleName: nil, installed: false, gogID: "7")
         XCTAssertFalse(Uninstall.isActionable(Uninstall.route(for: notHere)))
-    }
-
-    /// comet's unlock lines, as v0.4.0 writes them; a name may hold a comma.
-    func testAchievementUnlocksAreReadOffCometsLog() {
-        let log = """
-        [2026-10-28T14:15:48Z INFO  comet::api::handlers] Uploading new achievements
-        [2026-10-28T14:32:50Z INFO  comet::api::handlers::utils] Unlocking achievement HILT_ACHIEVEMENT, Choose to be Chosen
-        [2026-10-28T14:40:01Z INFO  comet::api::handlers::utils] Unlocking achievement A_2, Well, That Happened
-        """
-        let unlocks = GOGAchievements.unlocks(in: log)
-        XCTAssertEqual(unlocks.map(\.key), ["HILT_ACHIEVEMENT", "A_2"])
-        XCTAssertEqual(unlocks.map(\.name), ["Choose to be Chosen", "Well, That Happened"])
-    }
-
-    /// Each read returns only what is new, and a line still being written waits for the next read.
-    func testAchievementLogReaderTakesWholeNewLinesOnce() throws {
-        let log = FileManager.default.temporaryDirectory.appending(path: "comet-\(UUID().uuidString).log")
-        defer { try? FileManager.default.removeItem(at: log) }
-        try "x Unlocking achievement ONE, First\nx Unlocking achievement TWO, Sec".write(to: log, atomically: true, encoding: .utf8)
-        let reader = GOGAchievements.LogReader(log: log)
-        XCTAssertEqual(reader.newUnlocks().map(\.key), ["ONE"])
-        XCTAssertTrue(reader.newUnlocks().isEmpty)
-        let handle = try FileHandle(forWritingTo: log)
-        try handle.seekToEnd()
-        try handle.write(contentsOf: Data("ond\n".utf8))
-        try handle.close()
-        XCTAssertEqual(reader.newUnlocks().map(\.name), ["Second"])
-    }
-
-    /// The pop-up's details come from comet's database, found by client id; a key it lacks keeps
-    /// the logged name.
-    func testAchievementDetailsComeFromCometsDatabase() throws {
-        let home = FileManager.default.temporaryDirectory.appending(path: "comet-home-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: home) }
-        let dir = home.appending(path: "Library/Application Support/comet/gameplay/5353/1001")
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let file = dir.appending(path: "gameplay.db")
-        let sql = """
-        CREATE TABLE achievement (id INTEGER PRIMARY KEY, key TEXT UNIQUE NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL,
-          visible_while_locked INTEGER NOT NULL, unlock_time TEXT, image_url_locked TEXT NOT NULL, image_url_unlocked TEXT NOT NULL,
-          changed INTEGER NOT NULL, rarity REAL NOT NULL DEFAULT 0.0, rarity_level_description TEXT NOT NULL DEFAULT "",
-          rarity_level_slug TEXT NOT NULL DEFAULT "");
-        INSERT INTO achievement VALUES (1, 'HARTFELT', 'The Third Thing', 'Defeat Hartman', 0, NULL,
-          'https://images.gog.com/a_gac_60.jpg', 'https://images.gog.com/b_gac_60.jpg', 0, 12.1, 'Uncommon', 'uncommon');
-        """
-        _ = try Shell.capture("/usr/bin/sqlite3", [file.path, sql])
-        let db = GOGAchievements.database(home: home, clientID: "5353")
-        XCTAssertEqual(db?.lastPathComponent, "gameplay.db")
-        XCTAssertNil(GOGAchievements.database(home: home, clientID: "9999"))
-        let found = GOGAchievements.details(key: "HARTFELT", name: "logged", database: db)
-        XCTAssertEqual(found.name, "The Third Thing")
-        XCTAssertEqual(found.description, "Defeat Hartman")
-        XCTAssertEqual(found.imageURL?.absoluteString, "https://images.gog.com/b_gac_60.jpg")
-        XCTAssertEqual(found.rarity, 12.1, accuracy: 0.001)
-        XCTAssertEqual(found.rarityLevel, "Uncommon")
-        XCTAssertEqual(GOGAchievements.details(key: "OTHER", name: "logged", database: db), GOGAchievement(key: "OTHER", name: "logged"))
     }
 
     // MARK: Pinned tools

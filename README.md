@@ -49,9 +49,14 @@ also to play online with friends who are on Windows.
 - Lists the games of the Steam account with their cover, whether they run, and their anti-cheat.
 - Starts a game alone, or with the Steam window open to play with friends.
 - Starts Direct3D 10 and 11 games at a lower resolution and upscales them to the full resolution
-  of the screen with MetalFX, and calibrates a game on request to keep MetalFX only when it costs
-  no frames.
-- Runs any Windows program, `.exe`, `.msi` or `.bat`, in a bottle the user makes.
+  of the screen with MetalFX, and calibrates a game on request and keeps MetalFX when the game
+  keeps at least 97% of its frame rate with it.
+- Runs any Windows program, `.exe`, `.msi` or `.bat`, in a bottle the user makes, and adds the
+  program, or the one its installer added, to the library. A double click on such a file in
+  Finder opens it in Add Game.
+- Shows on a game's page when the game quit within seconds or did not start, with its log.
+- Installs a newer engine that comes with an app update and moves the bottles to it, after a copy
+  of their saves, Steam accounts and settings.
 - Marks games with kernel-level anti-cheat as not supported before they are downloaded.
 - Draws a frame around the Dock icon of each Windows program it runs, to tell it apart from a Mac
   app. A setting turns the frame off.
@@ -64,8 +69,9 @@ also to play online with friends who are on Windows.
 - Shows a quick tour of its main parts once after setup, and again from the Help menu.
 - Updates itself through Sparkle.
 
-The application also has a command line tool, `tannin`, for bottles, engines, recipes and the Epic
-and GOG libraries. [app/README.md](app/README.md) describes both.
+The application also has a command line tool, `tannin`, at `Tannin.app/Contents/Helpers/tannin`,
+for bottles, engines, recipes, the Epic and GOG libraries, and starting the library's games from a
+frontend. [app/README.md](app/README.md) describes both.
 
 ## Getting started
 
@@ -110,24 +116,30 @@ checks it against the SHA-256 of the Steam recipe or, for a file that Valve has 
 that it has a valid Authenticode signature of Valve Corp., runs it, and starts Steam until its window and sign-in appear. Signing in is done in
 the Steam window, with the Steam account.
 
-When the library opens after setup, a quick tour points at a cover, Add Game, Play and Play
-with Friends, the Steam page, Bottles, and the menu bar and Applications switches in Settings, one
-at a time. Skip Tour ends it, and Help, Tannin Quick Tour shows it again.
+A setup that is quit goes on at the step it reached at the next start.
 
-Tannin writes the engines, the bottles, the downloads and the logs to
-`~/Library/Application Support/Tannin`.
+When the library opens after setup, a quick tour points at a cover, Add Game, Play and Play with
+Friends when a game is installed, the Steam page when Steam is not installed, Bottles, and the menu
+bar and Applications switches in Settings, one at a time. Skip Tour ends it, and Help, Tannin Quick
+Tour shows it again.
+
+Tannin writes its engines, bottles, downloads and logs to `~/Library/Application Support/Tannin`,
+or to the folder that `tannin config home` set.
 
 ### Playing a game
 
 The library shows the games of the signed-in Steam account. A game that is not installed has an
 Install button, which opens Steam's own install dialog. An installed game has two ways to start:
 
-- Play starts the game with `steam.exe -silent -applaunch <app id>`. When the running Steam has
-  other settings than the game needs, Tannin restarts Steam first.
+- Play applies the game's recipe to the bottle the first time, closes Steam, and starts the game
+  with `steam.exe -silent -applaunch <app id>`, so Steam starts again with the game's settings.
 - Play with Friends starts the game with msync and opens the Steam window for the friends list
-  and invites.
+  and invites. It restarts Steam only when the running Steam has other settings than the game
+  needs. How to Play with Friends on the game page lists the steps.
 
-A running game has a Stop button, which ends the processes of the game's folder.
+A running game has a Stop button, which ends the processes of the game's folder. The Game menu has
+Play, Stop, Show Log and Open Friends List for the game page that is open. The library follows
+Steam's installs while Tannin runs, with the download progress on the game's page.
 
 A game also starts from outside the window. Its app in `~/Applications/Tannin` starts it as Play
 does, with Tannin in the background. A setting turns these apps off, and a game's page and the
@@ -175,14 +187,20 @@ A new bottle starts on the first layer of this list that the engine and the Mac 
 | DXVK | Turns Direct3D 9, 10 and 11 into Vulkan, which MoltenVK turns into Metal | The engine has DXVK |
 | wined3d | Wine's own Direct3D, on OpenGL | Always |
 
+`tannin bottle set <bottle> renderer` also takes `d3dmetal`, Apple's Direct3D 11 and 12 on Metal,
+for an engine that has D3DMetal with its licence accepted through `tannin engine accept` or
+`tannin engine install --accept-d3dmetal-license`, and `vkd3d`, vkd3d-proton's Direct3D 12 on
+Vulkan, for an engine that has it. Tannin's own engine has neither. The Graphics row of a bottle
+names a layer set this way, and says Automatic otherwise.
+
 Upscale games with MetalFX in Settings starts each game on DXMT at the logical size of the screen,
 half the pixels in each direction on a 2x Retina screen, and DXMT upscales it to the screen's full
 resolution with MetalFX spatial scaling while other programs keep the full pixels. It needs an
 engine from r20 on, and the game page shows its controls only then. A game that picks the full
 resolution itself is presented as before. The setting starts on when the Mac's graphics support
-MetalFX. At the first start Tannin times one MetalFX upscale to the size of the main screen, and
-keeps the setting on when it takes at most a tenth of one refresh of the screen. Calibrate This Mac
-in Settings times it again. Settings shows the result, and Details… shows every value of the
+MetalFX. At the first start Tannin upscales a frame from half the main screen's pixel size to its
+full size 40 times, takes the median GPU time of the last 30, and keeps the setting on when that is
+at most a tenth of one refresh of the screen. Calibrate This Mac in Settings measures it again. Settings shows the result, and Details… shows every value of the
 measurement.
 
 Calibrate on a game's page starts the game, waits for steady play under load, and compares the frame
@@ -195,26 +213,30 @@ play, which part of a comparison runs, the comparisons that agree so far and the
 count with the reason. Time with the game in the background does not count and shows as paused.
 Measure Now in that window skips the wait for a game that never loads the graphics enough to start
 by itself. After six comparisons that did not count the page says that calibration stopped and
-nothing changed, and the next Play tries again. Info icons next to these lines explain them when
-the pointer rests on them.
-The switch on the game page sets it by hand. It applies to games
-started from Tannin, with Play, from the menu bar or from their apps in Applications. Games with
-DLSS use the bottle's DLSS switch instead, which hands DLSS to MetalFX's temporal scaler.
+nothing changed, and the next Play tries again. Stop Calibrating keeps no result, and on an engine
+from r24 on it also ends the measuring in the running game, which keeps MetalFX on as it started.
+Info icons next to these lines explain them when the pointer rests on them. The switch on the game
+page sets it by hand. It applies to games started from Tannin, with Play, from the menu bar or from
+their apps in Applications.
 
 The game file of a game in `compat-data` names the layer known to work for it, and the game page
-shows it. A game starts with the layer of its bottle. The `tannin` command line tool sets another
-layer for one program with `tannin pin set`, or for one start with `tannin run --renderer`.
+shows it. Play starts a game with the layer its game file names when the engine and the macOS
+version can run it, and with the bottle's layer when that layer was set by hand or the game file
+names none. The `tannin` command line tool sets another layer for one program with `tannin pin
+set`, or for one start with `tannin run --renderer`.
 
 ### Settings for one game
 
 The settings of a game are its recipe in `compat-data`. `tannin recipe apply` applies a game's
 recipe to a bottle, which keeps the recipe's variables for that game, and `tannin run` starts the
-game's Steam app id with them. The Play button of the application does not apply them yet.
+game's Steam app id with them. Play applies the game's recipe the first time, unless the recipe is
+opt-in, and starts the game with its variables.
 
 The engine also has `compatdb`, a library that Wine's `ntdll` loads in every process before any
 Windows code runs. It applies the rules built into it, such as DXMT for every program and fixes for
-known programs. A launcher could add its own rules in the variable `WINE_COMPATDB`, which Tannin
-does not do today. [compatdb/README.md](compatdb/README.md) has the rule format.
+known programs. Tannin adds `exe=steam:<app id>;dpi_aware=false` in `WINE_COMPATDB` when it starts
+a game with MetalFX in a bottle that draws at the logical size of the screen.
+[compatdb/README.md](compatdb/README.md) has the rule format.
 
 ### Which games run
 
@@ -224,7 +246,9 @@ window show from it whether a game works, has issues, fails, is not tested, or i
 [compat-data/README.md](compat-data/README.md) has the formats.
 
 `Report a Result` on a game page opens a new issue in this repository, filled in with the game, the
-engine, the chip and the macOS version. Once a day, the workflow `player-reports.yml` opens or
+layer Play uses, the engine, the chip, the macOS version and the length of the last session.
+Report a Problem in the Help menu, on a game's More menu and in the log sheet opens the bug form,
+filled in with the Mac, macOS, the Tannin version and the newest log. Once a day, the workflow `player-reports.yml` opens or
 updates a pull request that adds the open reports to `compat-data/reports/`. The next run after the
 merge closes those issues. A report that matches no game file gets the `report-no-game` label and a
 comment. When the reporter adds a line `game_id: <id>` to the issue, the next run adds the report

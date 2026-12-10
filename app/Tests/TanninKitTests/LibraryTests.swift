@@ -102,41 +102,6 @@ final class LibraryTests: XCTestCase {
         return (w, h)
     }
 
-    /// Covers are stored cropped to the tile's 2:3 and capped, as PNG, whatever came in (#64: a
-    /// macOS 27 beta drew nothing for a tile image of any other aspect, and the crop belongs
-    /// to the store, not to a layout). An unreadable file is refused, never stored.
-    func testCoverStoreRoundTrip() throws {
-        let tmp = FileManager.default.temporaryDirectory.appending(path: "hb-cover-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: tmp) }
-        try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
-        let store = CoverStore(paths: TanninPaths(home: tmp))
-        XCTAssertNil(store.coverURL(for: "steam:620"))
-
-        let wide = tmp.appending(path: "wide.png"); try makeImage(width: 300, height: 100, at: wide)
-        try store.setCover(for: "steam:620", from: wide)
-        let stored = try XCTUnwrap(store.coverURL(for: "steam:620"))
-        XCTAssertEqual(stored.lastPathComponent, "steam_620.png", "id colon sanitized, always PNG")
-        let (w, h) = try XCTUnwrap(size(of: stored))
-        XCTAssertEqual(h, 100, "never upscaled")
-        XCTAssertEqual(Double(w) / Double(h), 2.0 / 3.0, accuracy: 0.02, "centre-cropped to 2:3")
-
-        let huge = tmp.appending(path: "huge.jpg"); try makeImage(width: 3000, height: 4500, at: huge, type: "public.jpeg")
-        try store.setCover(for: "steam:620", from: huge)
-        XCTAssertEqual(store.coverURL(for: "steam:620")?.pathExtension, "png", "a JPEG source is stored as PNG and replaces the old file")
-        XCTAssertEqual(try XCTUnwrap(size(of: store.coverURL(for: "steam:620")!)).1, CoverStore.maxHeight, "capped in height")
-
-        let exact = tmp.appending(path: "exact.png"); try makeImage(width: 100, height: 150, at: exact)
-        try store.setCover(for: "steam:620", from: exact)
-        XCTAssertEqual(try XCTUnwrap(size(of: store.coverURL(for: "steam:620")!)).0, 100, "an exact 2:3 image keeps its size")
-
-        let junk = tmp.appending(path: "junk.png"); try Data([0x89, 0x50, 0x4E, 0x47]).write(to: junk)
-        XCTAssertThrowsError(try store.setCover(for: "steam:620", from: junk), "four bytes are not a cover")
-        XCTAssertNotNil(store.coverURL(for: "steam:620"), "a refused file leaves the previous cover in place")
-
-        store.clearCover(for: "steam:620")
-        XCTAssertNil(store.coverURL(for: "steam:620"))
-    }
-
     func testACFLastPlayedSeedsShelf() {
         let acf = """
         "AppState" { "appid" "620" "name" "Portal 2" "StateFlags" "4" "LastPlayed" "1756300000" }

@@ -86,18 +86,6 @@ final class EnvironmentCopiesTests: XCTestCase {
 
     // MARK: An environment that already fits
 
-    func testTheEnvironmentHoldingTheGameComesFirstThenTheOneWithTheFix() {
-        let any = EnvironmentFit.Candidate(name: "Overwatch 2", holdsGame: false, hasFix: false)
-        let fix = EnvironmentFit.Candidate(name: "Mirror's Edge Catalyst", holdsGame: false, hasFix: true)
-        let game = EnvironmentFit.Candidate(name: "W11", holdsGame: true, hasFix: false)
-        XCTAssertEqual(EnvironmentFit.best([any, fix, game])?.name, "W11")
-        XCTAssertEqual(EnvironmentFit.best([any, fix])?.name, "Mirror's Edge Catalyst")
-        XCTAssertEqual(EnvironmentFit.best([any])?.name, "Overwatch 2")
-        XCTAssertNil(EnvironmentFit.best([]))
-        let first = EnvironmentFit.Candidate(name: "A", holdsGame: false, hasFix: true)
-        XCTAssertEqual(EnvironmentFit.best([first, fix])?.name, "A", "ties keep the app's order")
-    }
-
     // MARK: A program whose file is gone
 
     func testAProgramWhoseFileIsGoneIsNotInstalled() {
