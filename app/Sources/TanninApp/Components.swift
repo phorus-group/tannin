@@ -55,8 +55,9 @@ struct StatusBadge: View {
         .padding(.horizontal, Space.s)
         .padding(.vertical, Space.xxs)
         .background(Capsule().fill(compat.tint.opacity(badgeFillOpacity)))
+        .help(compat.help)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(T("ax.badge", compat.label))
+        .accessibilityLabel(T("ax.badge", compat.help))
     }
 }
 
@@ -92,6 +93,14 @@ struct Banner<Actions: View>: View {
         }
     }
 
+    private var kindName: String {
+        switch kind {
+        case .info: T("banner.info")
+        case .warning: T("banner.warning")
+        case .error: T("banner.error")
+        }
+    }
+
     private var symbol: String {
         switch kind {
         case .info: "info.circle.fill"
@@ -103,7 +112,8 @@ struct Banner<Actions: View>: View {
     var body: some View {
         HStack(alignment: .top, spacing: Space.m) {
             Image(systemName: symbol).font(TypeStyle.bannerSymbol).foregroundStyle(tint)
-                .accessibilityHidden(true)
+                .help(kindName)
+                .accessibilityLabel(kindName)
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(title).font(TypeStyle.headline).foregroundStyle(Palette.textPrimary.color)
                 if let message, !message.isEmpty { Text(message).font(TypeStyle.body).foregroundStyle(Palette.textSecondary.color).fixedSize(horizontal: false, vertical: true) }
@@ -142,6 +152,17 @@ struct ProgressBar: View {
 
 enum StepState { case done, now, next, failed }
 
+extension StepRow {
+    var stateName: String {
+        switch state {
+        case .done: T("step.done")
+        case .now: T("step.now")
+        case .next: T("step.next")
+        case .failed: T("step.failed")
+        }
+    }
+}
+
 struct StepRow: View {
     let title: String
     let state: StepState
@@ -158,6 +179,7 @@ struct StepRow: View {
                 }
             }
             .font(TypeStyle.rowSymbol)
+            .help(stateName)
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(title)
                     .font(state == .now ? TypeStyle.headline : TypeStyle.body)
@@ -167,7 +189,8 @@ struct StepRow: View {
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(state == .done ? T("ax.stepDone", title) : state == .now ? T("ax.stepNow", title) : T("ax.stepNext", title))
+        .accessibilityLabel(state == .done ? T("ax.stepDone", title) : state == .now ? T("ax.stepNow", title)
+                            : state == .failed ? T("ax.stepFailed", title) : T("ax.stepNext", title))
     }
 }
 
@@ -279,7 +302,6 @@ struct InfoTip: View {
     var body: some View {
         Image(systemName: "info.circle").font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
             .help(text)
-            .accessibilityElement()
             .accessibilityLabel(text)
     }
 }

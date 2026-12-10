@@ -398,9 +398,14 @@ and keeps its spinner.
 ## Accessibility
 
 - Every control has a VoiceOver label from `copy.md`. A cover reads `ax.cover`, the name, status
-  and install line in one element. A status badge reads `ax.badge`. A step of setup reads
-  `ax.stepDone`, `ax.stepNow` or `ax.stepNext`. Progress reads `ax.progress`. The app icon reads
-  `ax.appIcon`.
+  and install line in one element. A status badge reads `ax.badge` with `status.<name>.help`. A
+  step of setup reads `ax.stepDone`, `ax.stepNow`, `ax.stepNext` or `ax.stepFailed`. A known problem
+  reads `ax.issue`. Progress reads `ax.progress`. The app icon reads `ax.appIcon`.
+- Every status or warning symbol shows on hover what it means, as a help tag, and VoiceOver reads
+  the same text: the status badge `status.<name>.help`, the known problem symbol
+  `game.compat.issue.help`, the banner symbols `banner.info`, `.warning` and `.error`, the step
+  symbols `step.done`, `.now`, `.next` and `.failed`, and the setup checks `setup.checks.ok` and
+  `.missing`. An info icon, `info.circle`, shows a short explanation the same way.
 - Page titles and card titles carry the header trait, so the VoiceOver rotor jumps between them.
 - Status never depends on colour alone. Each badge has a symbol and a word, and grey covers also
   say Not supported.

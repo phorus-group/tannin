@@ -13,6 +13,16 @@ enum Compat {
         }
     }
 
+    var help: String {
+        switch self {
+        case .works: T("status.works.help")
+        case .issues: T("status.issues.help")
+        case .fails: T("status.fails.help")
+        case .untested: T("status.untested.help")
+        case .notSupported: T("status.notSupported.help")
+        }
+    }
+
     var symbol: String {
         switch self {
         case .works: "checkmark.circle.fill"

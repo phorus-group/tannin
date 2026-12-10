@@ -56,6 +56,8 @@ The steps follow Apple's support page https://support.apple.com/en-us/102445, wh
 | `setup.checks.rosetta.missing` | Rosetta isn't installed |
 | `setup.checks.rosetta.button` | Install Rosetta |
 | `setup.checks.rosetta.hint` | Choose Install in the window macOS opens. |
+| `setup.checks.ok` | Ready |
+| `setup.checks.missing` | Missing |
 | `setup.checks.disk.ok` | %@ free, about %@ needed |
 | `setup.checks.disk.low` | Only %@ free, about %@ needed |
 | `setup.checks.continue` | Download Engine |
@@ -243,6 +245,11 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `status.fails` | Broken |
 | `status.untested` | Untested |
 | `status.notSupported` | Not supported |
+| `status.works.help` | Works. The game runs well in Tannin. |
+| `status.issues.help` | Playable. The game runs, with known problems listed on its page. |
+| `status.fails.help` | Broken. Tests found that the game doesn't run in Tannin. |
+| `status.untested.help` | Untested. There is no test result for this game in Tannin yet. |
+| `status.notSupported.help` | Not supported. The game uses kernel-level anti-cheat, which doesn't run in Tannin. |
 
 ## Cover
 
@@ -288,6 +295,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `game.compat.title` | Compatibility |
 | `game.compat.works` |  |
 | `game.compat.issues` | Known problems |
+| `game.compat.issue.help` | Known problem |
 | `game.compat.fails` |  |
 | `game.compat.untested` |  |
 | `game.compat.lastTest` | Last tested %@ on %@ with Tannin %@ |
@@ -710,3 +718,12 @@ The Help menu item follows Apple's "Photos Quick Tour" in the Help menu of Photo
 | `ax.stepDone` | %@, done |
 | `ax.stepNow` | %@, in progress |
 | `ax.stepNext` | %@, not started |
+| `ax.stepFailed` | %@, failed |
+| `ax.issue` | Known problem, %@ |
+| `banner.info` | Information |
+| `banner.warning` | Warning |
+| `banner.error` | Error |
+| `step.done` | Done |
+| `step.now` | In progress |
+| `step.next` | Not started |
+| `step.failed` | Failed |

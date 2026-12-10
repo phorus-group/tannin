@@ -127,6 +127,9 @@ struct GamePage: View {
                         Label(issue.shown, systemImage: "exclamationmark.triangle")
                             .font(TypeStyle.body).foregroundStyle(Palette.textSecondary.color)
                             .fixedSize(horizontal: false, vertical: true)
+                            .help(T("game.compat.issue.help"))
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(T("ax.issue", issue.shown))
                     }
                 }
             case .untested, .notSupported:
