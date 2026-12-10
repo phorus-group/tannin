@@ -6,7 +6,6 @@ struct CalibrationProgressSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @AppStorage("calibrationMeasurementsOpen") private var measurementsOpen = false
-    @State private var requested = false
     let game: LibraryGame
 
     var body: some View {
@@ -18,6 +17,7 @@ struct CalibrationProgressSheet: View {
                 let status = bottle.flatMap { MetalFXUpscaling.status(appid: game.appid, bottle: $0, now: context.date) }
                 let samples = bottle.map { MetalFXUpscaling.samples(appid: game.appid, bottle: $0) } ?? []
                 let report = CalibrationReport.make(status: status, samples: samples)
+                let requested = bottle.map { MetalFXUpscaling.measureRequested(appid: game.appid, bottle: $0) } ?? false
                 VStack(alignment: .leading, spacing: Space.m) {
                     CalibrationStatusView(appid: game.appid, requested: requested)
                     ScrollView {
@@ -35,7 +35,7 @@ struct CalibrationProgressSheet: View {
                     HStack(spacing: Space.s) {
                         HStack(spacing: Space.xs) {
                             Button(T("game.metalFX.progress.measureNow")) {
-                                if let bottle { requested = MetalFXUpscaling.measureNow(appid: game.appid, bottle: bottle) }
+                                if let bottle { MetalFXUpscaling.measureNow(appid: game.appid, bottle: bottle) }
                             }
                             .buttonStyle(SecondaryButtonStyle())
                             .disabled(model.runningGames[game.appid] == nil || status?.canMeasureNow != true)
@@ -78,11 +78,9 @@ struct CalibrationChecklist: View {
 
     private func waitValue(_ block: CalibrationReport.Block) -> String? {
         guard block.wait.state != .pending else { return nil }
-        let wait = status?.wait ?? .init(value: block.wait.played, limit: 60)
-        let steady = status?.steady ?? .init(value: block.wait.steady, limit: 20)
         let counts = block.number == 1
-            ? T("game.metalFX.check.wait.first", block.wait.state == .done ? 60 : wait.value, 60, block.wait.state == .done ? 20 : steady.value, 20)
-            : T("game.metalFX.check.wait.again", block.wait.state == .done ? 20 : steady.value, 20)
+            ? T("game.metalFX.check.wait.first", block.wait.played, 60, block.wait.steady, 20)
+            : T("game.metalFX.check.wait.again", block.wait.steady, 20)
         guard block.wait.state == .running, let now = report.fps else { return counts }
         return counts + ", " + T("game.metalFX.check.now", String(format: "%.0f", now))
     }

@@ -290,6 +290,12 @@ public enum MetalFXUpscaling {
         return FileManager.default.createFile(atPath: file.deletingPathExtension().appendingPathExtension("start").path, contents: Data())
     }
 
+    public static func measureRequested(appid: Int, bottle: URL) -> Bool {
+        statusFiles(in: folder(bottle: bottle, appid: appid)).contains {
+            FileManager.default.fileExists(atPath: $0.deletingPathExtension().appendingPathExtension("start").path)
+        }
+    }
+
     public static func status(appid: Int, bottle: URL, now: Date = Date()) -> CalibrationStatus? {
         for file in statusFiles(in: folder(bottle: bottle, appid: appid)) {
             guard var status = (try? String(contentsOf: file, encoding: .utf8)).flatMap(parseStatus) else { continue }

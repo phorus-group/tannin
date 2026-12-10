@@ -183,7 +183,7 @@ Show Progress opens the sheet `game.metalFX.progress.title`, `Size.sheetWidthLog
 `game.metalFX.check.measurement`, has the rows `.check.wait` with an info icon, four `.check.step`
 rows, steps 1 and 4 `.check.with` and steps 2 and 3 `.check.without`, and `.check.result`; the
 decision row `.check.decision` ends the list. A row done has a green check and what was measured: the
-seconds played and steady seconds, the step's average frame rate, `.check.kept.on` or `.kept.off`
+seconds played and the steady seconds in a row when the wait ended, also after Measure Now, the step's average frame rate, `.check.kept.on` or `.kept.off`
 with both averages, or a red cross with `.check.discarded.fps` or `.discarded.scene` and the two values
 that failed. The running row has a small spinner and the second of the step, the frame rate now and
 the average so far. Pending rows have an empty circle in `textSecondary`. Two measurements show
@@ -196,7 +196,8 @@ and a line in `textSecondary` with the step's number where it starts, the checks
 `.without` and `.passes` of each finished measurement with their values and limits, and the table
 `.data.samples` of every second of the current session, newest first, with the time, frame rate,
 render passes, MetalFX on or off, the stage, steady and counted. Measure Now with an info icon is
-enabled during the waits and adds `game.metalFX.progress.requested`, and Done closes the sheet.
+enabled during the waits and adds `game.metalFX.progress.requested` until the game starts measuring,
+and Done closes the sheet.
 `game.metalFX.status.stopped` replaces the lines, with no bar, after six comparisons that did not
 count, and stays after the game quits until the next Play. An info
 icon is `info.circle` in `TypeStyle.callout`, its text shows as a help tag on hover and is its

@@ -50,9 +50,12 @@ struct CalibrationReport {
             let state: State = record != nil ? .done : number == current && !ended ? .running : .pending
             let measuring = state == .running && phase == .measure
             let waitState: State = state == .done || measuring ? .done : state
-            let wait = Wait(samples: samples.filter { $0.measurement == number && $0.step == 0 },
-                            played: number == 1 ? (waitState == .done ? 60 : status?.wait.value ?? 0) : 0,
-                            steady: waitState == .done ? 20 : state == .running ? status?.steady.value ?? 0 : 0, state: waitState)
+            let waited = samples.filter { $0.measurement == number && $0.step == 0 }
+            let lastSteady = waited.reversed().prefix { $0.counted }.count
+            let wait = Wait(samples: waited,
+                            played: number == 1 ? (waitState == .done ? (waited.isEmpty ? 60 : min(waited.count, 60)) : status?.wait.value ?? 0) : 0,
+                            steady: waitState == .done ? (waited.isEmpty ? 20 : min(lastSteady, 20)) : state == .running ? status?.steady.value ?? 0 : 0,
+                            state: waitState)
             let steps = (1...4).map { step -> Step in
                 let own = samples.filter { $0.measurement == number && $0.step == step }
                 let counted = own.filter(\.counted).map(\.fps)

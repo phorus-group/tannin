@@ -148,6 +148,16 @@ final class CalibrationReportTests: XCTestCase {
                                      CalibrationChart.Span(start: 7, end: 13, measurement: 1, step: 2, metalFX: false)])
     }
 
+    func testAWaitSkippedWithMeasureNowShowsTheSteadySecondsItHad() throws {
+        let status = try XCTUnwrap(MetalFXUpscaling.parseStatus("phase steady\nwait 60 60\nsteady 0 20\nfailed 1 6\nagreed 0 2\nmeasurement 1 fps 68.0 63.2 55.8 64.1 27.64 22.76 23.73 25.91\n"))
+        var samples = (1...70).map { sample($0, 60, measurement: 1, step: 0, counted: $0 > 67) }
+        samples += (71...94).map { sample($0, 60, measurement: 1, step: ($0 - 71) / 6 + 1) }
+        let wait = CalibrationReport.make(status: status, samples: samples).blocks[0].wait
+        XCTAssertEqual(wait.state, .done)
+        XCTAssertEqual(wait.played, 60)
+        XCTAssertEqual(wait.steady, 3)
+    }
+
     func testTheChartMarksWhereEachStepStarts() {
         let samples = [sample(1, 60, measurement: 1, step: 0)] + (2...7).map { sample($0, 60, measurement: 1, step: 1) }
             + (8...13).map { sample($0, 47, measurement: 1, step: 2, metalFX: false) }

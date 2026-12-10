@@ -279,6 +279,9 @@ final class MetalFXUpscalingTests: XCTestCase {
         XCTAssertTrue(MetalFXUpscaling.measureNow(appid: 10, bottle: bottle))
         XCTAssertTrue(FileManager.default.fileExists(atPath: MetalFXUpscaling.folder(bottle: bottle, appid: 10).appending(path: "game.exe.start").path),
                       "DXMT looks for <program>.start")
+        XCTAssertTrue(MetalFXUpscaling.measureRequested(appid: 10, bottle: bottle))
+        try FileManager.default.removeItem(at: MetalFXUpscaling.folder(bottle: bottle, appid: 10).appending(path: "game.exe.start"))
+        XCTAssertFalse(MetalFXUpscaling.measureRequested(appid: 10, bottle: bottle), "DXMT deletes the request when it starts measuring")
         MetalFXUpscaling.collect(appid: 10, libraryID: "steam:10", bottle: bottle, defaults: defaults)
         XCTAssertFalse(MetalFXUpscaling.measureNow(appid: 10, bottle: bottle), "nothing to start without a game that measures")
     }
