@@ -143,9 +143,10 @@ badge is a symbol and a word, so it does not depend on colour.
 
 A back link to Games, then the cover at `Size.heroCover` with the status badge, the name in
 `TypeStyle.largeTitle` and the actions. Under it, Compatibility with the anti-cheat line and
-Multiplayer on the left, Details on the right. The Compatibility card of every game in the
-library ends with Report a Result, `game.compat.report`, which opens the report form with the
-game, the layer Play uses, the Mac, the engine and the length of the last session filled in.
+Multiplayer on the left, Details on the right. The Compatibility card of every game page, and the
+not supported card, end with Report a Result, `game.compat.report`. It opens the report form with
+the game, the layer Play uses, the Mac model, the engine and the length of the last session filled
+in.
 
 | State | Actions | Cards |
 |---|---|---|
@@ -157,7 +158,7 @@ game, the layer Play uses, the Mac, the engine and the length of the last sessio
 | `game.withFriends` | Stop, `game.running.friends`, More, and `game.stop.hint` | Multiplayer shows `game.online.running`, Open Friends List and `game.online.stuck` |
 | `game.crashed` | Play, More, and the error banner `game.crashed.title` with `game.crashed.body` and the play time, or the error banner `game.notStarted.title` for a game that did not start, with Show Log and Play Again above the cards | Same |
 | `game.issues` | Install in Steam, More | `game.compat.issues` and one line per known problem |
-| `game.untested` | Install in Steam, More | `game.compat.untested` with Report a Result |
+| `game.untested` | Install in Steam, More | `game.compat.untested` |
 | `game.fails` | Install Anyway, More | The error text of the test |
 | `game.notSupported.none` | None | `game.notSupported.title` with `.body`, and Other ways to play with `game.notSupported.none` |
 | `game.online` | As `game.ready` | The Multiplayer card with Play with Friends, Open Friends List and How to Join or Host |

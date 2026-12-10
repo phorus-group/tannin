@@ -150,9 +150,7 @@ struct GamePage: View {
             if let line = AppModel.lastTestLine(model.entry(game.appid)) {
                 Text(line).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
             }
-            if !fromStore {
-                Button(T("game.compat.report")) { model.reportResult(game) }.buttonStyle(SecondaryButtonStyle())
-            }
+            Button(T("game.compat.report")) { model.reportResult(game) }.buttonStyle(SecondaryButtonStyle())
             Divider().overlay(Palette.separator.color)
             SectionTitle(text: T("game.anticheat.title"))
             Text(antiCheatLine(game)).font(TypeStyle.body)
@@ -219,6 +217,7 @@ struct GamePage: View {
             Divider().overlay(Palette.separator.color)
             SectionTitle(text: T("game.notSupported.other"))
             Text(T("game.notSupported.none")).font(TypeStyle.body).foregroundStyle(Palette.textSecondary.color)
+            Button(T("game.compat.report")) { model.reportResult(game) }.buttonStyle(SecondaryButtonStyle())
         }
     }
 }
