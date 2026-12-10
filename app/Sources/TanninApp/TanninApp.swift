@@ -32,8 +32,8 @@ struct TanninApp: App {
                 Button(T("sidebar.bottles")) { model.page = .bottles }.keyboardShortcut("4")
             }
             CommandMenu(T("menu.game")) {
-                Button(T("game.play")) { if let g = currentGame { model.play(g, withFriends: false) } }
-                    .keyboardShortcut(.return, modifiers: .command).disabled(currentGame == nil)
+                Button(T("game.play")) { if let g = currentGame, model.canPlay(g) { model.play(g, withFriends: false) } }
+                    .keyboardShortcut(.return, modifiers: .command).disabled(!(currentGame.map(model.canPlay) ?? false))
                 Button(T("game.stop")) { if let g = currentGame { model.stop(g) } }
                     .keyboardShortcut(".", modifiers: .command).disabled(currentGame == nil)
                 Button(T("game.menu.log")) { model.openLog(AppModel.steamBottleName, title: currentGame?.name) }

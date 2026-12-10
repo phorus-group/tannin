@@ -70,7 +70,7 @@ struct GamePage: View {
         } else if fromStore {
             Button(T("game.menu.store")) { model.steamURL("steam://store/\(game.appid)") }.buttonStyle(PrimaryButtonStyle(large: true))
             Text(T("game.store.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
-        } else if let installed = game.installed, installed.isFullyInstalled {
+        } else if model.canPlay(game) {
             HStack(spacing: Space.s) {
                 Button(T("game.play")) { model.play(game, withFriends: false) }
                     .buttonStyle(PrimaryButtonStyle(large: true)).keyboardShortcut(.defaultAction)

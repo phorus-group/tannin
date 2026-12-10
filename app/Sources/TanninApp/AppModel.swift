@@ -676,6 +676,11 @@ final class AppModel {
         page = game(appid) == nil ? .storeGame(appid) : .game(appid)
     }
 
+    func canPlay(_ game: LibraryGame) -> Bool {
+        game.installed?.isFullyInstalled == true && game.compat != .notSupported
+            && startingGame != game.appid && runningGames[game.appid] == nil
+    }
+
     @discardableResult
     func play(_ game: LibraryGame, withFriends: Bool) -> Task<Void, Never>? {
         guard let cached = steamBottle, steamExe != nil else { return nil }
