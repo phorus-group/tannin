@@ -287,7 +287,8 @@ Each folder has its own `LICENSE`, because each one has code from projects under
 licence. The application is a modified version of Highball, which is GPL 3.0. `compatdb` is
 Mach9's zlib code, and `compat-data` started from the CC0 data of highball-db.
 [NOTICE.md](NOTICE.md) lists every project Tannin is built on, with its licence and where it is
-used.
+used. `Tannin.app` has the licence texts of its parts in `Contents/Resources/licenses`, and each
+engine in `share/licenses`. The About window shows the licence of the application.
 
 ## Building and contributing
 

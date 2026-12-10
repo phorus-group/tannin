@@ -340,13 +340,13 @@ Source code of this engine opens the release page, where the LGPL source pack of
 
 | Menu | Items |
 |---|---|
-| Tannin | About Tannin, Check for Updates…, Settings… with Command-Comma, Hide Tannin, Quit Tannin with Command-Q |
+| Tannin | About Tannin, whose window shows the licence, the credits and the copyright, Check for Updates…, Settings… with Command-Comma, Hide Tannin, Quit Tannin with Command-Q |
 | File | Add Game with Command-N, Run Windows Program… with Command-O, Close Window with Command-W |
 | Edit | The standard items |
 | View | Show Sidebar with Control-Command-S, Games with Command-1, Installed with Command-2, Steam with Command-3, Bottles with Command-4 |
 | Game | Play with Command-Return, Stop with Command-period, Show Log with Command-L, Open Friends List |
 | Window | The standard items |
-| Help | Tannin Quick Tour, Opening Tannin for the First Time, Report a Problem |
+| Help | Tannin Quick Tour, Opening Tannin for the First Time, Report a Problem, Acknowledgements, which shows the licences folder of the app in Finder with the notice of every project Tannin is built on selected |
 
 The menu items use Apple's title-style capitalization, like the buttons in `copy.md`. Game menu items are disabled when no
 game page is open.

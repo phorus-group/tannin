@@ -13,4 +13,11 @@ final class CopyTests: XCTestCase {
     func testMultiplayerCardHasNoFrameRateWarningBeforeLaunch() {
         XCTAssertEqual(copyCatalog["game.online.body"], "")
     }
+
+    func testAboutWindowShowsTheLicenceAndWhatTanninIsBuiltOn() {
+        let credits = aboutCredits().string
+        for key in ["about.licence", "about.highball", "about.credits", "about.names"] {
+            XCTAssertTrue(credits.contains(T(key)), key)
+        }
+    }
 }

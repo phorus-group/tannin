@@ -19,6 +19,12 @@ struct TanninApp: App {
         .handlesExternalEvents(matching: [])
         .commands {
             SidebarCommands()
+            CommandGroup(replacing: .appInfo) {
+                Button(T("menu.about")) {
+                    NSApp.activate()
+                    NSApp.orderFrontStandardAboutPanel(options: [.credits: aboutCredits()])
+                }
+            }
             CommandGroup(after: .appInfo) {
                 Button(T("menu.checkUpdates")) { updater.checkForUpdates(nil) }
             }
@@ -51,6 +57,7 @@ struct TanninApp: App {
                     NSWorkspace.shared.open(URL(string: "https://github.com/\(reportRepo)#installing")!)
                 }
                 Button(T("log.report")) { model.reportProblem() }
+                Button(T("menu.acknowledgements")) { showAcknowledgements() }
             }
         }
 
@@ -79,3 +86,24 @@ struct TanninApp: App {
         return nil
     }
 }
+
+func aboutCredits() -> NSAttributedString {
+    let paragraph = NSMutableParagraphStyle()
+    paragraph.alignment = .center
+    let text = ["about.licence", "about.highball", "about.credits", "about.names"].map { T($0) }.joined(separator: "\n\n")
+    return NSAttributedString(string: text, attributes: [
+        .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
+        .foregroundColor: NSColor.secondaryLabelColor,
+        .paragraphStyle: paragraph,
+    ])
+}
+
+func acknowledgementsURL() -> URL? {
+    Bundle.main.url(forResource: "tannin-NOTICE", withExtension: "md", subdirectory: "licenses")
+}
+
+func showAcknowledgements() {
+    guard let url = acknowledgementsURL() else { return }
+    NSWorkspace.shared.activateFileViewerSelecting([url])
+}
+

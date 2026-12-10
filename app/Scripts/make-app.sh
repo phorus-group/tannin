@@ -156,8 +156,15 @@ if [ -d "$DBDIR" ]; then mkdir -p "$APP/Contents/Resources/db-games"; cp "$DBDIR
 mkdir -p "$APP/Contents/Resources/licenses"
 cp LICENSE "$APP/Contents/Resources/licenses/LICENSE"
 cp NOTICE.md "$APP/Contents/Resources/licenses/NOTICE.md"
-cp .build/artifacts/sparkle/Sparkle/LICENSE "$APP/Contents/Resources/licenses/Sparkle-LICENSE"
+cp ../NOTICE.md "$APP/Contents/Resources/licenses/tannin-NOTICE.md"
+for identity in $(jq -r '.pins[].identity' Package.resolved); do
+  checkout=$(find .build/checkouts -maxdepth 1 -iname "$identity" | head -1)
+  licence=$(ls "$checkout"/LICENSE* 2>/dev/null | head -1)
+  if [ -n "$licence" ]; then cp "$licence" "$APP/Contents/Resources/licenses/$(basename "$checkout")-LICENSE"; fi
+done
+if [ -d "$HELPER" ]; then cp ../engine-build/LICENSE "$APP/Contents/Resources/licenses/WineLoader-LICENSE"; fi
 cp ../compat-data/LICENSE "$APP/Contents/Resources/licenses/compat-data-LICENSE"
+Scripts/check-licences.sh "$APP"
 
 # App icon: Resources/AppIcon.icon is the icon in Icon Composer's format, a gradient fill with the
 # drop and play triangle layers. actool compiles it into Assets.car (CFBundleIconName). AppIcon.icns

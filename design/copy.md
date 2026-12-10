@@ -717,9 +717,11 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | Key | Text |
 |---|---|
 | `menu.game` | Game |
+| `menu.about` | About Tannin |
 | `menu.checkUpdates` | Check for Updates… |
 | `menu.runProgram` | Run Windows Program… |
 | `menu.tour` | Tannin Quick Tour |
+| `menu.acknowledgements` | Acknowledgements |
 
 ## Menu bar icon
 
@@ -766,6 +768,10 @@ The Help menu item follows Apple's "Photos Quick Tour" in the Help menu of Photo
 | Key | Text |
 |---|---|
 | `about.copyright` | © 2026 Phorus Group |
+| `about.licence` | Tannin is free software. You can share and change it under the GNU General Public License version 3. It comes with no warranty. |
+| `about.highball` | Tannin is a modified version of Highball by the Highball authors. |
+| `about.credits` | Tannin is built on Wine, DXMT, DXVK, MoltenVK, Sparkle and other open source projects. The licences of Tannin and of these projects are in Tannin.app/Contents/Resources/licenses. |
+| `about.names` | Tannin isn't made or endorsed by CodeWeavers, Apple, Valve or the projects it's built on. |
 
 ## VoiceOver
 

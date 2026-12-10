@@ -505,9 +505,11 @@ let copyCatalog: [CopyEntry] = [
     e("settings.advanced.setup", "Settings, Advanced", "Run Setup Again"),
 
     e("menu.game", "Menu bar", "Game"),
+    e("menu.about", "Menu bar", "About Tannin"),
     e("menu.checkUpdates", "Menu bar", "Check for Updates…"),
     e("menu.runProgram", "Menu bar", "Run Windows Program…"),
     e("menu.tour", "Menu bar", "Tannin Quick Tour"),
+    e("menu.acknowledgements", "Menu bar", "Acknowledgements"),
 
     e("menuBar.recent", "Menu bar icon", "Recently Played"),
     e("menuBar.play", "Menu bar icon", "Installed Games"),
@@ -538,6 +540,10 @@ let copyCatalog: [CopyEntry] = [
     e("tour.macApps.body", "Quick tour", ""),
 
     e("about.copyright", "About window", "© 2026 Phorus Group"),
+    e("about.licence", "About window", "Tannin is free software. You can share and change it under the GNU General Public License version 3. It comes with no warranty."),
+    e("about.highball", "About window", "Tannin is a modified version of Highball by the Highball authors."),
+    e("about.credits", "About window", "Tannin is built on Wine, DXMT, DXVK, MoltenVK, Sparkle and other open source projects. The licences of Tannin and of these projects are in Tannin.app/Contents/Resources/licenses."),
+    e("about.names", "About window", "Tannin isn't made or endorsed by CodeWeavers, Apple, Valve or the projects it's built on."),
 
     e("ax.cover", "VoiceOver", "%@, %@, %@"),
     e("ax.badge", "VoiceOver", "Compatibility, %@. %@"),
