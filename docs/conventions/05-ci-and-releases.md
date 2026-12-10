@@ -26,8 +26,9 @@ has its own steps, because no reusable workflow adds game reports.
 | `app` | `compat-data` |
 | `tests` | |
 
-A change under `.github/workflows/` runs every folder job. On a published release every folder job
-runs, with its `publish` job.
+A change under `.github/` runs every folder job except `engine-build`, which runs only when
+`engine-build` or `compatdb` changed, on a run by hand and on a release. On a published release every
+folder job runs, with its `publish` job.
 
 ## Rules
 
