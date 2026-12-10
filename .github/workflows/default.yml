@@ -81,7 +81,7 @@ jobs:
     permissions:
       contents: write
       checks: read
-    uses: phorus-group/workflows/.github/workflows/mac.engine.make.yml@main
+    uses: ./.github/workflows/mac.engine.make.yml
     with:
       runs-on: macos-26-intel
       working-directory: engine-build
@@ -101,7 +101,7 @@ jobs:
     permissions:
       contents: read
       checks: read
-    uses: phorus-group/workflows/.github/workflows/mac.lib.cargo.yml@main
+    uses: ./.github/workflows/mac.lib.cargo.yml
     with:
       working-directory: compatdb
       coverage: true
@@ -115,7 +115,7 @@ jobs:
     permissions:
       contents: write
       checks: read
-    uses: phorus-group/workflows/.github/workflows/mac.data.swift.yml@main
+    uses: ./.github/workflows/mac.data.swift.yml
     with:
       working-directory: compat-data
       check-command: python3 -m unittest discover -s compat-data/scripts/tests && app/CompatCheck/Tests/run.sh && swift run --package-path app/CompatCheck compat-check compat-data
@@ -131,7 +131,7 @@ jobs:
     permissions:
       contents: write
       checks: read
-    uses: phorus-group/workflows/.github/workflows/mac.app.swift.yml@main
+    uses: ./.github/workflows/mac.app.swift.yml
     with:
       runs-on: xcode-27
       xcode: /Applications/Xcode_27.2.app
@@ -162,7 +162,7 @@ jobs:
     permissions:
       contents: read
       checks: read
-    uses: phorus-group/workflows/.github/workflows/mac.e2e.wine.yml@main
+    uses: ./.github/workflows/mac.e2e.wine.yml
     with:
       runs-on: macos-26
       working-directory: tests

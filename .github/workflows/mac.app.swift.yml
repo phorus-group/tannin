@@ -1,0 +1,327 @@
+name: Reusable workflow to build, test, sign and publish a Swift Mac application
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: "Runner label for the build and test jobs"
+        type: string
+        required: false
+        default: "macos-26"
+      xcode:
+        description: "Path of the Xcode to select with xcode-select, such as /Applications/Xcode_27.2.app. Empty keeps the image default"
+        type: string
+        required: false
+        default: ""
+      working-directory:
+        description: "Directory with Package.swift or the Xcode project"
+        type: string
+        required: false
+        default: "."
+      products:
+        description: "Space-separated SwiftPM products to build. Empty builds every product"
+        type: string
+        required: false
+        default: ""
+      xcode-project:
+        description: "Xcode project to build with xcodebuild in place of swift build"
+        type: string
+        required: false
+        default: ""
+      xcode-scheme:
+        description: "Scheme of xcode-project"
+        type: string
+        required: false
+        default: ""
+      test-packages:
+        description: "Space-separated package paths to test, relative to working-directory"
+        type: string
+        required: false
+        default: "."
+      make-app-command:
+        description: "Command that makes the .app, run in working-directory with VERSION set"
+        type: string
+        required: false
+        default: 'Scripts/make-app.sh release "$VERSION"'
+      app-path:
+        description: "Path of the .app that make-app-command makes, relative to working-directory"
+        type: string
+        required: false
+        default: ""
+      app-name:
+        description: "Name of the disk image, before -<version>.dmg"
+        type: string
+        required: false
+        default: ""
+      disk-image-command:
+        description: "Command that makes the disk image from the signed app, run in working-directory with APP and VERSION set, printing nothing but the image's path on its last line. Empty makes a plain image of the app"
+        type: string
+        required: false
+        default: ""
+      sparkle-public-key:
+        description: "EdDSA public key of the update feed, passed to make-app-command as SPARKLE_PUBLIC_KEY"
+        type: string
+        required: false
+        default: ""
+      tap-repository:
+        description: "Homebrew tap that gets the pull request with the new version. Empty skips it"
+        type: string
+        required: false
+        default: ""
+      cask:
+        description: "Name of the cask in tap-repository"
+        type: string
+        required: false
+        default: ""
+      disable-unit-test:
+        description: "Disable unit testing job"
+        type: boolean
+        required: false
+        default: false
+      disable-publish:
+        description: "Disable the publish job"
+        type: boolean
+        required: false
+        default: false
+      disable-enforce-all-checks:
+        description: "Disable the enforce all checks job, for callers that have their own"
+        type: boolean
+        required: false
+        default: false
+      slack-releases-channel:
+        description: "Slack channel ID for release pipeline notifications. If empty, no notification is sent"
+        type: string
+        required: false
+        default: ""
+      slack-failure-channel:
+        description: "Slack channel ID for pipeline failure notifications"
+        type: string
+        required: false
+        default: ""
+      publish-environment:
+        description: "GitHub Environment for the publish job. If empty, no environment is used"
+        type: string
+        required: false
+        default: ""
+      publish-environment-url:
+        description: "URL shown in the GitHub deployments view for the publish environment"
+        type: string
+        required: false
+        default: ""
+    secrets:
+      slack-bot-token:
+        description: "Slack Bot User OAuth Token (xoxb-...)"
+        required: false
+      codecov-token:
+        description: "Codecov upload token"
+        required: false
+      signing-certificate:
+        description: "Self-signed certificate with its private key as a base64 .p12. Empty signs ad hoc"
+        required: false
+      signing-certificate-password:
+        description: "Password of signing-certificate"
+        required: false
+      sparkle-private-key:
+        description: "EdDSA private key of the update feed"
+        required: false
+      tap-token:
+        description: "Token that can open pull requests in tap-repository"
+        required: false
+    outputs:
+      slack-failure-thread-ts:
+        description: "Slack thread timestamp for the failure notification message"
+        value: ${{ jobs.notify-end.outputs.notifications-thread-ts || jobs.notify-start.outputs.notifications-thread-ts }}
+
+jobs:
+  notify-start:
+    name: Notify pipeline started
+    if: ${{ inputs.slack-failure-channel != '' || inputs.slack-releases-channel != '' }}
+    runs-on: ubuntu-latest
+    outputs:
+      notifications-thread-ts: ${{ steps.slack.outputs.notifications-thread-ts }}
+    steps:
+      - uses: phorus-group/slack-pipeline-notify-action@main
+        id: slack
+        with:
+          slack-token: ${{ secrets.slack-bot-token }}
+          notifications-channel: ${{ inputs.slack-failure-channel }}
+          status: running
+          releases-channel: ${{ inputs.slack-releases-channel }}
+          release: ${{ github.event_name == 'release' }}
+          release-url: ${{ github.event.release.html_url }}
+
+  build:
+    runs-on: ${{ inputs.runs-on }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        if: ${{ inputs.xcode != '' }}
+        env:
+          XCODE: ${{ inputs.xcode }}
+        run: sudo xcode-select -s "$XCODE"
+
+      - name: Build
+        uses: phorus-group/swift-build-action@main
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          products: ${{ inputs.products }}
+          xcode-project: ${{ inputs.xcode-project }}
+          xcode-scheme: ${{ inputs.xcode-scheme }}
+          artifact-name: swift-build
+
+  unit-test:
+    name: Unit tests
+    needs: [build]
+    if: ${{ !inputs.disable-unit-test }}
+    runs-on: ${{ inputs.runs-on }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        if: ${{ inputs.xcode != '' }}
+        env:
+          XCODE: ${{ inputs.xcode }}
+        run: sudo xcode-select -s "$XCODE"
+
+      - name: Run the tests
+        uses: phorus-group/swift-test-action@main
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          packages: ${{ inputs.test-packages }}
+          xcode-project: ${{ inputs.xcode-project }}
+          xcode-scheme: ${{ inputs.xcode-scheme }}
+          codecov-token: ${{ secrets.codecov-token }}
+
+  publish:
+    name: Publish application
+    needs: [build, unit-test]
+    if: ${{ !failure() && !cancelled() && !inputs.disable-publish && github.event_name == 'release' && github.event.action == 'published' }}
+    runs-on: ${{ inputs.runs-on }}
+    environment:
+      name: ${{ inputs.publish-environment || null }}
+      url: ${{ inputs.publish-environment-url || null }}
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        if: ${{ inputs.xcode != '' }}
+        env:
+          XCODE: ${{ inputs.xcode }}
+        run: sudo xcode-select -s "$XCODE"
+
+      - name: Make the application
+        id: app
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          MAKE_APP_COMMAND: ${{ inputs.make-app-command }}
+          SPARKLE_PUBLIC_KEY: ${{ inputs.sparkle-public-key }}
+        run: |
+          version="${TAG#v}"
+          version="${version%-*}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "cask-version=$version,${TAG##*-}" >> "$GITHUB_OUTPUT"
+          VERSION="$version" bash -c "$MAKE_APP_COMMAND"
+
+      - name: Sign the application
+        uses: phorus-group/mac-sign-action@main
+        with:
+          paths: ${{ inputs.working-directory }}/${{ inputs.app-path }}
+          certificate: ${{ secrets.signing-certificate }}
+          certificate-password: ${{ secrets.signing-certificate-password }}
+
+      - name: Make the disk image
+        id: dmg
+        env:
+          APP: ${{ inputs.working-directory }}/${{ inputs.app-path }}
+          APP_PATH: ${{ inputs.app-path }}
+          NAME: ${{ inputs.app-name }}
+          VERSION: ${{ steps.app.outputs.version }}
+          OUT: ${{ runner.temp }}/dist
+          DISK_IMAGE_COMMAND: ${{ inputs.disk-image-command }}
+          WORKING_DIRECTORY: ${{ inputs.working-directory }}
+        run: |
+          mkdir -p "$OUT"
+          dmg="$OUT/$NAME-$VERSION.dmg"
+          if [ -n "$DISK_IMAGE_COMMAND" ]; then
+            made=$(cd "$WORKING_DIRECTORY" && APP="$APP_PATH" VERSION="$VERSION" bash -c "$DISK_IMAGE_COMMAND" | tail -1)
+            cp "$WORKING_DIRECTORY/$made" "$dmg"
+          else
+            hdiutil create -volname "$NAME" -srcfolder "$APP" -ov -format UDZO "$dmg"
+          fi
+          echo "sha256=$(shasum -a 256 "$dmg" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Write the appcast
+        uses: phorus-group/sparkle-appcast-action@main
+        with:
+          archives-directory: ${{ runner.temp }}/dist
+          download-url-prefix: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ github.event.release.tag_name }}/
+          private-key: ${{ secrets.sparkle-private-key }}
+
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+          OUT: ${{ runner.temp }}/dist
+        run: gh release upload "$TAG" "$OUT"/*.dmg "$OUT/appcast.xml" --repo "$GITHUB_REPOSITORY"
+
+      - name: Check for the tap token
+        id: tap-token
+        if: ${{ inputs.tap-repository != '' }}
+        env:
+          TAP_TOKEN: ${{ secrets.tap-token }}
+        run: |
+          if [ -n "$TAP_TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "No tap token, the tap pull request is not opened" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Open the tap pull request
+        if: ${{ inputs.tap-repository != '' && steps.tap-token.outputs.present == 'true' }}
+        uses: phorus-group/homebrew-cask-bump-action@main
+        with:
+          tap-repository: ${{ inputs.tap-repository }}
+          cask: ${{ inputs.cask }}
+          version: ${{ steps.app.outputs.cask-version }}
+          sha256: ${{ steps.dmg.outputs.sha256 }}
+          token: ${{ secrets.tap-token }}
+
+  enforce-all-checks:
+    name: Enforce all checks
+    needs: [build, unit-test, publish]
+    if: ${{ !failure() && !cancelled() && !inputs.disable-enforce-all-checks && github.ref_name != github.event.repository.default_branch && github.event_name != 'release' }}
+    runs-on: ubuntu-latest
+    permissions:
+      checks: read
+    steps:
+      - name: Enforce all checks
+        uses: poseidon/wait-for-status-checks@main
+        with:
+          token: ${{ github.token }}
+          ignore_pattern: ".*Enforce all checks"
+
+  notify-end:
+    name: Notify pipeline finished
+    needs: [build, unit-test, publish, enforce-all-checks]
+    if: ${{ always() && (inputs.slack-failure-channel != '' || inputs.slack-releases-channel != '') }}
+    runs-on: ubuntu-latest
+    outputs:
+      notifications-thread-ts: ${{ steps.slack.outputs.notifications-thread-ts }}
+    steps:
+      - uses: phorus-group/slack-pipeline-notify-action@main
+        id: slack
+        with:
+          slack-token: ${{ secrets.slack-bot-token }}
+          notifications-channel: ${{ inputs.slack-failure-channel }}
+          status: ${{ contains(needs.*.result, 'failure') && 'failure' || 'success' }}
+          releases-channel: ${{ inputs.slack-releases-channel }}
+          release: ${{ github.event_name == 'release' }}
+          release-url: ${{ github.event.release.html_url }}
