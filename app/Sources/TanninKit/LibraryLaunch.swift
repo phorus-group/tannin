@@ -111,3 +111,25 @@ public enum LibraryLaunch {
         return nil
     }
 }
+
+public enum CompatDataFiles {
+    public static func appResources(of executable: URL? = Bundle.main.executableURL) -> URL? {
+        var url = executable?.resolvingSymlinksInPath()
+        while let current = url, current.path != "/" {
+            if current.pathExtension == "app" { return current.appending(path: "Contents/Resources") }
+            url = current.deletingLastPathComponent()
+        }
+        return nil
+    }
+
+    public static func recipe(_ id: String, paths: TanninPaths = TanninPaths(), appResources: URL? = CompatDataFiles.appResources()) -> URL? {
+        let kinds = ["launchers", "games", "tweaks"]
+        let downloaded = GameListUpdate.directory(paths: paths).appending(path: "recipes")
+        var candidates = kinds.map { downloaded.appending(path: "\($0)/\(id).json") }
+        if let appResources { candidates.append(appResources.appending(path: "\(id).json")) }
+        for root in ["../compat-data/recipes", "recipes"] {
+            candidates += kinds.map { URL(fileURLWithPath: "\(root)/\($0)/\(id).json") }
+        }
+        return candidates.first { FileManager.default.fileExists(atPath: $0.path) }
+    }
+}

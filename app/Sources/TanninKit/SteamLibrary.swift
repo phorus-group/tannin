@@ -372,8 +372,9 @@ public struct GameDB: Sendable {
     public let byCompactTitle: [String: GameDBEntry]
 
     /// Default lookup locations for a CLI/dev context: `compat-data` beside the app folder, or ./db/games.
-    public static func defaultDirectories() -> [URL] {
-        ["../compat-data/games", "db/games"].map { URL(fileURLWithPath: $0) }
+    public static func defaultDirectories(paths: TanninPaths = TanninPaths(), appResources: URL? = CompatDataFiles.appResources()) -> [URL] {
+        [GameListUpdate.gamesDirectory(paths: paths), appResources?.appending(path: "db-games")].compactMap { $0 }
+            + ["../compat-data/games", "db/games"].map { URL(fileURLWithPath: $0) }
     }
 
     public init(directories: [URL]) {

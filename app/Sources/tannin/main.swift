@@ -633,15 +633,11 @@ struct Report: AsyncParsableCommand {
 
 func loadRecipe(_ idOrPath: String) throws -> TanninKit.Recipe {
     if idOrPath.hasSuffix(".json") { return try TanninKit.Recipe.load(from: URL(fileURLWithPath: idOrPath)) }
-    // Recipes are in compat-data/recipes of the tannin repository, next to app/.
-    let roots = ["../compat-data/recipes", "recipes"]
-    let candidates = roots.flatMap { root in
-        ["launchers", "games", "tweaks"].map { URL(fileURLWithPath: "\(root)/\($0)/\(idOrPath).json") }
-    }
-    for c in candidates where FileManager.default.fileExists(atPath: c.path) { return try TanninKit.Recipe.load(from: c) }
+    if let found = CompatDataFiles.recipe(idOrPath) { return try TanninKit.Recipe.load(from: found) }
     throw TanninError.missing("""
-        recipe '\(idOrPath)'. Run the command from app/ of the tannin repository, where the recipes
-        are in ../compat-data/recipes, or pass the path of a recipe .json file.
+        recipe '\(idOrPath)'. The recipes are in the Tannin app, in the compatibility list Tannin
+        downloads, and in compat-data/recipes of the tannin repository when the command runs from app/.
+        Pass the path of a recipe .json file to use another.
         """)
 }
 
