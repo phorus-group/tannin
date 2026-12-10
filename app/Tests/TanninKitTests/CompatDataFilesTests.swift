@@ -18,3 +18,20 @@ final class CompatDataFilesTests: XCTestCase {
         XCTAssertEqual(CompatDataFiles.appResources(of: root.appending(path: "Tannin.app/Contents/Helpers/tannin"))?.path, resources.path)
     }
 }
+
+final class GameDBPrecedenceTests: XCTestCase {
+    func testTheFirstFolderWinsForEveryKeyOfAGame() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "gamedb-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let downloaded = root.appending(path: "downloaded"), bundled = root.appending(path: "bundled")
+        for (dir, status) in [(downloaded, "verified-local"), (bundled, "community")] {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let json = #"{"id":"testgame","title":"Testgame","steam_appid":620,"epic_app_name":"Test","status":"\#(status)","provenance":"testdata"}"#
+            try json.write(to: dir.appending(path: "testgame.json"), atomically: true, encoding: .utf8)
+        }
+        let db = GameDB(directories: [downloaded, bundled])
+        XCTAssertEqual(db[620]?.status, "verified-local")
+        XCTAssertEqual(db.byEpicAppName["Test"]?.status, "verified-local")
+        XCTAssertEqual(db.byTitle["testgame"]?.status, "verified-local")
+    }
+}

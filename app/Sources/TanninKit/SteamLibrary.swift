@@ -385,8 +385,8 @@ public struct GameDB: Sendable {
                 guard let data = try? Data(contentsOf: file),
                       (try? JSONDecoder().decode(GameFile.self, from: data))?.hasSource == true,
                       let entry = try? JSONDecoder().decode(GameDBEntry.self, from: data) else { continue }
-                if let appid = entry.steam_appid { index[appid] = entry }
-                if let name = entry.epic_app_name { epic[name] = entry }
+                if let appid = entry.steam_appid, index[appid] == nil { index[appid] = entry }
+                if let name = entry.epic_app_name, epic[name] == nil { epic[name] = entry }
                 let key = Self.normalizedTitle(entry.title)
                 if !key.isEmpty, titles[key] == nil { titles[key] = entry }
             }
