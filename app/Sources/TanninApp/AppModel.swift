@@ -92,6 +92,8 @@ final class AppModel {
     var steamStarted: Date?
     var steamRestarted = false
     private(set) var steamOpenWaitPage: Page?
+    var steamPollInterval: Duration = .seconds(3)
+    var steamFirstStartLimit: TimeInterval = 45 * 60
     private var steamTask: Task<Void, Never>?
 
     var bottles: [Bottle] = []
@@ -469,14 +471,8 @@ final class AppModel {
             for note in notes { appendLog("note: \(note)") }
             reloadBottles()
             bottle = steamBottle ?? recipeRunner.bottle
-            steamStep = .firstStart
-            steamStarted = Date()
-            startSteamWindow(bottle)
-            while !Task.isCancelled {
-                try await Task.sleep(for: .seconds(3))
-                await refreshProcesses()
-                if steamWindowReady { setupPage = .signIn; break }
-            }
+            await firstStartSteam(bottle)
+            guard setupPage == .signIn else { return }
             while !Task.isCancelled {
                 try await Task.sleep(for: .seconds(3))
                 await refreshProcesses()
@@ -493,6 +489,62 @@ final class AppModel {
             }
             setupPage = .steamFailed
         }
+    }
+
+    func firstStartSteam(_ bottle: Bottle) async {
+        steamStep = .firstStart
+        let started = Date()
+        steamStarted = started
+        let ended = SteamStartEnd()
+        guard let runner = runner(for: bottle), let pin = steamPin(of: bottle) else {
+            appendLog("error: the bottle \(bottle.name) has no Steam program")
+            failSteamSetup(at: .firstStart)
+            return
+        }
+        Task.detached {
+            do {
+                let result = try await runner.startResumingKnownSteamCrash(pin: pin) { line in
+                    Task { @MainActor in self.appendLog(line) }
+                }
+                if result.resumed { await MainActor.run { self.steamRestarted = true } }
+                ended.set(nil)
+            } catch {
+                ended.set(error)
+            }
+        }
+        var quietSince: Date?
+        while !Task.isCancelled {
+            try? await Task.sleep(for: steamPollInterval)
+            await refreshProcesses()
+            quietSince = ended.done && !steamRunning ? quietSince ?? Date() : nil
+            let running = steamRunning || Date().timeIntervalSince(quietSince ?? Date()) < (ended.error == nil ? 30 : 0)
+            switch Self.steamWait(started: started, now: Date(), limit: steamFirstStartLimit, ready: steamWindowReady,
+                                  startEnded: ended.done, running: running) {
+            case .wait: continue
+            case .ready: setupPage = .signIn
+            case .failed:
+                appendLog("error: " + (ended.error.map { "\($0)" } ?? "Steam did not show its window"))
+                failSteamSetup(at: .firstStart)
+            }
+            return
+        }
+    }
+
+    private func failSteamSetup(at step: SteamStep) {
+        steamFailedStep = step
+        setupPage = .steamFailed
+    }
+
+    func steamPin(of bottle: Bottle) -> Pin? {
+        bottle.settings.pins.first { $0.path.lowercased().hasSuffix("steam.exe") }
+    }
+
+    enum SteamWait: Equatable { case wait, ready, failed }
+
+    nonisolated static func steamWait(started: Date, now: Date, limit: TimeInterval, ready: Bool, startEnded: Bool, running: Bool) -> SteamWait {
+        if ready { return .ready }
+        if startEnded && !running { return .failed }
+        return now.timeIntervalSince(started) > limit ? .failed : .wait
     }
 
     var steamWindowReady: Bool {
@@ -1023,4 +1075,13 @@ extension AppModel {
 
 private extension URL {
     var modificationDate: Date { (try? resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast }
+}
+
+final class SteamStartEnd: @unchecked Sendable {
+    private let lock = NSLock()
+    private var ended = false
+    private var failure: Error?
+    var done: Bool { lock.withLock { ended } }
+    var error: Error? { lock.withLock { failure } }
+    func set(_ error: Error?) { lock.withLock { ended = true; failure = error } }
 }
