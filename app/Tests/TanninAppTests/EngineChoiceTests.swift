@@ -107,3 +107,49 @@ final class EngineMoveLaunchTests: XCTestCase {
         XCTAssertNil(model.startSteamWindow())
     }
 }
+
+final class EngineRestartTests: XCTestCase {
+    @MainActor
+    private func setup() throws -> (TestSteamHome, AppModel, UserDefaults, String) {
+        let home = try TestSteamHome(engineID: "x64-r13")
+        try home.installEngine("x64-r13")
+        let manifest = home.root.appending(path: "bundled.json")
+        let archive = home.root.appending(path: "missing.tar.xz")
+        let json = #"{"id":"x64-r23","displayName":"x64-r23","arch":"x86_64","minMacOS":"14.0","components":{"wine":{"kind":"engine","url":"\#(archive.absoluteString)","sha256":"00","extract":{"into":"engine"}}}}"#
+        try json.write(to: manifest, atomically: true, encoding: .utf8)
+        let suite = "tannin-restart-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        let model = home.model()
+        model.setupDefaults = defaults
+        model.bundledManifestURL = manifest
+        return (home, model, defaults, suite)
+    }
+
+    @MainActor
+    func testAResumedEngineStepDownloadsTheBundledEngineAndDoesNotApproveAnOlderOne() async throws {
+        let (home, model, defaults, suite) = try setup()
+        defer { home.tearDown(); defaults.removePersistentDomain(forName: suite) }
+        model.chooseEngine()
+        XCTAssertEqual(model.engine?.id, "x64-r13")
+        model.resumeSetup(at: .engine)
+        XCTAssertNotEqual(model.enginePhase, .done)
+    }
+
+    @MainActor
+    func testAnEngineInstalledBeforeAQuitIsCheckedBeforeItIsUsed() async throws {
+        let (home, model, defaults, suite) = try setup()
+        defer { home.tearDown(); defaults.removePersistentDomain(forName: suite) }
+        let fresh = try home.installEngine("x64-r23")
+        defaults.set(["x64-r23"], forKey: AppModel.pendingEnginesKey)
+        let library = fresh.root.appending(path: "engine/lib/wine/x86_64-unix/winemetal.so")
+        try Data().write(to: library)
+        let value = Data("0081;00000000;Safari;".utf8)
+        _ = value.withUnsafeBytes { setxattr(library.path, "com.apple.quarantine", $0.baseAddress, value.count, 0, 0) }
+        model.chooseEngine()
+        XCTAssertEqual(model.engine?.id, "x64-r13")
+        await model.checkPendingEngines()
+        XCTAssertEqual(model.engine?.id, "x64-r13")
+        XCTAssertEqual(model.engineUpdate, .blocked("winemetal.so"))
+        XCTAssertEqual(try Bottle.load(home.bottle.url).settings.engineID, "x64-r13")
+    }
+}

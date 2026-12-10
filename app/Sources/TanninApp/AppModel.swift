@@ -168,6 +168,7 @@ final class AppModel {
     static let steamOfferDoneKey = "steamOfferDone"
     static let failedStepKey = "setupFailedStep"
     static let blockedEnginesKey = "blockedEngines"
+    static let pendingEnginesKey = "pendingEngineChecks"
     var logSubject: String?
     var logTitle: String?
     var logText = ""
@@ -219,6 +220,7 @@ final class AppModel {
         IconFrame.apply()
         let defaults = AppSettings.defaults
         Task {
+            await checkPendingEngines()
             await moveBottlesToEngine()
             let steamInstalled = steamExe.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
             if AppSettings.startsSteam(enabled: defaults.object(forKey: AppSettings.startSteamKey) as? Bool ?? true,
@@ -341,6 +343,7 @@ final class AppModel {
 
     func chooseEngine() {
         let blocked = Set(setupDefaults.stringArray(forKey: Self.blockedEnginesKey) ?? [])
+            .union(setupDefaults.stringArray(forKey: Self.pendingEnginesKey) ?? [])
         let complete = ((try? EngineStore(paths: paths).installedEngines()) ?? []).filter { $0.isComplete && !blocked.contains($0.id) }
         engine = EngineStore.defaultEngine(installed: complete, bundledID: bundledManifest?.id)
     }
@@ -357,6 +360,7 @@ final class AppModel {
     func installEngineUpdate() -> Task<Void, Never>? {
         guard engineUpdate == .available, let manifest = bundledManifest else { return nil }
         engineUpdate = .installing(0)
+        markPending(manifest.id, true)
         let paths = paths
         return Task {
             do {
@@ -373,6 +377,20 @@ final class AppModel {
         }
     }
 
+    func checkPendingEngines() async {
+        let store = EngineStore(paths: paths)
+        for id in setupDefaults.stringArray(forKey: Self.pendingEnginesKey) ?? [] {
+            guard let installed = try? store.engine(id), installed.isComplete else { continue }
+            await finishEngineUpdate(installed)
+        }
+    }
+
+    private func markPending(_ id: String, _ pending: Bool) {
+        var set = Set(setupDefaults.stringArray(forKey: Self.pendingEnginesKey) ?? [])
+        if pending { set.insert(id) } else { set.remove(id) }
+        setupDefaults.set(Array(set), forKey: Self.pendingEnginesKey)
+    }
+
     func checkEngineUpdateAgain() {
         guard let id = bundledManifest?.id, let installed = try? EngineStore(paths: paths).engine(id) else { return }
         Task { await finishEngineUpdate(installed) }
@@ -381,6 +399,7 @@ final class AppModel {
     func finishEngineUpdate(_ installed: InstalledEngine) async {
         var blocked = Set(setupDefaults.stringArray(forKey: Self.blockedEnginesKey) ?? [])
         let file = await Task.detached(priority: .userInitiated) { EngineUpgrade.blockedFile(in: installed) }.value
+        markPending(installed.id, false)
         if let file {
             blocked.insert(installed.id)
             setupDefaults.set(Array(blocked), forKey: Self.blockedEnginesKey)
@@ -481,8 +500,9 @@ final class AppModel {
         engineTask?.cancel()
         engineTask = Task {
             do {
-                guard let url = Self.engineManifestURL() else { throw TanninError.missing("engine-manifest.json") }
+                guard let url = bundledManifestURL else { throw TanninError.missing("engine-manifest.json") }
                 let manifest = try EngineManifest.load(from: url)
+                markPending(manifest.id, true)
                 if manifest.components.values.allSatisfy({ $0.url.isFileURL }) { enginePhase = .verifying }
                 let installed = try await EngineStore(paths: paths).install(manifest) { _, done, total in
                     Task { @MainActor in
@@ -490,8 +510,11 @@ final class AppModel {
                         if let total, total > 0, done >= total { self.enginePhase = .unpacking }
                     }
                 }
-                engine = installed
                 checkEngineBlocked(installed)
+                if enginePhase == .done {
+                    markPending(installed.id, false)
+                    engine = installed
+                }
             } catch is CancellationError {
                 enginePhase = .paused
             } catch let error as TanninError {
@@ -1091,7 +1114,15 @@ final class AppModel {
         switch page {
         case .signIn: steamTask = Task { await waitForSignIn() }
         case .engine:
-            if let engine { checkEngineBlocked(engine) } else { startEngineInstall() }
+            if let id = bundledManifest?.id, let intended = try? EngineStore(paths: paths).engine(id), intended.isComplete {
+                checkEngineBlocked(intended)
+                if enginePhase == .done {
+                    markPending(intended.id, false)
+                    engine = intended
+                }
+            } else {
+                startEngineInstall()
+            }
         case .steamInstalling: installSteam()
         case .steamFailed: steamFailedStep = (setupDefaults.object(forKey: Self.failedStepKey) as? Int).flatMap(SteamStep.init(rawValue:)) ?? .firstStart
         default: break

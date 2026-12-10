@@ -75,7 +75,9 @@ final class SetupResumeTests: XCTestCase {
         let value = Data("0081;00000000;Safari;".utf8)
         _ = value.withUnsafeBytes { setxattr(library.path, "com.apple.quarantine", $0.baseAddress, value.count, 0, 0) }
         let model = home.model()
-        model.engine = engine
+        let manifest = home.root.appending(path: "bundled.json")
+        try JSONEncoder().encode(engine.manifest).write(to: manifest)
+        model.bundledManifestURL = manifest
         model.resumeSetup(at: .engine)
         XCTAssertEqual(model.setupPage, .engine)
         XCTAssertEqual(model.enginePhase, .blocked("winemetal.so"))
