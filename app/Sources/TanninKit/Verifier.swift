@@ -86,19 +86,7 @@ public struct Verifier {
         let survived = gameAlive()
         // Tear down.
         try? WineRunner(paths: paths, engine: engine, bottle: bottle).kill()
-        let launchLog = await withTaskGroup(of: String?.self) { group in
-            group.addTask {
-                switch await launch.result {
-                case .success(let result): return result.log.path
-                case .failure(let error): return "launch failed: \(error)"
-                }
-            }
-            group.addTask { try? await Task.sleep(for: .seconds(30)); return nil }
-            let first = await group.next() ?? nil
-            group.cancelAll()
-            launch.cancel()
-            return first ?? "launch did not end within 30 s of the teardown"
-        }
+        let launchLog = await Self.launchLog(of: launch, within: .seconds(30), logs: paths.logs, since: runStart)
         let served = Self.servedImplementation(logsDirectory: bottle.driveC.appending(path: "tannin/logs"), since: runStart)
         // Every renderer but wined3d routes Direct3D 9 through the d9vk overlay, so "dxvk" under a
         // dxmt run is still an overlay; only Wine's own implementation means the ask was ignored.
@@ -151,6 +139,40 @@ public struct Verifier {
     }
 
     /// Mean luminance of the main display, 0…1. Requires Screen Recording permission and an awake display.
+    public static func launchLog(of launch: Task<LaunchResult, Error>, within limit: Duration, logs: URL? = nil, since: Date = .distantPast) async -> String {
+        final class Once: @unchecked Sendable {
+            let lock = NSLock()
+            var continuation: CheckedContinuation<String, Never>?
+            func finish(_ text: String) {
+                lock.lock(); let c = continuation; continuation = nil; lock.unlock()
+                c?.resume(returning: text)
+            }
+        }
+        let once = Once()
+        let text = await withCheckedContinuation { continuation in
+            once.continuation = continuation
+            Task.detached {
+                switch await launch.result {
+                case .success(let result): once.finish(result.log.path)
+                case .failure(let error): once.finish("launch failed: \(error)")
+                }
+            }
+            Task.detached {
+                try? await Task.sleep(for: limit)
+                launch.cancel()
+                once.finish("launch did not end within \(limit) of the teardown")
+            }
+        }
+        guard !text.hasPrefix("/"), let logs else { return text }
+        let files = (try? FileManager.default.contentsOfDirectory(at: logs, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        let dated: [(url: URL, date: Date)] = files.filter { $0.pathExtension == "log" }.compactMap { url in
+            guard let date = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate, date >= since else { return nil }
+            return (url, date)
+        }
+        let written = dated.max { $0.date < $1.date }?.url
+        return written.map { "\(text); log \($0.path)" } ?? text
+    }
+
     public static func gameRunning(markers: [String], prefix: URL) -> Bool {
         !SessionWatch.pids(ofPrefix: prefix, markers: markers).isEmpty
     }

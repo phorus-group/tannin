@@ -1804,3 +1804,30 @@ final class VerifierScopeTests: XCTestCase {
         XCTAssertTrue(Verifier.gameRunning(markers: markers, prefix: other))
     }
 }
+
+final class VerifierTeardownTests: XCTestCase {
+    func testTheWaitForALaunchThatNeverEndsStopsAtTheLimit() async {
+        let stuck = Task<LaunchResult, Error> {
+            let end = Date().addingTimeInterval(3)
+            while Date() < end { Thread.sleep(forTimeInterval: 0.05) }
+            throw CancellationError()
+        }
+        let started = Date()
+        let log = await Verifier.launchLog(of: stuck, within: .milliseconds(200))
+        XCTAssertLessThan(Date().timeIntervalSince(started), 2)
+        XCTAssertTrue(log.contains("did not end"), log)
+    }
+
+    func testAFailedLaunchLeavesItsErrorAndTheLogItWrote() async throws {
+        let dir = FileManager.default.temporaryDirectory.appending(path: "verify-logs-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let since = Date().addingTimeInterval(-1)
+        let written = dir.appending(path: "1-testbottle-steam.exe.log")
+        try "testline".write(to: written, atomically: true, encoding: .utf8)
+        let failed = Task<LaunchResult, Error> { throw TanninError.failed("testerror") }
+        let log = await Verifier.launchLog(of: failed, within: .seconds(5), logs: dir, since: since)
+        XCTAssertTrue(log.contains("launch failed") && log.contains("testerror"), log)
+        XCTAssertTrue(log.contains(written.lastPathComponent), log)
+    }
+}
