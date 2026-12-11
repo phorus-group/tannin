@@ -3,7 +3,29 @@ source "$(dirname "$0")/lib.sh"
 
 work="$BUILD/graphics"
 rm -rf "$work"
-mkdir -p "$work" "$STAGE/lib/dxvk/x86_64-windows" "$STAGE/lib/dxvk/i386-windows"
+mkdir -p "$work"
+
+if [ "$ARCH" = arm64 ]; then
+  mkdir -p "$STAGE/lib/dxvk/aarch64-windows" "$STAGE/lib/dxvk/i386-windows" "$STAGE/share/vulkan/icd.d"
+  tar -xzf "$(fetch dxvk)" -C "$work"
+  dxvk="$work/dxvk-$(pin dxvk version | sed 's/^v//')"
+  cp "$dxvk"/x64/*.dll "$STAGE/lib/dxvk/aarch64-windows/"
+  cp "$dxvk"/x32/*.dll "$STAGE/lib/dxvk/i386-windows/"
+  vulkan="$BUILD/vulkan/install/lib"
+  cp -P "$vulkan"/libvulkan*.dylib "$vulkan/libSPIRV-Tools.dylib" "$STAGE/lib/"
+  tar -xf "$(fetch moltenvk)" -C "$work"
+  cp "$work/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib" "$STAGE/lib/"
+  icd() {
+    jq -n --arg lib "../../../lib/$2" --arg api "$3" --argjson portability "$4" \
+      '{file_format_version: "1.0.1", ICD: ({library_path: $lib, api_version: $api} + if $portability then {is_portability_driver: true} else {} end)}' \
+      > "$STAGE/share/vulkan/icd.d/$1"
+  }
+  icd kosmickrisp_icd.json libvulkan_kosmickrisp.dylib 1.4.363 false
+  icd moltenvk_icd.json libMoltenVK.dylib 1.4.0 true
+  exit 0
+fi
+
+mkdir -p "$STAGE/lib/dxvk/x86_64-windows" "$STAGE/lib/dxvk/i386-windows"
 
 src="$BUILD/src/dxmt"
 commit="$(pin dxmt commit)"

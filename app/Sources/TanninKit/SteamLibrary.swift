@@ -192,6 +192,29 @@ public enum SteamLibrary {
             .map { $0.hasSuffix("\\") ? String($0.dropLast()) : $0 }
     }
 
+    public static func addLibraryFolder(_ folder: URL, to root: URL) throws {
+        let windows = "Z:" + folder.standardizedFileURL.path.replacingOccurrences(of: "/", with: "\\\\")
+        let text = """
+        "libraryfolders"
+        {
+        \t"0"
+        \t{
+        \t\t"path"\t\t"C:\\\\Program Files (x86)\\\\Steam"
+        \t}
+        \t"1"
+        \t{
+        \t\t"path"\t\t"\(windows)"
+        \t}
+        }
+
+        """
+        for name in ["steamapps", "config"] {
+            let dir = root.appending(path: name, directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try text.write(to: dir.appending(path: "libraryfolders.vdf"), atomically: true, encoding: .utf8)
+        }
+    }
+
     /// The `"path"` values of a libraryfolders.vdf, their doubled backslashes made single.
     static func libraryPaths(in text: String) -> [String] {
         text.matches(of: #/"path"\s+"([^"]*)"/#).map { String($0.1).replacingOccurrences(of: "\\\\", with: "\\") }

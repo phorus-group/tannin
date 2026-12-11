@@ -44,6 +44,8 @@ bison_dir="$(brew --prefix bison 2>/dev/null)/bin"
 export PATH="$bison_dir:$PATH"
 
 if [ "$ARCH" = arm64 ]; then
+  vulkan="$BUILD/vulkan/install"
+  export LDFLAGS="-L$vulkan/lib $LDFLAGS"
   options+=("--with-mingw=$(llvm_mingw)/bin/clang")
   export CPPFLAGS="-DWINE_HIGH_USER_SHARED_DATA $CPPFLAGS"
   export CROSSCFLAGS="-O2 -DWINE_HIGH_USER_SHARED_DATA -ffile-prefix-map=$HOME=/home"

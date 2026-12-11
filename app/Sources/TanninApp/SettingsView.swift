@@ -96,6 +96,17 @@ struct SettingsView: View {
             .tag(SettingsTab.general)
 
             Form {
+                Section {
+                    VStack(alignment: .leading, spacing: Space.s) {
+                        Text(T("settings.engine.choice")).font(TypeStyle.body)
+                        if model.appleSiliconMac {
+                            ChoiceList(options: model.engineOptions(appleSiliconAvailable: model.appleSiliconEngineAvailable),
+                                       selection: model.generalEngineChoice) { model.generalEngineChoice = $0 }
+                        }
+                        Text(engineLine).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 LabeledContent(T("settings.engine.installed")) {
                     VStack(alignment: .trailing, spacing: Space.xs) {
                         Text(model.engine?.manifest.displayName ?? "").font(TypeStyle.mono)
@@ -158,6 +169,12 @@ struct SettingsView: View {
         .frame(width: Size.sheetWidth)
         .fixedSize(horizontal: false, vertical: true)
         .onChange(of: showUnsupported) { _, _ in model.reloadLibrary() }
+    }
+
+    private var engineLine: String {
+        if !model.appleSiliconMac { return T("settings.engine.intelOnly") }
+        let using = T("settings.engine.using", model.engineName(model.generalEngineKind))
+        return model.appleSiliconEngineAvailable ? using : using + " " + T("settings.engine.unavailable")
     }
 
     private var upscalingOn: Bool {

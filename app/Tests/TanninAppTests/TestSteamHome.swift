@@ -44,6 +44,26 @@ final class TestSteamHome {
         return engine
     }
 
+    @discardableResult
+    func installARM64Engine(_ id: String = "arm64-r30") throws -> InstalledEngine {
+        var manifest = EngineManifest(id: id, displayName: id, arch: "arm64", minMacOS: "14.0", components: [:])
+        manifest.direct3D9 = "wined3d"
+        let engine = InstalledEngine(manifest: manifest, root: paths.engine(id))
+        for file in InstalledEngine.requiredFiles(for: manifest) + ["engine/share/vulkan/icd.d/kosmickrisp_icd.json", "engine/share/vulkan/icd.d/moltenvk_icd.json", "engine/lib/dxvk/aarch64-windows/d3d11.dll"] {
+            let url = engine.root.appending(path: file)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data().write(to: url)
+        }
+        let helper = root.appending(path: "helper/\(WineLoaderHelper.bundleName)/Contents/MacOS/wine")
+        try FileManager.default.createDirectory(at: helper.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data().write(to: helper)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: helper.path)
+        let link = engine.engineDir.appending(path: "lib/wine/\(manifest.unixLibDir)/wine")
+        try FileManager.default.createSymbolicLink(atPath: link.path, withDestinationPath: helper.path)
+        try JSONEncoder().encode(manifest).write(to: engine.root.appending(path: "manifest.json"))
+        return engine
+    }
+
     func model() -> AppModel {
         let model = AppModel(paths: paths, startServices: false)
         model.engine = engine

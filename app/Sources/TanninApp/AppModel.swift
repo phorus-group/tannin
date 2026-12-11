@@ -114,6 +114,12 @@ final class AppModel {
 
     var engine: InstalledEngine?
     @ObservationIgnored var processChecks = 0
+    var engineChoiceRevision = 0
+    var appleSiliconMac = Machine.isAppleSilicon
+    var engineBottleSetup: EngineKind?
+    var engineBottleReady: Int?
+    var engineSetupAsk: LibraryGame?
+    var bundledARM64ManifestURL: URL? = AppModel.arm64EngineManifestURL()
     @ObservationIgnored private var ticking = false
     var enginePhase: EnginePhase = .downloading
     var engineBytes: (done: Int64, total: Int64) = (0, 0)
@@ -388,10 +394,11 @@ final class AppModel {
     }
 
     func chooseEngine() {
-        let blocked = Set(setupDefaults.stringArray(forKey: Self.blockedEnginesKey) ?? [])
-            .union(setupDefaults.stringArray(forKey: Self.pendingEnginesKey) ?? [])
-        let complete = ((try? EngineStore(paths: paths).installedEngines()) ?? []).filter { $0.isComplete && !blocked.contains($0.id) }
-        engine = EngineStore.defaultEngine(installed: complete, bundledID: bundledManifest?.id)
+        let complete = installedEngines
+        let kind = generalEngineKind
+        let ofKind = complete.filter { EngineKind(manifest: $0.manifest) == kind }
+        let bundledID = kind == .appleSilicon ? bundledARM64Manifest?.id : bundledManifest?.id
+        engine = EngineStore.defaultEngine(installed: ofKind.isEmpty ? complete : ofKind, bundledID: ofKind.isEmpty ? bundledManifest?.id : bundledID)
     }
 
     var bundledManifest: EngineManifest? { bundledManifestURL.flatMap { try? EngineManifest.load(from: $0) } }
@@ -856,9 +863,10 @@ final class AppModel {
         let prefix = bottle.url
         let root = steamRoot
         let since = steamRunningSince ?? Date()
+        let others = steamBottles.map(\.url).filter { $0 != prefix }
         let (running, signedIn, lines, broken) = await Task.detached(priority: .utility) {
             let running = WineRunner.steamIsRunning(inPrefix: prefix)
-            return (running, SteamAccounts.signedIn(bottleURL: prefix) != nil, Self.commandLines(ofPrefix: prefix),
+            return (running, SteamAccounts.signedIn(bottleURL: prefix) != nil, ([prefix] + others).flatMap { Self.commandLines(ofPrefix: $0) },
                     running && root.map { SteamFirstStart.isBroken(steamRoot: $0, runningSince: since) } == true)
         }.value
         guard steamBottle?.url == prefix else { return }
@@ -1257,9 +1265,22 @@ final class AppModel {
 
     @discardableResult
     func play(_ game: LibraryGame, withFriends: Bool, request: String? = nil) -> Task<Void, Never>? {
-        guard let cached = steamBottle, steamExe != nil, !movingBottles.contains(cached.name) else { return nil }
+        let kind = engineKind(for: game.appid)
+        guard steamBottle != nil, steamExe != nil else { return nil }
+        guard let cached = steamBottle(for: kind) else {
+            engineSetupAsk = game
+            page = .game(game.appid)
+            return nil
+        }
+        guard !movingBottles.contains(cached.name) else { return nil }
         let bottle = (try? Bottle.load(cached.url)) ?? cached
         guard let engine = engine(for: bottle) else { return nil }
+        if bottle.name != Self.steamBottleName, SteamAccounts.signedIn(bottleURL: bottle.url) == nil {
+            engineBottleReady = game.appid
+            return startSteamWindow(bottle)
+        }
+        let others = steamBottles.filter { $0.name != bottle.name }.compactMap { runner(for: $0) }
+        let vulkan = vulkanEnvironment(for: game.appid, engine: engine)
         if let request {
             finishSteamRequest(game.appid, status: 1)
             steamRequests[game.appid] = request
@@ -1284,8 +1305,9 @@ final class AppModel {
         let upscaling = upscalingEnvironment(game, in: bottle, withFriends: withFriends)
         return Task.detached {
             do {
+                for other in others where WineRunner.steamIsRunning(inPrefix: other.bottle.url) { try? await other.stopSteam() }
                 let result = try await SteamPlay.launch(appid: game.appid, entry: entry, recipe: recipe, paths: paths, engine: engine,
-                                           bottle: bottle, withFriends: withFriends, upscaling: upscaling,
+                                           bottle: bottle, withFriends: withFriends, upscaling: upscaling, vulkan: vulkan,
                                            resolve: { id in try? AppModel.recipe(id, paths: paths) },
                                            onLog: { url in Task { @MainActor in self.logOpened(game.appid, url, attempt: attempt) } },
                                            log: { line in Task { @MainActor in self.appendLog(line) } })
@@ -1507,14 +1529,19 @@ final class AppModel {
     }
 
     func reportResult(_ game: LibraryGame) {
-        let settings = steamBottle?.settings
+        let bottle = steamBottle(for: engineKind(for: game.appid)) ?? steamBottle
+        let settings = bottle?.settings
         let session = SessionWatch.last(appid: game.appid, in: paths.logs)
         let minutes = session.map { max(1, $0.seconds / 60) }
+        var summary = settings.map { PlayReport.settingsSummary($0) }
+        if showsVulkanChoice(game.appid), let driver = vulkanDriver(for: game.appid) {
+            summary = (summary.map { $0 + "\n" } ?? "") + "Vulkan driver \(driver.displayName)"
+        }
         let url = PlayReport.url(title: game.name, appid: game.appid,
-                                 renderer: session?.renderer ?? steamBottle.map { playRenderer(game.appid, in: $0) } ?? game.renderer,
+                                 renderer: session?.renderer ?? bottle.map { playRenderer(game.appid, in: $0) } ?? game.renderer,
                                  chip: Machine.chip(), macos: Machine.macOSVersion(), engine: session?.engine ?? settings?.engineID ?? "",
                                  minutes: minutes, version: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
-                                 settings: settings.map { PlayReport.settingsSummary($0) })
+                                 settings: summary)
         openInBrowser(url)
     }
 }

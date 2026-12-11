@@ -51,6 +51,8 @@ download whose SHA-256 differs stops the build.
 | `fex` | Commit of the `macos-patched` branch of `athei/FEX` | MIT | Yes, arm64 |
 | `dxvk` | Release | zlib | Yes |
 | `moltenvk` | macOS release | Apache 2.0 | Yes |
+| `vulkan-loader` | Release tag of the Khronos Vulkan loader | Apache 2.0 | Yes, arm64 |
+| `mesa` | Commit of upstream Mesa, built with only its KosmicKrisp Vulkan driver, with SPIRV-Tools beside it | MIT, SPIRV-Tools Apache 2.0 | Yes, arm64 |
 | `freetype` | Release archive | FreeType licence or GPL 2.0 or later | Yes |
 | `gnutls`, `libtasn1` | Release archives | LGPL 2.1 or later | Yes |
 | `gmp`, `nettle`, `libunistring` | Release archives | LGPL 3.0 or later, or GPL 2.0 or later | Yes |
@@ -80,7 +82,8 @@ make -C engine-build deps package
 | `compatdb` | Builds `../compatdb` with Cargo for the deployment target of the built `ntdll.so` and installs it as `lib/wine/x86_64-unix/cxcompatdb.so` |
 | `package` | Writes `build/dist/tannin-engine-x86_64-<version>.tar.xz` |
 | `fex` | Builds FEX's `libwow64fex.dll` and `libarm64ecfex.dll` with llvm-mingw and their unix libraries, and copies them as `xtajit.dll` and `xtajit64.dll` |
-| `package-arm64` | Runs `wine`, `fex` and `compatdb` for arm64 and writes `build/dist/tannin-engine-arm64-<version>.tar.xz` |
+| `vulkan` | Builds the Khronos Vulkan loader and Mesa's KosmicKrisp driver from their pins into `build/vulkan/install`, for the arm64 engine |
+| `package-arm64` | Runs `vulkan`, `wine`, `graphics`, `fex` and `compatdb` for arm64 and writes `build/dist/tannin-engine-arm64-<version>.tar.xz` |
 | `sources` | Writes the source pack into `build/sources` |
 | `install`, `install-sources` | Copy the engine or the source pack to `DESTDIR` |
 
@@ -95,7 +98,15 @@ and i386 parts, and with `WINE_HIGH_USER_SHARED_DATA`, which lets it run without
 cross-architecture entitlement. The loader is signed ad hoc with `config/arm64-entitlements.plist`.
 FEX runs the x86 code: its `libarm64ecfex.dll` is installed as `xtajit64.dll` for 64-bit programs
 and its `libwow64fex.dll` as `xtajit.dll` for 32-bit ones. The app refuses an arm64 engine without
-both files. compatdb is installed as `lib/wine/aarch64-unix/compatdb.so`. `LLVM_MINGW_PATH` points
+both files. compatdb is installed as `lib/wine/aarch64-unix/compatdb.so`. Wine is built against the
+Khronos Vulkan loader of the `vulkan` step, so `winevulkan` opens `libvulkan.1.dylib`. The engine
+has the loader, KosmicKrisp as `lib/libvulkan_kosmickrisp.dylib` with the `libSPIRV-Tools.dylib`
+it needs, MoltenVK as `lib/libMoltenVK.dylib`, one driver file for each in
+`share/vulkan/icd.d`, and DXVK in `lib/dxvk/aarch64-windows` and `lib/dxvk/i386-windows`. The app
+names one driver file per game in `VK_DRIVER_FILES`. The `vulkan` step needs Homebrew's `llvm`,
+`libclc`, `spirv-llvm-translator` and `spirv-tools`, and makes a Python venv with Mako,
+`packaging` and PyYAML for Mesa's build. `MESA_SOURCE` points it at a local Mesa clone with the
+pinned commit. `LLVM_MINGW_PATH` points
 at an unpacked llvm-mingw in place of the pinned download.
 
 The app and the `tannin` tool refuse to install a native arm64 engine. The first Windows setup in

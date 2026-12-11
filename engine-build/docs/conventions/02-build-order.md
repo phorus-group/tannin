@@ -8,7 +8,8 @@
 - The x86_64 engine builds on an Intel runner, `macos-26-intel`, without Rosetta.
 - The arm64 engine builds Wine from the `arm64` branch of the fork with `--enable-archs=arm64ec,aarch64,i386`
   and llvm-mingw for its Windows half, and FEX with llvm-mingw, on Apple silicon with macOS 27.
-  `make package-arm64` runs `wine`, then `fex` and `compatdb`, then the packing.
+  `make package-arm64` runs `vulkan`, then `wine` against its Vulkan loader, then `graphics`, `fex` and
+  `compatdb`, then the packing.
 - DXMT is built from the pinned commit of the `dxmt` fork, against the Wine build tree of the same
   run, with LLVM 15.0.7. Its files go into the tree `lib/wine/dxgi/dxmt/`, and Wine's own
   `d3d10core`, `d3d11` and `dxgi` stay in `lib/wine/<arch>-windows/`. `winemetal.dll` is also copied
