@@ -63,6 +63,11 @@ on:
         type: string
         required: false
         default: ""
+      tap-app-id:
+        description: "ID of the GitHub App that opens pull requests in tap-repository"
+        type: string
+        required: false
+        default: ""
       tap-repository:
         description: "Homebrew tap that gets the pull request with the new version. Empty skips it"
         type: string
@@ -124,8 +129,8 @@ on:
       sparkle-private-key:
         description: "EdDSA private key of the update feed"
         required: false
-      tap-token:
-        description: "Token that can open pull requests in tap-repository"
+      tap-app-private-key:
+        description: "Private key of the GitHub App that opens pull requests in tap-repository"
         required: false
     outputs:
       slack-failure-thread-ts:
@@ -271,28 +276,34 @@ jobs:
           OUT: ${{ runner.temp }}/dist
         run: gh release upload "$TAG" "$OUT"/*.dmg "$OUT/appcast.xml" --repo "$GITHUB_REPOSITORY"
 
-      - name: Check for the tap token
-        id: tap-token
-        if: ${{ inputs.tap-repository != '' }}
+      - name: Split the tap repository name
+        id: tap
+        if: ${{ inputs.tap-repository != '' && inputs.tap-app-id != '' }}
         env:
-          TAP_TOKEN: ${{ secrets.tap-token }}
+          TAP_REPOSITORY: ${{ inputs.tap-repository }}
         run: |
-          if [ -n "$TAP_TOKEN" ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "No tap token, the tap pull request is not opened" >> "$GITHUB_STEP_SUMMARY"
-          fi
+          echo "owner=${TAP_REPOSITORY%%/*}" >> "$GITHUB_OUTPUT"
+          echo "name=${TAP_REPOSITORY#*/}" >> "$GITHUB_OUTPUT"
+
+      - name: Make a token for the tap
+        id: tap-token
+        if: ${{ inputs.tap-repository != '' && inputs.tap-app-id != '' }}
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ inputs.tap-app-id }}
+          private-key: ${{ secrets.tap-app-private-key }}
+          owner: ${{ steps.tap.outputs.owner }}
+          repositories: ${{ steps.tap.outputs.name }}
 
       - name: Open the tap pull request
-        if: ${{ inputs.tap-repository != '' && steps.tap-token.outputs.present == 'true' }}
+        if: ${{ inputs.tap-repository != '' && inputs.tap-app-id != '' }}
         uses: phorus-group/homebrew-cask-bump-action@main
         with:
           tap-repository: ${{ inputs.tap-repository }}
           cask: ${{ inputs.cask }}
           version: ${{ steps.app.outputs.cask-version }}
           sha256: ${{ steps.dmg.outputs.sha256 }}
-          token: ${{ secrets.tap-token }}
+          token: ${{ steps.tap-token.outputs.token }}
 
   enforce-all-checks:
     name: Enforce all checks

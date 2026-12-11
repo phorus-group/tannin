@@ -147,6 +147,7 @@ jobs:
       make-app-command: ${{ github.event_name == 'release' && format('ENGINE_URL="https://github.com/{0}/releases/download/{1}/tannin-engine-x86_64-$VERSION.tar.xz" ENGINE_SHA256="$(curl -fsSL --retry 3 "https://github.com/{0}/releases/download/{1}/SHA256SUMS" | awk -v f="tannin-engine-x86_64-$VERSION.tar.xz" ''$2 == f {{print $1}}'')" Scripts/make-app.sh release "$VERSION"', github.repository, github.event.release.tag_name) || 'Scripts/make-app.sh release "$VERSION"' }}
       sparkle-public-key: ${{ vars.SPARKLE_PUBLIC_KEY }}
       tap-repository: phorus-group/homebrew-tap
+      tap-app-id: "3210197"
       cask: tannin
       disable-enforce-all-checks: true
       disable-publish: ${{ github.event_name != 'release' }}
@@ -157,7 +158,7 @@ jobs:
       signing-certificate: ${{ secrets.MAC_SIGNING_CERTIFICATE }}
       signing-certificate-password: ${{ secrets.MAC_SIGNING_PASSWORD }}
       sparkle-private-key: ${{ secrets.SPARKLE_PRIVATE_KEY }}
-      tap-token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+      tap-app-private-key: ${{ secrets.CI_ASSISTANT_PRIVATE_KEY }}
 
   tests:
     needs: [changes]

@@ -60,11 +60,10 @@ The application version is the tag without the `v` and the `-<short sha>`, such 
 |---|---|---|
 | `SLACK_BOT_TOKEN` | Organisation | Slack bot token |
 | `CLAUDE_CODE_OAUTH_TOKEN` | Organisation | Token of the CI assistant |
-| `CI_ASSISTANT_PRIVATE_KEY` | Organisation | Private key of the CI assistant GitHub App |
+| `CI_ASSISTANT_PRIVATE_KEY` | Organisation | Private key of the CI assistant GitHub App, also used by the release for the tap pull request |
 | `CODECOV_TOKEN` | Organisation | Codecov upload token |
 | `MAC_SIGNING_CERTIFICATE`, `MAC_SIGNING_PASSWORD` | `tannin`, environment `production` | The self-signed certificate as a base64 `.p12`, and its password |
 | `SPARKLE_PRIVATE_KEY` | `tannin`, environment `production` | The EdDSA private key of the update feed |
-| `HOMEBREW_TAP_TOKEN` | `tannin`, environment `production` | A token that can open pull requests in `homebrew-tap` only |
 
 Signing uses no Apple Developer ID. The application and the engine are signed ad hoc or with the
 self-signed certificate, with the Hardened Runtime off and without notarisation. Two people keep an

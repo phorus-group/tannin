@@ -114,12 +114,9 @@ by the steps of `tests/products.md` and sign in with a test account.
 install test of the tap fails until the first release, because the cask has zeros as version and
 SHA-256 until then.
 
-Make a fine-grained token that can write contents and pull requests of `phorus-group/homebrew-tap`
-only, and set it:
-
-```bash
-gh secret set HOMEBREW_TAP_TOKEN --repo phorus-group/tannin --env production
-```
+The release opens the tap's pull request with a token of the CI assistant GitHub App, made from
+`CI_ASSISTANT_PRIVATE_KEY` for `homebrew-tap` only. The App needs write access to contents and pull
+requests of `phorus-group/homebrew-tap` in the organisation's GitHub App settings.
 
 ### Sparkle keys
 
