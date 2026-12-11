@@ -34,6 +34,31 @@ final class GameEngineTests: XCTestCase {
     }
 
     @MainActor
+    func testA32BitGameStaysOnTheIntelEngineAndTheAppleSiliconOptionSaysWhy() async throws {
+        let (home, model, defaults, suite) = try setup()
+        defer { home.tearDown(); defaults.removePersistentDomain(forName: suite) }
+        try home.installARM64Engine()
+        model.generalEngineChoice = .appleSilicon
+        model.setEngineChoice(.appleSilicon, for: 620)
+        XCTAssertEqual(model.engineKind(for: 620), .appleSilicon, "a game whose program cannot be read keeps the choice")
+        for _ in 0..<100 where !model.logText.contains("can't tell whether game 620 is 32-bit") { await Task.yield() }
+        XCTAssertTrue(model.logText.contains("can't tell whether game 620 is 32-bit"), model.logText)
+
+        try home.setLaunchProgram(appid: 620, executable: "bin\\Game.exe", fixture: "game32.exe")
+        model.reloadLibrary()
+        XCTAssertEqual(model.engineKind(for: 620), .intel, "\(model.programBits(for: 620))")
+        let option = try XCTUnwrap(model.engineOptions(for: 620).first { $0.value == .appleSilicon })
+        XCTAssertFalse(option.enabled)
+        XCTAssertEqual(option.info, T("engine.info.32bit"))
+        XCTAssertNil(option.warning)
+
+        try home.setLaunchProgram(appid: 620, executable: "bin\\Game.exe", fixture: "game64.exe")
+        model.reloadLibrary()
+        XCTAssertEqual(model.engineKind(for: 620), .appleSilicon)
+        XCTAssertEqual(model.engineOptions(for: 620).first { $0.value == .appleSilicon }?.enabled, true)
+    }
+
+    @MainActor
     func testAnAppleSiliconChoiceWithoutAnAppleSiliconEngineStaysOnIntel() throws {
         let (home, model, defaults, suite) = try setup()
         defer { home.tearDown(); defaults.removePersistentDomain(forName: suite) }

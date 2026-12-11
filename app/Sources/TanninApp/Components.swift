@@ -464,10 +464,16 @@ struct ChoiceList<Value: Hashable>: View {
 }
 
 extension AppModel {
-    func engineOptions(appleSiliconAvailable: Bool) -> [ChoiceOption<EngineChoice>] {
+    func engineOptions(for appid: Int) -> [ChoiceOption<EngineChoice>] {
+        engineOptions(appleSiliconAvailable: appleSiliconEngineAvailable, program32Bit: is32Bit(appid))
+    }
+
+    func engineOptions(appleSiliconAvailable: Bool, program32Bit: Bool = false) -> [ChoiceOption<EngineChoice>] {
         EngineChoice.offered(appleSiliconMac: appleSiliconMac).map { choice in
             switch choice {
             case .automatic: ChoiceOption(value: choice, label: T("engine.choice.automatic"), info: T("engine.info.automatic"))
+            case .appleSilicon where program32Bit:
+                ChoiceOption(value: choice, label: T("engine.choice.appleSilicon"), info: T("engine.info.32bit"), enabled: false)
             case .appleSilicon: ChoiceOption(value: choice, label: T("engine.choice.appleSilicon"), info: T("engine.info.appleSilicon"),
                                              warning: T("engine.warning.appleSilicon"), enabled: appleSiliconAvailable)
             case .intel: ChoiceOption(value: choice, label: T("engine.choice.intel"), info: T("engine.info.intel"))

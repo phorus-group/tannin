@@ -502,6 +502,7 @@ let copyCatalog: [CopyEntry] = [
     e("engine.info.automatic", "Engine choice", "Games run on the Intel engine, except games tested on the Apple silicon engine."),
     e("engine.info.appleSilicon", "Engine choice", "Runs Wine as Apple silicon code and translates only the game's own Intel code. Some games run faster."),
     e("engine.info.intel", "Engine choice", "Runs Wine and the game through Rosetta."),
+    e("engine.info.32bit", "Engine choice", "This game is 32-bit. 32-bit games only run on the Intel engine."),
     e("engine.warning.appleSilicon", "Engine choice", "Fewer games have been tested on this engine. If a game doesn't start or looks wrong, switch it to Intel."),
 
     e("game.engine.title", "Game page, engine", "Advanced"),

@@ -88,6 +88,24 @@ final class TestSteamHome {
         try acf.write(to: steamapps.appending(path: "appmanifest_\(appid).acf"), atomically: true, encoding: .utf8)
     }
 
+    func setLaunchProgram(appid: Int, executable: String, fixture: String, installdir: String = "testgame") throws {
+        let pe = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appending(path: "Fixtures/pe/\(fixture)")
+        let target = steamapps.appending(path: "common/\(installdir)/" + executable.replacingOccurrences(of: "\\", with: "/"))
+        try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? FileManager.default.removeItem(at: target)
+        try FileManager.default.copyItem(at: pe, to: target)
+        func le32(_ v: UInt32) -> [UInt8] { withUnsafeBytes(of: v.littleEndian) { Array($0) } }
+        func str(_ k: String, _ v: String) -> [UInt8] { [0x01] + Array(k.utf8) + [0] + Array(v.utf8) + [0] }
+        func obj(_ k: String, _ body: [UInt8]) -> [UInt8] { [0x00] + Array(k.utf8) + [0] + body + [0x08] }
+        let kv = obj("appinfo", obj("common", str("name", "testgame") + str("type", "game"))
+            + obj("config", obj("launch", obj("0", str("executable", executable) + obj("config", str("oslist", "windows")))))) + [0x08]
+        let header = [UInt8](repeating: 0, count: 4 + 4 + 8 + 20 + 4 + 20)
+        let entry = le32(UInt32(appid)) + le32(UInt32(header.count + kv.count)) + header + kv
+        let file = le32(SteamAppInfo.magic28) + le32(1) + entry + le32(0)
+        try FileManager.default.createDirectory(at: steamRoot.appending(path: "appcache"), withIntermediateDirectories: true)
+        try Data(file).write(to: steamRoot.appending(path: "appcache/appinfo.vdf"))
+    }
+
     @discardableResult
     func startGame(installdir: String = "testgame") throws -> Process {
         let process = Process()

@@ -115,6 +115,7 @@ final class AppModel {
     var engine: InstalledEngine?
     @ObservationIgnored var processChecks = 0
     var engineChoiceRevision = 0
+    @ObservationIgnored var programBitsCache: [Int: GameProgram.Bits] = [:]
     var appleSiliconMac = Machine.isAppleSilicon
     var engineBottleSetup: EngineKind?
     var engineBottleReady: Int?
@@ -953,6 +954,7 @@ final class AppModel {
     }
 
     func reloadLibrary() {
+        programBitsCache = [:]
         guard let bottle = steamBottle else { games = []; libraryLoaded = true; return }
         let stamp = SteamLibrary.manifestStamp(of: bottle)
         setLibrary(installed: SteamLibrary.games(in: bottle), owned: SteamOwnedLibrary.games(in: bottle).map { ($0.appid, $0.name, $0.localCapsule) },

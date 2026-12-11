@@ -601,8 +601,7 @@ struct GameEngineCard: View {
                 Text(T("game.engine")).font(TypeStyle.body)
                 InfoTip(text: T("game.engine.info"))
             }
-            ChoiceList(options: model.engineOptions(appleSiliconAvailable: model.appleSiliconEngineAvailable),
-                       selection: model.engineChoice(for: game.appid)) { model.setEngineChoice($0, for: game.appid) }
+            ChoiceList(options: model.engineOptions(for: game.appid), selection: model.engineChoice(for: game.appid)) { model.setEngineChoice($0, for: game.appid) }
                 .disabled(model.runningGames[game.appid] != nil)
             if let kind = model.engineBottleSetup {
                 HStack(spacing: Space.s) {

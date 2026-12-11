@@ -46,7 +46,8 @@ public enum EngineChoice: String, CaseIterable, Sendable {
     }
 
     public static func resolve(game: EngineChoice, general: EngineChoice, appleSiliconMac: Bool, appleSiliconEngine: Bool,
-                               verifiedEngine: String?, measured: EngineKind?) -> EngineKind {
+                               verifiedEngine: String?, measured: EngineKind?, program32Bit: Bool = false) -> EngineKind {
+        if program32Bit { return .intel }
         let choice = game != .automatic ? game : general
         switch choice {
         case .intel: return .intel

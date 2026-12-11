@@ -59,8 +59,31 @@ extension AppModel {
     func engineKind(for appid: Int, choice: EngineChoice? = nil) -> EngineKind {
         EngineChoice.resolve(game: choice ?? engineChoice(for: appid), general: generalEngineChoice, appleSiliconMac: appleSiliconMac,
                              appleSiliconEngine: appleSiliconEngineAvailable, verifiedEngine: gameDB[appid]?.verified?.engine,
-                             measured: EngineChoice.measured(settingsDefaults))
+                             measured: EngineChoice.measured(settingsDefaults), program32Bit: is32Bit(appid))
     }
+
+    func programBits(for appid: Int) -> GameProgram.Bits {
+        if let cached = programBitsCache[appid] { return cached }
+        var executables: [String] = []
+        var bits: GameProgram.Bits
+        do {
+            if let root = steamRoot {
+                executables = try SteamAppInfo.read(root.appending(path: "appcache/appinfo.vdf"), only: [appid])[appid]?.windowsLaunchExecutables ?? []
+            }
+            bits = GameProgram.bits(installFolder: game(appid)?.installed?.installFolder, executables: executables)
+        } catch {
+            bits = .unknown("Steam's appinfo could not be read: \(error)")
+        }
+        if case let .unknown(why) = bits, appleSiliconMac {
+            Task { @MainActor in
+                self.appendLog("note: Tannin can't tell whether game \(appid) is 32-bit, so it can still use the Apple silicon engine: \(why)")
+            }
+        }
+        programBitsCache[appid] = bits
+        return bits
+    }
+
+    func is32Bit(_ appid: Int) -> Bool { appleSiliconMac && programBits(for: appid) == .bits32 }
 
     var firstSteamEngineKind: EngineKind? {
         guard let bottle = steamBottle else { return nil }
