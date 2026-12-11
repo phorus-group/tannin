@@ -51,3 +51,31 @@ llvm_mingw() {
   fi
   echo "$dir"
 }
+
+mark_builtin() {
+  local file="$1" lfanew
+  lfanew=$(od -An -tu4 -j 60 -N 4 "$file" | tr -d ' ')
+  if [ "$lfanew" -lt 81 ]; then
+    echo "error: $file has its PE header at $lfanew, too close to fit Wine's builtin marker" >&2
+    exit 1
+  fi
+  printf 'Wine builtin DLL\0' | dd of="$file" bs=1 seek=64 conv=notrunc 2> /dev/null
+}
+
+dxvk_trees() {
+  local dxvk="$1" pe64="$2" dir src file family
+  rm -rf "$STAGE/lib/wine/dxgi/dxvk" "$STAGE/lib/wine/d3d9/dxvk"
+  for dir in "$pe64" i386-windows; do
+    src="$dxvk/x64"
+    [ "$dir" = i386-windows ] && src="$dxvk/x32"
+    mkdir -p "$STAGE/lib/wine/dxgi/dxvk/$dir"
+    for file in dxgi d3d11 d3d10core d3d9; do
+      [ -f "$src/$file.dll" ] || continue
+      family=dxgi
+      [ "$file" = d3d9 ] && family=d3d9
+      mkdir -p "$STAGE/lib/wine/$family/dxvk/$dir"
+      cp "$src/$file.dll" "$STAGE/lib/wine/$family/dxvk/$dir/$file.dll"
+      mark_builtin "$STAGE/lib/wine/$family/dxvk/$dir/$file.dll"
+    done
+  done
+}

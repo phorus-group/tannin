@@ -25,7 +25,7 @@ extension AppModel {
         guard appleSiliconMac else { return false }
         if installedEngine(.appleSilicon) != nil { return true }
         guard let manifest = bundledARM64Manifest else { return false }
-        return manifest.runs(onMacOS: EngineManifest.currentMacOS) && EngineStore.nativeARM64Available
+        return manifest.runs(onMacOS: EngineManifest.currentMacOS)
     }
 
     var generalEngineChoice: EngineChoice {
@@ -147,8 +147,13 @@ extension AppModel {
                     engine = try await EngineStore(paths: paths).install(manifest)
                 }
                 let bottle = try await BottleStore(paths: paths).create(name: name, engine: engine)
+                var recipe = try Self.recipe("steam", paths: paths)
+                if engine.manifest.isNativeARM64, let first {
+                    try SteamSeed.copyClient(from: first, to: bottle.driveC.appending(path: "Program Files (x86)/Steam"))
+                    recipe = SteamSeed.recipeWithoutInstaller(recipe)
+                }
                 var runner = RecipeRunner(paths: paths, engine: engine, bottle: bottle)
-                for note in try await runner.apply(try Self.recipe("steam", paths: paths), log: { line in
+                for note in try await runner.apply(recipe, log: { line in
                     Task { @MainActor in self.appendLog(line) }
                 }) { appendLog("note: \(note)") }
                 if let first, let root = SteamLibrary.steamRoot(of: runner.bottle) {

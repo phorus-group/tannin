@@ -67,6 +67,15 @@
       "dxbc-spirv": "https://raw.githubusercontent.com/doitsujin/dxbc-spirv/43d274a81abd3196725b2e6f9d0e9145f7e6d4d3/LICENSE"
     }
   },
+  "dxvk-macos": {
+    "kind": "archive",
+    "version": "v1.10.3-20230507-repack",
+    "url": "https://github.com/Gcenx/DXVK-macOS/releases/download/v1.10.3-20230507-repack/dxvk-macOS-async-v1.10.3-20230507-repack.tar.gz",
+    "sha256": "acd1520ad105d8ef124a09c8e11a259a5dc8bdc565ad18e0e52693f9807b2477",
+    "licence": "Zlib",
+    "licence_url": "https://raw.githubusercontent.com/Gcenx/DXVK-macOS/v1.10.3-20230507-repack/LICENSE",
+    "in_engine": true
+  },
   "moltenvk": {
     "kind": "archive",
     "version": "v1.4.2",
@@ -92,9 +101,9 @@
   },
   "mesa": {
     "kind": "git",
-    "url": "https://gitlab.freedesktop.org/mesa/mesa.git",
+    "url": "https://github.com/phorus-group/mesa.git",
     "ref": "main",
-    "commit": "f490b6723c60713c0132f7bf9c08ff3cc39b46ae",
+    "commit": "e54aad53d7f3937d05bb50eb94d6e78dd271922b",
     "licence": "MIT",
     "in_engine": true,
     "licence_url": "https://gitlab.freedesktop.org/mesa/mesa/-/raw/f490b6723c60713c0132f7bf9c08ff3cc39b46ae/docs/license.rst",

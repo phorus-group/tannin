@@ -26,7 +26,9 @@ Build scripts of the Tannin engine, Wine with its graphics layers, for x86_64.
   `dxgi` and `winemetal` for x86_64 and i386 and `winemetal.so`. compatdb puts the tree first in the
   search path of each process whose rules pick DXMT, which its built-in rule does for every program.
   Wine's own `d3d10core`, `d3d11` and `dxgi` stay in `lib/wine/` for the processes that pick wined3d.
-- DXVK in `lib/dxvk/`, for the programs whose game entry picks it.
+- DXVK in `lib/dxvk/`, and its DLLs stamped as Wine builtins in `lib/wine/dxgi/dxvk/` and
+  `lib/wine/d3d9/dxvk/`, where compatdb puts them first in the search path of a process whose rules
+  say `dxgi=dxvk` or `d3d9=dxvk`, as Tannin's DXVK mode does.
 - MoltenVK as `lib/libMoltenVK.dylib`.
 - `compatdb` from `../compatdb`, as `lib/wine/x86_64-unix/cxcompatdb.so`.
 - FreeType for Wine's fonts, and GnuTLS with Nettle, GMP, libtasn1 and libunistring for TLS, built
@@ -52,7 +54,7 @@ download whose SHA-256 differs stops the build.
 | `dxvk` | Release | zlib | Yes |
 | `moltenvk` | macOS release | Apache 2.0 | Yes |
 | `vulkan-loader` | Release tag of the Khronos Vulkan loader | Apache 2.0 | Yes, arm64 |
-| `mesa` | Commit of upstream Mesa, built with only its KosmicKrisp Vulkan driver, with SPIRV-Tools beside it | MIT, SPIRV-Tools Apache 2.0 | Yes, arm64 |
+| `mesa` | Commit of the `mesa` fork, built with only its KosmicKrisp Vulkan driver, with SPIRV-Tools beside it | MIT, SPIRV-Tools Apache 2.0 | Yes, arm64 |
 | `freetype` | Release archive | FreeType licence or GPL 2.0 or later | Yes |
 | `gnutls`, `libtasn1` | Release archives | LGPL 2.1 or later | Yes |
 | `gmp`, `nettle`, `libunistring` | Release archives | LGPL 3.0 or later, or GPL 2.0 or later | Yes |
@@ -109,10 +111,15 @@ names one driver file per game in `VK_DRIVER_FILES`. The `vulkan` step needs Hom
 pinned commit. `LLVM_MINGW_PATH` points
 at an unpacked llvm-mingw in place of the pinned download.
 
-The app and the `tannin` tool refuse to install a native arm64 engine. The first Windows setup in
-a new bottle on the engine built from these pins stops at once with exit 29, with and without the
-i386 part, and no bottle can be made with it. With `TANNIN_NATIVE_ARM64=1` set, both install one,
-for work on the build.
+The arm64 engine runs 64-bit Windows programs. 32-bit programs need memory below 4 GB, which on
+arm64 macOS lies inside the loader's `__PAGEZERO`, and macOS lets a process map there only with
+Apple's `com.apple.developer.cross-architecture-support` entitlement, granted through a provisioning
+profile and a Developer ID signature. Tannin's loader hands Wine that range only when a test mapping
+succeeds, so without the entitlement Wine starts without the low area and 32-bit programs do not
+start. Wine Mono's installer is 32-bit, so `wineboot` on this engine runs with `mscoree=`.
+
+`package.sh` strips every Mach-O and then signs each one again, and `wine.app` again with its
+entitlement, because macOS kills an arm64 process that loads a library with a broken signature.
 
 `WINE_SOURCE` and `DXMT_SOURCE` point the build at local clones of the forks, which must have the
 pinned commits, and `WINE_CONFIGURE_EXTRA` adds

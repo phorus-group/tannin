@@ -15,7 +15,7 @@ need NOTICE.md
 for name in $(jq -r 'to_entries[] | select(.value.in_engine? == true) | .key' "$PINS"); do
   case "$name:$ARCH" in
     wine-arm64:*) continue ;;
-    fex:x86_64 | dxmt:arm64 | mesa:x86_64 | vulkan-loader:x86_64) continue ;;
+    fex:x86_64 | dxmt:arm64 | mesa:x86_64 | vulkan-loader:x86_64 | dxvk-macos:arm64) continue ;;
   esac
   need "$name-*"
   for part in $(jq -r --arg name "$name" '.[$name].bundled_licences // {} | keys[]' "$PINS"); do

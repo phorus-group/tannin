@@ -17,11 +17,13 @@ pub enum Dxgi {
     /// Wine's own wined3d, what upstream Wine loads, and so what a process
     /// gets when no rule names an implementation.
     Wined3d,
+    /// DXVK, which a launcher's rule asks for.
+    Dxvk,
 }
 
 impl Dxgi {
     /// Every implementation.
-    pub const ALL: &'static [Self] = &[Self::Dxmt, Self::Wined3d];
+    pub const ALL: &'static [Self] = &[Self::Dxmt, Self::Wined3d, Self::Dxvk];
 
     /// The wire spelling, which is also the `lib/wine/dxgi/<name>` tree.
     #[must_use]
@@ -29,6 +31,7 @@ impl Dxgi {
         match self {
             Self::Dxmt => "dxmt",
             Self::Wined3d => "wined3d",
+            Self::Dxvk => "dxvk",
         }
     }
 }
@@ -42,11 +45,13 @@ pub enum D3d9 {
     /// Wine's own wined3d, what upstream Wine loads, and so what a process
     /// gets when no rule names an implementation.
     Wined3d,
+    /// DXVK's D3D9, which a launcher's rule asks for.
+    Dxvk,
 }
 
 impl D3d9 {
     /// Every implementation.
-    pub const ALL: &'static [Self] = &[Self::Mtld3d, Self::Wined3d];
+    pub const ALL: &'static [Self] = &[Self::Mtld3d, Self::Wined3d, Self::Dxvk];
 
     /// The wire spelling, which is also the `lib/wine/d3d9/<name>` tree.
     #[must_use]
@@ -54,6 +59,7 @@ impl D3d9 {
         match self {
             Self::Mtld3d => "mtld3d",
             Self::Wined3d => "wined3d",
+            Self::Dxvk => "dxvk",
         }
     }
 }

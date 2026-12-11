@@ -486,3 +486,18 @@ fn without_wine_compatdb_the_table_is_the_builtin_one() {
     assert_eq!(table, Table::builtin());
     assert_eq!(lines, [] as [String; 0]);
 }
+
+#[test]
+fn a_launcher_rule_gives_every_program_dxvk_but_steams_web_helper() -> TestResult {
+    let table: Table = "exe=*;dxgi=dxvk;d3d9=dxvk\nexe=steamwebhelper.exe;dxgi=dxmt;d3d9=default".parse()?;
+    let table = table.with_builtin();
+    let game = table.resolve("game.exe", &VersionInfo::default(), None);
+    assert_eq!(game.dxgi(), Some(Dxgi::Dxvk));
+    assert_eq!(game.d3d9(), Some(D3d9::Dxvk));
+    assert_eq!(Dxgi::Dxvk.as_str(), "dxvk");
+    assert_eq!(D3d9::Dxvk.as_str(), "dxvk");
+    let helper = table.resolve("steamwebhelper.exe", &VersionInfo::default(), None);
+    assert_eq!(helper.dxgi(), Some(Dxgi::Dxmt));
+    assert_eq!(compatdb_core::runtime::d3d8_tree(D3d8::Mtld3d, D3d9::Dxvk), D3d8::Wined3d);
+    Ok(())
+}

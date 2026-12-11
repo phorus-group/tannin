@@ -11,6 +11,7 @@ if [ "$ARCH" = arm64 ]; then
   dxvk="$work/dxvk-$(pin dxvk version | sed 's/^v//')"
   cp "$dxvk"/x64/*.dll "$STAGE/lib/dxvk/aarch64-windows/"
   cp "$dxvk"/x32/*.dll "$STAGE/lib/dxvk/i386-windows/"
+  dxvk_trees "$dxvk" aarch64-windows
   vulkan="$BUILD/vulkan/install/lib"
   cp -P "$vulkan"/libvulkan*.dylib "$vulkan/libSPIRV-Tools.dylib" "$STAGE/lib/"
   tar -xf "$(fetch moltenvk)" -C "$work"
@@ -72,6 +73,8 @@ tar -xzf "$(fetch dxvk)" -C "$work"
 dxvk="$work/dxvk-$(pin dxvk version | sed 's/^v//')"
 cp "$dxvk"/x64/*.dll "$STAGE/lib/dxvk/x86_64-windows/"
 cp "$dxvk"/x32/*.dll "$STAGE/lib/dxvk/i386-windows/"
+tar -xzf "$(fetch dxvk-macos)" -C "$work"
+dxvk_trees "$work/dxvk-macOS-async-$(pin dxvk-macos version)" x86_64-windows
 
 tar -xf "$(fetch moltenvk)" -C "$work"
 cp "$work/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib" "$STAGE/lib/"
