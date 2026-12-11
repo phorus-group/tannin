@@ -115,14 +115,20 @@
   "mesa": {
     "kind": "git",
     "url": "https://github.com/phorus-group/mesa.git",
-    "tag": "",
+    "tag": "27.0.0-devel-2026.12.1-062b0f43421",
     "ref": "main",
-    "commit": "e54aad53d7f3937d05bb50eb94d6e78dd271922b",
+    "commit": "062b0f43421786dd688acd397849b69cd9ac23fc",
     "licence": "MIT",
     "in_engine": true,
     "licence_url": "https://gitlab.freedesktop.org/mesa/mesa/-/raw/f490b6723c60713c0132f7bf9c08ff3cc39b46ae/docs/license.rst",
     "bundled_licences": {
       "SPIRV-Tools": "https://raw.githubusercontent.com/KhronosGroup/SPIRV-Tools/vulkan-sdk-1.4.363.0/LICENSE"
+    },
+    "release": {
+      "arm64": {
+        "url": "https://github.com/phorus-group/mesa/releases/download/27.0.0-devel-2026.12.1-062b0f43421/mesa-27.0.0-devel-2026.12.1-062b0f43421-arm64.tar.xz",
+        "sha256": "9de13a2594835a23bd6e36c1e9f8e6cbca6ed5d15f82137a6c669bbf6155b95f"
+      }
     }
   },
   "wine-mono": {
