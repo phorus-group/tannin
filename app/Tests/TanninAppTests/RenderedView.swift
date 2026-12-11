@@ -34,7 +34,7 @@ final class RenderedView {
 
     func elements() async -> [Element] {
         let pid = getpid(), title = title
-        return await Task.detached {
+        return {
             func string(_ element: AXUIElement, _ attribute: String) -> String {
                 var value: CFTypeRef?
                 AXUIElementCopyAttributeValue(element, attribute as CFString, &value)
@@ -54,7 +54,7 @@ final class RenderedView {
                 pending.append(contentsOf: children(element).reversed())
             }
             return found
-        }.value
+        }()
     }
 
     func texts() async -> String {
