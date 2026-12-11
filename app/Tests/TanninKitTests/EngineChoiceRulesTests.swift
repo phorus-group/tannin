@@ -137,3 +137,14 @@ final class VulkanLaunchTests: XCTestCase {
                        [steam.standardizedFileURL.path, first.standardizedFileURL.path])
     }
 }
+
+final class ARM64WinebootTests: XCTestCase {
+    func testWinebootOnTheArm64EngineLeavesOutWineMono() {
+        let arm = InstalledEngine(manifest: EngineManifest(id: "arm64-r31", displayName: "", arch: "arm64", minMacOS: "14.0", components: [:]),
+                                  root: URL(fileURLWithPath: "/nonexistent"))
+        let intel = InstalledEngine(manifest: EngineManifest(id: "x64-r29", displayName: "", arch: "x86_64", minMacOS: "14.0", components: [:]),
+                                    root: URL(fileURLWithPath: "/nonexistent"))
+        XCTAssertEqual(WineRunner.winebootEnvironment(engine: arm), ["WINEDLLOVERRIDES+": "mscoree="])
+        XCTAssertEqual(WineRunner.winebootEnvironment(engine: intel), [:])
+    }
+}

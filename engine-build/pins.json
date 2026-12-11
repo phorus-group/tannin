@@ -12,7 +12,7 @@
     "kind": "git",
     "url": "https://github.com/phorus-group/wine.git",
     "ref": "arm64",
-    "commit": "d0e725433e48b849c8b9f9c62dfb58148c0f4022",
+    "commit": "f36b0c1bea70ed35982c47b6e1df0344dc051049",
     "licence": "LGPL-2.1-or-later",
     "in_engine": true,
     "tag_match": "wine-*"

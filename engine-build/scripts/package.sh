@@ -21,6 +21,7 @@ find "$STAGE/bin" "$STAGE/lib" -type f | while read -r file; do
     install_name_tool -delete_rpath "$hostlib_rpath" "$file"
   fi
   strip -S "$file" 2> /dev/null || true
+  if [ "$ARCH" = arm64 ]; then codesign -f -s - "$file" 2> /dev/null; fi
 done
 { grep -rl "$BUILD/" "$STAGE/include" 2> /dev/null || true; } | while read -r file; do
   sed -i '' "s|$BUILD/src/wine/||g; s|$BUILD/obj/wine-$ARCH/||g" "$file"
@@ -31,6 +32,9 @@ home_mask="/$(printf '%*s' $((${#HOME} - 1)) '' | tr ' ' '_')"
   HOME_PATH="$HOME" HOME_MASK="$home_mask" perl -pi -e 's/\Q$ENV{HOME_PATH}\E/$ENV{HOME_MASK}/g' "$file"
   codesign -f -s - "$file" 2> /dev/null
 done
+if [ "$ARCH" = arm64 ]; then
+  codesign -f -s - --entitlements "$ENGINE_DIR/config/arm64-entitlements.plist" "$STAGE/lib/wine/aarch64-unix/wine.app"
+fi
 if grep -rla "$HOME" "$STAGE" > "$BUILD/home-paths.txt"; then
   echo "error: $(wc -l < "$BUILD/home-paths.txt") staged files name $HOME, listed in $BUILD/home-paths.txt" >&2
   exit 1
