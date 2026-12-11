@@ -76,7 +76,7 @@ extension AppModel {
         }
         if case let .unknown(why) = bits, appleSiliconMac {
             Task { @MainActor in
-                self.appendLog("note: Tannin can't tell whether game \(appid) is 32-bit, so it can still use the Apple silicon engine: \(why)")
+                self.appendLog("note: could not read whether game \(appid) is 32-bit, Apple silicon engine left available: \(why)")
             }
         }
         programBitsCache[appid] = bits

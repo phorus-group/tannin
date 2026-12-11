@@ -41,8 +41,8 @@ final class GameEngineTests: XCTestCase {
         model.generalEngineChoice = .appleSilicon
         model.setEngineChoice(.appleSilicon, for: 620)
         XCTAssertEqual(model.engineKind(for: 620), .appleSilicon, "a game whose program cannot be read keeps the choice")
-        for _ in 0..<100 where !model.logText.contains("can't tell whether game 620 is 32-bit") { await Task.yield() }
-        XCTAssertTrue(model.logText.contains("can't tell whether game 620 is 32-bit"), model.logText)
+        for _ in 0..<100 where !model.logText.contains("could not read whether game 620 is 32-bit") { await Task.yield() }
+        XCTAssertTrue(model.logText.contains("could not read whether game 620 is 32-bit"), model.logText)
 
         try home.setLaunchProgram(appid: 620, executable: "bin\\Game.exe", fixture: "game32.exe")
         model.reloadLibrary()

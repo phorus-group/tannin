@@ -442,7 +442,7 @@ let copyCatalog: [String: String] = [
     "engine.info.automatic": "Games run on the Intel engine, except games tested on the Apple silicon engine.",
     "engine.info.appleSilicon": "Runs Wine as Apple silicon code and translates only the game\u{2019}s own Intel code. Some games run faster.",
     "engine.info.intel": "Runs Wine and the game through Rosetta.",
-    "engine.info.32bit": "This game is 32-bit. 32-bit games only run on the Intel engine.",
+    "engine.info.32bit": "This 32-bit game runs only on the Intel engine.",
     "engine.warning.appleSilicon": "Fewer games have been tested on this engine. If a game doesn\u{2019}t start or looks wrong, switch it to Intel.",
     "game.engine.title": "Advanced",
     "game.engine": "Engine",
