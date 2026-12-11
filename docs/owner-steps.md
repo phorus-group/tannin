@@ -106,8 +106,9 @@ goes in this order, because Wine is built against the toolchain release and DXMT
 toolchain and Wine releases that the fork names in `.github/build-inputs.json`.
 
 - Toolchain: run "Draft Release" in the Actions tab of `phorus-group/wine-macos-toolchain`, check the
-  draft and publish it. Publishing runs "Release Build", which builds x86_64 and arm64 and uploads
-  the files with `SHA256SUMS`.
+  draft and publish it. Publishing runs "Release Build", which builds for x86_64 and arm64 the
+  pieces whose inputs changed since the previous release, copies the other pieces from it, and
+  uploads the pieces, the manifests `toolchain-<arch>.json` and `SHA256SUMS`.
 - Wine: the same two steps in `phorus-group/wine`, on `main` for x86_64 and on `arm64` for arm64.
 - DXMT: the same two steps in `phorus-group/dxmt`.
 - Renovate opens a pull request in `tannin` for each new release. The commit of `wine-arm64` in

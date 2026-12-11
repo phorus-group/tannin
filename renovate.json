@@ -120,13 +120,13 @@
         "^engine-build/pins\\.json$"
       ],
       "matchStrings": [
-        "\"x86_64\": \\{\\s*\"url\": \"https://github\\.com/phorus-group/wine-macos-toolchain/releases/download/(?<currentValue>[^/]+)/wine-macos-toolchain-[^\"]+-x86_64\\.tar\\.xz\",\\s*\"sha256\": \"(?<currentDigest>[0-9a-f]{64})\""
+        "\"x86_64\": \\{\\s*\"url\": \"https://github\\.com/phorus-group/wine-macos-toolchain/releases/download/(?<currentValue>[^/]+)/toolchain-x86_64\\.json\",\\s*\"sha256\": \"(?<currentDigest>[0-9a-f]{64})\""
       ],
       "depNameTemplate": "toolchain-x86_64",
       "packageNameTemplate": "phorus-group/wine-macos-toolchain",
       "datasourceTemplate": "github-release-attachments",
       "versioningTemplate": "regex:^v(?<major>\\d{4})\\.(?<minor>\\d+)\\.(?<patch>\\d+)-[0-9a-f]+$",
-      "autoReplaceStringTemplate": "\"x86_64\": {\n        \"url\": \"https://github.com/phorus-group/wine-macos-toolchain/releases/download/{{{newValue}}}/wine-macos-toolchain-{{{newValue}}}-x86_64.tar.xz\",\n        \"sha256\": \"{{{newDigest}}}\""
+      "autoReplaceStringTemplate": "\"x86_64\": {\n        \"url\": \"https://github.com/phorus-group/wine-macos-toolchain/releases/download/{{{newValue}}}/toolchain-x86_64.json\",\n        \"sha256\": \"{{{newDigest}}}\""
     },
     {
       "customType": "regex",
@@ -134,13 +134,13 @@
         "^engine-build/pins\\.json$"
       ],
       "matchStrings": [
-        "\"arm64\": \\{\\s*\"url\": \"https://github\\.com/phorus-group/wine-macos-toolchain/releases/download/(?<currentValue>[^/]+)/wine-macos-toolchain-[^\"]+-arm64\\.tar\\.xz\",\\s*\"sha256\": \"(?<currentDigest>[0-9a-f]{64})\""
+        "\"arm64\": \\{\\s*\"url\": \"https://github\\.com/phorus-group/wine-macos-toolchain/releases/download/(?<currentValue>[^/]+)/toolchain-arm64\\.json\",\\s*\"sha256\": \"(?<currentDigest>[0-9a-f]{64})\""
       ],
       "depNameTemplate": "toolchain-arm64",
       "packageNameTemplate": "phorus-group/wine-macos-toolchain",
       "datasourceTemplate": "github-release-attachments",
       "versioningTemplate": "regex:^v(?<major>\\d{4})\\.(?<minor>\\d+)\\.(?<patch>\\d+)-[0-9a-f]+$",
-      "autoReplaceStringTemplate": "\"arm64\": {\n        \"url\": \"https://github.com/phorus-group/wine-macos-toolchain/releases/download/{{{newValue}}}/wine-macos-toolchain-{{{newValue}}}-arm64.tar.xz\",\n        \"sha256\": \"{{{newDigest}}}\""
+      "autoReplaceStringTemplate": "\"arm64\": {\n        \"url\": \"https://github.com/phorus-group/wine-macos-toolchain/releases/download/{{{newValue}}}/toolchain-arm64.json\",\n        \"sha256\": \"{{{newDigest}}}\""
     }
   ],
   "packageRules": [

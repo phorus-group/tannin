@@ -33,7 +33,7 @@ Build scripts of the Tannin engine, Wine with its graphics layers, for x86_64.
 - MoltenVK as `lib/libMoltenVK.dylib`.
 - `compatdb` from `../compatdb`, as `lib/wine/x86_64-unix/cxcompatdb.so`.
 - FreeType for Wine's fonts, and GnuTLS with Nettle, GMP, libtasn1 and libunistring for TLS, built
-  by `phorus-group/wine-macos-toolchain` and copied from its release file into `lib/`.
+  by `phorus-group/wine-macos-toolchain` and copied from its release into `lib/`.
 - `share/tannin/engine.json` with the version and the pins, `share/tannin/bundle.json` with the
   identifier and entitlements, and `share/licenses/` with the licence texts, the texts of the
   libraries inside Wine, DXMT, DXVK and MoltenVK, and the `NOTICE.md` of the repository.
@@ -65,8 +65,9 @@ names.
 
 `toolchain`, `wine`, `wine-arm64`, `dxmt` and `mesa` also have a `release` object with the URL and the
 SHA-256 of a release file for each architecture, described in
-[Release files of the parts](#release-files-of-the-parts). The `pins.json` inside the toolchain
-release file pins FreeType, GnuTLS, libtasn1, GMP, Nettle, libunistring, LLVM 15 and llvm-mingw.
+[Release files of the parts](#release-files-of-the-parts). For the toolchain that file is the
+manifest `toolchain-<arch>.json`, which names each piece of the toolchain by file and SHA-256. The
+`pins.json` inside the toolchain release pins FreeType, GnuTLS, libtasn1, GMP, Nettle, libunistring, LLVM 15 and llvm-mingw.
 `engine_parts` of the `toolchain` pin names the ones the engine ships, and the licence texts and the
 source pack read them from there.
 
@@ -81,7 +82,7 @@ make -C engine-build deps package
 
 | Target | What it does |
 |---|---|
-| `deps` | Unpacks the toolchain release file and runs its `install.sh`, which puts its Homebrew packages into the Homebrew prefix |
+| `deps` | Downloads the pieces the toolchain manifest names, unpacks them into one folder and runs its `install.sh`, which puts its Homebrew packages into the Homebrew prefix |
 | `wine` | Unpacks the Wine release file into `build/stage`, or fetches the pinned Wine commit and runs the fork's `.github/scripts/build-macos.sh` with the toolchain, installing into `build/stage` |
 | `graphics` | Unpacks the DXMT release file, or fetches the pinned DXMT commit and runs the fork's `.github/scripts/build-macos.sh` against the Wine in `build/stage`, downloads DXVK and MoltenVK, checks their SHA-256 and copies all of them into `build/stage` |
 | `winetricks` | Downloads the pinned winetricks release, checks its SHA-256 and installs its script as `build/stage/tools/winetricks` |
@@ -136,7 +137,9 @@ release it is the CalVer tag without the `v` and the commit.
 The toolchain, Wine and DXMT take most of the build time and change rarely. Each is built once by
 its own repository and published as a release file. `make package` downloads the release file of
 each part that `pins.json` gives for the architecture, checks its SHA-256 and unpacks it, and
-builds from source only the parts without one.
+builds from source only the parts without one. The toolchain's release file is its manifest, and
+each piece the manifest names is downloaded, checked against the SHA-256 in the manifest and
+unpacked into the same folder.
 
 | Part | Release | Contents |
 |---|---|---|

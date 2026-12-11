@@ -66,11 +66,18 @@ unpack_release() {
   sha="$(release_field "$name" sha256)"
   dir="$BUILD/release/$name-$ARCH"
   if [ ! -f "$dir/.sha256-$sha" ]; then
-    local file
+    local file piece piece_sha
     file="$(download "$url" "$sha")"
     rm -rf "$dir"
     mkdir -p "$dir"
-    tar -xJf "$file" -C "$dir"
+    if [ "$name" = toolchain ]; then
+      while read -r piece piece_sha; do
+        tar -xJf "$(download "${url%/*}/$piece" "$piece_sha")" -C "$dir"
+      done < <(jq -r '.pieces[] | "\(.file) \(.sha256)"' "$file")
+      cp "$file" "$dir/toolchain.json"
+    else
+      tar -xJf "$file" -C "$dir"
+    fi
     touch "$dir/.sha256-$sha"
   fi
   echo "$dir"
