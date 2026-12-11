@@ -3,7 +3,7 @@
     "kind": "git",
     "url": "https://github.com/phorus-group/wine.git",
     "ref": "main",
-    "commit": "a0eb9d2984c61e070fa9c47190638272464bc442",
+    "commit": "b74d54fb8e39c974bae84ceef9720e92548ca729",
     "licence": "LGPL-2.1-or-later",
     "in_engine": true,
     "tag_match": "wine-*"
@@ -21,7 +21,7 @@
     "kind": "git",
     "url": "https://github.com/phorus-group/dxmt.git",
     "ref": "main",
-    "commit": "1f8cd51339b77efaac74445fd6741a076934d4c5",
+    "commit": "386b17a01d41f4c47302ecbdf23c7737e3d196c3",
     "licence": "LGPL-2.1-or-later",
     "in_engine": true,
     "tag_match": "v*",
