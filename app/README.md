@@ -87,7 +87,7 @@ until the check passes.
 | Compatibility | Whether the game runs, from its game file, the date and the chip of its last test when the file has them, and Report a Result, which opens the report form with the game, the layer Play uses, the Mac, the engine and the length of the last session |
 | Anti-cheat | The game's anti-cheat, and whether it runs in the kernel |
 | Online with friends | Play with Friends starts the game with msync and opens Steam's window, restarting Steam only when the running Steam has other settings than the game needs. Open Friends List opens Steam's friends list. How to Play with Friends opens the five steps of joining and hosting |
-| Advanced | On Apple silicon, the engine for this game, Automatic, Apple silicon or Intel, and for a game that draws through DXVK on the Apple silicon engine its Vulkan driver, Automatic, KosmicKrisp or MoltenVK. Each option has an info icon, and Apple silicon and KosmicKrisp a warning icon. Play of a game whose engine has no Steam bottle yet asks to set one up, and Tannin then installs Steam there and opens it for the sign-in |
+| Advanced | On Apple silicon, the engine for this game, Automatic, Apple silicon or Intel, and for a game that draws through DXVK on the Apple silicon engine its Vulkan driver, Automatic, KosmicKrisp or MoltenVK. Each option has an info icon, and Apple silicon and KosmicKrisp a warning icon. For a 32-bit game Apple silicon is disabled and its info icon says the game is 32-bit. `GameProgram` reads the PE header of each Windows program the game's launch entries in Steam's `appinfo.vdf` name, and the game is 32-bit when every installed one is. A game whose programs cannot be read keeps the choice and the log says why. Play of a game whose engine has no Steam bottle yet asks to set one up, and Tannin then installs Steam there and opens it for the sign-in |
 | Details | The store, the size on disk, the bottle, the graphics layer of the game file, the engine and, where the game has the choice, the Vulkan driver. For an installed game that starts on DXMT, the Upscale with MetalFX switch with Calibrate and the frame rates calibrated on this Mac, and for an installed game that can run, the Keep in Applications switch |
 | More | Show Game Files in Finder, Show Log, Open Bottle, Open Store Page, Report a Problem, Uninstall in Steam |
 
@@ -166,8 +166,9 @@ opens From a File with that file.
 
 Check Now shows the time of Sparkle's last check. The application menu has Check for Updates,
 through Sparkle. The Help menu has Tannin Quick Tour, Opening Tannin for the first time, which opens
-the Installing section of the root README on GitHub, and Report a Problem, which opens the bug form
-with the Mac, macOS, the Tannin version and the newest log filled in.
+the Installing section of the root README on GitHub, Report a Problem, which opens the bug form
+with the Mac, macOS, the Tannin version and the newest log filled in, and Acknowledgements, which
+shows `licenses/tannin-NOTICE.md` of the bundle in Finder.
 
 ### Keyboard shortcuts
 
