@@ -101,7 +101,7 @@ struct SettingsView: View {
                         Text(T("settings.engine.choice")).font(TypeStyle.body)
                         if model.appleSiliconMac {
                             ChoiceList(options: model.engineOptions(appleSiliconAvailable: model.appleSiliconEngineAvailable),
-                                       selection: model.generalEngineChoice) { model.generalEngineChoice = $0 }
+                                       selection: model.generalEngineChoice, horizontal: true) { model.generalEngineChoice = $0 }
                         }
                         Text(engineLine).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
                             .fixedSize(horizontal: false, vertical: true)

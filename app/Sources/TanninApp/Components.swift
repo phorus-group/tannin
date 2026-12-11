@@ -431,10 +431,12 @@ struct ChoiceOption<Value: Hashable>: Identifiable {
 struct ChoiceList<Value: Hashable>: View {
     let options: [ChoiceOption<Value>]
     let selection: Value
+    var horizontal = false
     let choose: (Value) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.xs) {
+        let layout = horizontal ? AnyLayout(HStackLayout(spacing: Space.l)) : AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs))
+        layout {
             ForEach(options) { option in
                 HStack(spacing: Space.xs) {
                     Button { choose(option.value) } label: {
