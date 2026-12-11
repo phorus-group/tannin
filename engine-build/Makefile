@@ -1,6 +1,8 @@
 SCRIPTS := $(CURDIR)/scripts
 DESTDIR ?= $(CURDIR)/build/out
 
+.NOTPARALLEL:
+
 .PHONY: deps hostlibs wine graphics fex compatdb winetricks package package-arm64 sources install install-sources clean
 
 deps:
