@@ -9,6 +9,8 @@ final class EngineHelpTests: XCTestCase {
         let rendered = RenderedView(view, width: 900, height: 900)
         defer { rendered.close() }
         try await rendered.settle()
+        try await Task.sleep(for: .seconds(1))
+        try await rendered.settle()
         let elements = await rendered.elements()
         for text in keys.map({ T($0) }) {
             let icon = elements.first { $0.label == text && $0.role == "AXButton" }
