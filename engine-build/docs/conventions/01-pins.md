@@ -12,6 +12,7 @@
 - Wine Mono and Wine Gecko keep the versions and SHA-256 of Wine's `dlls/appwiz.cpl/addons.c` at the
   pinned Wine commit.
 - A part with a release file has a `release` object with one URL and SHA-256 for each architecture.
-  The commit of a fork pin is the commit its release file was built from.
+  The commit of a fork pin is the commit its release file was built from, and its `tag` the tag of
+  that release.
 - The host libraries and LLVM are pinned in `phorus-group/wine-macos-toolchain`, and the `toolchain`
   pin names its release. `engine_parts` lists the parts of the toolchain the engine ships.

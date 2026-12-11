@@ -63,7 +63,7 @@ download whose SHA-256 differs stops the build.
 Wine Mono and Wine Gecko have the versions and SHA-256 that Wine's own `dlls/appwiz.cpl/addons.c`
 names.
 
-`toolchain`, `wine`, `wine-arm64` and `dxmt` also have a `release` object with the URL and the
+`toolchain`, `wine`, `wine-arm64`, `dxmt` and `mesa` also have a `release` object with the URL and the
 SHA-256 of a release file for each architecture, described in
 [Release files of the parts](#release-files-of-the-parts). The `pins.json` inside the toolchain
 release file pins FreeType, GnuTLS, libtasn1, GMP, Nettle, libunistring, LLVM 15 and llvm-mingw.
@@ -88,7 +88,7 @@ make -C engine-build deps package
 | `compatdb` | Builds `../compatdb` with Cargo for the deployment target of the built `ntdll.so` and installs it as `lib/wine/x86_64-unix/cxcompatdb.so` |
 | `package` | Writes `build/dist/tannin-engine-x86_64-<version>.tar.xz` |
 | `fex` | Builds FEX's `libwow64fex.dll` and `libarm64ecfex.dll` with llvm-mingw and their unix libraries, and copies them as `xtajit.dll` and `xtajit64.dll` |
-| `vulkan` | Builds the Khronos Vulkan loader and Mesa's KosmicKrisp driver from their pins into `build/vulkan/install`, for the arm64 engine |
+| `vulkan` | Builds the Khronos Vulkan loader, and unpacks Mesa's KosmicKrisp driver from the mesa release file or builds it with the mesa fork's `.github/scripts/build-macos.sh`, into `build/vulkan/install`, for the arm64 engine |
 | `package-arm64` | Runs `vulkan`, `wine`, `graphics`, `fex` and `compatdb` for arm64 and writes `build/dist/tannin-engine-arm64-<version>.tar.xz` |
 | `sources` | Writes the source pack into `build/sources` |
 | `install`, `install-sources` | Copy the engine or the source pack to `DESTDIR` |
@@ -143,6 +143,7 @@ builds from source only the parts without one.
 | `toolchain` | `v<CalVer>-<short sha>` of `phorus-group/wine-macos-toolchain` | The Homebrew packages Wine and DXMT need, the host libraries with their licence files, LLVM 15 for x86_64, the MoltenVK headers, llvm-mingw, and the Vulkan loader for arm64 |
 | `wine`, `wine-arm64` | `<Wine version>-<CalVer>-<short sha>` of `phorus-group/wine` | Wine's install tree, its licence files and the commit |
 | `dxmt` | `<DXMT version>-<CalVer>-<short sha>` of `phorus-group/dxmt` | DXMT's install tree for x86_64, its licence files, the commit and the Wine commit it was built against |
+| `mesa` | `<Mesa version>-<CalVer>-<short sha>` of `phorus-group/mesa` | KosmicKrisp with the SPIRV-Tools library beside it, for arm64, its licence files and the commit |
 
 Each repository makes its release with "Draft Release" and builds the files with "Release Build"
 when the draft is published.
@@ -152,7 +153,7 @@ The build stops when a release file of Wine or DXMT was built from another commi
 built against another Wine commit.
 
 `FROM_SOURCE` builds parts from source even when they have a release file: `all`, or a list of
-`toolchain`, `wine`, `wine-arm64` and `dxmt`. Wine and DXMT are then built by the fork's own
+`toolchain`, `wine`, `wine-arm64`, `dxmt` and `mesa`. Wine, DXMT and Mesa are then built by the fork's own
 `.github/scripts/build-macos.sh` at the pinned commit, the script its "Release Build" runs, and the
 toolchain by `make toolchain` of `wine-macos-toolchain` at the pinned commit.
 

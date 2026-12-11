@@ -31,10 +31,21 @@
         "^engine-build/pins\\.json$"
       ],
       "matchStrings": [
-        "\"(?<depName>wine|dxmt)\": \\{\\s*\"kind\": \"git\",\\s*\"url\": \"https://github\\.com/(?<packageName>[^\"]+)\\.git\",\\s*\"ref\": \"(?<currentValue>[^\"]+)\",\\s*\"commit\": \"(?<currentDigest>[0-9a-f]{40})\""
+        "\"(?<depName>wine|dxmt)\": \\{\\s*\"kind\": \"git\",\\s*\"url\": \"https://github\\.com/(?<packageName>[^\"]+)\\.git\",\\s*\"tag\": \"(?<currentValue>[^\"]+)\",\\s*\"ref\": \"[^\"]+\",\\s*\"commit\": \"(?<currentDigest>[0-9a-f]{40})\""
       ],
       "datasourceTemplate": "github-tags",
       "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)(?<prerelease>-rc\\.?\\d+)?-(?<patch>\\d{4})\\.(?<build>\\d+)\\.(?<revision>\\d+)-[0-9a-f]+$"
+    },
+    {
+      "customType": "regex",
+      "fileMatch": [
+        "^engine-build/pins\\.json$"
+      ],
+      "matchStrings": [
+        "\"(?<depName>mesa)\": \\{\\s*\"kind\": \"git\",\\s*\"url\": \"https://github\\.com/(?<packageName>[^\"]+)\\.git\",\\s*\"tag\": \"(?<currentValue>[^\"]+)\",\\s*\"ref\": \"[^\"]+\",\\s*\"commit\": \"(?<currentDigest>[0-9a-f]{40})\""
+      ],
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.\\d+(?<prerelease>-[a-z0-9]+)?-(?<patch>\\d{4})\\.(?<build>\\d+)\\.(?<revision>\\d+)-[0-9a-f]+$"
     },
     {
       "customType": "regex",
@@ -77,6 +88,20 @@
       "datasourceTemplate": "github-release-attachments",
       "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)(?<prerelease>-rc\\.?\\d+)?-(?<patch>\\d{4})\\.(?<build>\\d+)\\.(?<revision>\\d+)-[0-9a-f]+$",
       "autoReplaceStringTemplate": "\"x86_64\": {\n        \"url\": \"https://github.com/phorus-group/dxmt/releases/download/{{{newValue}}}/dxmt-{{{newValue}}}-x86_64.tar.xz\",\n        \"sha256\": \"{{{newDigest}}}\""
+    },
+    {
+      "customType": "regex",
+      "fileMatch": [
+        "^engine-build/pins\\.json$"
+      ],
+      "matchStrings": [
+        "\"arm64\": \\{\\s*\"url\": \"https://github\\.com/phorus-group/mesa/releases/download/(?<currentValue>[^/]+)/mesa-[^\"]+-arm64\\.tar\\.xz\",\\s*\"sha256\": \"(?<currentDigest>[0-9a-f]{64})\""
+      ],
+      "depNameTemplate": "mesa-release",
+      "packageNameTemplate": "phorus-group/mesa",
+      "datasourceTemplate": "github-release-attachments",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.\\d+(?<prerelease>-[a-z0-9]+)?-(?<patch>\\d{4})\\.(?<build>\\d+)\\.(?<revision>\\d+)-[0-9a-f]+$",
+      "autoReplaceStringTemplate": "\"arm64\": {\n        \"url\": \"https://github.com/phorus-group/mesa/releases/download/{{{newValue}}}/mesa-{{{newValue}}}-arm64.tar.xz\",\n        \"sha256\": \"{{{newDigest}}}\""
     },
     {
       "customType": "regex",
@@ -134,7 +159,8 @@
       "matchPackageNames": [
         "phorus-group/wine",
         "phorus-group/dxmt",
-        "phorus-group/wine-macos-toolchain"
+        "phorus-group/wine-macos-toolchain",
+        "phorus-group/mesa"
       ],
       "matchDatasources": [
         "github-tags",

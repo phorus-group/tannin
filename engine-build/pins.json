@@ -2,6 +2,7 @@
   "wine": {
     "kind": "git",
     "url": "https://github.com/phorus-group/wine.git",
+    "tag": "",
     "ref": "main",
     "commit": "b74d54fb8e39c974bae84ceef9720e92548ca729",
     "licence": "LGPL-2.1-or-later",
@@ -11,6 +12,7 @@
   "wine-arm64": {
     "kind": "git",
     "url": "https://github.com/phorus-group/wine.git",
+    "tag": "",
     "ref": "arm64",
     "commit": "f36b0c1bea70ed35982c47b6e1df0344dc051049",
     "licence": "LGPL-2.1-or-later",
@@ -20,6 +22,7 @@
   "dxmt": {
     "kind": "git",
     "url": "https://github.com/phorus-group/dxmt.git",
+    "tag": "",
     "ref": "main",
     "commit": "386b17a01d41f4c47302ecbdf23c7737e3d196c3",
     "licence": "LGPL-2.1-or-later",
@@ -112,6 +115,7 @@
   "mesa": {
     "kind": "git",
     "url": "https://github.com/phorus-group/mesa.git",
+    "tag": "",
     "ref": "main",
     "commit": "e54aad53d7f3937d05bb50eb94d6e78dd271922b",
     "licence": "MIT",
