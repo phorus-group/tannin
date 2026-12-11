@@ -5,10 +5,32 @@ on:
   pull_request:
     branches:
       - main
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "design/**"
+      - ".claude/**"
+      - ".github/workflows/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/actionlint.yaml"
+      - "CODEOWNERS"
+      - "LICENSE"
+      - "renovate.json"
     types: [opened, edited, synchronize]
   push:
     branches:
       - main
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "design/**"
+      - ".claude/**"
+      - ".github/workflows/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/actionlint.yaml"
+      - "CODEOWNERS"
+      - "LICENSE"
+      - "renovate.json"
   release:
     types: [published]
 

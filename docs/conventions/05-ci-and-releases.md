@@ -27,9 +27,12 @@ reusable workflows of `phorus-group/workflows` at `@main`, as in every Phorus Gr
 | `app` | `compat-data` |
 | `tests` | |
 
-A change under `.github/` runs every folder job except `engine-build`, which runs only when
-`engine-build` or `compatdb` changed, on a run by hand and on a release. On a published release every
-folder job runs, with its `publish` job.
+A pull request or push that changes only Markdown files, `docs/`, `design/`, `.claude/`, the
+workflows, `.github/ISSUE_TEMPLATE/`, `.github/actionlint.yaml`, `CODEOWNERS`, `LICENSE` or
+`renovate.json` does not start `default.yml`, through its `paths-ignore`, and an admin merges it
+without "Enforce all checks". When other files change too, a change under `.github/` runs every
+folder job except `engine-build`, which runs only when `engine-build` or `compatdb` changed, on a
+run by hand and on a release. On a published release every folder job runs, with its `publish` job.
 
 ## Rules
 
