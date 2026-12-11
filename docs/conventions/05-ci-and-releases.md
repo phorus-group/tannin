@@ -2,11 +2,10 @@
 
 ## Workflows
 
-The folder jobs of `default.yml` call the reusable workflows `mac.engine.make.yml`,
-`mac.lib.cargo.yml`, `mac.data.swift.yml`, `mac.app.swift.yml` and `mac.e2e.wine.yml` of this
-repository, because no other Phorus Group repository uses them. The other files call reusable
-workflows of `phorus-group/workflows` at `@main`, as in every Phorus Group repository.
-`player-reports.yml` has its own steps, because no reusable workflow adds game reports.
+The jobs of `default.yml`, `vulnerability.yml`, `upstream-watch.yml` and `player-reports.yml` have
+their own steps. GitHub lists every file of `.github/workflows` in the Actions tab, a reusable
+workflow included, so this repository has no reusable workflow file of its own. The other files call
+reusable workflows of `phorus-group/workflows` at `@main`, as in every Phorus Group repository.
 
 | File | Trigger | What it does |
 |---|---|---|
@@ -39,8 +38,8 @@ folder job runs, with its `publish` job.
   GitHub or Slack run on `ubuntu-latest`.
 - Shell steps use only options that BSD and GNU tools share, because the macOS runners have the BSD
   tools. `grep -P` and `sed 's/^./\U&/'` are GNU only.
-- A folder job calls its reusable workflow with `disable-enforce-all-checks: true`, because
-  `default.yml` has its own.
+- A folder job is named `<folder> / <job>`, such as `app / Unit tests`, and has no "Enforce all
+  checks" of its own, because `default.yml` has one.
 - Slack channel ids are written in the workflows as in the other `phorus-group` repositories: failures
   `C0AMP6VM0EB`, releases `C0AM8AEGJG7`, vulnerabilities `C0ANYU4RCTS`. Every workflow that runs on
   its own has `notify-start` and `notify-end` jobs, and a `ci-assistant` job that runs on failure with
