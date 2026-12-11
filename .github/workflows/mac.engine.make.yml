@@ -107,6 +107,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Install the Metal toolchain
+        run: xcodebuild -downloadComponent MetalToolchain
+
       - name: Build the engine
         uses: phorus-group/make-build-action@main
         with:
@@ -125,6 +128,9 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Install the Metal toolchain
+        run: xcodebuild -downloadComponent MetalToolchain
 
       - name: Build the engine again
         uses: phorus-group/make-build-action@main
