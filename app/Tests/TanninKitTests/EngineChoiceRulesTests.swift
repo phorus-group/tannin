@@ -53,7 +53,7 @@ final class EngineChoiceRulesTests: XCTestCase {
 
     func testTheSecondSteamBottleIsNamedAfterItsEngine() {
         XCTAssertEqual(EngineKind.steamBottleName(for: .intel, first: .intel), "Steam")
-        XCTAssertEqual(EngineKind.steamBottleName(for: .appleSilicon, first: .intel), "Steam (Apple Silicon)")
+        XCTAssertEqual(EngineKind.steamBottleName(for: .appleSilicon, first: .intel), "Steam (Apple silicon)")
         XCTAssertEqual(EngineKind.steamBottleName(for: .intel, first: .appleSilicon), "Steam (Intel)")
         XCTAssertEqual(EngineKind.steamBottleName(for: .appleSilicon, first: nil), "Steam")
     }

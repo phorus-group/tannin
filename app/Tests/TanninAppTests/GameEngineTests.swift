@@ -50,10 +50,10 @@ final class GameEngineTests: XCTestCase {
         let (home, model, defaults, suite) = try setup()
         defer { home.tearDown(); defaults.removePersistentDomain(forName: suite) }
         let arm = try home.installARM64Engine()
-        var settings = BottleSettings(name: "Steam (Apple Silicon)", engineID: arm.id)
+        var settings = BottleSettings(name: "Steam (Apple silicon)", engineID: arm.id)
         settings.renderer = .dxvk
         settings.pins = [Pin(name: "Steam", path: SteamPlay.steamPath)]
-        let second = Bottle(url: home.paths.bottle("Steam (Apple Silicon)"), settings: settings)
+        let second = Bottle(url: home.paths.bottle("Steam (Apple silicon)"), settings: settings)
         try FileManager.default.createDirectory(at: second.url, withIntermediateDirectories: true)
         try second.save()
         let steam = second.driveC.appending(path: SteamPlay.steamPath)
@@ -75,7 +75,7 @@ final class GameEngineTests: XCTestCase {
         model.reloadBottles()
         model.setEngineChoice(.appleSilicon, for: 620)
         model.setVulkanChoice(.moltenVK, for: 620)
-        XCTAssertEqual(model.steamBottle(for: .appleSilicon)?.name, "Steam (Apple Silicon)")
+        XCTAssertEqual(model.steamBottle(for: .appleSilicon)?.name, "Steam (Apple silicon)")
         XCTAssertTrue(model.showsVulkanChoice(620))
         XCTAssertEqual(model.vulkanDriver(for: 620), .moltenVK)
         let game = try XCTUnwrap(model.game(620))
@@ -96,10 +96,10 @@ final class GameEngineTests: XCTestCase {
         let (home, model, defaults, suite) = try setup()
         defer { home.tearDown(); defaults.removePersistentDomain(forName: suite) }
         let arm = try home.installARM64Engine()
-        var settings = BottleSettings(name: "Steam (Apple Silicon)", engineID: arm.id)
+        var settings = BottleSettings(name: "Steam (Apple silicon)", engineID: arm.id)
         settings.renderer = .dxvk
-        try FileManager.default.createDirectory(at: home.paths.bottle("Steam (Apple Silicon)"), withIntermediateDirectories: true)
-        try Bottle(url: home.paths.bottle("Steam (Apple Silicon)"), settings: settings).save()
+        try FileManager.default.createDirectory(at: home.paths.bottle("Steam (Apple silicon)"), withIntermediateDirectories: true)
+        try Bottle(url: home.paths.bottle("Steam (Apple silicon)"), settings: settings).save()
         model.reloadBottles()
         model.setEngineChoice(.appleSilicon, for: 620)
         var opened: [URL] = []
@@ -109,6 +109,6 @@ final class GameEngineTests: XCTestCase {
         XCTAssertEqual(items.first { $0.name == "engine" }?.value, arm.id)
         XCTAssertTrue(items.first { $0.name == "settings" }?.value?.hasSuffix("Vulkan driver KosmicKrisp") == true,
                       "\(items.first { $0.name == "settings" }?.value ?? "")")
-        XCTAssertEqual(model.engineName(model.engineKind(for: 620)), "Apple Silicon")
+        XCTAssertEqual(model.engineName(model.engineKind(for: 620)), "Apple silicon")
     }
 }

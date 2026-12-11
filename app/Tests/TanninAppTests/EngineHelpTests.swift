@@ -52,10 +52,10 @@ final class EngineHelpTests: XCTestCase {
         let vulkan = ["vulkan.info", "vulkan.info.automatic", "vulkan.info.kosmicKrisp", "vulkan.info.moltenVK", "vulkan.warning.kosmicKrisp"]
         try await assertHelp(GameEngineCard(game: game).environment(model), ["game.engine.info", "engine.info.intel"], absent: vulkan, "Intel")
         let arm = try home.installARM64Engine()
-        var settings = BottleSettings(name: "Steam (Apple Silicon)", engineID: arm.id)
+        var settings = BottleSettings(name: "Steam (Apple silicon)", engineID: arm.id)
         settings.renderer = .dxvk
-        try FileManager.default.createDirectory(at: home.paths.bottle("Steam (Apple Silicon)"), withIntermediateDirectories: true)
-        try Bottle(url: home.paths.bottle("Steam (Apple Silicon)"), settings: settings).save()
+        try FileManager.default.createDirectory(at: home.paths.bottle("Steam (Apple silicon)"), withIntermediateDirectories: true)
+        try Bottle(url: home.paths.bottle("Steam (Apple silicon)"), settings: settings).save()
         model.reloadBottles()
         model.setEngineChoice(.appleSilicon, for: 620)
         defer { model.setEngineChoice(.automatic, for: 620) }

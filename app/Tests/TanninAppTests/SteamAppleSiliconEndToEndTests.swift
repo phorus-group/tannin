@@ -30,7 +30,7 @@ final class SteamAppleSiliconEndToEndTests: XCTestCase {
         XCTAssertEqual(model.engineSetupAsk?.appid, 620)
         await model.setUpSteamBottle(for: .appleSilicon, then: game)?.value
         let bottle = try XCTUnwrap(model.steamBottle(for: .appleSilicon), model.logText)
-        XCTAssertEqual(bottle.name, "Steam (Apple Silicon)")
+        XCTAssertEqual(bottle.name, "Steam (Apple silicon)")
         XCTAssertEqual(bottle.settings.engineID, manifest.id)
         var running = false
         for _ in 0..<120 where !running {
