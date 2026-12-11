@@ -179,21 +179,25 @@ SHA-256. A download with another SHA-256 is deleted and refused.
 | Engine | What it is | When Tannin uses it |
 |---|---|---|
 | Intel | The engine above, Wine and the game as Intel code through Rosetta | On an Intel Mac always. On Apple silicon for Automatic, unless the game's file was verified on the Apple Silicon engine |
-| Apple Silicon | Wine built as arm64 code, which translates only the game's own Intel code with FEX. It has the Khronos Vulkan loader with KosmicKrisp and MoltenVK beside it | When Settings or the game's page chooses it, or for Automatic when the game's file was verified on it. Only when the app has `engine-manifest-arm64.json` and the arm64 engine may install on this Mac |
+| Apple Silicon | Wine built as arm64 code, which translates only the game's own Intel code with FEX. It has the Khronos Vulkan loader with KosmicKrisp and MoltenVK beside it. It runs 64-bit Windows programs only, since 32-bit ones need an entitlement Tannin is not signed with ([engine-build/README.md](engine-build/README.md)) | When Settings or the game's page chooses it, or for Automatic when the game's file was verified on it. Only when the app has `engine-manifest-arm64.json` and the engine runs on this macOS |
 
 Settings, Engine sets the engine for every game, and a game's page can choose another for that game.
 A Steam game starts from the Steam client of its bottle, and a bottle never moves between the two
 engines, so a game on the other engine runs in a second Steam bottle, `Steam (Apple Silicon)` or
 `Steam (Intel)`. Tannin sets it up on the first Play after the player agrees, with the same Steam
 recipe and a library list that points at the first bottle's Steam folder, so the game files are
-not downloaded again. The player signs in to Steam there once. Before a game starts in one Steam
+not downloaded again. Steam's installer is 32-bit, so on the Apple Silicon engine Tannin copies the
+first bottle's Steam client instead, without its games, accounts, settings, logs and caches. The player signs in to Steam there once. Before a game starts in one Steam
 bottle, Tannin closes the Steam client of the other.
 
 A game that draws through DXVK or vkd3d-proton on the Apple Silicon engine has a Vulkan driver
 choice on its page: Automatic, KosmicKrisp or MoltenVK. Automatic is KosmicKrisp on macOS 26 or
 later with an Apple GPU and MoltenVK otherwise. Tannin sets `VK_DRIVER_FILES` to the driver's file in
 the engine's `share/vulkan/icd.d` and `VK_LOADER_LAYERS_DISABLE=~implicit~`, unless the bottle sets
-`VK_DRIVER_FILES` itself. The first line of the game's log names the driver as `vulkan=<driver>`.
+`VK_DRIVER_FILES` itself. The first line of the game's log names the driver as `vulkan=<driver>`. KosmicKrisp is built from
+the `mesa` fork, which adds the non-solid fill mode DXVK requires. MoltenVK lacks five features DXVK
+requires, geometry shaders among them, so DXVK on this engine runs on KosmicKrisp. Tannin's DXVK
+mode asks compatdb for `dxgi=dxvk` and `d3d9=dxvk`, which put the engine's DXVK first.
 
 ### Bottles
 
