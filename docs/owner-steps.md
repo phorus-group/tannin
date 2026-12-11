@@ -99,6 +99,29 @@ Run "Draft Release" in the Actions tab of `tannin`, check the draft, and publish
 the `engine-build` job with its publish step. The run settles whether one Intel runner builds the
 engine in its disk and time limits, and whether `wineboot` runs on a hosted runner.
 
+### Release files of the engine parts
+
+The engine job downloads the build tools, Wine and DXMT from release files. A new release of a part
+goes in this order, because DXMT is built against the Wine release of `pins.json` and Wine against
+the build tools.
+
+- Build tools: a change of the tool pins or their scripts on `main` makes a new release by itself.
+  "Build Tools Release" in the Actions tab of `tannin` makes it by hand.
+- Wine: run "Draft Release" in the Actions tab of `phorus-group/wine` on `main`, check the draft and
+  publish it. Publishing runs "Release Build", which builds x86_64 from the tag and arm64 from the
+  `arm64` branch and uploads the files with `SHA256SUMS`.
+- DXMT: after the Wine pin of `tannin` points at the new Wine release, the same two steps in
+  `phorus-group/dxmt`.
+- Renovate opens a pull request in `tannin` for each new release. The commit of `wine-arm64` in
+  `engine-build/pins.json` is set by hand to the commit that the "Release Build" summary names for
+  arm64.
+
+```bash
+gh workflow run draft-release.yml --repo phorus-group/wine --ref main
+gh release list --repo phorus-group/wine
+gh release edit <tag> --repo phorus-group/wine --draft=false
+```
+
 ### Second Mac account check
 
 On a second macOS account of a Mac with macOS 27, download the engine of the release, open it once,

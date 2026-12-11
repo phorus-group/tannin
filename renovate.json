@@ -29,6 +29,51 @@
       ],
       "datasourceTemplate": "git-tags",
       "versioningTemplate": "regex:^llvmorg-(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "fileMatch": ["^engine-build/pins\\.json$"],
+      "matchStrings": [
+        "\"(?<depName>wine|dxmt)\": \\{\\s*\"kind\": \"git\",\\s*\"url\": \"https://github\\.com/(?<packageName>[^\"]+)\\.git\",\\s*\"ref\": \"(?<currentValue>[^\"]+)\",\\s*\"commit\": \"(?<currentDigest>[0-9a-f]{40})\""
+      ],
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)(?<prerelease>-rc\\.?\\d+)?-(?<patch>\\d{4})\\.(?<build>\\d+)\\.(?<revision>\\d+)-[0-9a-f]+$"
+    },
+    {
+      "customType": "regex",
+      "fileMatch": ["^engine-build/pins\\.json$"],
+      "matchStrings": [
+        "\"x86_64\": \\{\\s*\"url\": \"https://github\\.com/phorus-group/wine/releases/download/(?<currentValue>[^/]+)/wine-[^\"]+-x86_64\\.tar\\.xz\",\\s*\"sha256\": \"(?<currentDigest>[0-9a-f]{64})\""
+      ],
+      "depNameTemplate": "wine-release",
+      "packageNameTemplate": "phorus-group/wine",
+      "datasourceTemplate": "github-release-attachments",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)(?<prerelease>-rc\\.?\\d+)?-(?<patch>\\d{4})\\.(?<build>\\d+)\\.(?<revision>\\d+)-[0-9a-f]+$",
+      "autoReplaceStringTemplate": "\"x86_64\": {\n        \"url\": \"https://github.com/phorus-group/wine/releases/download/{{{newValue}}}/wine-{{{newValue}}}-x86_64.tar.xz\",\n        \"sha256\": \"{{{newDigest}}}\""
+    },
+    {
+      "customType": "regex",
+      "fileMatch": ["^engine-build/pins\\.json$"],
+      "matchStrings": [
+        "\"arm64\": \\{\\s*\"url\": \"https://github\\.com/phorus-group/wine/releases/download/(?<currentValue>[^/]+)/wine-[^\"]+-arm64\\.tar\\.xz\",\\s*\"sha256\": \"(?<currentDigest>[0-9a-f]{64})\""
+      ],
+      "depNameTemplate": "wine-arm64-release",
+      "packageNameTemplate": "phorus-group/wine",
+      "datasourceTemplate": "github-release-attachments",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)(?<prerelease>-rc\\.?\\d+)?-(?<patch>\\d{4})\\.(?<build>\\d+)\\.(?<revision>\\d+)-[0-9a-f]+$",
+      "autoReplaceStringTemplate": "\"arm64\": {\n        \"url\": \"https://github.com/phorus-group/wine/releases/download/{{{newValue}}}/wine-{{{newValue}}}-arm64.tar.xz\",\n        \"sha256\": \"{{{newDigest}}}\""
+    },
+    {
+      "customType": "regex",
+      "fileMatch": ["^engine-build/pins\\.json$"],
+      "matchStrings": [
+        "\"x86_64\": \\{\\s*\"url\": \"https://github\\.com/phorus-group/dxmt/releases/download/(?<currentValue>[^/]+)/dxmt-[^\"]+-x86_64\\.tar\\.xz\",\\s*\"sha256\": \"(?<currentDigest>[0-9a-f]{64})\""
+      ],
+      "depNameTemplate": "dxmt-release",
+      "packageNameTemplate": "phorus-group/dxmt",
+      "datasourceTemplate": "github-release-attachments",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)(?<prerelease>-rc\\.?\\d+)?-(?<patch>\\d{4})\\.(?<build>\\d+)\\.(?<revision>\\d+)-[0-9a-f]+$",
+      "autoReplaceStringTemplate": "\"x86_64\": {\n        \"url\": \"https://github.com/phorus-group/dxmt/releases/download/{{{newValue}}}/dxmt-{{{newValue}}}-x86_64.tar.xz\",\n        \"sha256\": \"{{{newDigest}}}\""
     }
   ],
   "packageRules": [
@@ -37,6 +82,27 @@
       "matchManagers": ["custom.regex"],
       "matchDepNames": ["llvm"],
       "allowedVersions": "/^llvmorg-15\\./"
+    },
+    {
+      "description": "The arm64 Wine commit follows the arm64 file of the Wine release, set by hand",
+      "matchDepNames": ["wine-arm64"],
+      "matchDatasources": [
+        "git-refs"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "A fork release and its commit move in one pull request, also on an upstream release candidate",
+      "matchPackageNames": [
+        "phorus-group/wine",
+        "phorus-group/dxmt"
+      ],
+      "matchDatasources": [
+        "github-tags",
+        "github-release-attachments"
+      ],
+      "groupName": "{{packageName}} release",
+      "ignoreUnstable": false
     }
   ]
 }

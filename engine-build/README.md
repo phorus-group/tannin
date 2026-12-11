@@ -11,6 +11,7 @@ Build scripts of the Tannin engine, Wine with its graphics layers, for x86_64.
 - [What the engine contains](#what-the-engine-contains)
 - [Pins](#pins)
 - [Building](#building)
+- [Release files of the parts](#release-files-of-the-parts)
 - [Release contents](#release-contents)
 - [LGPL duties](#lgpl-duties)
 - [Conventions](#conventions)
@@ -66,6 +67,10 @@ download whose SHA-256 differs stops the build.
 Wine Mono and Wine Gecko have the versions and SHA-256 that Wine's own `dlls/appwiz.cpl/addons.c`
 names.
 
+`build-tools`, `wine`, `wine-arm64` and `dxmt` also have a `release` object with the URL and the
+SHA-256 of a release file for each architecture, described in
+[Release files of the parts](#release-files-of-the-parts).
+
 ## Building
 
 The engine builds on an Intel or an Apple silicon Mac with full Xcode and its Metal toolchain,
@@ -77,15 +82,18 @@ make -C engine-build deps package
 
 | Target | What it does |
 |---|---|
-| `deps` | Installs the Homebrew packages of `pins.json` |
-| `wine` | Fetches the pinned Wine commit, runs `configure` with `config/wine-configure-options` and `make`, and installs into `build/stage` |
-| `graphics` | Builds LLVM 15 once, builds DXMT from the pinned commit with Meson for x86_64 and i386, downloads DXVK and MoltenVK, checks their SHA-256 and copies all of them into `build/stage` |
+| `deps` | Installs the Homebrew packages of `pins.json` when Wine, DXMT or the build tools are built from source, from the build tools release or else with Homebrew |
+| `hostlibs` | Unpacks the host libraries of the build tools release, or builds them from their pinned archives |
+| `wine` | Unpacks the Wine release file into `build/stage`, or fetches the pinned Wine commit, runs `configure` with `config/wine-configure-options` and `make`, and installs into `build/stage` |
+| `graphics` | Unpacks the DXMT release file, or builds LLVM 15 once and DXMT from the pinned commit with Meson for x86_64 and i386 against the Wine in `build/stage`, downloads DXVK and MoltenVK, checks their SHA-256 and copies all of them into `build/stage` |
 | `winetricks` | Downloads the pinned winetricks release, checks its SHA-256 and installs its script as `build/stage/tools/winetricks` |
 | `compatdb` | Builds `../compatdb` with Cargo for the deployment target of the built `ntdll.so` and installs it as `lib/wine/x86_64-unix/cxcompatdb.so` |
 | `package` | Writes `build/dist/tannin-engine-x86_64-<version>.tar.xz` |
 | `fex` | Builds FEX's `libwow64fex.dll` and `libarm64ecfex.dll` with llvm-mingw and their unix libraries, and copies them as `xtajit.dll` and `xtajit64.dll` |
 | `vulkan` | Builds the Khronos Vulkan loader and Mesa's KosmicKrisp driver from their pins into `build/vulkan/install`, for the arm64 engine |
 | `package-arm64` | Runs `vulkan`, `wine`, `graphics`, `fex` and `compatdb` for arm64 and writes `build/dist/tannin-engine-arm64-<version>.tar.xz` |
+| `build-tools` | Builds the Homebrew packages, the host libraries and, for x86_64, LLVM 15, and writes `build/dist/build-tools-<arch>.tar.xz` |
+| `wine-release`, `dxmt-release` | Build Wine or DXMT from source and write `build/dist/<name>-<version>-<arch>.tar.xz` with the version of `RELEASE_VERSION` |
 | `sources` | Writes the source pack into `build/sources` |
 | `install`, `install-sources` | Copy the engine or the source pack to `DESTDIR` |
 
@@ -127,6 +135,44 @@ pinned commits, and `WINE_CONFIGURE_EXTRA` adds
 Wine Mono is left out of the engine, and a new prefix opens the Wine Mono install window.
 `WINEDLLOVERRIDES=mscoree,mshtml=` skips it. `ENGINE_VERSION` sets the version. On a published
 release it is the CalVer tag without the `v` and the commit.
+
+## Release files of the parts
+
+The host libraries, LLVM 15, Wine and DXMT take most of the build time and change rarely. They are
+built once and published as release files. `make package` downloads the release file of each
+part that `pins.json` gives for the architecture, checks its SHA-256 and unpacks it, and builds
+from source only the parts without one.
+
+| Part | Release | Made by | Contents |
+|---|---|---|---|
+| `build-tools` | `build-tools-<hash>` of `phorus-group/tannin` | `.github/workflows/build-tools.yml`, by hand, on a pushed `build-tools-*` tag and on a push to `main` that changes the tools | The Homebrew packages of `pins.json` with their dependencies, the host libraries with their licence files, and LLVM 15 for x86_64 |
+| `wine`, `wine-arm64` | `<Wine version>-<CalVer>` of `phorus-group/wine` | Draft Release, then the "Release Build" workflow of the fork on publish | Wine's install tree from the `main` branch for x86_64 and from the `arm64` branch for arm64, its licence files and the commit |
+| `dxmt` | `<DXMT version>-<CalVer>` of `phorus-group/dxmt` | Draft Release, then the "Release Build" workflow of the fork on publish | DXMT's install tree for x86_64, its licence files, the commit and the Wine commit it was built against |
+
+The hash of a build tools tag is made by `scripts/build-tools-version.sh` from the pinned tool
+versions and the scripts that build them, so a change of either gives a new tag and the same
+versions find the existing release. These releases are not marked as the latest release of
+`tannin`. A fork release is named by the upstream version in the fork's source, Wine's `VERSION`
+file or DXMT's newest upstream tag, and the CalVer that Draft Release makes, such as
+`11.23-2026.12.1-<short sha>`.
+
+The build stops when a release file of Wine or DXMT was built from another commit than the one in
+`pins.json`, because the source pack is made from that commit, and when the DXMT release file was
+built against another Wine commit.
+
+`FROM_SOURCE` builds parts from source even when they have a release file: `all`, or a list of
+`build-tools`, `wine`, `wine-arm64` and `dxmt`. The release workflows use it with the same scripts:
+
+```bash
+FROM_SOURCE=all make -C engine-build deps package
+ARCH=x86_64 make -C engine-build build-tools
+FROM_SOURCE=wine WINE_SOURCE=<wine clone> WINE_COMMIT=<commit> RELEASE_VERSION=<tag> make -C engine-build deps wine-release
+FROM_SOURCE=dxmt DXMT_SOURCE=<dxmt clone> DXMT_COMMIT=<commit> RELEASE_VERSION=<tag> make -C engine-build deps dxmt-release
+```
+
+The arm64 Wine release file is built with `VULKAN_LOADER_ONLY=1 make vulkan wine-release`, which
+builds only the Vulkan loader that Wine links against. `PINS` points the scripts at another
+`pins.json`.
 
 ## Release contents
 

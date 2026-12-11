@@ -11,3 +11,5 @@
   the components with `in_engine` set.
 - Wine Mono and Wine Gecko keep the versions and SHA-256 of Wine's `dlls/appwiz.cpl/addons.c` at the
   pinned Wine commit.
+- A part with a release file has a `release` object with one URL and SHA-256 for each architecture.
+  The commit of a fork pin is the commit its release file was built from.
