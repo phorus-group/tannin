@@ -3,13 +3,22 @@ source "$(dirname "$0")/lib.sh"
 
 src="$BUILD/src/wine"
 obj="$BUILD/obj/wine-$ARCH"
-pin_name=wine
+pin_name="$WINE_PIN"
 options_file="$ENGINE_DIR/config/wine-configure-options"
 if [ "$ARCH" = arm64 ]; then
-  pin_name=wine-arm64
   options_file="$ENGINE_DIR/config/wine-configure-options-arm64"
 fi
-commit="$(pin "$pin_name" commit)"
+
+if ! from_source "$pin_name"; then
+  release="$(unpack_release "$pin_name")"
+  check_release_commit "$pin_name" "$release"
+  rm -rf "$STAGE"
+  mkdir -p "$STAGE"
+  (cd "$release/stage" && tar -cf - .) | tar -xf - -C "$STAGE"
+  exit 0
+fi
+
+commit="${WINE_COMMIT:-$(pin "$pin_name" commit)}"
 source_url="${WINE_SOURCE:-$(pin "$pin_name" url)}"
 
 if [ ! -d "$src/.git" ]; then
@@ -60,6 +69,9 @@ fi
 make -j"$(sysctl -n hw.ncpu)"
 rm -rf "$STAGE"
 make install DESTDIR="$STAGE"
+{ grep -rl "$BUILD/" "$STAGE/include" 2> /dev/null || true; } | while read -r file; do
+  sed -i '' "s|$BUILD/src/wine/||g; s|$BUILD/obj/wine-$ARCH/||g" "$file"
+done
 if [ "$ARCH" = arm64 ]; then
   codesign -f -s - --entitlements "$ENGINE_DIR/config/arm64-entitlements.plist" \
     "$STAGE/lib/wine/aarch64-unix/wine.app"

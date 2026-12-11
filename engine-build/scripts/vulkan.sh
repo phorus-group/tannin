@@ -27,6 +27,7 @@ cmake -S "$loader" -B "$work/loader" -G Ninja -DCMAKE_BUILD_TYPE=Release -DUPDAT
   -DCMAKE_C_FLAGS="-ffile-prefix-map=$HOME=/home" -DCMAKE_CXX_FLAGS="-ffile-prefix-map=$HOME=/home"
 cmake --build "$work/loader"
 cmake --install "$work/loader"
+[ "${VULKAN_LOADER_ONLY:-}" = 1 ] && exit 0
 
 mesa="$(checkout mesa "${MESA_SOURCE:-}")"
 if [ ! -x "$work/venv/bin/python3" ]; then

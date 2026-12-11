@@ -7,8 +7,12 @@ DOWNLOADS="$BUILD/downloads"
 STAGE="$BUILD/stage"
 DIST="$BUILD/dist"
 ARCH="${ARCH:-x86_64}"
-PINS="$ENGINE_DIR/pins.json"
-export ENGINE_DIR BUILD DOWNLOADS STAGE DIST ARCH PINS
+PINS="${PINS:-$ENGINE_DIR/pins.json}"
+FROM_SOURCE="${FROM_SOURCE:-}"
+export ENGINE_DIR BUILD DOWNLOADS STAGE DIST ARCH PINS FROM_SOURCE
+
+WINE_PIN=wine
+[ "$ARCH" = arm64 ] && WINE_PIN=wine-arm64
 
 pin() {
   jq -r --arg name "$1" --arg field "$2" '.[$name][$field] // empty' "$PINS"
@@ -21,14 +25,16 @@ engine_version() {
     local tag="${GITHUB_REF_NAME#v}"
     echo "${tag%-*}"
   else
-    git -C "$ENGINE_DIR" describe --tags --always 2>/dev/null || echo dev
+    git -C "$ENGINE_DIR" describe --tags --match 'v*' --always 2>/dev/null || echo dev
   fi
 }
 
 fetch() {
-  local name="$1" url sha file actual
-  url="$(pin "$name" url)"
-  sha="$(pin "$name" sha256)"
+  download "$(pin "$1" url)" "$(pin "$1" sha256)"
+}
+
+download() {
+  local url="$1" sha="$2" file actual
   file="$DOWNLOADS/$(basename "$url")"
   mkdir -p "$DOWNLOADS"
   if [ ! -f "$file" ]; then
@@ -41,6 +47,74 @@ fetch() {
     exit 1
   fi
   echo "$file"
+}
+
+release_field() {
+  jq -r --arg name "$1" --arg arch "$ARCH" --arg field "$2" '.[$name].release[$arch][$field] // empty' "$PINS"
+}
+
+from_source() {
+  case " $FROM_SOURCE " in
+    *" all "* | *" $1 "*) return 0 ;;
+  esac
+  [ -z "$(release_field "$1" url)" ]
+}
+
+unpack_release() {
+  local name="$1" url sha dir
+  url="$(release_field "$name" url)"
+  sha="$(release_field "$name" sha256)"
+  dir="$BUILD/release/$name"
+  if [ ! -f "$dir/.sha256-$sha" ]; then
+    local file
+    file="$(download "$url" "$sha")"
+    rm -rf "$dir"
+    mkdir -p "$dir"
+    tar -xJf "$file" -C "$dir"
+    touch "$dir/.sha256-$sha"
+  fi
+  echo "$dir"
+}
+
+check_release_commit() {
+  local name="$1" dir="$2" built
+  built="$(jq -r .commit "$dir/release.json")"
+  if [ "$built" != "$(pin "$name" commit)" ]; then
+    echo "error: the $name release file was built from $built, pins.json has $(pin "$name" commit)" >&2
+    exit 1
+  fi
+}
+
+build_tools() {
+  from_source build-tools && return 0
+  local dir name marker
+  marker="$BUILD/.build-tools-$(release_field build-tools sha256)"
+  [ -f "$marker" ] && return 0
+  dir="$(unpack_release build-tools)"
+  for name in "hostlibs-$ARCH" hostlibs-src "llvm-$ARCH"; do
+    [ -d "$dir/$name" ] || continue
+    mkdir -p "$BUILD/$name"
+    (cd "$dir/$name" && tar -cf - .) | tar -xf - -C "$BUILD/$name"
+  done
+  touch "$marker"
+}
+
+source_dir() {
+  if from_source "$1"; then
+    echo "$BUILD/src/$2"
+  else
+    echo "$BUILD/release/$1/src"
+  fi
+}
+
+mask_home() {
+  local home_mask
+  home_mask="/$(printf '%*s' $((${#HOME} - 1)) '' | tr ' ' '_')"
+  { grep -rla "$HOME" "$1" || true; } | while read -r file; do
+    file -b "$file" | grep -q '^Mach-O' || continue
+    HOME_PATH="$HOME" HOME_MASK="$home_mask" perl -pi -e 's/\Q$ENV{HOME_PATH}\E/$ENV{HOME_MASK}/g' "$file"
+    codesign -f -s - "$file" 2> /dev/null
+  done
 }
 
 llvm_mingw() {

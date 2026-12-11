@@ -28,7 +28,7 @@ done
 
 # Folders of Wine's libs that have only Wine's own code, or SQLite, which is in the public domain.
 wine_own=" adsiid dmoguids dxerr8 dxerr9 dxguid mfuuid sqlite3 strmbase strmiids strsafe uuid wbemuuid winecrt0 wmcodecdspuuid "
-for lib in "$BUILD/src/wine/libs"/*/; do
+for lib in "$(source_dir "$WINE_PIN" wine)/libs"/*/; do
   lib="$(basename "$lib")"
   [[ "$wine_own" == *" $lib "* ]] && continue
   need "wine-libs/$lib-*"

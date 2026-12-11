@@ -10,28 +10,19 @@ jq -n --arg version "$version" --arg arch "$ARCH" --slurpfile pins "$PINS" \
 for lib in "$BUILD/hostlibs-$ARCH"/lib/*.dylib; do
   cp -P "$lib" "$STAGE/lib/"
 done
-hostlib_rpath="$BUILD/hostlibs-$ARCH/lib"
 pe_strip="$(llvm_mingw)/bin/llvm-strip"
 find "$STAGE/lib" -type f \( -path '*-windows/*' \) | while read -r file; do
   "$pe_strip" --strip-debug "$file" 2> /dev/null || true
 done
 find "$STAGE/bin" "$STAGE/lib" -type f | while read -r file; do
   file -b "$file" | grep -q '^Mach-O' || continue
-  if otool -l "$file" | grep -q "path $hostlib_rpath "; then
-    install_name_tool -delete_rpath "$hostlib_rpath" "$file"
-  fi
+  otool -l "$file" | awk '$1 == "path" && $2 ~ /\/hostlibs-[a-z0-9_]+\/lib$/ {print $2}' | while read -r rpath; do
+    install_name_tool -delete_rpath "$rpath" "$file"
+  done
   strip -S "$file" 2> /dev/null || true
   if [ "$ARCH" = arm64 ]; then codesign -f -s - "$file" 2> /dev/null; fi
 done
-{ grep -rl "$BUILD/" "$STAGE/include" 2> /dev/null || true; } | while read -r file; do
-  sed -i '' "s|$BUILD/src/wine/||g; s|$BUILD/obj/wine-$ARCH/||g" "$file"
-done
-home_mask="/$(printf '%*s' $((${#HOME} - 1)) '' | tr ' ' '_')"
-{ grep -rla "$HOME" "$STAGE/lib" || true; } | while read -r file; do
-  file -b "$file" | grep -q '^Mach-O' || continue
-  HOME_PATH="$HOME" HOME_MASK="$home_mask" perl -pi -e 's/\Q$ENV{HOME_PATH}\E/$ENV{HOME_MASK}/g' "$file"
-  codesign -f -s - "$file" 2> /dev/null
-done
+mask_home "$STAGE/lib"
 if [ "$ARCH" = arm64 ]; then
   codesign -f -s - --entitlements "$ENGINE_DIR/config/arm64-entitlements.plist" "$STAGE/lib/wine/aarch64-unix/wine.app"
 fi

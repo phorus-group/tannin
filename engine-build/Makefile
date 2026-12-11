@@ -3,7 +3,7 @@ DESTDIR ?= $(CURDIR)/build/out
 
 .NOTPARALLEL:
 
-.PHONY: deps hostlibs vulkan wine graphics fex compatdb winetricks package package-arm64 sources install install-sources clean
+.PHONY: deps hostlibs vulkan wine graphics fex compatdb winetricks package package-arm64 sources install install-sources build-tools wine-release dxmt-release clean
 
 deps:
 	$(SCRIPTS)/deps.sh
@@ -34,6 +34,15 @@ fex: wine
 
 package-arm64: vulkan graphics fex compatdb winetricks
 	$(SCRIPTS)/package.sh
+
+build-tools:
+	$(SCRIPTS)/build-tools.sh
+
+wine-release: wine
+	$(SCRIPTS)/release.sh wine
+
+dxmt-release: graphics
+	$(SCRIPTS)/release.sh dxmt
 
 sources:
 	$(SCRIPTS)/sources.sh

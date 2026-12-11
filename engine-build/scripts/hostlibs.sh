@@ -1,6 +1,11 @@
 #!/bin/bash
 source "$(dirname "$0")/lib.sh"
 
+if ! from_source build-tools; then
+  build_tools
+  exit 0
+fi
+
 prefix="$BUILD/hostlibs-$ARCH"
 work="$BUILD/hostlibs-src"
 host="$ARCH-apple-darwin"

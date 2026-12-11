@@ -2,15 +2,17 @@
 source "$(dirname "$0")/lib.sh"
 
 target="$1"
+wine_src="$(source_dir "$WINE_PIN" wine)"
+dxmt_src="$(source_dir dxmt dxmt)"
 mkdir -p "$target"
-cp "$BUILD/src/wine/COPYING.LIB" "$target/wine-COPYING.LIB"
-cp "$BUILD/src/wine/LICENSE" "$target/wine-LICENSE"
+cp "$wine_src/COPYING.LIB" "$target/wine-COPYING.LIB"
+cp "$wine_src/LICENSE" "$target/wine-LICENSE"
 if [ "$ARCH" = arm64 ]; then
   cp "$BUILD/src/fex/LICENSE" "$target/fex-LICENSE"
 else
-  cp "$BUILD/src/dxmt/LICENSE" "$target/dxmt-LICENSE"
-  cp "$BUILD/src/dxmt/LICENSE.OLD" "$target/dxmt-LICENSE.OLD"
-  cp "$BUILD/src/dxmt/COPYING.LIB" "$target/dxmt-COPYING.LIB"
+  cp "$dxmt_src/LICENSE" "$target/dxmt-LICENSE"
+  cp "$dxmt_src/LICENSE.OLD" "$target/dxmt-LICENSE.OLD"
+  cp "$dxmt_src/COPYING.LIB" "$target/dxmt-COPYING.LIB"
 fi
 for name in $(jq -r 'to_entries[] | select(.value.licence_file? != null) | .key' "$PINS"); do
   cp "$BUILD/hostlibs-src/$name/$(pin "$name" licence_file)" "$target/$name-LICENSE"
@@ -21,7 +23,7 @@ for name in $(jq -r 'to_entries[] | select(.value.licence_extra? != null) | .key
   done
 done
 mkdir -p "$target/wine-libs"
-for file in "$BUILD/src/wine/libs"/*/LICENSE* "$BUILD/src/wine/libs"/*/COPYING* "$BUILD/src/wine/libs"/*/COPYRIGHT*; do
+for file in "$wine_src/libs"/*/LICENSE* "$wine_src/libs"/*/COPYING* "$wine_src/libs"/*/COPYRIGHT*; do
   [ -f "$file" ] || continue
   cp "$file" "$target/wine-libs/$(basename "$(dirname "$file")")-$(basename "$file")"
 done
