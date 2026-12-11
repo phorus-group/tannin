@@ -10,7 +10,6 @@ mkdir -p "$out/src" "$DIST"
 case "$part" in
   wine)
     src="$BUILD/src/wine"
-    mask_home "$STAGE/lib"
     cp -R "$STAGE" "$out/stage"
     cp "$src/COPYING.LIB" "$src/LICENSE" "$out/src/"
     for dir in "$src/libs"/*/; do
