@@ -5,10 +5,32 @@ on:
   pull_request:
     branches:
       - main
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "design/**"
+      - ".claude/**"
+      - ".github/workflows/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/actionlint.yaml"
+      - "CODEOWNERS"
+      - "LICENSE"
+      - "renovate.json"
     types: [opened, edited, synchronize]
   push:
     branches:
       - main
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "design/**"
+      - ".claude/**"
+      - ".github/workflows/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/actionlint.yaml"
+      - "CODEOWNERS"
+      - "LICENSE"
+      - "renovate.json"
   release:
     types: [published]
 
@@ -79,105 +101,488 @@ jobs:
           echo "Changed folders:$changed" >> "$GITHUB_STEP_SUMMARY"
 
   engine-build:
+    name: engine-build / build
     needs: [changes]
     if: ${{ needs.changes.outputs.engine-build == 'true' }}
+    runs-on: macos-26-intel
     permissions:
       contents: write
       checks: read
-    uses: ./.github/workflows/mac.engine.make.yml
-    with:
-      runs-on: macos-26-intel
-      working-directory: engine-build
-      package-target: deps package
-      disable-reproduce: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
-      disable-enforce-all-checks: true
-      disable-publish: ${{ github.event_name != 'release' }}
-      publish-environment: production
-      publish-environment-url: ${{ github.event.release.html_url }}
-    secrets:
-      signing-certificate: ${{ secrets.MAC_SIGNING_CERTIFICATE }}
-      signing-password: ${{ secrets.MAC_SIGNING_PASSWORD }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install the Metal toolchain
+        run: xcodebuild -downloadComponent MetalToolchain
+
+      - name: Build the engine
+        uses: phorus-group/make-build-action@main
+        with:
+          working-directory: engine-build
+          brew-packages: ""
+          make-targets: deps package install
+          build-directory: "."
+          install-directory: ${{ runner.temp }}/engine
+          artifact-name: engine-build
+
+  engine-build-reproduce:
+    name: engine-build / Reproduce
+    needs: [engine-build]
+    if: ${{ github.event_name != 'pull_request' && github.event_name != 'push' }}
+    runs-on: macos-26-intel
+    permissions:
+      contents: write
+      checks: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install the Metal toolchain
+        run: xcodebuild -downloadComponent MetalToolchain
+
+      - name: Build the engine again
+        uses: phorus-group/make-build-action@main
+        with:
+          working-directory: engine-build
+          brew-packages: ""
+          make-targets: deps package install
+          build-directory: "."
+          install-directory: ${{ runner.temp }}/engine
+          artifact-name: engine-reproduce
+
+      - name: Download the first build
+        uses: actions/download-artifact@v4
+        with:
+          name: engine-build
+          path: ${{ runner.temp }}/first
+
+      - name: Compare the file lists
+        env:
+          FIRST: ${{ runner.temp }}/first/engine-build.tar
+          SECOND: ${{ runner.temp }}/engine-reproduce.tar
+          WORK: ${{ runner.temp }}/compare
+        run: |
+          list() {
+            rm -rf "${WORK:?}/$2" && mkdir -p "$WORK/$2/outer" "$WORK/$2/files"
+            tar -xf "$1" -C "$WORK/$2/outer"
+            for archive in "$WORK/$2/outer"/*.tar.xz; do
+              tar -xJf "$archive" -C "$WORK/$2/files"
+            done
+            (cd "$WORK/$2/files" && find . -type f -print0 | sort -z | xargs -0 shasum -a 256)
+          }
+          list "$FIRST" first > "$WORK-first.txt"
+          list "$SECOND" second > "$WORK-second.txt"
+          if diff "$WORK-first.txt" "$WORK-second.txt" > "$WORK-diff.txt"; then
+            echo "Both builds have the same $(wc -l < "$WORK-first.txt") files with the same SHA-256" >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "## Files that differ between the two builds"
+              echo '```'
+              head -200 "$WORK-diff.txt"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+  engine-build-smoke-test:
+    name: engine-build / Smoke test
+    needs: [engine-build]
+    runs-on: macos-26-intel
+    permissions:
+      contents: write
+      checks: read
+    steps:
+      - name: Download the engine
+        uses: actions/download-artifact@v4
+        with:
+          name: engine-build
+          path: ${{ runner.temp }}/download
+
+      - name: Start the engine
+        env:
+          DOWNLOAD: ${{ runner.temp }}/download
+          ENGINE: ${{ runner.temp }}/engine
+          WINEPREFIX: ${{ runner.temp }}/prefix
+          WINEDEBUG: "-all"
+          WINEDLLOVERRIDES: "mscoree,mshtml="
+        run: |
+          mkdir -p "$ENGINE"
+          tar -xf "$DOWNLOAD/engine-build.tar" -C "$DOWNLOAD"
+          for archive in "$DOWNLOAD"/*.tar.xz; do tar -xJf "$archive" -C "$ENGINE"; done
+          wine="$(find "$ENGINE" -path '*/bin/wine' -type f | head -1)"
+          bindir="$(dirname "$wine")"
+          {
+            echo "## Smoke test"
+            echo "| Check | Result |"
+            echo "| --- | --- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          check() {
+            local name="$1"
+            shift
+            if output="$("$@" 2>&1)"; then
+              echo "| $name | $(printf '%s' "$output" | tr -d '\r' | tail -1) |" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "| $name | failed |" >> "$GITHUB_STEP_SUMMARY"
+              printf '%s\n' "$output"
+              return 1
+            fi
+          }
+          check "wine --version" "$wine" --version
+          check "wineboot -i" "$wine" wineboot -i
+          check "64-bit console program" "$wine" cmd /c ver
+          check "32-bit console program" "$wine" 'C:\windows\syswow64\cmd.exe' /c ver
+          "$bindir/wineserver" -k || true
+
+  engine-build-publish:
+    name: engine-build / Publish engine
+    needs: [engine-build, engine-build-reproduce, engine-build-smoke-test]
+    if: ${{ !failure() && !cancelled() && needs.engine-build.result == 'success' && github.event_name == 'release' && github.event.action == 'published' }}
+    runs-on: macos-26-intel
+    environment:
+      name: production
+      url: ${{ github.event.release.html_url || null }}
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download the engine
+        uses: actions/download-artifact@v4
+        with:
+          name: engine-build
+          path: ${{ runner.temp }}/download
+
+      - name: Unpack the engine
+        env:
+          DOWNLOAD: ${{ runner.temp }}/download
+          ENGINE: ${{ runner.temp }}/engine
+        run: |
+          mkdir -p "$ENGINE/tree"
+          tar -xf "$DOWNLOAD/engine-build.tar" -C "$ENGINE"
+          for archive in "$ENGINE"/*.tar.xz; do tar -xJf "$archive" -C "$ENGINE/tree"; done
+
+      - name: Sign the engine
+        id: sign
+        uses: phorus-group/mac-sign-action@main
+        with:
+          paths: ${{ runner.temp }}/engine/tree
+          certificate: ${{ secrets.MAC_SIGNING_CERTIFICATE }}
+          certificate-password: ${{ secrets.MAC_SIGNING_PASSWORD }}
+
+      - name: Pack the signed engine and write the source pack
+        env:
+          ENGINE: ${{ runner.temp }}/engine
+          RELEASE: ${{ runner.temp }}/release
+          SOURCES_TARGET: sources
+          WORKING_DIRECTORY: engine-build
+          CERTIFICATE_SHA1: ${{ steps.sign.outputs.certificate-sha1 }}
+        run: |
+          mkdir -p "$RELEASE"
+          for archive in "$ENGINE"/*.tar.xz; do
+            name="$(basename "$archive")"
+            tar -cJf "$RELEASE/$name" -C "$ENGINE/tree" .
+          done
+          make -C "$WORKING_DIRECTORY" "$SOURCES_TARGET" install-sources DESTDIR="$RELEASE"
+          echo "$CERTIFICATE_SHA1" > "$RELEASE/certificate-sha1.txt"
+          (cd "$RELEASE" && shasum -a 256 -- * > SHA256SUMS)
+
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+          RELEASE: ${{ runner.temp }}/release
+        run: gh release upload "$TAG" "$RELEASE"/* --repo "$GITHUB_REPOSITORY"
 
   compatdb:
+    name: compatdb / build
     needs: [changes]
     if: ${{ needs.changes.outputs.compatdb == 'true' }}
+    runs-on: macos-26
     permissions:
       contents: read
       checks: read
-    uses: ./.github/workflows/mac.lib.cargo.yml
-    with:
-      working-directory: compatdb
-      coverage: true
-      disable-enforce-all-checks: true
-    secrets:
-      codecov-token: ${{ secrets.CODECOV_TOKEN }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Add the Rust targets
+        env:
+          TARGETS: x86_64-apple-darwin aarch64-apple-darwin
+        run: |
+          read -r -a targets <<< "$TARGETS"
+          rustup target add "${targets[@]}"
+
+      - name: Build every target
+        working-directory: compatdb
+        env:
+          TARGETS: x86_64-apple-darwin aarch64-apple-darwin
+        run: |
+          read -r -a targets <<< "$TARGETS"
+          {
+            echo "## Cargo build"
+            echo "| Target | Result |"
+            echo "| --- | --- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          failed=0
+          for target in "${targets[@]}"; do
+            result=passed
+            cargo build --release --locked --target "$target" || { result=failed; failed=1; }
+            echo "| $target | $result |" >> "$GITHUB_STEP_SUMMARY"
+          done
+          exit "$failed"
+
+  compatdb-unit-test:
+    name: compatdb / Unit tests
+    needs: [compatdb]
+    runs-on: macos-26
+    permissions:
+      contents: read
+      checks: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run cargo test
+        uses: phorus-group/cargo-test-action@main
+        with:
+          working-directory: compatdb
+          coverage: true
+          codecov-token: ${{ secrets.CODECOV_TOKEN }}
 
   compat-data:
+    name: compat-data / Check data
     needs: [changes]
     if: ${{ needs.changes.outputs.compat-data == 'true' }}
+    runs-on: macos-26
     permissions:
       contents: write
       checks: read
-    uses: ./.github/workflows/mac.data.swift.yml
-    with:
-      working-directory: compat-data
-      check-command: python3 -m unittest discover -s compat-data/scripts/tests && app/CompatCheck/Tests/run.sh && swift run --package-path app/CompatCheck compat-check compat-data
-      archive-name: compat-data
-      disable-enforce-all-checks: true
-      disable-publish: ${{ github.event_name != 'release' }}
-      publish-environment: production
-      publish-environment-url: ${{ github.event.release.html_url }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run the check command
+        env:
+          CHECK_COMMAND: python3 -m unittest discover -s compat-data/scripts/tests && app/CompatCheck/Tests/run.sh && swift run --package-path app/CompatCheck compat-check compat-data
+        run: bash -c "$CHECK_COMMAND"
+
+  compat-data-publish:
+    name: compat-data / Publish data
+    needs: [compat-data]
+    if: ${{ !failure() && !cancelled() && needs.compat-data.result == 'success' && github.event_name == 'release' && github.event.action == 'published' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ github.event.release.html_url || null }}
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Pack and upload the folder
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+          FOLDER: compat-data
+          NAME: compat-data
+        run: |
+          version="${TAG#v}"
+          version="${version%-*}"
+          archive="$NAME-$version.tar.xz"
+          tar -cJf "$archive" -C "$FOLDER" .
+          gh release upload "$TAG" "$archive" --repo "$GITHUB_REPOSITORY"
 
   app:
-    needs: [changes, engine-build]
+    name: app / build
+    needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish]
     if: ${{ !failure() && !cancelled() && needs.changes.outputs.app == 'true' }}
+    runs-on: xcode-27
     permissions:
       contents: write
       checks: read
-    uses: ./.github/workflows/mac.app.swift.yml
-    with:
-      runs-on: xcode-27
-      xcode: /Applications/Xcode_27.2.app
-      working-directory: app
-      products: TanninApp tannin
-      test-packages: . CompatCheck
-      app-path: dist/Tannin.app
-      app-name: Tannin
-      disk-image-command: Scripts/make-dmg.sh
-      make-app-command: ${{ github.event_name == 'release' && format('ENGINE_URL="https://github.com/{0}/releases/download/{1}/tannin-engine-x86_64-$VERSION.tar.xz" ENGINE_SHA256="$(curl -fsSL --retry 3 "https://github.com/{0}/releases/download/{1}/SHA256SUMS" | awk -v f="tannin-engine-x86_64-$VERSION.tar.xz" ''$2 == f {{print $1}}'')" Scripts/make-app.sh release "$VERSION"', github.repository, github.event.release.tag_name) || 'Scripts/make-app.sh release "$VERSION"' }}
-      sparkle-public-key: ${{ vars.SPARKLE_PUBLIC_KEY }}
-      tap-repository: phorus-group/homebrew-tap
-      tap-app-id: "3210197"
-      cask: tannin
-      disable-enforce-all-checks: true
-      disable-publish: ${{ github.event_name != 'release' }}
-      publish-environment: production
-      publish-environment-url: ${{ github.event.release.html_url }}
-    secrets:
-      codecov-token: ${{ secrets.CODECOV_TOKEN }}
-      signing-certificate: ${{ secrets.MAC_SIGNING_CERTIFICATE }}
-      signing-certificate-password: ${{ secrets.MAC_SIGNING_PASSWORD }}
-      sparkle-private-key: ${{ secrets.SPARKLE_PRIVATE_KEY }}
-      tap-app-private-key: ${{ secrets.CI_ASSISTANT_PRIVATE_KEY }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        env:
+          XCODE: /Applications/Xcode_27.2.app
+        run: sudo xcode-select -s "$XCODE"
+
+      - name: Build
+        uses: phorus-group/swift-build-action@main
+        with:
+          working-directory: app
+          products: TanninApp tannin
+          xcode-project: ""
+          xcode-scheme: ""
+          artifact-name: swift-build
+
+  app-unit-test:
+    name: app / Unit tests
+    needs: [app]
+    if: ${{ !failure() && !cancelled() && needs.app.result == 'success' }}
+    runs-on: xcode-27
+    permissions:
+      contents: write
+      checks: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        env:
+          XCODE: /Applications/Xcode_27.2.app
+        run: sudo xcode-select -s "$XCODE"
+
+      - name: Run the tests
+        uses: phorus-group/swift-test-action@main
+        with:
+          working-directory: app
+          packages: . CompatCheck
+          xcode-project: ""
+          xcode-scheme: ""
+          codecov-token: ${{ secrets.CODECOV_TOKEN }}
+
+  app-publish:
+    name: app / Publish application
+    needs: [app, app-unit-test]
+    if: ${{ !failure() && !cancelled() && needs.app.result == 'success' && github.event_name == 'release' && github.event.action == 'published' }}
+    runs-on: xcode-27
+    environment:
+      name: production
+      url: ${{ github.event.release.html_url || null }}
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        env:
+          XCODE: /Applications/Xcode_27.2.app
+        run: sudo xcode-select -s "$XCODE"
+
+      - name: Make the application
+        id: app
+        working-directory: app
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          MAKE_APP_COMMAND: ${{ github.event_name == 'release' && format('ENGINE_URL="https://github.com/{0}/releases/download/{1}/tannin-engine-x86_64-$VERSION.tar.xz" ENGINE_SHA256="$(curl -fsSL --retry 3 "https://github.com/{0}/releases/download/{1}/SHA256SUMS" | awk -v f="tannin-engine-x86_64-$VERSION.tar.xz" ''$2 == f {{print $1}}'')" Scripts/make-app.sh release "$VERSION"', github.repository, github.event.release.tag_name) || 'Scripts/make-app.sh release "$VERSION"' }}
+          SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
+        run: |
+          version="${TAG#v}"
+          version="${version%-*}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "cask-version=$version,${TAG##*-}" >> "$GITHUB_OUTPUT"
+          VERSION="$version" bash -c "$MAKE_APP_COMMAND"
+
+      - name: Sign the application
+        uses: phorus-group/mac-sign-action@main
+        with:
+          paths: app/dist/Tannin.app
+          certificate: ${{ secrets.MAC_SIGNING_CERTIFICATE }}
+          certificate-password: ${{ secrets.MAC_SIGNING_PASSWORD }}
+
+      - name: Make the disk image
+        id: dmg
+        env:
+          APP: app/dist/Tannin.app
+          APP_PATH: dist/Tannin.app
+          NAME: Tannin
+          VERSION: ${{ steps.app.outputs.version }}
+          OUT: ${{ runner.temp }}/dist
+          DISK_IMAGE_COMMAND: Scripts/make-dmg.sh
+          WORKING_DIRECTORY: app
+        run: |
+          mkdir -p "$OUT"
+          dmg="$OUT/$NAME-$VERSION.dmg"
+          if [ -n "$DISK_IMAGE_COMMAND" ]; then
+            made=$(cd "$WORKING_DIRECTORY" && APP="$APP_PATH" VERSION="$VERSION" bash -c "$DISK_IMAGE_COMMAND" | tail -1)
+            cp "$WORKING_DIRECTORY/$made" "$dmg"
+          else
+            hdiutil create -volname "$NAME" -srcfolder "$APP" -ov -format UDZO "$dmg"
+          fi
+          echo "sha256=$(shasum -a 256 "$dmg" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Write the appcast
+        uses: phorus-group/sparkle-appcast-action@main
+        with:
+          archives-directory: ${{ runner.temp }}/dist
+          download-url-prefix: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ github.event.release.tag_name }}/
+          private-key: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+          OUT: ${{ runner.temp }}/dist
+        run: gh release upload "$TAG" "$OUT"/*.dmg "$OUT/appcast.xml" --repo "$GITHUB_REPOSITORY"
+
+      - name: Split the tap repository name
+        id: tap
+        env:
+          TAP_REPOSITORY: phorus-group/homebrew-tap
+        run: |
+          echo "owner=${TAP_REPOSITORY%%/*}" >> "$GITHUB_OUTPUT"
+          echo "name=${TAP_REPOSITORY#*/}" >> "$GITHUB_OUTPUT"
+
+      - name: Make a token for the tap
+        id: tap-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: "3210197"
+          private-key: ${{ secrets.CI_ASSISTANT_PRIVATE_KEY }}
+          owner: ${{ steps.tap.outputs.owner }}
+          repositories: ${{ steps.tap.outputs.name }}
+
+      - name: Open the tap pull request
+        uses: phorus-group/homebrew-cask-bump-action@main
+        with:
+          tap-repository: phorus-group/homebrew-tap
+          cask: tannin
+          version: ${{ steps.app.outputs.cask-version }}
+          sha256: ${{ steps.dmg.outputs.sha256 }}
+          token: ${{ steps.tap-token.outputs.token }}
 
   tests:
+    name: tests / Dry run
     needs: [changes]
     if: ${{ needs.changes.outputs.tests == 'true' }}
+    runs-on: macos-26
     permissions:
       contents: read
       checks: read
-    uses: ./.github/workflows/mac.e2e.wine.yml
-    with:
-      runs-on: macos-26
-      working-directory: tests
-      scripts: |
-        daily.sh --release v0.0.0
-        layers.sh --engine engine
-      disable-enforce-all-checks: true
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run each script with --dry-run
+        working-directory: tests
+        env:
+          SCRIPTS: |
+            daily.sh --release v0.0.0
+            layers.sh --engine engine
+        run: |
+          {
+            echo "## Dry runs"
+            echo "| Script | Result |"
+            echo "| --- | --- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          failed=0
+          while read -r -a command; do
+            [ "${#command[@]}" -eq 0 ] && continue
+            result=passed
+            "./${command[0]}" "${command[@]:1}" --dry-run || { result=failed; failed=1; }
+            echo "| ${command[*]} | $result |" >> "$GITHUB_STEP_SUMMARY"
+          done <<< "$SCRIPTS"
+          exit "$failed"
 
   enforce-all-checks:
     name: Enforce all checks
-    needs: [changes, engine-build, compatdb, compat-data, app, tests]
+    needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish, compatdb, compatdb-unit-test, compat-data, compat-data-publish, app, app-unit-test, app-publish, tests]
     if: ${{ !failure() && !cancelled() && github.ref_name != github.event.repository.default_branch && github.event_name != 'release' }}
     runs-on: ubuntu-latest
     permissions:
@@ -191,7 +596,7 @@ jobs:
 
   notify-end:
     name: Notify pipeline finished
-    needs: [changes, engine-build, compatdb, compat-data, app, tests, enforce-all-checks]
+    needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish, compatdb, compatdb-unit-test, compat-data, compat-data-publish, app, app-unit-test, app-publish, tests, enforce-all-checks]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     outputs:
@@ -208,7 +613,7 @@ jobs:
           release-url: ${{ github.event.release.html_url }}
 
   ci-assistant:
-    needs: [changes, engine-build, compatdb, compat-data, app, tests, notify-start, notify-end]
+    needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish, compatdb, compatdb-unit-test, compat-data, compat-data-publish, app, app-unit-test, app-publish, tests, notify-start, notify-end]
     if: ${{ failure() }}
     uses: phorus-group/workflows/.github/workflows/ci-assistant.yml@main
     with:
