@@ -74,4 +74,19 @@ final class SteamBrokenWindowTests: XCTestCase {
         try "[\(done)] Update complete, launching Steam...\r\n".write(to: root.appending(path: "logs/bootstrap_log.txt"), atomically: true, encoding: .utf8)
         XCTAssertTrue(SteamFirstStart.isBroken(steamRoot: root, runningSince: Date().addingTimeInterval(-900)))
     }
+
+    func testOnlyTheEndOfALongLogIsRead() throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "webhelper-\(UUID().uuidString).txt")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd HH:mm:ss"; f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = .current
+        let old = Date(timeIntervalSince1970: 1_000_000_000), new = old.addingTimeInterval(3600)
+        let filler = String(repeating: "[2001-09-09 01:50:00] unrelated line of the web helper\r\n", count: 40_000)
+        try ("[\(f.string(from: old))] killing unresponsive browser\r\n" + filler + "[\(f.string(from: new))] killing unresponsive browser\r\n")
+            .write(to: file, atomically: true, encoding: .utf8)
+        XCTAssertGreaterThan(try FileManager.default.attributesOfItem(atPath: file.path)[.size] as! Int, SteamFirstStart.tailBytes)
+        XCTAssertEqual(SteamFirstStart.lastTimestamp(in: file, matching: "killing unresponsive browser"), new)
+        try ("[\(f.string(from: old))] killing unresponsive browser\r\n" + filler).write(to: file, atomically: true, encoding: .utf8)
+        XCTAssertNil(SteamFirstStart.lastTimestamp(in: file, matching: "killing unresponsive browser"))
+    }
 }

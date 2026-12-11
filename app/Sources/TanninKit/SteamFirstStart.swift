@@ -41,8 +41,15 @@ public enum SteamFirstStart {
     /// Split on `isNewline`, never on the character `"\n"`. Steam's logs are CRLF and Swift
     /// treats CRLF as one Character, so splitting on `"\n"` returns the whole file as a single
     /// line: every timestamp read came back nil and this check silently never fired.
+    static let tailBytes = 256 * 1024
+
     static func lastTimestamp(in file: URL, matching: String?) -> Date? {
-        guard let text = try? String(contentsOf: file, encoding: .utf8) else { return nil }
+        guard let handle = try? FileHandle(forReadingFrom: file) else { return nil }
+        defer { try? handle.close() }
+        guard let size = try? handle.seekToEnd() else { return nil }
+        try? handle.seek(toOffset: size > UInt64(tailBytes) ? size - UInt64(tailBytes) : 0)
+        guard let data = try? handle.readToEnd() else { return nil }
+        let text = String(decoding: data, as: UTF8.self)
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd HH:mm:ss"; f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = .current
         var newest: Date?

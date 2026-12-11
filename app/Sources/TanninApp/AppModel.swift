@@ -113,6 +113,8 @@ final class AppModel {
     }
 
     var engine: InstalledEngine?
+    @ObservationIgnored var processChecks = 0
+    @ObservationIgnored private var ticking = false
     var enginePhase: EnginePhase = .downloading
     var engineBytes: (done: Int64, total: Int64) = (0, 0)
     var engineStarted = Date()
@@ -298,6 +300,9 @@ final class AppModel {
     }
 
     func tick() async {
+        guard !ticking else { return }
+        ticking = true
+        defer { ticking = false }
         await refreshProcesses()
         if let bottle = steamBottle, libraryLoaded {
             let stamp = SteamLibrary.manifestStamp(of: bottle)
@@ -835,6 +840,7 @@ final class AppModel {
     /// Reads the process table and the Steam registry away from the main thread. With a Steam
     /// bottle a read takes about 200 ms, which held the window still every 3 seconds.
     func refreshProcesses() async {
+        processChecks += 1
         macSteamOpen = !NSRunningApplication.runningApplications(withBundleIdentifier: MacSteam.bundleID).isEmpty
         guard let bottle = steamBottle else {
             steamRunning = false
