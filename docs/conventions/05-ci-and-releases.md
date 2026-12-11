@@ -12,7 +12,6 @@ reusable workflows of `phorus-group/workflows` at `@main`, as in every Phorus Gr
 | `default.yml` | Pull request to `main`, push to `main`, published release, by hand | Lists the changed folders, runs the job of each changed folder, then one "Enforce all checks" |
 | `ci-assistant.yml` | `/ci-assistant` comments, Mondays at 06:00 for cleanup, by hand with a run id | The CI assistant |
 | `draft-release.yml` | By hand | Makes a draft release with a CalVer tag |
-| `build-tools.yml` | By hand, a pushed `build-tools-*` tag, a push to `main` that changes the tool pins or their scripts | Builds the build tools for x86_64 and arm64 and publishes them as the release `build-tools-<hash>`, unless that release exists |
 | `release-reminder.yml` | Mondays at 09:00 | Posts to Slack when unreleased commits wait |
 | `vulnerability.yml` | Daily at 12:00 | Runs Trivy over the Swift and Cargo manifests |
 | `upstream-watch.yml` | Mondays at 07:00 | Opens an issue for each new upstream release |
@@ -57,13 +56,12 @@ environment `production`.
 
 The application version is the tag without the `v` and the `-<short sha>`, such as `2026.12.1`.
 
-The engine job builds from the release files that `engine-build/pins.json` names: the build tools
-release of this repository, and the Wine and DXMT releases of the forks. A build tools release is
-never marked as the latest release, because the application's update feed reads
-`releases/latest/download/appcast.xml`. A fork release is made with the fork's "Draft Release",
-which names it by the upstream version and the CalVer such as `11.23-2026.12.1-<short sha>`, and
-publishing it runs the fork's "Release Build", which uploads the files and `SHA256SUMS`. Renovate
-opens a pull request in this repository for each new fork release.
+The engine job builds from the release files that `engine-build/pins.json` names: the release of
+`phorus-group/wine-macos-toolchain`, and the Wine and DXMT releases of the forks. Each of those
+repositories makes its release with its "Draft Release", and publishing it runs its "Release Build",
+which uploads the files and `SHA256SUMS`. A fork release is named by the upstream version and the
+CalVer, such as `11.23-2026.12.1-<short sha>`, and a toolchain release by the CalVer alone. Renovate
+opens a pull request in this repository for each new toolchain or fork release.
 
 ## Secrets
 

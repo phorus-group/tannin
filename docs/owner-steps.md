@@ -101,25 +101,22 @@ engine in its disk and time limits, and whether `wineboot` runs on a hosted runn
 
 ### Release files of the engine parts
 
-The engine job downloads the build tools, Wine and DXMT from release files. A new release of a part
-goes in this order, because DXMT is built against the Wine release of `pins.json` and Wine against
-the build tools.
+The engine job downloads the toolchain, Wine and DXMT from release files. A new release of a part
+goes in this order, because Wine is built against the toolchain release and DXMT against the
+toolchain and Wine releases that the fork names in `.github/build-inputs.json`.
 
-- Build tools: a change of the tool pins or their scripts on `main` makes a new release by itself.
-  "Build Tools Release" in the Actions tab of `tannin` makes it by hand.
-- Wine: run "Draft Release" in the Actions tab of `phorus-group/wine` on `main`, check the draft and
-  publish it. Publishing runs "Release Build", which builds x86_64 from the tag and arm64 from the
-  `arm64` branch and uploads the files with `SHA256SUMS`.
-- DXMT: after the Wine pin of `tannin` points at the new Wine release, the same two steps in
-  `phorus-group/dxmt`.
+- Toolchain: run "Draft Release" in the Actions tab of `phorus-group/wine-macos-toolchain`, check the
+  draft and publish it. Publishing runs "Release Build", which builds x86_64 and arm64 and uploads
+  the files with `SHA256SUMS`.
+- Wine: the same two steps in `phorus-group/wine`, on `main` for x86_64 and on `arm64` for arm64.
+- DXMT: the same two steps in `phorus-group/dxmt`.
 - Renovate opens a pull request in `tannin` for each new release. The commit of `wine-arm64` in
-  `engine-build/pins.json` is set by hand to the commit that the "Release Build" summary names for
-  arm64.
+  `engine-build/pins.json` is set by hand to the commit that the "Release Build" summary names.
 
 ```bash
-gh workflow run draft-release.yml --repo phorus-group/wine --ref main
-gh release list --repo phorus-group/wine
-gh release edit <tag> --repo phorus-group/wine --draft=false
+gh workflow run draft-release.yml --repo phorus-group/wine-macos-toolchain --ref main
+gh release list --repo phorus-group/wine-macos-toolchain
+gh release edit <tag> --repo phorus-group/wine-macos-toolchain --draft=false
 ```
 
 ### Second Mac account check

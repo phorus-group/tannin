@@ -30,36 +30,11 @@ mkdir -p "$STAGE/lib/dxvk/x86_64-windows" "$STAGE/lib/dxvk/i386-windows"
 
 dxmt="$work/dxmt"
 if from_source dxmt; then
-  src="$BUILD/src/dxmt"
-  commit="${DXMT_COMMIT:-$(pin dxmt commit)}"
-  if [ ! -d "$src/.git" ]; then
-    mkdir -p "$src"
-    git -C "$src" init -q
-  fi
-  git -C "$src" fetch -q --depth 1 "${DXMT_SOURCE:-$(pin dxmt url)}" "$commit"
-  git -C "$src" checkout -q --force "$commit"
+  src="$(checkout_pin dxmt "${DXMT_COMMIT:-}" "${DXMT_SOURCE:-}")"
   git -C "$src" submodule update -q --init --depth 1
-
-  build_tools
-  llvm="${LLVM_PATH:-$BUILD/llvm-$ARCH}"
-  "$ENGINE_DIR/scripts/llvm.sh" "$llvm"
-
-  native="$work/native-$ARCH.txt"
-  cat > "$native" <<NATIVE
-[binaries]
-c = ['clang', '-arch', '$ARCH', '-ffile-prefix-map=$HOME=/home']
-cpp = ['clang++', '-arch', '$ARCH', '-ffile-prefix-map=$HOME=/home']
-objc = ['clang', '-arch', '$ARCH', '-ffile-prefix-map=$HOME=/home']
-objcpp = ['clang++', '-arch', '$ARCH', '-ffile-prefix-map=$HOME=/home']
-NATIVE
-
-  for cross in build-win64.txt build-win32.txt; do
-    meson setup "$work/${cross%.txt}" "$src" --cross-file "$src/$cross" --native-file "$native" \
-      -Dnative_llvm_path="$llvm" -Dwine_install_path="$STAGE" \
-      --buildtype release --strip --prefix "$dxmt"
-    meson compile -C "$work/${cross%.txt}"
-    meson install -C "$work/${cross%.txt}"
-  done
+  toolchain="$(toolchain)"
+  TOOLCHAIN="$toolchain" WINE="$STAGE" DXMT_SRC="$src" BUILD_DIR="$work/dxmt-build" DESTDIR="$dxmt" \
+    "$src/.github/scripts/build-macos.sh"
 else
   release="$(unpack_release dxmt)"
   check_release_commit dxmt "$release"

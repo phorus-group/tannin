@@ -4,7 +4,8 @@
 
 - `make package` runs `wine`, then `graphics`, then the packing. Each step is a script under
   `scripts/` that the `Makefile` calls.
-- Wine is built for x86_64 with `--enable-archs=i386,x86_64` and mingw-w64 gcc for its Windows half.
+- Wine is built by the fork's `.github/scripts/build-macos.sh`, for x86_64 with
+  `--enable-archs=i386,x86_64` and mingw-w64 gcc for its Windows half.
 - The x86_64 engine builds on an Intel runner, `macos-26-intel`, without Rosetta.
 - The arm64 engine builds Wine from the `arm64` branch of the fork with `--enable-archs=arm64ec,aarch64,i386`
   and llvm-mingw for its Windows half, and FEX with llvm-mingw, on Apple silicon with macOS 27.
@@ -16,6 +17,6 @@
   into `lib/wine/<arch>-windows/`, because Wine loads a builtin from a prepended tree only when the
   prefix has its placeholder. DXVK goes into `lib/dxvk/`.
 - Scripts run with the `bash` 3.2 of macOS and use options that BSD and GNU tools share.
-- Wine, DXMT and the build tools come from their release files when `pins.json` gives one for the
-  architecture. The release files are made by the same scripts with `FROM_SOURCE`. A part from a release
-  file and a part built here have the same options.
+- The toolchain, Wine and DXMT come from their release files when `pins.json` gives one for the
+  architecture. `FROM_SOURCE` runs the build script of the part's own repository, the one its
+  release runs, so a part from a release file and a part built here have the same options.

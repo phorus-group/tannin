@@ -5,9 +5,9 @@ version="$(engine_version)"
 name="tannin-engine-$ARCH-$version"
 mkdir -p "$DIST" "$STAGE/share/tannin"
 cp "$ENGINE_DIR/bundle.json" "$STAGE/share/tannin/bundle.json"
-jq -n --arg version "$version" --arg arch "$ARCH" --slurpfile pins "$PINS" \
+jq -n --arg version "$version" --arg arch "$ARCH" --slurpfile pins "$(all_pins)" \
   '{version: $version, arch: $arch, pins: $pins[0]}' > "$STAGE/share/tannin/engine.json"
-for lib in "$BUILD/hostlibs-$ARCH"/lib/*.dylib; do
+for lib in "$(toolchain)"/hostlibs/lib/*.dylib; do
   cp -P "$lib" "$STAGE/lib/"
 done
 pe_strip="$(llvm_mingw)/bin/llvm-strip"
@@ -16,7 +16,7 @@ find "$STAGE/lib" -type f \( -path '*-windows/*' \) | while read -r file; do
 done
 find "$STAGE/bin" "$STAGE/lib" -type f | while read -r file; do
   file -b "$file" | grep -q '^Mach-O' || continue
-  otool -l "$file" | awk '$1 == "path" && $2 ~ /\/hostlibs-[a-z0-9_]+\/lib$/ {print $2}' | while read -r rpath; do
+  otool -l "$file" | awk '$1 == "path" && $2 ~ /^\// {print $2}' | while read -r rpath; do
     install_name_tool -delete_rpath "$rpath" "$file"
   done
   strip -S "$file" 2> /dev/null || true

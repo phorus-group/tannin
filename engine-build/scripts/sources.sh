@@ -1,6 +1,7 @@
 #!/bin/bash
 source "$(dirname "$0")/lib.sh"
 
+PINS="$(all_pins)"
 version="$(engine_version)"
 tannin_commit="$(git -C "$ENGINE_DIR" rev-parse HEAD)"
 tannin_source="https://github.com/phorus-group/tannin"

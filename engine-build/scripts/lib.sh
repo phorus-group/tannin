@@ -64,7 +64,7 @@ unpack_release() {
   local name="$1" url sha dir
   url="$(release_field "$name" url)"
   sha="$(release_field "$name" sha256)"
-  dir="$BUILD/release/$name"
+  dir="$BUILD/release/$name-$ARCH"
   if [ ! -f "$dir/.sha256-$sha" ]; then
     local file
     file="$(download "$url" "$sha")"
@@ -85,25 +85,48 @@ check_release_commit() {
   fi
 }
 
-build_tools() {
-  from_source build-tools && return 0
-  local dir name marker
-  marker="$BUILD/.build-tools-$(release_field build-tools sha256)"
-  [ -f "$marker" ] && return 0
-  dir="$(unpack_release build-tools)"
-  for name in "hostlibs-$ARCH" hostlibs-src "llvm-$ARCH"; do
-    [ -d "$dir/$name" ] || continue
-    mkdir -p "$BUILD/$name"
-    (cd "$dir/$name" && tar -cf - .) | tar -xf - -C "$BUILD/$name"
-  done
-  touch "$marker"
+checkout_pin() {
+  local name="$1" src="$BUILD/src/$1" commit url
+  commit="${2:-$(pin "$name" commit)}"
+  url="${3:-$(pin "$name" url)}"
+  if [ ! -d "$src/.git" ]; then
+    mkdir -p "$src"
+    git -C "$src" init -q
+  fi
+  git -C "$src" fetch -q --depth 1 "$url" "$commit"
+  git -C "$src" checkout -q --force "$commit"
+  echo "$src"
+}
+
+toolchain() {
+  local dir src
+  if from_source toolchain; then
+    src="$(checkout_pin toolchain "${TOOLCHAIN_COMMIT:-}" "${TOOLCHAIN_SOURCE:-}")"
+    dir="$src/build/toolchain-$ARCH"
+    [ -f "$dir/.installed" ] && { echo "$dir"; return 0; }
+    make -C "$src" toolchain >&2
+  else
+    dir="$(unpack_release toolchain)"
+    [ -f "$dir/.installed" ] && { echo "$dir"; return 0; }
+  fi
+  "$dir/install.sh" >&2
+  touch "$dir/.installed"
+  echo "$dir"
+}
+
+all_pins() {
+  local file="$BUILD/pins-all-$ARCH.json"
+  jq --slurpfile tool "$(toolchain)/pins.json" --argjson parts "$(jq -c '.toolchain.engine_parts' "$PINS")" \
+    '. + ($tool[0] | with_entries(select(.key as $k | $parts | index($k))) | map_values(. + {in_engine: true}))' \
+    "$PINS" > "$file"
+  echo "$file"
 }
 
 source_dir() {
   if from_source "$1"; then
-    echo "$BUILD/src/$2"
+    echo "$BUILD/src/$1"
   else
-    echo "$BUILD/release/$1/src"
+    echo "$BUILD/release/$1-$ARCH/src"
   fi
 }
 
@@ -118,12 +141,7 @@ mask_home() {
 }
 
 llvm_mingw() {
-  local dir="${LLVM_MINGW_PATH:-$BUILD/llvm-mingw}"
-  if [ ! -x "$dir/bin/clang" ]; then
-    mkdir -p "$dir"
-    tar -xJf "$(fetch llvm-mingw)" -C "$dir" --strip-components 1
-  fi
-  echo "$dir"
+  echo "${LLVM_MINGW_PATH:-$(toolchain)/llvm-mingw}"
 }
 
 mark_builtin() {
