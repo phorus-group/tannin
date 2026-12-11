@@ -7,7 +7,7 @@ public enum EngineKind: String, CaseIterable, Codable, Sendable {
 
     public static func steamBottleName(for kind: EngineKind, first firstKind: EngineKind?) -> String {
         guard let firstKind, firstKind != kind else { return "Steam" }
-        return kind == .appleSilicon ? "Steam (Apple Silicon)" : "Steam (Intel)"
+        return kind == .appleSilicon ? "Steam (Apple silicon)" : "Steam (Intel)"
     }
 }
 

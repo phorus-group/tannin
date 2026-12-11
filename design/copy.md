@@ -687,26 +687,26 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 
 | Key | Text |
 |---|---|
-| `settings.engine.installed` | Installed engine |
-| `settings.engine.contents` | Wine with DXMT, DXVK, and MoltenVK |
+| `settings.engine.installed` | Installed engines |
+| `settings.engine.contents` | Wine with DXMT, DXVK, MoltenVK and KosmicKrisp |
 | `settings.engine.redownload` | Reinstall Engine |
 | `settings.engine.sources` | View Source Code |
 | `settings.engine.choice` | Engine for games |
-| `settings.engine.using` | Games without their own choice run on the %@ engine. |
-| `settings.engine.intelOnly` | This Mac has an Intel processor, so every game runs on the Intel engine. |
-| `settings.engine.unavailable` | This version of Tannin has no Apple Silicon engine for this Mac. |
+| `settings.engine.using` | Games set to Automatic run on the %@ engine. |
+| `settings.engine.intelOnly` | This Mac has an Intel processor. Every game runs on the Intel engine. |
+| `settings.engine.unavailable` | This version of Tannin has no Apple silicon engine for this Mac. |
 
 ## Engine choice
 
 | Key | Text |
 |---|---|
 | `engine.choice.automatic` | Automatic |
-| `engine.choice.appleSilicon` | Apple Silicon |
+| `engine.choice.appleSilicon` | Apple silicon |
 | `engine.choice.intel` | Intel |
-| `engine.info.automatic` | Tannin picks the engine for each game. It uses the Intel engine, and the Apple Silicon engine for games that were tested on it. |
-| `engine.info.appleSilicon` | Runs Wine as Apple silicon code, so only the game's own Intel code is translated. It can be faster, but it is newer and fewer games are tested on it. |
-| `engine.info.intel` | Runs Wine and the game as Intel code through Rosetta. Most games are tested on this engine. |
-| `engine.warning.appleSilicon` | The Apple Silicon engine is new. If a game doesn't start or shows glitches, switch it back to Intel. |
+| `engine.info.automatic` | Games run on the Intel engine, except games tested on the Apple silicon engine. |
+| `engine.info.appleSilicon` | Runs Wine as Apple silicon code and translates only the game's own Intel code. Some games run faster. |
+| `engine.info.intel` | Runs Wine and the game through Rosetta. |
+| `engine.warning.appleSilicon` | Fewer games have been tested on this engine. If a game doesn't start or looks wrong, switch it to Intel. |
 
 ## Game page, engine
 
@@ -714,21 +714,21 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 |---|---|
 | `game.engine.title` | Advanced |
 | `game.engine` | Engine |
-| `game.engine.info` | Choose another engine only for a game that runs better on it. The game then runs in a second Steam bottle on that engine, and its files stay where they are. |
+| `game.engine.info` | Change the engine if this game has problems. The game then runs in a second Steam bottle on that engine. |
 | `game.engine.setup.title` | Set up Steam for the %@ engine? |
-| `game.engine.setup.body` | %@ runs in a second Steam bottle on this engine. Tannin installs Steam there, and you sign in once. Your games are not downloaded again. |
+| `game.engine.setup.body` | %@ runs in a second Steam bottle on this engine. Tannin copies your Steam client there, and you sign in once. Your games aren't downloaded again. |
 | `game.engine.setup.confirm` | Set Up Steam |
 | `game.engine.setup.cancel` | Cancel |
 | `game.engine.setup.running` | Setting up Steam for the %@ engine |
-| `game.engine.setup.failed` | Steam for the %@ engine could not be set up |
+| `game.engine.setup.failed` | Couldn't set up Steam for the %@ engine |
 | `game.engine.signIn` | Sign in to Steam in the window that opened, then click Play again. |
 | `game.vulkan` | Vulkan driver |
 | `game.vulkan.automatic` | Automatic |
-| `vulkan.info` | The Vulkan driver turns the game's Vulkan graphics into Metal. It matters for games that run through DXVK or vkd3d-proton. |
-| `vulkan.info.automatic` | Tannin uses KosmicKrisp on macOS 26 or later and MoltenVK on older macOS. |
-| `vulkan.info.kosmicKrisp` | Mesa's newer driver, with more Vulkan features. Try it when a game crashes or misses effects with MoltenVK. |
-| `vulkan.info.moltenVK` | The driver most games were tested with. Use it when a game shows glitches or crashes with KosmicKrisp. |
-| `vulkan.warning.kosmicKrisp` | KosmicKrisp is newer than MoltenVK, and some games may show glitches or crash with it. |
+| `vulkan.info` | The Vulkan driver translates the game's Vulkan graphics to Metal. Games that run through DXVK use it. |
+| `vulkan.info.automatic` | Tannin uses KosmicKrisp. |
+| `vulkan.info.kosmicKrisp` | Mesa's Vulkan driver. It supports more Vulkan features than MoltenVK. |
+| `vulkan.info.moltenVK` | The Vulkan driver most Mac games use. |
+| `vulkan.warning.kosmicKrisp` | If a game crashes or looks wrong, switch it to MoltenVK. |
 | `game.details.engine` | Engine |
 | `game.details.vulkan` | Vulkan driver |
 

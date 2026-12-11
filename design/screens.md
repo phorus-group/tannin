@@ -168,10 +168,10 @@ On Apple silicon the left column ends with the card `game.engine.title`. It has 
 an info icon of `game.engine.info`, then a radio list of `engine.choice.automatic`,
 `.appleSilicon` and `.intel`, each followed by an info icon of `engine.info.<choice>`, and Apple
 Silicon also by `exclamationmark.triangle` in `statusIssues` with `engine.warning.appleSilicon`.
-Apple Silicon is disabled when the app has no arm64 engine for this Mac, and the list is disabled
+Apple silicon is disabled when the app has no arm64 engine for this Mac, and the list is disabled
 while the game runs. Under it `game.engine.setup.running` with a small spinner while Tannin sets up
 the second Steam bottle, and `game.engine.signIn` after it opened Steam there for the sign-in.
-For a game that draws through DXVK or vkd3d-proton on the Apple Silicon engine, a divider and
+For a game that draws through DXVK on the Apple silicon engine, a divider and
 `game.vulkan` with an info icon of `vulkan.info`, then `game.vulkan.automatic`, KosmicKrisp and
 MoltenVK with info icons of `vulkan.info.automatic`, `.kosmicKrisp` and `.moltenVK`, and the
 warning icon of `vulkan.warning.kosmicKrisp` after KosmicKrisp. Play of a game on an engine with no
@@ -346,7 +346,7 @@ Toolbar panes with a symbol and a word. The window title is the pane name.
 | State | Content |
 |---|---|
 | `settings.general` | Show games that cannot run in Tannin, on. Start Steam when Tannin opens, on. Quit Steam when Tannin quits, off. Show a Tannin frame on Windows program icons, on. Keep games and Steam in Applications, on. Show Tannin in the menu bar, off. Show Tannin in the Dock, on, and disabled while the menu bar icon is off. A separate group with Upscale games with MetalFX, its two MetalFX icons and its hint, on when the graphics support MetalFX and disabled when they don't, and a line with `settings.general.metalFX.result.on` or `.off` after the first calibration, `.measuring` with a small spinner while this Mac is measured, or `.unsupported`, with Details… and Calibrate This Mac on the right. Details… opens the sheet `metalFX.details.mac.title` with when it ran, the graphics, the screen, the render and output sizes, the upscale time, the rule with its limit in milliseconds, the decision and whether the switch was changed by hand. Empty texts are left out |
-| `settings.engine` | `settings.engine.choice` with the options of the game page in one row, then `settings.engine.using` with the engine games without their own choice run on, followed by `settings.engine.unavailable` when the Apple Silicon option is disabled. An Intel Mac shows only `settings.engine.intelOnly`. Then the installed engine with its version and contents, Download the engine again, Source code of this engine |
+| `settings.engine` | `settings.engine.choice` with the options of the game page in one row, then `settings.engine.using` with the engine games without their own choice run on, followed by `settings.engine.unavailable` when the Apple silicon option is disabled. An Intel Mac shows only `settings.engine.intelOnly`. Then the installed engine with its version and contents, Download the engine again, Source code of this engine |
 | `settings.updates` | Check for Tannin updates automatically, on. Update the game list every day, on. Check now with the last check time. The date of the game list |
 | `settings.advanced` | Write detailed engine logs with its hint, off. Show logs in Finder. Run setup again |
 
