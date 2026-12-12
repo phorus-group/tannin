@@ -23,6 +23,7 @@ for target in wow64 arm64ec; do
     -DCMAKE_TOOLCHAIN_FILE="$src/Data/CMake/toolchain_mingw.cmake" \
     -DMINGW_TRIPLE="$triple" \
     -DCMAKE_INSTALL_LIBDIR=lib/wine/aarch64-windows \
+    -DCMAKE_SHARED_LINKER_FLAGS_RELEASE=-Wl,--no-insert-timestamp \
     -DENABLE_LTO=False -DENABLE_ASSERTIONS=False -DENABLE_JEMALLOC_GLIBC_ALLOC=False \
     -DBUILD_TESTING=False -DTUNE_ARCH=generic -DTUNE_CPU=none -DRANGES_NATIVE=OFF \
     -DENABLE_CCACHE=OFF

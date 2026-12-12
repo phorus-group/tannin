@@ -410,13 +410,13 @@ Scripts/make-app.sh release <version>
 `ENGINE_ARCHIVE`, the bundle's engine manifest points at that archive, built with `engine-build`,
 and the application checks it by its SHA-256 when it installs it. With `ENGINE_URL` and
 `ENGINE_SHA256`, it points at a published engine archive. With neither, it takes the newest archive
-in `../engine-build/build/dist`, and a release build without any engine stops. On a
-GitHub release the `app` job of `default.yml` waits for `engine-build` and sets both from the
-release's `SHA256SUMS`, and `make-app.sh` refuses a manifest whose SHA-256 is missing or all zeros.
+in `../engine-build/build/dist`, and a release build without any engine stops.
 `ENGINE_ARM64_ARCHIVE`, or `ENGINE_ARM64_URL` with `ENGINE_ARM64_SHA256`, or else the newest archive
 in `../engine-build/build/arm64/dist` writes `engine-manifest-arm64.json` for the Apple silicon
 engine. Without one the bundle has no arm64 manifest, and Settings offers the Apple silicon engine
-disabled.
+disabled. On a GitHub release the `app` job of `default.yml` waits for both engine publish jobs and
+sets all four from the archives they uploaded, and `make-app.sh` refuses either manifest when its
+SHA-256 is missing or all zeros.
 `release` needs the `actool` of full Xcode for the icon, and reads the public key of
 the update feed from `SPARKLE_PUBLIC_KEY`. The `app` job of `default.yml` runs both on GitHub's
 macOS runner, and makes the disk image with `Scripts/make-dmg.sh`: the application, a link to

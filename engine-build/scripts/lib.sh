@@ -145,9 +145,10 @@ mask_home() {
   local home_mask
   home_mask="/$(printf '%*s' $((${#HOME} - 1)) '' | tr ' ' '_')"
   { grep -rla "$HOME" "$1" || true; } | while read -r file; do
-    file -b "$file" | grep -q '^Mach-O' || continue
     HOME_PATH="$HOME" HOME_MASK="$home_mask" perl -pi -e 's/\Q$ENV{HOME_PATH}\E/$ENV{HOME_MASK}/g' "$file"
-    codesign -f -s - "$file" 2> /dev/null
+    if file -b "$file" | grep -q '^Mach-O'; then
+      codesign -f -s - "$file" 2> /dev/null
+    fi
   done
 }
 

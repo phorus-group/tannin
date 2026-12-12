@@ -162,8 +162,9 @@ signature and Sparkle refuses every update.
 
 ### Engine manifest of the application
 
-On a release, the `app` job of `default.yml` waits for `engine-build` and writes the engine manifest
-of `Tannin.app` from the engine archive of the release and its line in `SHA256SUMS`.
+On a release, the `app` job of `default.yml` waits for the publish jobs of both engines and writes
+the x86_64 and arm64 engine manifests of `Tannin.app` from the URL and SHA-256 of each engine archive
+of the release.
 `app/spike/engine-manifest.json`, with zeros as its SHA-256, is only for builds outside a release,
 and `make-app.sh` refuses it on a release.
 
