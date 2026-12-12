@@ -409,9 +409,6 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Install the Metal toolchain
-        run: xcodebuild -downloadComponent MetalToolchain
-
       - name: Build the engine again
         uses: phorus-group/make-build-action@main
         with:
@@ -615,7 +612,7 @@ jobs:
 
   app:
     name: app / build
-    needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish, engine-build-arm64, engine-build-arm64-smoke-test, engine-build-arm64-publish]
+    needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish, engine-build-arm64, engine-build-arm64-reproduce, engine-build-arm64-smoke-test, engine-build-arm64-publish]
     if: ${{ !failure() && !cancelled() && needs.changes.outputs.app == 'true' }}
     runs-on: xcode-27
     permissions:
@@ -835,7 +832,7 @@ jobs:
 
   enforce-all-checks:
     name: Enforce all checks
-    needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish, engine-build-arm64, engine-build-arm64-smoke-test, engine-build-arm64-publish, compatdb, compatdb-unit-test, compat-data, compat-data-publish, app, app-unit-test, app-publish, release-checksums, tests]
+    needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish, engine-build-arm64, engine-build-arm64-reproduce, engine-build-arm64-smoke-test, engine-build-arm64-publish, compatdb, compatdb-unit-test, compat-data, compat-data-publish, app, app-unit-test, app-publish, release-checksums, tests]
     if: ${{ !failure() && !cancelled() && github.ref_name != github.event.repository.default_branch && github.event_name != 'release' }}
     runs-on: ubuntu-latest
     permissions:
@@ -849,7 +846,7 @@ jobs:
 
   notify-end:
     name: Notify pipeline finished
-    needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish, engine-build-arm64, engine-build-arm64-smoke-test, engine-build-arm64-publish, compatdb, compatdb-unit-test, compat-data, compat-data-publish, app, app-unit-test, app-publish, release-checksums, tests, enforce-all-checks]
+    needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish, engine-build-arm64, engine-build-arm64-reproduce, engine-build-arm64-smoke-test, engine-build-arm64-publish, compatdb, compatdb-unit-test, compat-data, compat-data-publish, app, app-unit-test, app-publish, release-checksums, tests, enforce-all-checks]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     outputs:
@@ -866,7 +863,7 @@ jobs:
           release-url: ${{ github.event.release.html_url }}
 
   ci-assistant:
-    needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish, engine-build-arm64, engine-build-arm64-smoke-test, engine-build-arm64-publish, compatdb, compatdb-unit-test, compat-data, compat-data-publish, app, app-unit-test, app-publish, release-checksums, tests, notify-start, notify-end]
+    needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish, engine-build-arm64, engine-build-arm64-reproduce, engine-build-arm64-smoke-test, engine-build-arm64-publish, compatdb, compatdb-unit-test, compat-data, compat-data-publish, app, app-unit-test, app-publish, release-checksums, tests, notify-start, notify-end]
     if: ${{ failure() }}
     uses: phorus-group/workflows/.github/workflows/ci-assistant.yml@main
     with:
