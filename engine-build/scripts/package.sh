@@ -22,12 +22,13 @@ find "$STAGE/bin" "$STAGE/lib" -type f | while read -r file; do
   strip -S "$file" 2> /dev/null || true
   if [ "$ARCH" = arm64 ]; then codesign -f -s - "$file" 2> /dev/null; fi
 done
-mask_home "$STAGE/lib"
+mask_home "$STAGE"
 if [ "$ARCH" = arm64 ]; then
   codesign -f -s - --entitlements "$ENGINE_DIR/config/arm64-entitlements.plist" "$STAGE/lib/wine/aarch64-unix/wine.app"
 fi
 if grep -rla "$HOME" "$STAGE" > "$BUILD/home-paths.txt"; then
   echo "error: $(wc -l < "$BUILD/home-paths.txt") staged files name $HOME, listed in $BUILD/home-paths.txt" >&2
+  cat "$BUILD/home-paths.txt" >&2
   exit 1
 fi
 "$ENGINE_DIR/scripts/licences.sh" "$STAGE/share/licenses"

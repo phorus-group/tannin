@@ -153,6 +153,10 @@ engine_sha="$(jq -r '.components.wine.sha256' "$APP/Contents/Resources/engine-ma
 if [ "${GITHUB_EVENT_NAME:-}" = release ] && ! [[ "$engine_sha" =~ ^[0-9a-f]{64}$ && "$engine_sha" =~ [1-9a-f] ]]; then
   echo "error: the engine manifest has the SHA-256 '$engine_sha'; a release needs ENGINE_URL and ENGINE_SHA256 of the released engine" >&2; exit 1
 fi
+arm64_sha="$(jq -r '.components.wine.sha256' "$APP/Contents/Resources/engine-manifest-arm64.json" 2>/dev/null || true)"
+if [ "${GITHUB_EVENT_NAME:-}" = release ] && ! [[ "$arm64_sha" =~ ^[0-9a-f]{64}$ && "$arm64_sha" =~ [1-9a-f] ]]; then
+  echo "error: the arm64 engine manifest has the SHA-256 '$arm64_sha'; a release needs ENGINE_ARM64_URL and ENGINE_ARM64_SHA256 of the released arm64 engine" >&2; exit 1
+fi
 # cabextract for winetricks, which the core fonts tweak needs, built from its pinned source by spike/tools/build-cabextract.sh, GPL-3.0-or-later, licence shipped beside it.
 spike/tools/build-cabextract.sh >/dev/null 2>&1 || { echo "error: could not build cabextract (spike/tools/build-cabextract.sh)" >&2; exit 1; }
 mkdir -p "$APP/Contents/Resources/tools"
