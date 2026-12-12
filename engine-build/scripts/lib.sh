@@ -123,6 +123,10 @@ toolchain() {
 
 all_pins() {
   local file="$BUILD/pins-all-$ARCH.json"
+  if [ "$PINS" = "$file" ]; then
+    echo "$file"
+    return 0
+  fi
   jq --slurpfile tool "$(toolchain)/pins.json" --argjson parts "$(jq -c '.toolchain.engine_parts' "$PINS")" \
     '. + ($tool[0] | with_entries(select(.key as $k | $parts | index($k))) | map_values(. + {in_engine: true}))' \
     "$PINS" > "$file"
@@ -133,7 +137,7 @@ source_dir() {
   if from_source "$1"; then
     echo "$BUILD/src/$1"
   else
-    echo "$BUILD/release/$1-$ARCH/src"
+    checkout_pin "$1"
   fi
 }
 

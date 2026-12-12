@@ -30,7 +30,7 @@ for file in "$wine_src/libs"/*/LICENSE* "$wine_src/libs"/*/COPYING* "$wine_src/l
   cp "$file" "$target/wine-libs/$(basename "$(dirname "$file")")-$(basename "$file")"
 done
 cp "$ENGINE_DIR/../NOTICE.md" "$target/NOTICE.md"
-cp "$BUILD/winetricks/COPYING" "$target/winetricks-LICENSE"
+tar -xzOf "$(fetch winetricks)" "winetricks-$(pin winetricks version)/COPYING" > "$target/winetricks-LICENSE"
 cp "$ENGINE_DIR/../compatdb/LICENSE" "$target/compatdb-LICENSE"
 cp "$ENGINE_DIR/../compatdb/LICENSE.mach9" "$target/compatdb-LICENSE.mach9"
 for name in $(jq -r 'to_entries[] | select(.value.licence_url? != null) | .key' "$PINS"); do
