@@ -119,6 +119,7 @@ final class AppModel {
     var appleSiliconMac = Machine.isAppleSilicon
     var engineBottleSetup: EngineKind?
     var engineBottleReady: Int?
+    @ObservationIgnored var askForDocuments: (() -> Void)?
     @ObservationIgnored var installScriptStamp: [String: Date] = [:]
     var engineSetupAsk: LibraryGame?
     var bundledARM64ManifestURL: URL? = AppModel.arm64EngineManifestURL()
@@ -239,6 +240,9 @@ final class AppModel {
         settingsDefaults = startServices ? startup.settings : AppDefaults.standard
         updatesGameList = startServices
         guard startServices else { return }
+        askForDocuments = {
+            Task.detached { _ = try? FileManager.default.contentsOfDirectory(atPath: FileManager.default.homeDirectoryForCurrentUser.appending(path: "Documents").path) }
+        }
         setupDefaults = startup.standard
         gameListUpdater = startup.gameListUpdater
         gameDB = GameDB(directories: startup.gameDirectories())
@@ -681,6 +685,7 @@ final class AppModel {
 
     private func runSteamInstall() async {
         defer { steamRepairing = false }
+        askForDocuments?()
         guard let engine else { steamFailedStep = .bottle; setupPage = .steamFailed; return }
         do {
             steamStep = .bottle

@@ -729,7 +729,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `game.engine.setup.cancel` | Cancel |
 | `game.engine.setup.running` | Setting up Steam for the %@ engine |
 | `game.engine.setup.failed` | Couldn't set up Steam for the %@ engine |
-| `game.engine.signIn` | Sign in to Steam in the window that opened, then click Play again. |
+| `game.engine.signIn` | Sign in to Steam in the window that opened, then click Play again. If Steam says its service needs maintenance, click Cancel. |
 | `game.vulkan` | Vulkan driver |
 | `game.vulkan.automatic` | Automatic |
 | `vulkan.info` | The Vulkan driver translates the game's Vulkan graphics to Metal. Games that run through DXVK use it. |

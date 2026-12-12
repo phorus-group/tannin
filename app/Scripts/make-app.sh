@@ -244,6 +244,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
       <key>CFBundleTypeExtensions</key><array><string>msi</string><string>bat</string></array>
     </dict>
   </array>
+  <key>NSDocumentsFolderUsageDescription</key><string>Many Windows games keep their saves in Documents.</string>
+  <key>NSDesktopFolderUsageDescription</key><string>A Windows program wants to open files on your Desktop.</string>
+  <key>NSDownloadsFolderUsageDescription</key><string>A Windows program wants to open files in Downloads.</string>
   <key>NSLocalNetworkUsageDescription</key><string>Steam and some games look for other players and devices on your network. macOS asks the first time one does.</string>
   <key>NSMicrophoneUsageDescription</key><string>Windows games and apps running in a bottle need the microphone for voice chat and recording. macOS asks the first time one uses it.</string>
 </dict></plist>

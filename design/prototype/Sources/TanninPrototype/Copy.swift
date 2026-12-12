@@ -521,7 +521,7 @@ let copyCatalog: [CopyEntry] = [
     e("game.engine.setup.cancel", "Game page, engine", "Cancel"),
     e("game.engine.setup.running", "Game page, engine", "Setting up Steam for the %@ engine"),
     e("game.engine.setup.failed", "Game page, engine", "Couldn't set up Steam for the %@ engine"),
-    e("game.engine.signIn", "Game page, engine", "Sign in to Steam in the window that opened, then click Play again."),
+    e("game.engine.signIn", "Game page, engine", "Sign in to Steam in the window that opened, then click Play again. If Steam says its service needs maintenance, click Cancel."),
     e("game.vulkan", "Game page, engine", "Vulkan driver"),
     e("game.vulkan.automatic", "Game page, engine", "Automatic"),
     e("vulkan.info", "Game page, engine", "The Vulkan driver translates the game's Vulkan graphics to Metal. Games that run through DXVK use it."),

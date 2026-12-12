@@ -169,6 +169,7 @@ extension AppModel {
     func setUpSteamBottle(for kind: EngineKind, then game: LibraryGame) -> Task<Void, Never>? {
         guard engineBottleSetup == nil else { return nil }
         engineBottleSetup = kind
+        askForDocuments?()
         let name = steamBottleName(for: kind)
         let first = steamRoot
         let paths = paths

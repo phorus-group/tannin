@@ -212,6 +212,23 @@ final class TwoSteamTests: XCTestCase {
     }
 
     @MainActor
+    func testMacOSAsksForDocumentsWhileSteamIsSetUpAndBeforeAGameRuns() async throws {
+        let home = try TestSteamHome()
+        defer { home.tearDown() }
+        try home.install(appid: 620)
+        let model = home.model()
+        model.bundledARM64ManifestURL = nil
+        model.reloadLibrary()
+        var asked = 0
+        model.askForDocuments = { asked += 1 }
+        _ = model.setUpSteamBottle(for: .appleSilicon, then: try XCTUnwrap(model.game(620)))
+        XCTAssertEqual(asked, 1)
+        let script = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appending(path: "Scripts/make-app.sh"), encoding: .utf8)
+        for folder in ["Documents", "Desktop", "Downloads"] { XCTAssertTrue(script.contains("<key>NS\(folder)FolderUsageDescription</key>"), folder) }
+    }
+
+    @MainActor
     func testShowLogAndTheDetailsUseTheBottleOfTheGame() async throws {
         try await withBothSteams { home, model, _ in
             XCTAssertEqual(model.gameBottle(620)?.name, Self.second)
