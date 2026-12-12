@@ -119,6 +119,7 @@ final class AppModel {
     var appleSiliconMac = Machine.isAppleSilicon
     var engineBottleSetup: EngineKind?
     var engineBottleReady: Int?
+    @ObservationIgnored var installScriptStamp: [String: Date] = [:]
     var engineSetupAsk: LibraryGame?
     var bundledARM64ManifestURL: URL? = AppModel.arm64EngineManifestURL()
     @ObservationIgnored private var ticking = false
@@ -317,9 +318,22 @@ final class AppModel {
             let stamp = SteamLibrary.manifestStamp(of: bottle)
             if stamp != libraryStamp { reloadLibrary() }
         }
+        prepareInstallScripts()
         if updatesGameList { updateGameListIfDue() }
         if upgradeTargets.contains(where: { !EngineUpgrade.movable(bottles, to: $0.id).isEmpty }) {
             await moveBottlesToEngine()
+        }
+    }
+
+    func prepareInstallScripts() {
+        guard let bottle = runningSteam, bottle.name != Self.steamBottleName, let runner = runner(for: bottle) else { return }
+        let stamp = SteamLibrary.manifestStamp(of: bottle)
+        guard stamp != installScriptStamp else { return }
+        installScriptStamp = stamp
+        Task.detached {
+            await runner.prepareSteamInstallScripts(appids: SteamLibrary.games(in: bottle).filter(\.isFullyInstalled).map(\.appid)) { line in
+                Task { @MainActor in self.appendLog(line) }
+            }
         }
     }
 
@@ -794,6 +808,9 @@ final class AppModel {
         let others = otherSteamRunners(than: bottle)
         return Task.detached {
             for other in others where other.steamIsRunning() { try? await other.stopSteam() }
+            await runner.prepareSteamInstallScripts(appids: SteamLibrary.games(in: runner.bottle).map(\.appid)) { line in
+                Task { @MainActor in self.appendLog(line) }
+            }
             do {
                 let result = try await runner.startResumingKnownSteamCrash(pin: pin, extraEnvironment: environment) { line in
                     Task { @MainActor in self.appendLog(line) }
