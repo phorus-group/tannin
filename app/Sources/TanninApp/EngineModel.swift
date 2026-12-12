@@ -87,7 +87,7 @@ extension AppModel {
 
     var firstSteamEngineKind: EngineKind? {
         guard let bottle = steamBottle else { return nil }
-        return engine(for: bottle).map { EngineKind(manifest: $0.manifest) } ?? (bottle.settings.engineID.hasPrefix("arm64-") ? .appleSilicon : .intel)
+        return engine(for: bottle).map { EngineKind(manifest: $0.manifest) } ?? Self.engineKind(of: bottle)
     }
 
     func steamBottleName(for kind: EngineKind) -> String {
@@ -95,15 +95,26 @@ extension AppModel {
     }
 
     func steamBottle(for kind: EngineKind) -> Bottle? {
-        bottles.first { $0.name == steamBottleName(for: kind) }
+        if let bottle = bottles.first(where: { $0.name == steamBottleName(for: kind) }), Self.engineKind(of: bottle) == kind { return bottle }
+        let other = EngineKind.allCases.first { $0 != kind }
+        return bottles.first { $0.name == EngineKind.steamBottleName(for: kind, first: other) && Self.engineKind(of: $0) == kind }
     }
+
+    static func engineKind(of bottle: Bottle) -> EngineKind { bottle.settings.engineID.hasPrefix("arm64-") ? .appleSilicon : .intel }
 
     var steamBottles: [Bottle] {
         EngineKind.allCases.compactMap { steamBottle(for: $0) }
     }
 
-    var runningSteamEngine: String? {
-        runningSteam.flatMap { engine(for: $0) }.map { engineName(EngineKind(manifest: $0.manifest)) }
+    enum SteamInstall: String { case missing, settingUp, installed, running }
+
+    var steamEngineKinds: [EngineKind] { appleSiliconMac ? [.intel, .appleSilicon] : [.intel] }
+
+    func steamInstall(for kind: EngineKind) -> SteamInstall {
+        if engineBottleSetup == kind { return .settingUp }
+        guard let bottle = steamBottle(for: kind),
+              FileManager.default.fileExists(atPath: bottle.driveC.appending(path: SteamPlay.steamPath).path) else { return .missing }
+        return runningSteam?.name == bottle.name ? .running : .installed
     }
 
     func vulkanChoice(for appid: Int) -> VulkanDriver? {

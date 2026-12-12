@@ -39,13 +39,80 @@ final class TwoSteamTests: XCTestCase {
 
     @MainActor
     func testTheAppFollowsTheSteamThatRuns() async throws {
-        try await withBothSteams { _, model, second in
+        try await withBothSteams { home, model, second in
             model.startSteamWindow(second)
             try await wait("the second Steam runs") { WineRunner.steamIsRunning(inPrefix: second.url) }
             await model.refreshProcesses()
             XCTAssertTrue(model.steamRunning)
             XCTAssertEqual(model.runningSteam?.name, Self.second)
-            XCTAssertEqual(model.runningSteamEngine, T("engine.choice.appleSilicon"))
+            XCTAssertEqual(model.steamInstall(for: .appleSilicon), .running)
+            XCTAssertEqual(model.steamInstall(for: .intel), .installed)
+            await model.openSteam()?.value
+            _ = ProcessTable.terminate(ProcessTable.processes(ofPrefix: second.url))
+            model.startSteamWindow()
+            try await wait("the first Steam runs") { WineRunner.steamIsRunning(inPrefix: home.bottle.url) }
+            await model.refreshProcesses()
+            XCTAssertEqual(model.steamInstall(for: .appleSilicon), .installed)
+            XCTAssertEqual(model.steamInstall(for: .intel), .running)
+        }
+    }
+
+    @MainActor
+    func testTheSteamPageSaysForEachEngineWhetherSteamIsInstalled() async throws {
+        try await withBothSteams { home, model, second in
+            @MainActor func states() -> [AppModel.SteamInstall] { model.steamEngineKinds.map { model.steamInstall(for: $0) } }
+            XCTAssertEqual(model.steamEngineKinds, [.intel, .appleSilicon])
+            XCTAssertEqual(states(), [.installed, .installed])
+
+            let first = home.bottle.settings
+            try FileManager.default.removeItem(at: home.bottle.url)
+            model.reloadBottles()
+            XCTAssertEqual(states(), [.missing, .installed], "the first Steam was deleted")
+            model.startSteamWindow(second)
+            try await wait("the second Steam runs") { WineRunner.steamIsRunning(inPrefix: second.url) }
+            await model.refreshProcesses()
+            XCTAssertEqual(states(), [.missing, .running])
+            _ = ProcessTable.terminate(ProcessTable.processes(ofPrefix: second.url))
+
+            try FileManager.default.removeItem(at: second.url)
+            model.reloadBottles()
+            XCTAssertEqual(states(), [.missing, .missing])
+
+            var settings = first
+            try FileManager.default.createDirectory(at: home.steamRoot, withIntermediateDirectories: true)
+            try Data().write(to: home.steamRoot.appending(path: "steam.exe"))
+            try Bottle(url: home.bottle.url, settings: settings).save()
+            model.reloadBottles()
+            XCTAssertEqual(states(), [.installed, .missing])
+            settings.engineID = "arm64-r30"
+            try Bottle(url: home.bottle.url, settings: settings).save()
+            model.reloadBottles()
+            XCTAssertEqual(states(), [.missing, .installed], "the first Steam is on the Apple silicon engine")
+
+            model.engineBottleSetup = .intel
+            XCTAssertEqual(states(), [.settingUp, .installed])
+            model.engineBottleSetup = nil
+            model.appleSiliconMac = false
+            XCTAssertEqual(model.steamEngineKinds, [.intel])
+        }
+    }
+
+    @MainActor
+    func testTheSteamPageShowsTheStateOfBothEngines() async throws {
+        try XCTSkipUnless(RenderedView.available, "reading the views needs the accessibility permission")
+        try await withBothSteams { _, model, second in
+            for (both, text) in [(true, "Installed"), (false, "Not installed")] {
+                if !both {
+                    try FileManager.default.removeItem(at: second.url)
+                    model.reloadBottles()
+                }
+                let rendered = RenderedView(SteamPage().environment(model), width: 800, height: 700)
+                defer { rendered.close() }
+                try await rendered.settle()
+                let page = await rendered.texts()
+                XCTAssertTrue(page.contains("Steam for Intel, Installed"), page)
+                XCTAssertTrue(page.contains("Steam for Apple silicon, \(text)"), page)
+            }
         }
     }
 

@@ -425,6 +425,9 @@ struct SteamPage: View {
                 if model.steamOpenWaitPage == .steam {
                     Banner(.warning, title: T("steam.open.wait"))
                 }
+                Card {
+                    ForEach(model.steamEngineKinds, id: \.self) { SteamEngineRow(kind: $0) }
+                }
                 if model.steamBottle == nil {
                     if !T("steam.missing.body").isEmpty { Text(T("steam.missing.body")).font(TypeStyle.body) }
                 } else {
@@ -449,7 +452,6 @@ struct SteamPage: View {
                             InfoRow(label: T("steam.info.version"), value: version, mono: true)
                         }
                         InfoRow(label: T("steam.info.bottle"), value: model.runningSteam?.name ?? AppModel.steamBottleName)
-                        if let engine = model.runningSteamEngine { InfoRow(label: T("steam.info.engine"), value: engine) }
                         InfoRow(label: T("steam.info.games"), value: "\(model.games.filter { $0.installed?.isFullyInstalled == true }.count)")
                         Divider().overlay(Palette.separator.color)
                         MacAppSwitch(label: T("steam.macApp"), libraryID: PlayLink.Target.launcher(id: "steam").libraryID)
@@ -471,7 +473,22 @@ struct SteamPage: View {
     }
 
     private var status: String {
-        model.steamBottle == nil ? T("steam.status.missing") : model.steamRunning ? T("steam.status.running") : T("steam.status.off")
+        model.steamRunning ? T("steam.status.running") : model.steamBottle == nil ? T("steam.status.missing") : T("steam.status.off")
+    }
+}
+
+struct SteamEngineRow: View {
+    @Environment(AppModel.self) private var model
+    let kind: EngineKind
+
+    var body: some View {
+        let state = T("steam.engine.\(model.steamInstall(for: kind).rawValue)")
+        HStack(spacing: Space.s) {
+            InfoRow(label: model.engineName(kind), value: state)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(T("ax.steamEngine", model.engineName(kind), state))
+            InfoTip(text: T(kind == .appleSilicon ? "engine.info.appleSilicon" : "engine.info.intel"))
+        }
     }
 }
 

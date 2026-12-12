@@ -427,7 +427,7 @@ final class AppModel {
     private var upgradeTargets: [InstalledEngine] {
         let general = engine.map { EngineKind(manifest: $0.manifest) }
         let other = EngineKind.allCases.filter { kind in
-            kind != general && bottles.contains { ($0.settings.engineID.hasPrefix("arm64-") ? EngineKind.appleSilicon : .intel) == kind }
+            kind != general && bottles.contains { Self.engineKind(of: $0) == kind }
         }
         return [engine].compactMap { $0 } + other.compactMap { installedEngine($0) }
     }
@@ -910,7 +910,7 @@ final class AppModel {
     func refreshProcesses() async {
         processChecks += 1
         macSteamOpen = !NSRunningApplication.runningApplications(withBundleIdentifier: MacSteam.bundleID).isEmpty
-        guard let bottle = steamBottle else {
+        guard let bottle = steamBottle ?? steamBottles.first else {
             steamRunning = false
             runningSteamName = nil
             gameBottleNames = [:]
@@ -931,7 +931,7 @@ final class AppModel {
             return (active, SteamAccounts.signedIn(bottleURL: prefix) != nil, all.map { ($0.name, Self.commandLines(ofPrefix: $0.url)) },
                     active.flatMap { SteamLibrary.steamRoot(of: $0) }.map { SteamFirstStart.isBroken(steamRoot: $0, runningSince: since) } == true)
         }.value
-        guard steamBottle?.url == prefix else { return }
+        guard (steamBottle ?? steamBottles.first)?.url == prefix else { return }
         let lines = linesByBottle.flatMap(\.1)
         steamRunningSince = active != nil ? since : nil
         steamRunning = active != nil
