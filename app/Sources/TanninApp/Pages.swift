@@ -627,7 +627,7 @@ struct GameEngineCard: View {
                     Text(T("game.engine.setup.running", model.engineName(kind))).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
                 }
             }
-            if model.engineBottleReady == game.appid {
+            if model.needsSteamSignIn(game.appid) {
                 Text(T("game.engine.signIn")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
                     .fixedSize(horizontal: false, vertical: true)
             }

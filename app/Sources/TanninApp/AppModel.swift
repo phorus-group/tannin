@@ -1336,6 +1336,10 @@ final class AppModel {
             && startingGame != game.appid && runningGames[game.appid] == nil
     }
 
+    func needsSteamSignIn(_ appid: Int) -> Bool {
+        engineBottleReady == appid && !(steamBottle(for: engineKind(for: appid)).map { SteamAccounts.hasAccount(bottleURL: $0.url) } ?? false)
+    }
+
     @discardableResult
     func play(_ game: LibraryGame, withFriends: Bool, request: String? = nil) -> Task<Void, Never>? {
         let kind = engineKind(for: game.appid)
@@ -1348,7 +1352,7 @@ final class AppModel {
         guard !movingBottles.contains(cached.name) else { return nil }
         let bottle = (try? Bottle.load(cached.url)) ?? cached
         guard let engine = engine(for: bottle) else { return nil }
-        if bottle.name != Self.steamBottleName, SteamAccounts.signedIn(bottleURL: bottle.url) == nil {
+        if bottle.name != Self.steamBottleName, !SteamAccounts.hasAccount(bottleURL: bottle.url) {
             engineBottleReady = game.appid
             return startSteamWindow(bottle)
         }

@@ -191,6 +191,27 @@ final class TwoSteamTests: XCTestCase {
     }
 
     @MainActor
+    func testPlayStartsTheGameInAClosedSecondSteamThatHasAnAccount() async throws {
+        try await withBothSteams { _, model, second in
+            let game = try XCTUnwrap(model.game(620))
+            let root = second.driveC.appending(path: SteamPlay.steamPath).deletingLastPathComponent()
+            try "\"ActiveUser\"=dword:00000000\n".write(to: second.url.appending(path: "user.reg"), atomically: true, encoding: .utf8)
+            _ = model.play(game, withFriends: false)
+            XCTAssertNil(model.startingGame, "nobody has signed in to this Steam")
+            XCTAssertTrue(model.needsSteamSignIn(620))
+            try await wait("the sign-in window's Steam runs") { WineRunner.steamIsRunning(inPrefix: second.url) }
+            _ = ProcessTable.terminate(ProcessTable.processes(ofPrefix: second.url))
+            try FileManager.default.createDirectory(at: root.appending(path: "config"), withIntermediateDirectories: true)
+            try "\"users\"\n{\n\t\"76561197960265729\"\n\t{\n\t\t\"PersonaName\"\t\t\"testname\"\n\t\t\"Timestamp\"\t\t\"1\"\n\t}\n}\n"
+                .write(to: root.appending(path: "config/loginusers.vdf"), atomically: true, encoding: .utf8)
+            XCTAssertFalse(model.needsSteamSignIn(620))
+            let play = model.play(game, withFriends: false)
+            XCTAssertEqual(model.startingGame, 620)
+            play?.cancel()
+        }
+    }
+
+    @MainActor
     func testShowLogAndTheDetailsUseTheBottleOfTheGame() async throws {
         try await withBothSteams { home, model, _ in
             XCTAssertEqual(model.gameBottle(620)?.name, Self.second)

@@ -52,6 +52,11 @@ public enum SteamAccounts {
         return activeUser(inRegistry: text)
     }
 
+    public static func hasAccount(bottleURL: URL) -> Bool {
+        let steam = bottleURL.appending(path: "drive_c").appending(path: SteamPlay.steamPath).deletingLastPathComponent()
+        return signedIn(bottleURL: bottleURL) != nil || !known(steamRoot: steam).isEmpty
+    }
+
     static func activeUser(inRegistry text: String) -> UInt64? {
         guard let match = text.firstMatch(of: #/"ActiveUser"=dword:([0-9a-fA-F]{8})/#),
               let account = UInt64(match.1, radix: 16), account != 0 else { return nil }
