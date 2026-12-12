@@ -41,7 +41,7 @@ install:
 
 install-sources:
 	mkdir -p "$(DESTDIR)"
-	cp build/sources/*.tar.* build/sources/SOURCES.md "$(DESTDIR)/"
+	cp build/sources/*.tar.* build/sources/*.diff.xz build/sources/SOURCES.md "$(DESTDIR)/"
 
 clean:
 	rm -rf build

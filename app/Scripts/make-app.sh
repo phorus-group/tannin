@@ -122,7 +122,7 @@ elif [ -n "${ENGINE_ARCHIVE:-}" ]; then
   name="$(basename "$archive" .tar.xz)"
   write_engine_manifest "file://$archive" "$sha" "${name#tannin-engine-x86_64-}"
 else
-  newest=$(ls ../engine-build/build/dist/tannin-engine-x86_64-*.tar.xz 2>/dev/null | sort -V | tail -1)
+  newest=$(print -l ../engine-build/build/dist/tannin-engine-x86_64-*.tar.xz(N) | sort -V | tail -1)
   if [ -n "$newest" ]; then
     archive="$(cd "$(dirname "$newest")" && pwd)/$(basename "$newest")"
     echo "engine: $archive, the newest in ../engine-build/build/dist"
@@ -134,7 +134,7 @@ else
     cp spike/engine-manifest.json "$APP/Contents/Resources/engine-manifest.json"
   fi
 fi
-arm64_archive="${ENGINE_ARM64_ARCHIVE:-$(ls ../engine-build/build/arm64/dist/tannin-engine-arm64-*.tar.xz 2>/dev/null | sort -V | tail -1)}"
+arm64_archive="${ENGINE_ARM64_ARCHIVE:-$(print -l ../engine-build/build/arm64/dist/tannin-engine-arm64-*.tar.xz(N) | sort -V | tail -1)}"
 if [ -n "${ENGINE_ARM64_URL:-}" ] || [ -n "$arm64_archive" ]; then
   if [ -n "${ENGINE_ARM64_URL:-}" ]; then
     url="$ENGINE_ARM64_URL"; sha="${ENGINE_ARM64_SHA256:-}"
