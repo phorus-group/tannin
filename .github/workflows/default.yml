@@ -395,9 +395,70 @@ jobs:
           check "x86_64 program through FEX" "$wine" 'C:\hello64.exe'
           "$bindir/wineserver" -k || true
 
+  engine-build-arm64-reproduce:
+    name: engine-build / Reproduce arm64
+    needs: [engine-build-arm64]
+    if: ${{ github.event_name != 'pull_request' && github.event_name != 'push' }}
+    runs-on: xcode-27
+    env:
+      ARCH: arm64
+    permissions:
+      contents: write
+      checks: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install the Metal toolchain
+        run: xcodebuild -downloadComponent MetalToolchain
+
+      - name: Build the engine again
+        uses: phorus-group/make-build-action@main
+        with:
+          working-directory: engine-build
+          brew-packages: ""
+          make-targets: deps package-arm64 install
+          build-directory: "."
+          install-directory: ${{ runner.temp }}/engine
+          artifact-name: engine-reproduce-arm64
+
+      - name: Download the first build
+        uses: actions/download-artifact@v4
+        with:
+          name: engine-build-arm64
+          path: ${{ runner.temp }}/first
+
+      - name: Compare the file lists
+        env:
+          FIRST: ${{ runner.temp }}/first/engine-build-arm64.tar
+          SECOND: ${{ runner.temp }}/engine-reproduce-arm64.tar
+          WORK: ${{ runner.temp }}/compare
+        run: |
+          list() {
+            rm -rf "${WORK:?}/$2" && mkdir -p "$WORK/$2/outer" "$WORK/$2/files"
+            tar -xf "$1" -C "$WORK/$2/outer"
+            for archive in "$WORK/$2/outer"/*.tar.xz; do
+              tar -xJf "$archive" -C "$WORK/$2/files"
+            done
+            (cd "$WORK/$2/files" && find . -type f -print0 | sort -z | xargs -0 shasum -a 256)
+          }
+          list "$FIRST" first > "$WORK-first.txt"
+          list "$SECOND" second > "$WORK-second.txt"
+          if diff "$WORK-first.txt" "$WORK-second.txt" > "$WORK-diff.txt"; then
+            echo "Both builds have the same $(wc -l < "$WORK-first.txt") files with the same SHA-256" >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "## Files that differ between the two builds"
+              echo '```'
+              head -200 "$WORK-diff.txt"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
   engine-build-arm64-publish:
     name: engine-build / Publish arm64 engine
-    needs: [engine-build-arm64, engine-build-arm64-smoke-test]
+    needs: [engine-build-arm64, engine-build-arm64-reproduce, engine-build-arm64-smoke-test]
     if: ${{ !failure() && !cancelled() && needs.engine-build-arm64.result == 'success' && github.event_name == 'release' && github.event.action == 'published' }}
     runs-on: xcode-27
     environment:
