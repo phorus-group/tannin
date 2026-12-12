@@ -19,7 +19,9 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
     /// two patches each; the overlay is the "vkd3d" renderer directory of an engine.
     case vkd3d
 
-    public static let dxvkCompatdbRules = "exe=*;dxgi=dxvk;d3d9=dxvk\nexe=steamwebhelper.exe;dxgi=dxmt;d3d9=default"
+    public static func dxvkCompatdbRules(for engine: InstalledEngine) -> String {
+        "exe=*;dxgi=dxvk;d3d9=dxvk" + (engine.hasDXMTTree ? "\nexe=steamwebhelper.exe;dxgi=dxmt;d3d9=default" : "")
+    }
 
     /// Environment contributed by this renderer, given the engine that hosts it.
     public func environment(engine: InstalledEngine) throws -> [String: String] {
@@ -77,7 +79,7 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
             // support all features (CSM)" (#21). d9vk is required for .dxvk: a missing overlay
             // must fail loudly, never silently regress D3D9 back to wined3d.
             if engine.dxvkTree != nil {
-                env[MetalFXUpscaling.compatdbVariable] = Self.dxvkCompatdbRules
+                env[MetalFXUpscaling.compatdbVariable] = Self.dxvkCompatdbRules(for: engine)
                 return env
             }
             guard let dxvk = engine.rendererDir("dxvk") else { throw TanninError.missing("dxvk renderer in engine \(engine.id)") }
@@ -919,6 +921,7 @@ public struct Bottle: Sendable {
         if settings.metalHUD { env["MTL_HUD_ENABLED"] = "1" }
         // Rosetta's switch: on an arm64 engine x86 code runs through FEX and nothing reads it.
         if settings.advertiseAVX, engine.manifest.requiresRosetta { env["ROSETTA_ADVERTISE_AVX"] = "1" }
+        if engine.manifest.isNativeARM64 { env["HADRON_DISABLE_LSTEAMCLIENT"] = "1" }
         // OpenGL games that ask for a 3.2+ core context without the forward-compatible bit get NULL
         // from Wine's Mac driver ("OS X only supports forward-compatible 3.2+ contexts") and crash
         // on the first GL call. macOS makes every 3.2+ core context forward-compatible anyway, so the
@@ -993,8 +996,9 @@ public struct Bottle: Sendable {
         // the vkd3d route's 6_6 this way (2026-10-15).
         merge(&env, try effective.environment(engine: engine).filter { key, _ in key.hasSuffix("+") || settings.environment[key] == nil })
         merge(&env, extra)
-        if r == .dxvk, engine.dxvkTree != nil, env[MetalFXUpscaling.compatdbVariable]?.hasPrefix(Renderer.dxvkCompatdbRules) != true {
-            env[MetalFXUpscaling.compatdbVariable] = [Renderer.dxvkCompatdbRules, env[MetalFXUpscaling.compatdbVariable]]
+        let dxvkRules = Renderer.dxvkCompatdbRules(for: engine)
+        if r == .dxvk, engine.dxvkTree != nil, env[MetalFXUpscaling.compatdbVariable]?.hasPrefix(dxvkRules) != true {
+            env[MetalFXUpscaling.compatdbVariable] = [dxvkRules, env[MetalFXUpscaling.compatdbVariable]]
                 .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n")
         }
         // A game's recipe or the player may set DXMT_CONFIG too, a GPU identity for instance

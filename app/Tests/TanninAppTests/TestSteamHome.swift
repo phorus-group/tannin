@@ -29,6 +29,7 @@ final class TestSteamHome {
     }
 
     var steamRoot: URL { bottle.driveC.appending(path: SteamPlay.steamPath).deletingLastPathComponent() }
+    var helper: URL { root.appending(path: "helper/\(WineLoaderHelper.bundleName)/Contents/MacOS/wine") }
     var steamapps: URL { steamRoot.appending(path: "steamapps") }
 
     @discardableResult
@@ -54,7 +55,6 @@ final class TestSteamHome {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try Data().write(to: url)
         }
-        let helper = root.appending(path: "helper/\(WineLoaderHelper.bundleName)/Contents/MacOS/wine")
         try FileManager.default.createDirectory(at: helper.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data().write(to: helper)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: helper.path)
@@ -107,6 +107,22 @@ final class TestSteamHome {
     }
 
     @discardableResult
+    func startGame(in second: Bottle) throws -> Process {
+        let folder = steamapps.appending(path: "common/testgame")
+        let game = folder.appending(path: "game.exe")
+        try FileManager.default.copyItem(at: URL(fileURLWithPath: "/bin/sleep"), to: game)
+        try Shell.run("/usr/bin/codesign", ["--force", "--sign", "-", game.path])
+        let process = Process()
+        process.executableURL = game
+        process.arguments = ["60"]
+        process.environment = ["WINEPREFIX": second.url.path]
+        process.currentDirectoryURL = folder
+        try process.run()
+        processes.append(process)
+        return process
+    }
+
+    @discardableResult
     func startGame(installdir: String = "testgame") throws -> Process {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
@@ -141,21 +157,48 @@ final class TestSteamHome {
         try? FileManager.default.removeItem(at: steam)
         try FileManager.default.copyItem(at: URL(fileURLWithPath: "/bin/sleep"), to: steam)
         try Shell.run("/usr/bin/codesign", ["--force", "--sign", "-", steam.path])
-        let script = """
-        #!/bin/sh
-        case "$1" in
+        try writeStandIn("""
         *[Ss]team.exe) [ "$2" = -shutdown ] || TANNIN_TEST_ENGINE=\(engine.id) exec "$1" 60 ;;
         \(programCase)
-        esac
-        exit 0
-        """
-        for name in ["wine", "wineserver"] {
-            try script.write(to: bin.appending(path: name), atomically: true, encoding: .utf8)
-            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: bin.appending(path: name).path)
-        }
+        """, to: ["wine", "wineserver"].map { bin.appending(path: $0) })
         let dll = engine.engineDir.appending(path: "lib/wine/dxgi/dxmt/x86_64-windows/d3d11.dll")
         try FileManager.default.createDirectory(at: dll.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data(MetalFXUpscaling.keepVariable.utf8).write(to: dll)
+    }
+
+    private func writeStandIn(_ cases: String, to files: [URL]) throws {
+        let script = """
+        #!/bin/sh
+        case "$1" in
+        \(cases)
+        esac
+        exit 0
+        """
+        for file in files {
+            try? FileManager.default.removeItem(at: file)
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try script.write(to: file, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
+        }
+    }
+
+    func installSecondSteam(_ name: String, engine: InstalledEngine) throws -> Bottle {
+        var settings = BottleSettings(name: name, engineID: engine.id)
+        settings.renderer = .dxvk
+        settings.pins = [Pin(name: "Steam", path: SteamPlay.steamPath)]
+        let second = Bottle(url: paths.bottle(name), settings: settings)
+        let steam = second.driveC.appending(path: SteamPlay.steamPath)
+        try FileManager.default.createDirectory(at: steam.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try second.save()
+        try FileManager.default.copyItem(at: URL(fileURLWithPath: "/bin/sleep"), to: steam)
+        try Shell.run("/usr/bin/codesign", ["--force", "--sign", "-", steam.path])
+        try "\"ActiveUser\"=dword:00000001\n".write(to: second.url.appending(path: "user.reg"), atomically: true, encoding: .utf8)
+        try writeStandIn("""
+        *[Ss]team.exe)
+          echo "$2" >> "$WINEPREFIX/asked.txt"
+          case "$2" in -shutdown) pkill -f "steam.exe 60" ;; steam:*) ;; *) exec "$1" 60 ;; esac ;;
+        """, to: [helper, engine.engineDir.appending(path: "bin/wineserver")])
+        return second
     }
 
     func runningSteamEnvironment(within seconds: Double = 20) async throws -> [String: String]? {

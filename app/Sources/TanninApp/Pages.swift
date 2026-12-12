@@ -131,7 +131,7 @@ struct GamePage: View {
                 Button(T("game.menu.files")) { NSWorkspace.shared.activateFileViewerSelecting([folder]) }
             }
             Button(T("game.menu.log")) { model.openGameLog(game.appid, title: game.name) }
-            Button(T("game.menu.bottle")) { model.page = .bottle(AppModel.steamBottleName) }
+            Button(T("game.menu.bottle")) { model.page = .bottle(model.gameBottle(game.appid)?.name ?? AppModel.steamBottleName) }
             Button(T("game.menu.store")) { model.openStorePage(game.appid) }
             Button(T("game.menu.report")) { model.reportProblem() }
             if game.installed != nil { Button(T("game.menu.uninstall")) { model.steamURL("steam://uninstall/\(game.appid)") } }
@@ -207,7 +207,7 @@ struct GamePage: View {
                 if let installed = game.installed, installed.sizeOnDisk > 0 {
                     InfoRow(label: T("game.details.size"), value: AppModel.bytes(installed.sizeOnDisk))
                 }
-                InfoRow(label: T("game.details.bottle"), value: AppModel.steamBottleName)
+                InfoRow(label: T("game.details.bottle"), value: model.gameBottle(game.appid)?.name ?? AppModel.steamBottleName)
                 if let renderer = game.renderer {
                     InfoRow(label: T("game.details.graphics"), value: Renderer(rawValue: renderer).map(Renderer.displayName) ?? renderer)
                 }
@@ -342,7 +342,7 @@ struct CalibrationStatusView: View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let _ = model.upscalingRevision
             let live = model.runningGames[appid] == nil ? nil
-                : model.steamBottle.flatMap { MetalFXUpscaling.status(appid: appid, bottle: $0.url, now: context.date) }
+                : model.gameBottle(appid).flatMap { MetalFXUpscaling.status(appid: appid, bottle: $0.url, now: context.date) }
             let stopped = live.map { $0.phase == .stopped }
                 ?? MetalFXUpscaling.calibrationStopped(PlayLink.Target.steam(appid: appid).libraryID, defaults: AppDefaults.standard)
             let all = Self.lines(status: live, running: model.runningGames[appid] != nil, since: model.runningGames[appid], now: context.date,
@@ -417,7 +417,7 @@ struct SteamPage: View {
                     if model.steamBottle == nil {
                         Button(T("steam.install")) { model.setupPage = .steamOffer; model.showSetup = true }.buttonStyle(PrimaryButtonStyle())
                     } else if !model.steamRepairing {
-                        if model.steamRunning && !model.steamBroken { Button(T("steam.quit")) { model.stopSteam() }.buttonStyle(SecondaryButtonStyle()) }
+                        if model.steamRunning && !model.steamBroken { Button(T("steam.quit")) { model.quitSteam() }.buttonStyle(SecondaryButtonStyle()) }
                         Button(T("steam.open")) { model.openSteam() }.buttonStyle(PrimaryButtonStyle())
                     }
                 }
@@ -445,10 +445,11 @@ struct SteamPage: View {
                         }
                     }
                     Card {
-                        if let version = model.steamRoot.flatMap(SteamLibrary.clientVersion) {
+                        if let version = (model.runningSteam.flatMap { SteamLibrary.steamRoot(of: $0) } ?? model.steamRoot).flatMap(SteamLibrary.clientVersion) {
                             InfoRow(label: T("steam.info.version"), value: version, mono: true)
                         }
-                        InfoRow(label: T("steam.info.bottle"), value: AppModel.steamBottleName)
+                        InfoRow(label: T("steam.info.bottle"), value: model.runningSteam?.name ?? AppModel.steamBottleName)
+                        if let engine = model.runningSteamEngine { InfoRow(label: T("steam.info.engine"), value: engine) }
                         InfoRow(label: T("steam.info.games"), value: "\(model.games.filter { $0.installed?.isFullyInstalled == true }.count)")
                         Divider().overlay(Palette.separator.color)
                         MacAppSwitch(label: T("steam.macApp"), libraryID: PlayLink.Target.launcher(id: "steam").libraryID)

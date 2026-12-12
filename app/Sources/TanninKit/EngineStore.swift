@@ -595,18 +595,21 @@ public struct EngineStore: Sendable {
         }
     }
 
-    /// Points an arm64 engine's `wine` at Tannin's signed loader (WineLoaderHelper). Wine's ntdll
-    /// starts every child process through `<directory of ntdll.so>/wine`, so that file becomes a
-    /// symlink to the helper and `bin/wine` a relative link to it, the way Wine installs its own;
+    /// Points an arm64 engine's `wine` at the engine's own signed `wine.app` when it ships one, or
+    /// at Tannin's signed loader (WineLoaderHelper). Tannin's is linked for an SDK in which macOS turns
+    /// the custom x18 mode back on by itself, and a Wine that switches the mode ends there. The file
+    /// becomes a symlink and `bin/wine` a relative link to it, the way Wine installs its own;
     /// the engine's loader, built unsigned by CI, is set aside once as `wine.unsigned`. Redone on
     /// every read of the engine, like linkRuntime, so an app that moved, or was updated (the helper
     /// is the app's), heals its engines on the next launch. Nothing happens for an Intel engine, or
     /// when no helper is on this Mac (the CLI without the app; `missingFiles` then says so).
     func linkSignedLoader(_ root: URL, manifest: EngineManifest, helper: URL? = WineLoaderHelper.locate()) throws {
-        guard manifest.isNativeARM64, let helper else { return }
+        guard manifest.isNativeARM64 else { return }
         let fm = FileManager.default
         let unixDir = root.appending(path: "engine/lib/wine/\(manifest.unixLibDir)", directoryHint: .isDirectory)
-        for (link, target) in [(unixDir.appending(path: "wine"), helper.path),
+        let own = InstalledEngine.ownLoader
+        guard let loader = fm.isExecutableFile(atPath: unixDir.appending(path: own).path) ? own : helper?.path else { return }
+        for (link, target) in [(unixDir.appending(path: "wine"), loader),
                                (root.appending(path: "engine/bin/wine"), "../lib/wine/\(manifest.unixLibDir)/wine")] {
             if let existing = try? fm.destinationOfSymbolicLink(atPath: link.path) {
                 if existing == target { continue }
@@ -673,6 +676,9 @@ public struct InstalledEngine: Sendable {
         let tree = engineDir.appending(path: "lib/wine/dxgi/dxvk", directoryHint: .isDirectory)
         return FileManager.default.fileExists(atPath: tree.path) ? tree : nil
     }
+    public var hasDXMTTree: Bool {
+        FileManager.default.fileExists(atPath: engineDir.appending(path: "lib/wine/dxgi/dxmt/\(manifest.pe64LibDir)").path)
+    }
     public var wineBinary: URL { engineDir.appending(path: "bin/wine") }
     public var wineserverBinary: URL { engineDir.appending(path: "bin/wineserver") }
 
@@ -694,6 +700,7 @@ public struct InstalledEngine: Sendable {
         }
         return files
     }
+    static let ownLoader = "wine.app/Contents/MacOS/wine"
     /// How the loader shows up in `missingFiles` when an arm64 engine's `wine` is not Tannin's
     /// signed helper: its own loader is there, so the file check alone would pass.
     public static let signedLoaderName = "engine/bin/wine (Tannin's signed Wine loader)"
@@ -709,6 +716,9 @@ public struct InstalledEngine: Sendable {
     public var usesSignedLoader: Bool {
         let link = engineDir.appending(path: "lib/wine/\(manifest.unixLibDir)/wine")
         guard let dest = try? FileManager.default.destinationOfSymbolicLink(atPath: link.path) else { return false }
+        if dest == Self.ownLoader {
+            return FileManager.default.isExecutableFile(atPath: link.deletingLastPathComponent().appending(path: dest).path)
+        }
         return WineLoaderHelper.isHelperPath(dest) && FileManager.default.isExecutableFile(atPath: dest)
     }
 

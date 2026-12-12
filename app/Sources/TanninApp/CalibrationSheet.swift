@@ -13,7 +13,7 @@ struct CalibrationProgressSheet: View {
             Text(T("game.metalFX.progress.title", game.name)).font(TypeStyle.title).accessibilityAddTraits(.isHeader)
             Text(T("game.metalFX.progress.intro")).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
             TimelineView(.periodic(from: .now, by: 1)) { context in
-                let bottle = model.steamBottle?.url
+                let bottle = model.gameBottle(game.appid)?.url
                 let status = bottle.flatMap { MetalFXUpscaling.status(appid: game.appid, bottle: $0, now: context.date) }
                 let samples = bottle.map { MetalFXUpscaling.samples(appid: game.appid, bottle: $0) } ?? []
                 let report = CalibrationReport.make(status: status, samples: samples)

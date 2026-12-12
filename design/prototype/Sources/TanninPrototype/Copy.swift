@@ -384,6 +384,10 @@ let copyCatalog: [CopyEntry] = [
     e("steam.info.version", "Steam page", "Steam version"),
     e("steam.info.bottle", "Steam page", "Bottle"),
     e("steam.info.games", "Steam page", "Games installed"),
+    e("steam.info.engine", "Steam page", "Engine"),
+    e("steam.other.game", "Steam page", "Stop %@ first"),
+    e("steam.other.game.unknown", "Steam page", "the running game"),
+    e("steam.other.game.body", "Steam page", "Only one Steam runs at a time, and the game needs the one it started from."),
     e("steam.macApp", "Steam page", "Keep in Applications"),
 
     e("steam.broken.title", "Steam page, error", "Steam shows a black window"),

@@ -845,12 +845,15 @@ public struct WineRunner: Sendable {
 
     /// Writes the scale `displayRegistry` wants when it differs from what the prefix has. Wine
     /// reads RetinaMode once per process and wants it the same for every process in the prefix,
-    /// so the write waits while a server is running, and the next launch with nothing running
-    /// applies it.
+    /// so an idle server is stopped first, and the write waits while a program runs.
     public func syncDisplayScale() async {
         let v = Self.displayRegistry(for: bottle.settings, backingScale: Self.screenBackingScale())
         let wanted = "\(v.retinaMode),\(v.logPixels)"
-        guard wanted != bottle.settings.scaleSynced, ProcessTable.liveServer(forPrefix: bottle.url) == nil else { return }
+        guard wanted != bottle.settings.scaleSynced else { return }
+        if ProcessTable.liveServer(forPrefix: bottle.url) != nil {
+            guard ProcessTable.isIdle(prefix: bottle.url) else { return }
+            _ = try? kill()
+        }
         let writes = [[#"HKCU\Software\Wine\Mac Driver"#, "RetinaMode", "REG_SZ", v.retinaMode],
                       [#"HKCU\Control Panel\Desktop"#, "LogPixels", "REG_DWORD", String(v.logPixels)]]
         for w in writes {

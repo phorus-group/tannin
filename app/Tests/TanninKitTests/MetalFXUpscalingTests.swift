@@ -158,6 +158,10 @@ final class MetalFXUpscalingTests: XCTestCase {
         XCTAssertFalse(MetalFXUpscaling.engineSupports(engineDir: bottle.appending(path: "engine")), "a DXMT that only knows the fixed factor")
         try Data("MZ DXMT_METALFX_SPATIAL_SWAPCHAIN DXMT_METALFX_MEASURE_KEEP".utf8).write(to: dll)
         XCTAssertTrue(MetalFXUpscaling.engineSupports(engineDir: bottle.appending(path: "engine")))
+        let arm = bottle.appending(path: "engine-arm64/lib/wine/dxgi/dxmt/aarch64-windows/d3d11.dll")
+        try FileManager.default.createDirectory(at: arm.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(MetalFXUpscaling.keepVariable.utf8).write(to: arm)
+        XCTAssertTrue(MetalFXUpscaling.engineSupports(engineDir: bottle.appending(path: "engine-arm64")))
     }
 
     func testTheResultsSayWhatTheMeasurementDecided() throws {

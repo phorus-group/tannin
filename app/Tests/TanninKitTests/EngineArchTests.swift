@@ -190,6 +190,23 @@ final class EngineArchTests: XCTestCase {
         XCTAssertNil(try? FileManager.default.destinationOfSymbolicLink(atPath: intelRoot.appending(path: "engine/bin/wine").path))
     }
 
+    func testAnArm64EngineWithItsOwnSignedLoaderRunsOnIt() throws {
+        let arm = manifest("arm64")
+        let root = tempRoot("arm64-own-loader")
+        for file in InstalledEngine.requiredFiles(for: arm) { try touch(root.appending(path: file)) }
+        let own = root.appending(path: "engine/lib/wine/aarch64-unix/wine.app/Contents/MacOS/wine")
+        try touch(own)
+        let app = tempRoot("OwnLoader.app").appendingPathExtension("app")
+        let helper = WineLoaderHelper.binary(inAppBundle: app)
+        try touch(helper)
+        let link = root.appending(path: "engine/lib/wine/aarch64-unix/wine")
+        try FileManager.default.createSymbolicLink(atPath: link.path, withDestinationPath: helper.path)
+        try EngineStore().linkSignedLoader(root, manifest: arm, helper: helper)
+        let engine = InstalledEngine(manifest: arm, root: root)
+        XCTAssertEqual(engine.wineBinary.resolvingSymlinksInPath().path, own.resolvingSymlinksInPath().path)
+        XCTAssertEqual(engine.missingFiles, [])
+    }
+
     func testTheHelperIsFoundInTheEnvironmentThenTheAppThenApplications() throws {
         let app = tempRoot("App").appendingPathExtension("app"), installed = tempRoot("Installed").appendingPathExtension("app")
         let nowhere = URL(fileURLWithPath: "/nonexistent/Tannin.app")

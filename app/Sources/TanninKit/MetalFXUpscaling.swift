@@ -121,7 +121,8 @@ public enum MetalFXUpscaling {
     private static let supportCache = OSAllocatedUnfairLock(initialState: [String: Bool]())
 
     public static func engineSupports(engineDir: URL) -> Bool {
-        let dll = engineDir.appending(path: "lib/wine/dxgi/dxmt/x86_64-windows/d3d11.dll")
+        let dlls = ["x86_64-windows", "aarch64-windows"].map { engineDir.appending(path: "lib/wine/dxgi/dxmt/\($0)/d3d11.dll") }
+        guard let dll = dlls.first(where: { FileManager.default.fileExists(atPath: $0.path) }) else { return false }
         let modified = (try? dll.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?.timeIntervalSince1970 ?? 0
         let key = "\(dll.path)@\(modified)"
         if let known = supportCache.withLock({ $0[key] }) { return known }

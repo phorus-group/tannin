@@ -102,6 +102,10 @@ extension AppModel {
         EngineKind.allCases.compactMap { steamBottle(for: $0) }
     }
 
+    var runningSteamEngine: String? {
+        runningSteam.flatMap { engine(for: $0) }.map { engineName(EngineKind(manifest: $0.manifest)) }
+    }
+
     func vulkanChoice(for appid: Int) -> VulkanDriver? {
         let _ = engineChoiceRevision
         return VulkanDriver.game(PlayLink.Target.steam(appid: appid).libraryID, defaults: settingsDefaults)
@@ -161,10 +165,11 @@ extension AppModel {
             defer { engineBottleSetup = nil }
             do {
                 let engine: InstalledEngine
-                if let installed = installedEngine(kind) {
+                let bundled = kind == .appleSilicon ? bundledARM64Manifest : bundledManifest
+                if let installed = installedEngine(kind), bundled.map({ EngineUpgrade.isNewer($0.id, than: installed.id) }) != true {
                     engine = installed
                 } else {
-                    guard let manifest = kind == .appleSilicon ? bundledARM64Manifest : bundledManifest else {
+                    guard let manifest = bundled else {
                         throw TanninError.missing("the \(engineName(kind)) engine")
                     }
                     engine = try await EngineStore(paths: paths).install(manifest)
@@ -184,7 +189,6 @@ extension AppModel {
                 }
                 reloadBottles()
                 if let created = bottles.first(where: { $0.name == name }) {
-                    stopSteam()
                     startSteamWindow(created)
                     engineBottleReady = game.appid
                 }

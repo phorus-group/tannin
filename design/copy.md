@@ -520,6 +520,10 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `steam.info.version` | Steam version |
 | `steam.info.bottle` | Bottle |
 | `steam.info.games` | Games installed |
+| `steam.info.engine` | Engine |
+| `steam.other.game` | Stop %@ first |
+| `steam.other.game.unknown` | the running game |
+| `steam.other.game.body` | Only one Steam runs at a time, and the game needs the one it started from. |
 | `steam.macApp` | Keep in Applications |
 
 ## Steam page, error

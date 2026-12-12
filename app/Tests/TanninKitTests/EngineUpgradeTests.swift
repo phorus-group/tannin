@@ -25,6 +25,22 @@ final class EngineUpgradeTests: XCTestCase {
         XCTAssertEqual(EngineUpgrade.movable(bottles, to: "x64-r23").map(\.settings.name), ["old", "older"])
     }
 
+    func testAMoveTakesTheNewGraphicsModeUnlessThePersonChoseOne() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "engine-upgrade-mode-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let paths = TanninPaths(home: root)
+        for explicit in [false, true] {
+            var settings = BottleSettings(name: "testbottle\(explicit)", engineID: "arm64-2026.12.1")
+            settings.renderer = .dxvk
+            settings.rendererExplicit = explicit
+            let bottle = Bottle(url: paths.bottle(settings.name), settings: settings)
+            try FileManager.default.createDirectory(at: bottle.url, withIntermediateDirectories: true)
+            try bottle.save()
+            let moved = try EngineUpgrade.move(bottle, to: "arm64-2026.12.2", paths: paths, renderer: .dxmt)
+            XCTAssertEqual(moved.settings.renderer, explicit ? .dxvk : .dxmt)
+        }
+    }
+
     func testAMoveBacksUpTheSavesTheSteamAccountsAndTheSettingsFirst() throws {
         let root = FileManager.default.temporaryDirectory.appending(path: "engine-upgrade-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }

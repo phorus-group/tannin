@@ -59,7 +59,7 @@ public enum EngineUpgrade {
         ProcessTable.liveServer(forPrefix: bottle.url) != nil || !ProcessTable.processes(ofPrefix: bottle.url).isEmpty
     }
 
-    public static func move(_ bottle: Bottle, to engineID: String, paths: TanninPaths, date: Date = Date(),
+    public static func move(_ bottle: Bottle, to engineID: String, paths: TanninPaths, renderer: Renderer? = nil, date: Date = Date(),
                             inUse: (Bottle) -> Bool = EngineUpgrade.inUse) throws -> Bottle {
         try Bottle.withLock(bottle.url) {
             let current = try Bottle.load(bottle.url)
@@ -74,6 +74,7 @@ public enum EngineUpgrade {
                 throw TanninError.failed("the bottle \(latest.settings.name) is not moved: its engine was chosen during the backup")
             }
             latest.settings.engineID = engineID
+            if let renderer, !latest.settings.rendererExplicit { latest.settings.renderer = renderer }
             try latest.save()
             return latest
         }
