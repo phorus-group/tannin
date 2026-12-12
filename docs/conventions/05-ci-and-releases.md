@@ -56,6 +56,11 @@ environment `production`.
 
 The application version is the tag without the `v` and the `-<short sha>`, such as `2026.12.1`.
 
+The `engine-build` folder has its jobs twice, for x86_64 on `macos-26-intel` and for arm64 on
+`xcode-27`. The publish jobs upload both engine archives, and the `app` publish job writes both
+engine manifests from them. "Write the release checksums" runs last and uploads one `SHA256SUMS`
+of every file of the release.
+
 The engine job builds from the release files that `engine-build/pins.json` names: the release of
 `phorus-group/wine-macos-toolchain`, and the Wine and DXMT releases of the forks. Each of those
 repositories makes its release with its "Draft Release", and publishing it runs its "Release Build",

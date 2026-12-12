@@ -171,13 +171,16 @@ another `pins.json`.
 
 ## Release contents
 
-- `tannin-engine-x86_64-<version>.tar.xz`, signed ad hoc or with the self-signed certificate.
+- `tannin-engine-x86_64-<version>.tar.xz` and `tannin-engine-arm64-<version>.tar.xz`, signed ad hoc
+  or with the self-signed certificate. The arm64 engine's `wine.app` keeps its entitlements.
 - The source pack: `SOURCES.md`, the Wine and DXMT source at the built commits, every change since the
   upstream tag as one diff and as patches with their authors and dates, the changed files with the
   date of their last change, the pinned source archives of FreeType, GMP, Nettle, GnuTLS,
   libunistring, libtasn1 and winetricks in the engine and of cabextract in `Tannin.app`, and
   `licences.tar.xz`.
-- `certificate-sha1.txt` and `SHA256SUMS`.
+- `certificate-sha1.txt`.
+- `SHA256SUMS` of every file of the release, the disk image and `appcast.xml` included, written by
+  the last job of the release.
 
 ## LGPL duties
 

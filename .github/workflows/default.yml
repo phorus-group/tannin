@@ -243,6 +243,8 @@ jobs:
       url: ${{ github.event.release.html_url || null }}
     permissions:
       contents: write
+    outputs:
+      sha256: ${{ steps.pack.outputs.sha256 }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -271,6 +273,7 @@ jobs:
           certificate-password: ${{ secrets.MAC_SIGNING_PASSWORD }}
 
       - name: Pack the signed engine and write the source pack
+        id: pack
         env:
           ENGINE: ${{ runner.temp }}/engine
           RELEASE: ${{ runner.temp }}/release
@@ -282,10 +285,165 @@ jobs:
           for archive in "$ENGINE"/*.tar.xz; do
             name="$(basename "$archive")"
             tar -cJf "$RELEASE/$name" -C "$ENGINE/tree" .
+            echo "sha256=$(shasum -a 256 "$RELEASE/$name" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           done
           make -C "$WORKING_DIRECTORY" "$SOURCES_TARGET" install-sources DESTDIR="$RELEASE"
           echo "$CERTIFICATE_SHA1" > "$RELEASE/certificate-sha1.txt"
-          (cd "$RELEASE" && shasum -a 256 -- * > SHA256SUMS)
+
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+          RELEASE: ${{ runner.temp }}/release
+        run: gh release upload "$TAG" "$RELEASE"/* --repo "$GITHUB_REPOSITORY"
+
+  engine-build-arm64:
+    name: engine-build / build arm64
+    needs: [changes]
+    if: ${{ needs.changes.outputs.engine-build == 'true' }}
+    runs-on: xcode-27
+    permissions:
+      contents: write
+      checks: read
+    env:
+      ARCH: arm64
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build the engine
+        uses: phorus-group/make-build-action@main
+        with:
+          working-directory: engine-build
+          brew-packages: ""
+          make-targets: deps package-arm64 install
+          build-directory: "."
+          install-directory: ${{ runner.temp }}/engine
+          artifact-name: engine-build-arm64
+
+      - name: Build the x86_64 test program
+        working-directory: engine-build
+        env:
+          OUT: ${{ runner.temp }}/test-program
+        run: |
+          mkdir -p "$OUT"
+          mingw="$(bash -c 'source scripts/lib.sh && llvm_mingw')"
+          printf '#include <stdio.h>\nint main(void) { puts("hello from a 64-bit program"); return 0; }\n' > "$OUT/hello64.c"
+          "$mingw/bin/x86_64-w64-mingw32-clang" -O2 -o "$OUT/hello64.exe" "$OUT/hello64.c"
+
+      - name: Upload the test program
+        uses: actions/upload-artifact@v4
+        with:
+          name: engine-build-arm64-test-program
+          path: ${{ runner.temp }}/test-program/hello64.exe
+          if-no-files-found: error
+
+  engine-build-arm64-smoke-test:
+    name: engine-build / Smoke test arm64
+    needs: [engine-build-arm64]
+    runs-on: xcode-27
+    permissions:
+      contents: write
+      checks: read
+    steps:
+      - name: Download the engine
+        uses: actions/download-artifact@v4
+        with:
+          name: engine-build-arm64
+          path: ${{ runner.temp }}/download
+
+      - name: Download the test program
+        uses: actions/download-artifact@v4
+        with:
+          name: engine-build-arm64-test-program
+          path: ${{ runner.temp }}/download
+
+      - name: Start the engine
+        env:
+          DOWNLOAD: ${{ runner.temp }}/download
+          ENGINE: ${{ runner.temp }}/engine
+          WINEPREFIX: ${{ runner.temp }}/prefix
+          WINEDEBUG: "-all"
+          WINEDLLOVERRIDES: "mscoree,mshtml="
+        run: |
+          rm -rf "$ENGINE" "$WINEPREFIX"
+          mkdir -p "$ENGINE"
+          tar -xf "$DOWNLOAD/engine-build-arm64.tar" -C "$DOWNLOAD"
+          for archive in "$DOWNLOAD"/*.tar.xz; do tar -xJf "$archive" -C "$ENGINE"; done
+          wine="$(find "$ENGINE" -path '*/bin/wine' -type f | head -1)"
+          bindir="$(dirname "$wine")"
+          {
+            echo "## Smoke test"
+            echo "| Check | Result |"
+            echo "| --- | --- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          check() {
+            local name="$1"
+            shift
+            if output="$("$@" 2>&1)"; then
+              echo "| $name | $(printf '%s' "$output" | tr -d '\r' | tail -1) |" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "| $name | failed |" >> "$GITHUB_STEP_SUMMARY"
+              printf '%s\n' "$output"
+              return 1
+            fi
+          }
+          check "wine --version" "$wine" --version
+          check "wineboot -i" "$wine" wineboot -i
+          check "64-bit console program" "$wine" cmd /c ver
+          cp "$DOWNLOAD/hello64.exe" "$WINEPREFIX/drive_c/hello64.exe"
+          check "x86_64 program through FEX" "$wine" 'C:\hello64.exe'
+          "$bindir/wineserver" -k || true
+
+  engine-build-arm64-publish:
+    name: engine-build / Publish arm64 engine
+    needs: [engine-build-arm64, engine-build-arm64-smoke-test]
+    if: ${{ !failure() && !cancelled() && needs.engine-build-arm64.result == 'success' && github.event_name == 'release' && github.event.action == 'published' }}
+    runs-on: xcode-27
+    environment:
+      name: production
+      url: ${{ github.event.release.html_url || null }}
+    permissions:
+      contents: write
+    outputs:
+      sha256: ${{ steps.pack.outputs.sha256 }}
+    steps:
+      - name: Download the engine
+        uses: actions/download-artifact@v4
+        with:
+          name: engine-build-arm64
+          path: ${{ runner.temp }}/download
+
+      - name: Unpack the engine
+        env:
+          DOWNLOAD: ${{ runner.temp }}/download
+          ENGINE: ${{ runner.temp }}/engine
+        run: |
+          rm -rf "$ENGINE"
+          mkdir -p "$ENGINE/tree"
+          tar -xf "$DOWNLOAD/engine-build-arm64.tar" -C "$ENGINE"
+          for archive in "$ENGINE"/*.tar.xz; do tar -xJf "$archive" -C "$ENGINE/tree"; done
+
+      - name: Sign the engine
+        uses: phorus-group/mac-sign-action@main
+        with:
+          paths: ${{ runner.temp }}/engine/tree
+          certificate: ${{ secrets.MAC_SIGNING_CERTIFICATE }}
+          certificate-password: ${{ secrets.MAC_SIGNING_PASSWORD }}
+
+      - name: Pack the signed engine
+        id: pack
+        env:
+          ENGINE: ${{ runner.temp }}/engine
+          RELEASE: ${{ runner.temp }}/release
+        run: |
+          rm -rf "$RELEASE"
+          mkdir -p "$RELEASE"
+          for archive in "$ENGINE"/*.tar.xz; do
+            name="$(basename "$archive")"
+            tar -cJf "$RELEASE/$name" -C "$ENGINE/tree" .
+            echo "sha256=$(shasum -a 256 "$RELEASE/$name" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          done
 
       - name: Upload to the release
         env:
@@ -396,7 +554,7 @@ jobs:
 
   app:
     name: app / build
-    needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish]
+    needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish, engine-build-arm64, engine-build-arm64-smoke-test, engine-build-arm64-publish]
     if: ${{ !failure() && !cancelled() && needs.changes.outputs.app == 'true' }}
     runs-on: xcode-27
     permissions:
@@ -448,7 +606,7 @@ jobs:
 
   app-publish:
     name: app / Publish application
-    needs: [app, app-unit-test]
+    needs: [app, app-unit-test, engine-build-publish, engine-build-arm64-publish]
     if: ${{ !failure() && !cancelled() && needs.app.result == 'success' && github.event_name == 'release' && github.event.action == 'published' }}
     runs-on: xcode-27
     environment:
@@ -470,14 +628,18 @@ jobs:
         working-directory: app
         env:
           TAG: ${{ github.event.release.tag_name }}
-          MAKE_APP_COMMAND: ${{ github.event_name == 'release' && format('ENGINE_URL="https://github.com/{0}/releases/download/{1}/tannin-engine-x86_64-$VERSION.tar.xz" ENGINE_SHA256="$(curl -fsSL --retry 3 "https://github.com/{0}/releases/download/{1}/SHA256SUMS" | awk -v f="tannin-engine-x86_64-$VERSION.tar.xz" ''$2 == f {{print $1}}'')" Scripts/make-app.sh release "$VERSION"', github.repository, github.event.release.tag_name) || 'Scripts/make-app.sh release "$VERSION"' }}
+          DOWNLOAD_URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ github.event.release.tag_name }}
+          ENGINE_SHA256: ${{ needs.engine-build-publish.outputs.sha256 }}
+          ENGINE_ARM64_SHA256: ${{ needs.engine-build-arm64-publish.outputs.sha256 }}
           SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
         run: |
           version="${TAG#v}"
           version="${version%-*}"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "cask-version=$version,${TAG##*-}" >> "$GITHUB_OUTPUT"
-          VERSION="$version" bash -c "$MAKE_APP_COMMAND"
+          ENGINE_URL="$DOWNLOAD_URL/tannin-engine-x86_64-$version.tar.xz" \
+            ENGINE_ARM64_URL="$DOWNLOAD_URL/tannin-engine-arm64-$version.tar.xz" \
+            Scripts/make-app.sh release "$version"
 
       - name: Sign the application
         uses: phorus-group/mac-sign-action@main
@@ -547,6 +709,36 @@ jobs:
           sha256: ${{ steps.dmg.outputs.sha256 }}
           token: ${{ steps.tap-token.outputs.token }}
 
+  release-checksums:
+    name: Write the release checksums
+    needs: [engine-build-publish, engine-build-arm64-publish, compat-data-publish, app-publish]
+    if: ${{ !failure() && !cancelled() && github.event_name == 'release' && github.event.action == 'published' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ github.event.release.html_url || null }}
+    permissions:
+      contents: write
+    steps:
+      - name: Write and upload SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+          RELEASE: ${{ runner.temp }}/release
+        run: |
+          mkdir -p "$RELEASE"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RELEASE"
+          cd "$RELEASE"
+          rm -f SHA256SUMS
+          sha256sum -- * > SHA256SUMS
+          gh release upload "$TAG" SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
+          {
+            echo "## Release checksums"
+            echo '```'
+            cat SHA256SUMS
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   tests:
     name: tests / Dry run
     needs: [changes]
@@ -582,7 +774,7 @@ jobs:
 
   enforce-all-checks:
     name: Enforce all checks
-    needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish, compatdb, compatdb-unit-test, compat-data, compat-data-publish, app, app-unit-test, app-publish, tests]
+    needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish, engine-build-arm64, engine-build-arm64-smoke-test, engine-build-arm64-publish, compatdb, compatdb-unit-test, compat-data, compat-data-publish, app, app-unit-test, app-publish, release-checksums, tests]
     if: ${{ !failure() && !cancelled() && github.ref_name != github.event.repository.default_branch && github.event_name != 'release' }}
     runs-on: ubuntu-latest
     permissions:
@@ -596,7 +788,7 @@ jobs:
 
   notify-end:
     name: Notify pipeline finished
-    needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish, compatdb, compatdb-unit-test, compat-data, compat-data-publish, app, app-unit-test, app-publish, tests, enforce-all-checks]
+    needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish, engine-build-arm64, engine-build-arm64-smoke-test, engine-build-arm64-publish, compatdb, compatdb-unit-test, compat-data, compat-data-publish, app, app-unit-test, app-publish, release-checksums, tests, enforce-all-checks]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     outputs:
@@ -613,7 +805,7 @@ jobs:
           release-url: ${{ github.event.release.html_url }}
 
   ci-assistant:
-    needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish, compatdb, compatdb-unit-test, compat-data, compat-data-publish, app, app-unit-test, app-publish, tests, notify-start, notify-end]
+    needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish, engine-build-arm64, engine-build-arm64-smoke-test, engine-build-arm64-publish, compatdb, compatdb-unit-test, compat-data, compat-data-publish, app, app-unit-test, app-publish, release-checksums, tests, notify-start, notify-end]
     if: ${{ failure() }}
     uses: phorus-group/workflows/.github/workflows/ci-assistant.yml@main
     with:
