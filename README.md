@@ -6,6 +6,7 @@
 [![compatdb license](https://img.shields.io/badge/compatdb-zlib-blue.svg?style=flat)](compatdb/LICENSE)
 [![compat-data license](https://img.shields.io/badge/compat--data-CC0%201.0-blue.svg?style=flat)](compat-data/LICENSE)
 [![tests license](https://img.shields.io/badge/tests-GPL%203.0-blue.svg?style=flat)](tests/LICENSE)
+[![codecov](https://codecov.io/gh/phorus-group/tannin/branch/main/graph/badge.svg)](https://codecov.io/gh/phorus-group/tannin)
 
 Free and open source Mac application for Windows games, built on Wine. It installs its own Wine
 engine and the Windows Steam client, shows which games of the Steam library run, and starts them,
