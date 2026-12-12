@@ -5,7 +5,38 @@ work="$BUILD/graphics"
 rm -rf "$work"
 mkdir -p "$work"
 
+dxmt="$work/dxmt"
+if from_source dxmt; then
+  src="$(checkout_pin dxmt "${DXMT_COMMIT:-}" "${DXMT_SOURCE:-}")"
+  git -C "$src" submodule update -q --init --depth 1
+  toolchain="$(toolchain)"
+  TOOLCHAIN="$toolchain" WINE="$STAGE" DXMT_SRC="$src" BUILD_DIR="$work/dxmt-build" DESTDIR="$dxmt" \
+    "$src/.github/scripts/build-macos.sh"
+else
+  release="$(unpack_release dxmt)"
+  check_release_commit dxmt "$release"
+  wine_commit="$(jq -r .wine_commit "$release/release.json")"
+  if [ "$wine_commit" != "$(pin "$WINE_PIN" commit)" ]; then
+    echo "error: the dxmt release file was built against Wine $wine_commit, pins.json has $(pin "$WINE_PIN" commit)" >&2
+    exit 1
+  fi
+  dxmt="$release/dxmt"
+fi
+
+dxmt_tree() {
+  local tree="$STAGE/lib/wine/dxgi/dxmt" dir
+  rm -rf "$tree"
+  for dir in "$@"; do
+    mkdir -p "$tree/$dir"
+    find "$dxmt/$dir" -type f ! -name '*.a' -exec cp {} "$tree/$dir/" \;
+    case "$dir" in
+      *-windows) cp "$tree/$dir/winemetal.dll" "$STAGE/lib/wine/$dir/winemetal.dll" ;;
+    esac
+  done
+}
+
 if [ "$ARCH" = arm64 ]; then
+  dxmt_tree aarch64-windows aarch64-unix
   mkdir -p "$STAGE/lib/dxvk/aarch64-windows" "$STAGE/lib/dxvk/i386-windows" "$STAGE/share/vulkan/icd.d"
   tar -xzf "$(fetch dxvk)" -C "$work"
   dxvk="$work/dxvk-$(pin dxvk version | sed 's/^v//')"
@@ -28,34 +59,7 @@ fi
 
 mkdir -p "$STAGE/lib/dxvk/x86_64-windows" "$STAGE/lib/dxvk/i386-windows"
 
-dxmt="$work/dxmt"
-if from_source dxmt; then
-  src="$(checkout_pin dxmt "${DXMT_COMMIT:-}" "${DXMT_SOURCE:-}")"
-  git -C "$src" submodule update -q --init --depth 1
-  toolchain="$(toolchain)"
-  TOOLCHAIN="$toolchain" WINE="$STAGE" DXMT_SRC="$src" BUILD_DIR="$work/dxmt-build" DESTDIR="$dxmt" \
-    "$src/.github/scripts/build-macos.sh"
-else
-  release="$(unpack_release dxmt)"
-  check_release_commit dxmt "$release"
-  wine_commit="$(jq -r .wine_commit "$release/release.json")"
-  if [ "$wine_commit" != "$(pin wine commit)" ]; then
-    echo "error: the dxmt release file was built against Wine $wine_commit, pins.json has $(pin wine commit)" >&2
-    exit 1
-  fi
-  dxmt="$release/dxmt"
-fi
-
-tree="$STAGE/lib/wine/dxgi/dxmt"
-rm -rf "$tree"
-mkdir -p "$tree"
-for dir in x86_64-windows i386-windows x86_64-unix; do
-  mkdir -p "$tree/$dir"
-  find "$dxmt/$dir" -type f ! -name '*.a' -exec cp {} "$tree/$dir/" \;
-done
-for dir in x86_64-windows i386-windows; do
-  cp "$tree/$dir/winemetal.dll" "$STAGE/lib/wine/$dir/winemetal.dll"
-done
+dxmt_tree x86_64-windows i386-windows x86_64-unix
 
 tar -xzf "$(fetch dxvk)" -C "$work"
 dxvk="$work/dxvk-$(pin dxvk version | sed 's/^v//')"

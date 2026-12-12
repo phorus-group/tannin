@@ -12,7 +12,8 @@
   `make package-arm64` runs `vulkan`, then `wine` against its Vulkan loader, then `graphics`, `fex` and
   `compatdb`, then the packing.
 - DXMT is built from the pinned commit of the `dxmt` fork, against the Wine install tree in
-  `build/stage`, with LLVM 15.0.7. Its files go into the tree `lib/wine/dxgi/dxmt/`, and Wine's own
+  `build/stage`, with LLVM 15.0.7, for x86_64 and i386 in the Intel engine and as ARM64X in the
+  arm64 one. Its files go into the tree `lib/wine/dxgi/dxmt/`, and Wine's own
   `d3d10core`, `d3d11` and `dxgi` stay in `lib/wine/<arch>-windows/`. `winemetal.dll` is also copied
   into `lib/wine/<arch>-windows/`, because Wine loads a builtin from a prepended tree only when the
   prefix has its placeholder. DXVK goes into `lib/dxvk/`.
