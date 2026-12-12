@@ -132,11 +132,20 @@ static uint64_t pagezero_size(void)
     return 0;
 }
 
+static int pagezero_mappable(void)
+{
+    void *probe = mmap( (void *)0x10000, 0x4000, PROT_NONE, MAP_FIXED | MAP_PRIVATE | MAP_ANON, -1, 0 );
+
+    if (probe != (void *)0x10000) return 0;
+    munmap( probe, 0x4000 );
+    return 1;
+}
+
 static void init_reserved_areas(void)
 {
     uint64_t size = pagezero_size();
 
-    if (size > 0x10000)
+    if (size > 0x10000 && pagezero_mappable())
     {
         preload_info[0].addr = (void *)0x10000;  /* host page aligned, Wine allocation granularity */
         preload_info[0].size = size - 0x10000;

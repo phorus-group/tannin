@@ -418,3 +418,66 @@ struct MetalFXHelpIcons: View {
         }
     }
 }
+
+struct ChoiceOption<Value: Hashable>: Identifiable {
+    let value: Value
+    let label: String
+    let info: String
+    var warning: String? = nil
+    var enabled = true
+    var id: String { label }
+}
+
+struct ChoiceList<Value: Hashable>: View {
+    let options: [ChoiceOption<Value>]
+    let selection: Value
+    var horizontal = false
+    let choose: (Value) -> Void
+
+    var body: some View {
+        let layout = horizontal ? AnyLayout(HStackLayout(spacing: Space.l)) : AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs))
+        layout {
+            ForEach(options) { option in
+                HStack(spacing: Space.xs) {
+                    Button { choose(option.value) } label: {
+                        HStack(spacing: Space.s) {
+                            Image(systemName: option.value == selection ? "largecircle.fill.circle" : "circle")
+                                .foregroundStyle(option.value == selection ? Palette.accent.color : Palette.textSecondary.color)
+                                .accessibilityHidden(true)
+                            Text(option.label).font(TypeStyle.body)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!option.enabled)
+                    .accessibilityLabel(option.label)
+                    .accessibilityAddTraits(option.value == selection ? .isSelected : [])
+                    InfoTip(text: option.info)
+                    if let warning = option.warning {
+                        Image(systemName: "exclamationmark.triangle").font(TypeStyle.callout).foregroundStyle(Palette.statusIssues.color)
+                            .helpTip(warning)
+                    }
+                }
+            }
+        }
+    }
+}
+
+extension AppModel {
+    func engineOptions(for appid: Int) -> [ChoiceOption<EngineChoice>] {
+        engineOptions(appleSiliconAvailable: appleSiliconEngineAvailable, program32Bit: is32Bit(appid))
+    }
+
+    func engineOptions(appleSiliconAvailable: Bool, program32Bit: Bool = false) -> [ChoiceOption<EngineChoice>] {
+        EngineChoice.offered(appleSiliconMac: appleSiliconMac).map { choice in
+            switch choice {
+            case .automatic: ChoiceOption(value: choice, label: T("engine.choice.automatic"), info: T("engine.info.automatic"))
+            case .appleSilicon where program32Bit:
+                ChoiceOption(value: choice, label: T("engine.choice.appleSilicon"), info: T("engine.info.32bit"), enabled: false)
+            case .appleSilicon: ChoiceOption(value: choice, label: T("engine.choice.appleSilicon"), info: T("engine.info.appleSilicon"),
+                                             warning: T("engine.warning.appleSilicon"), enabled: appleSiliconAvailable)
+            case .intel: ChoiceOption(value: choice, label: T("engine.choice.intel"), info: T("engine.info.intel"))
+            }
+        }
+    }
+}

@@ -2,11 +2,10 @@
 
 ## Workflows
 
-The folder jobs of `default.yml` call the reusable workflows `mac.engine.make.yml`,
-`mac.lib.cargo.yml`, `mac.data.swift.yml`, `mac.app.swift.yml` and `mac.e2e.wine.yml` of this
-repository, because no other Phorus Group repository uses them. The other files call reusable
-workflows of `phorus-group/workflows` at `@main`, as in every Phorus Group repository.
-`player-reports.yml` has its own steps, because no reusable workflow adds game reports.
+The jobs of `default.yml`, `vulnerability.yml`, `upstream-watch.yml` and `player-reports.yml` have
+their own steps. GitHub lists every file of `.github/workflows` in the Actions tab, a reusable
+workflow included, so this repository has no reusable workflow file of its own. The other files call
+reusable workflows of `phorus-group/workflows` at `@main`, as in every Phorus Group repository.
 
 | File | Trigger | What it does |
 |---|---|---|
@@ -28,9 +27,12 @@ workflows of `phorus-group/workflows` at `@main`, as in every Phorus Group repos
 | `app` | `compat-data` |
 | `tests` | |
 
-A change under `.github/` runs every folder job except `engine-build`, which runs only when
-`engine-build` or `compatdb` changed, on a run by hand and on a release. On a published release every
-folder job runs, with its `publish` job.
+A pull request or push that changes only Markdown files, `docs/`, `design/`, `.claude/`, the
+workflows, `.github/ISSUE_TEMPLATE/`, `.github/actionlint.yaml`, `CODEOWNERS`, `LICENSE` or
+`renovate.json` does not start `default.yml`, through its `paths-ignore`, and an admin merges it
+without "Enforce all checks". When other files change too, a change under `.github/` runs every
+folder job except `engine-build`, which runs only when `engine-build` or `compatdb` changed, on a
+run by hand and on a release. On a published release every folder job runs, with its `publish` job.
 
 ## Rules
 
@@ -39,10 +41,12 @@ folder job runs, with its `publish` job.
   GitHub or Slack run on `ubuntu-latest`.
 - Shell steps use only options that BSD and GNU tools share, because the macOS runners have the BSD
   tools. `grep -P` and `sed 's/^./\U&/'` are GNU only.
-- A folder job calls its reusable workflow with `disable-enforce-all-checks: true`, because
-  `default.yml` has its own.
-- Slack channel ids are the repository variables `SLACK_FAILURE_CHANNEL`, `SLACK_RELEASES_CHANNEL`
-  and `SLACK_VULNERABILITIES_CHANNEL`.
+- A folder job is named `<folder> / <job>`, such as `app / Unit tests`, and has no "Enforce all
+  checks" of its own, because `default.yml` has one.
+- Slack channel ids are written in the workflows as in the other `phorus-group` repositories: failures
+  `C0AMP6VM0EB`, releases `C0AM8AEGJG7`, vulnerabilities `C0ANYU4RCTS`. Every workflow that runs on
+  its own has `notify-start` and `notify-end` jobs, and a `ci-assistant` job that runs on failure with
+  the thread of the failure message.
 
 ## Releases
 
@@ -52,17 +56,23 @@ environment `production`.
 
 The application version is the tag without the `v` and the `-<short sha>`, such as `2026.12.1`.
 
+The engine job builds from the release files that `engine-build/pins.json` names: the release of
+`phorus-group/wine-macos-toolchain`, and the Wine and DXMT releases of the forks. Each of those
+repositories makes its release with its "Draft Release", and publishing it runs its "Release Build",
+which uploads the files and `SHA256SUMS`. A fork release is named by the upstream version and the
+CalVer, such as `11.23-2026.12.1-<short sha>`, and a toolchain release by the CalVer alone. Renovate
+opens a pull request in this repository for each new toolchain or fork release.
+
 ## Secrets
 
 | Name | Where | What it is |
 |---|---|---|
 | `SLACK_BOT_TOKEN` | Organisation | Slack bot token |
 | `CLAUDE_CODE_OAUTH_TOKEN` | Organisation | Token of the CI assistant |
-| `CI_ASSISTANT_PRIVATE_KEY` | Organisation | Private key of the CI assistant GitHub App |
+| `CI_ASSISTANT_PRIVATE_KEY` | Organisation | Private key of the CI assistant GitHub App, also used by the release for the tap pull request |
 | `CODECOV_TOKEN` | Organisation | Codecov upload token |
 | `MAC_SIGNING_CERTIFICATE`, `MAC_SIGNING_PASSWORD` | `tannin`, environment `production` | The self-signed certificate as a base64 `.p12`, and its password |
 | `SPARKLE_PRIVATE_KEY` | `tannin`, environment `production` | The EdDSA private key of the update feed |
-| `HOMEBREW_TAP_TOKEN` | `tannin`, environment `production` | A token that can open pull requests in `homebrew-tap` only |
 
 Signing uses no Apple Developer ID. The application and the engine are signed ad hoc or with the
 self-signed certificate, with the Hardened Runtime off and without notarisation. Two people keep an

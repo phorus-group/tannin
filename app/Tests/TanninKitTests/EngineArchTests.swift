@@ -292,16 +292,18 @@ final class DownloadFileNameTests: XCTestCase {
     }
 }
 
-final class NativeARM64UnavailableTests: XCTestCase {
-    func testTheNativeArm64EngineIsNotInstalledUntilItCanMakeABottle() async throws {
-        let root = FileManager.default.temporaryDirectory.appending(path: "arm64-off-\(UUID().uuidString)")
+final class NativeARM64InstallTests: XCTestCase {
+    func testTheNativeArm64EngineInstallsWithTanninsLoader() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "arm64-on-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
+        let helper = root.appending(path: "helper/\(WineLoaderHelper.bundleName)/Contents/MacOS/wine")
+        try FileManager.default.createDirectory(at: helper.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data().write(to: helper)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: helper.path)
+        setenv(WineLoaderHelper.environmentKey, helper.path, 1)
+        defer { unsetenv(WineLoaderHelper.environmentKey) }
         let manifest = EngineManifest(id: "arm64-r24", displayName: "testengine", arch: "arm64", minMacOS: "14.0", components: [:])
-        do {
-            _ = try await EngineStore(paths: TanninPaths(home: root)).install(manifest)
-            XCTFail("installed")
-        } catch {
-            XCTAssertTrue("\(error)".contains("not available yet"), "\(error)")
-        }
+        let installed = try await EngineStore(paths: TanninPaths(home: root)).install(manifest)
+        XCTAssertEqual(installed.id, "arm64-r24")
     }
 }

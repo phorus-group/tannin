@@ -400,8 +400,9 @@ impl Key {
     pub const fn values(self) -> &'static [&'static str] {
         match self {
             Self::Arch => &["aarch64", "x86_64", "i386"],
-            Self::Dxgi => &["dxmt", "wined3d", DEFAULT_VALUE],
-            Self::D3d9 | Self::D3d8 => &["mtld3d", "wined3d", DEFAULT_VALUE],
+            Self::Dxgi => &["dxmt", "wined3d", "dxvk", DEFAULT_VALUE],
+            Self::D3d9 => &["mtld3d", "wined3d", "dxvk", DEFAULT_VALUE],
+            Self::D3d8 => &["mtld3d", "wined3d", DEFAULT_VALUE],
             Self::Wined3d => &["gl", "vulkan", DEFAULT_VALUE],
             Self::OpenGl => &["egl", "cgl", DEFAULT_VALUE],
             Self::DpiAware

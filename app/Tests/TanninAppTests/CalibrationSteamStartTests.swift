@@ -9,12 +9,12 @@ final class CalibrationSteamStartTests: XCTestCase {
         AppDefaults.standard.removeObject(forKey: MetalFXUpscaling.gameMeasurementsKey)
     }
 
-    @MainActor private func calibrating(_ home: TestSteamHome, engine: InstalledEngine? = nil, measuresByApp: Bool = true) throws {
+    @MainActor private func calibrating(_ home: TestSteamHome, engine: InstalledEngine? = nil) throws {
         var bottle = try Bottle.load(home.bottle.url)
         bottle.settings.renderer = .dxmt
         bottle.settings.rendererExplicit = true
         try bottle.save()
-        try home.installWineStandIn(in: engine ?? home.engine, measuresByApp: measuresByApp)
+        try home.installWineStandIn(in: engine ?? home.engine)
         try home.install(appid: 620, name: "testgame", installdir: "testgame")
         try home.install(appid: 730, name: "testgame2", installdir: "testgame2")
         for appid in [730, 620] {
@@ -23,8 +23,9 @@ final class CalibrationSteamStartTests: XCTestCase {
     }
 
     private func assertMeasuresBothGames(_ env: [String: String]?, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertEqual(env?[MetalFXUpscaling.measureVariable], MetalFXUpscaling.measureRoot, file: file, line: line)
-        XCTAssertEqual(env?[MetalFXUpscaling.appsVariable], "620,730", "Steam measures every calibrating game", file: file, line: line)
+        XCTAssertNil(env?[MetalFXUpscaling.measureVariable], file: file, line: line)
+        XCTAssertTrue(MetalFXUpscaling.measures(appid: 620, environment: env ?? [:]), "Steam measures every calibrating game", file: file, line: line)
+        XCTAssertTrue(MetalFXUpscaling.measures(appid: 730, environment: env ?? [:]), "Steam measures every calibrating game", file: file, line: line)
         XCTAssertEqual(env?[MetalFXUpscaling.keepVariable], String(MetalFXUpscaling.keepRatio), file: file, line: line)
     }
 
@@ -100,8 +101,8 @@ final class CalibrationSteamStartTests: XCTestCase {
         steam.executableURL = home.steamRoot.appending(path: "steam.exe")
         steam.arguments = ["60"]
         steam.environment = ["WINEPREFIX": home.bottle.url.path, "WINEMSYNC": "0", "WINEESYNC": "0",
-                             MetalFXUpscaling.variable: "auto", MetalFXUpscaling.measureVariable: MetalFXUpscaling.measureRoot,
-                             MetalFXUpscaling.appsVariable: "620", MetalFXUpscaling.keepVariable: String(MetalFXUpscaling.keepRatio)]
+                             MetalFXUpscaling.variable: "auto", MetalFXUpscaling.keepVariable: String(MetalFXUpscaling.keepRatio),
+                             MetalFXUpscaling.compatdbVariable: "exe=steam:620;env=DXMT_METALFX_MEASURE=C:\\tannin\\metalfx\\620"]
         steam.currentDirectoryURL = home.bottle.driveC
         try steam.run()
         defer { home.stop(steam) }

@@ -128,6 +128,7 @@ public enum SteamAppInfo {
         public var osextended: String? = nil
         /// The `osarch` of each macOS launch entry under `config.launch`, "" for one naming none.
         public var macLaunchArchs: [String] = []
+        public var windowsLaunchExecutables: [String] = []
         /// The app's depots: the pieces Steam downloads, with their sizes (SteamDownloadSize).
         public var depots: [Depot] = []
         /// `ufs.quota`: the room the game has in Steam Cloud, 0 for a game Steam Cloud does not keep.
@@ -187,10 +188,18 @@ public enum SteamAppInfo {
             let root = try r.object(strings)
             let info = root["appinfo"]?.object ?? root
             let common = info["common"]?.object
-            let macArchs = (info["config"]?.object?["launch"]?.object ?? [:]).values
+            let launch = info["config"]?.object?["launch"]?.object ?? [:]
+            let macArchs = launch.values
                 .compactMap { $0.object?["config"]?.object }
                 .filter { ($0["oslist"]?.string ?? "").lowercased().contains("macos") }
                 .map { $0["osarch"]?.string ?? "" }.sorted()
+            let windowsExecutables = launch.sorted { (Int($0.key) ?? .max, $0.key) < (Int($1.key) ?? .max, $1.key) }
+                .compactMap { $0.value.object }
+                .filter { entry in
+                    let os = (entry["config"]?.object?["oslist"]?.string ?? "").lowercased()
+                    return os.isEmpty || os.contains("windows")
+                }
+                .compactMap { $0["executable"]?.string }.filter { !$0.isEmpty }
             let depots = (info["depots"]?.object ?? [:]).compactMap { key, node -> App.Depot? in
                 guard let id = Int(key), let o = node.object, o["sharedinstall"] == nil, o["depotfromapp"] == nil else { return nil }
                 let config = o["config"]?.object ?? [:]
@@ -201,7 +210,8 @@ public enum SteamAppInfo {
                                  size: Int64(manifest?["size"]?.string ?? "") ?? 0, download: Int64(manifest?["download"]?.string ?? "") ?? 0)
             }.sorted { $0.id < $1.id }
             apps[appid] = App(name: common?["name"]?.string, type: common?["type"]?.string, oslist: common?["oslist"]?.string,
-                              osextended: common?["osextended"]?.string, macLaunchArchs: macArchs, depots: depots,
+                              osextended: common?["osextended"]?.string, macLaunchArchs: macArchs,
+                              windowsLaunchExecutables: windowsExecutables, depots: depots,
                               steamCloudQuota: Int64(info["ufs"]?.object?["quota"]?.string ?? "") ?? 0,
                               parent: Int(common?["parent"]?.string ?? ""))
         }

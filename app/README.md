@@ -87,7 +87,8 @@ until the check passes.
 | Compatibility | Whether the game runs, from its game file, the date and the chip of its last test when the file has them, and Report a Result, which opens the report form with the game, the layer Play uses, the Mac, the engine and the length of the last session |
 | Anti-cheat | The game's anti-cheat, and whether it runs in the kernel |
 | Online with friends | Play with Friends starts the game with msync and opens Steam's window, restarting Steam only when the running Steam has other settings than the game needs. Open Friends List opens Steam's friends list. How to Play with Friends opens the five steps of joining and hosting |
-| Details | The store, the size on disk, the bottle and the graphics layer of the game file. For an installed game that starts on DXMT, the Upscale with MetalFX switch with Calibrate and the frame rates calibrated on this Mac, and for an installed game that can run, the Keep in Applications switch |
+| Advanced | On Apple silicon, the engine for this game, Automatic, Apple silicon or Intel, and for a game that draws through DXVK on the Apple silicon engine its Vulkan driver, Automatic, KosmicKrisp or MoltenVK. Each option has an info icon, and Apple silicon and KosmicKrisp a warning icon. For a 32-bit game Apple silicon is disabled and its info icon says the game is 32-bit. `GameProgram` reads the PE header of each Windows program the game's launch entries in Steam's `appinfo.vdf` name, and the game is 32-bit when every installed one is. A game whose programs cannot be read keeps the choice and the log says why. Play of a game whose engine has no Steam bottle yet asks to set one up, and Tannin then installs Steam there and opens it for the sign-in |
+| Details | The store, the size on disk, the bottle, the graphics layer of the game file, the engine and, where the game has the choice, the Vulkan driver. For an installed game that starts on DXMT, the Upscale with MetalFX switch with Calibrate and the frame rates calibrated on this Mac, and for an installed game that can run, the Keep in Applications switch |
 | More | Show Game Files in Finder, Show Log, Open Bottle, Open Store Page, Report a Problem, Uninstall in Steam |
 
 A game with kernel-level anti-cheat shows why it is not supported in place of the buttons. A game
@@ -146,13 +147,14 @@ opens From a File with that file.
 | General | Show unsupported games | Shows or hides the games with kernel-level anti-cheat in the library |
 | General | Start Steam when Tannin opens | Opens the Steam window when Tannin starts and Steam is installed and not running. On by default |
 | General | Quit Steam when Tannin quits | Closes Steam when Tannin quits. Off by default |
-| General | Show a Tannin frame on Windows program icons | Sets `TANNIN_ICON_FRAME` for the Windows programs Tannin starts, which draws a Tannin frame around their Dock icon, and draws the same frame on the icons of the apps in Applications. On by default |
+| General | Show a Tannin frame on Windows program icons | Writes the frame as `icon-frame/underlay.png` and `icon-frame/overlay.png` in Tannin's folder and sets `WINE_ICON_UNDERLAY`, `WINE_ICON_OVERLAY` and `WINE_ICON_INSET` for the Windows programs Tannin starts, so the engine draws the frame around their Dock icon. The icons of the apps in Applications get the same frame. On by default |
 | General | Keep games and Steam in Applications | Keeps an app in Applications for each installed game and for Steam, unless the game's or Steam's own switch is off. On by default |
 | General | Open Tannin at login | Registers Tannin as a login item with `SMAppService.mainApp`. At the first start the item is registered, and the switch removes it and registers it again. On by default |
 | General | Show Tannin in the menu bar | Shows the Tannin icon in the menu bar, and keeps Tannin running when its window closes. Off by default |
 | General | Show Tannin in the Dock | Off, Tannin has no Dock icon while it has no window open. Only with the menu bar icon on. On by default |
 | General | Upscale games with MetalFX | Starts a game on DXMT at the logical size of the screen and upscales it to the window's size with MetalFX, unless the game's own switch or calibration says otherwise. On by default when the Mac's graphics support MetalFX, then set by the measurement of this Mac |
 | General | Calibrate This Mac | Measures again how long MetalFX takes to upscale a frame to the main screen's size and sets Upscale games with MetalFX from it |
+| Engine | Engine for games | Automatic, Apple silicon or Intel, each with an info icon, and a line with the engine games run on. Automatic is Intel unless a game's file was verified on the Apple silicon engine. Apple silicon is enabled only when the app has an arm64 engine for this Mac. An Intel Mac shows only the line. Automatic by default |
 | Engine | Reinstall Engine | Opens the setup window at the checks page |
 | Engine | View Source Code | Opens the releases page, where each engine has its source |
 | Updates | Check for Tannin updates automatically | Lets Sparkle look for a new Tannin once a day. On by default |
@@ -164,8 +166,9 @@ opens From a File with that file.
 
 Check Now shows the time of Sparkle's last check. The application menu has Check for Updates,
 through Sparkle. The Help menu has Tannin Quick Tour, Opening Tannin for the first time, which opens
-the Installing section of the root README on GitHub, and Report a Problem, which opens the bug form
-with the Mac, macOS, the Tannin version and the newest log filled in.
+the Installing section of the root README on GitHub, Report a Problem, which opens the bug form
+with the Mac, macOS, the Tannin version and the newest log filled in, and Acknowledgements, which
+shows `licenses/tannin-NOTICE.md` of the bundle in Finder.
 
 ### Keyboard shortcuts
 
@@ -273,11 +276,10 @@ screen, the sizes and the frame rates of each counted run, which DXMT writes fro
 
 A game follows its own switch when the player set it, then its calibration, then the general switch.
 Calibrate asks first, then adds the game to `metalFXCalibrating` and starts it as Play does. While
-the game is in that list, Play also sets `DXMT_METALFX_MEASURE=C:\tannin\metalfx`,
-`DXMT_METALFX_MEASURE_APPS` to the app ids of every calibrating game, and
-`DXMT_METALFX_MEASURE_KEEP=0.97`. From engine r28 DXMT measures a game whose `SteamAppId` is in that
-list, in the folder named after its app id. Older engines get
-`DXMT_METALFX_MEASURE=C:\tannin\metalfx\<app id>` of one game. DXMT waits at least 60 seconds and
+the game is in that list, Play also sets `DXMT_METALFX_MEASURE_KEEP=0.97` and gives each calibrating
+game the `compatdb` rule `exe=steam:<app id>;env=DXMT_METALFX_MEASURE=C:\tannin\metalfx\<app id>`
+in `WINE_COMPATDB`. `compatdb` writes the variable into that game's environment only, so DXMT
+measures the game in its own folder and Steam's programs not at all. DXMT waits at least 60 seconds and
 for 20 seconds in a row with a frame rate within 10% of the second before and at least half the
 render passes per frame of the play level. The play level is the fourth busiest second of the last
 10, taken once 10 seconds are seen, so a loading screen of up to 3 seconds is left out. Engines
@@ -388,6 +390,7 @@ off` links a bottle's Documents to the Mac's.
 |---|---|
 | `TANNIN_HOME` | Uses another folder in place of `~/Library/Application Support/Tannin`, and `Applications/Tannin` in it in place of `~/Applications/Tannin` |
 | `TANNIN_ENGINE_MANIFEST` | Uses another engine manifest in place of the one in the bundle |
+| `TANNIN_ENGINE_MANIFEST_ARM64` | Uses another arm64 engine manifest in place of `engine-manifest-arm64.json` in the bundle |
 
 ## Building
 
@@ -410,6 +413,10 @@ and the application checks it by its SHA-256 when it installs it. With `ENGINE_U
 in `../engine-build/build/dist`, and a release build without any engine stops. On a
 GitHub release the `app` job of `default.yml` waits for `engine-build` and sets both from the
 release's `SHA256SUMS`, and `make-app.sh` refuses a manifest whose SHA-256 is missing or all zeros.
+`ENGINE_ARM64_ARCHIVE`, or `ENGINE_ARM64_URL` with `ENGINE_ARM64_SHA256`, or else the newest archive
+in `../engine-build/build/arm64/dist` writes `engine-manifest-arm64.json` for the Apple silicon
+engine. Without one the bundle has no arm64 manifest, and Settings offers the Apple silicon engine
+disabled.
 `release` needs the `actool` of full Xcode for the icon, and reads the public key of
 the update feed from `SPARKLE_PUBLIC_KEY`. The `app` job of `default.yml` runs both on GitHub's
 macOS runner, and makes the disk image with `Scripts/make-dmg.sh`: the application, a link to

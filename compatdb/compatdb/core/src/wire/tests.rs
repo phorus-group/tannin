@@ -1150,7 +1150,7 @@ fn one_bad_field_gives_one_diagnostic() {
             FieldError::BadValue {
                 key: Key::Dxgi,
                 value: "50%".into(),
-                expected: &["dxmt", "wined3d", "default"],
+                expected: &["dxmt", "wined3d", "dxvk", "default"],
             },
         ),
         ("exe=x.exe;arguments=%%00", FieldError::Nul),

@@ -44,6 +44,26 @@ final class TestSteamHome {
         return engine
     }
 
+    @discardableResult
+    func installARM64Engine(_ id: String = "arm64-r30") throws -> InstalledEngine {
+        var manifest = EngineManifest(id: id, displayName: id, arch: "arm64", minMacOS: "14.0", components: [:])
+        manifest.direct3D9 = "wined3d"
+        let engine = InstalledEngine(manifest: manifest, root: paths.engine(id))
+        for file in InstalledEngine.requiredFiles(for: manifest) + ["engine/share/vulkan/icd.d/kosmickrisp_icd.json", "engine/share/vulkan/icd.d/moltenvk_icd.json", "engine/lib/dxvk/aarch64-windows/d3d11.dll"] {
+            let url = engine.root.appending(path: file)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data().write(to: url)
+        }
+        let helper = root.appending(path: "helper/\(WineLoaderHelper.bundleName)/Contents/MacOS/wine")
+        try FileManager.default.createDirectory(at: helper.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data().write(to: helper)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: helper.path)
+        let link = engine.engineDir.appending(path: "lib/wine/\(manifest.unixLibDir)/wine")
+        try FileManager.default.createSymbolicLink(atPath: link.path, withDestinationPath: helper.path)
+        try JSONEncoder().encode(manifest).write(to: engine.root.appending(path: "manifest.json"))
+        return engine
+    }
+
     func model() -> AppModel {
         let model = AppModel(paths: paths, startServices: false)
         model.engine = engine
@@ -66,6 +86,24 @@ final class TestSteamHome {
         }
         """
         try acf.write(to: steamapps.appending(path: "appmanifest_\(appid).acf"), atomically: true, encoding: .utf8)
+    }
+
+    func setLaunchProgram(appid: Int, executable: String, fixture: String, installdir: String = "testgame") throws {
+        let pe = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appending(path: "Fixtures/pe/\(fixture)")
+        let target = steamapps.appending(path: "common/\(installdir)/" + executable.replacingOccurrences(of: "\\", with: "/"))
+        try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? FileManager.default.removeItem(at: target)
+        try FileManager.default.copyItem(at: pe, to: target)
+        func le32(_ v: UInt32) -> [UInt8] { withUnsafeBytes(of: v.littleEndian) { Array($0) } }
+        func str(_ k: String, _ v: String) -> [UInt8] { [0x01] + Array(k.utf8) + [0] + Array(v.utf8) + [0] }
+        func obj(_ k: String, _ body: [UInt8]) -> [UInt8] { [0x00] + Array(k.utf8) + [0] + body + [0x08] }
+        let kv = obj("appinfo", obj("common", str("name", "testgame") + str("type", "game"))
+            + obj("config", obj("launch", obj("0", str("executable", executable) + obj("config", str("oslist", "windows")))))) + [0x08]
+        let header = [UInt8](repeating: 0, count: 4 + 4 + 8 + 20 + 4 + 20)
+        let entry = le32(UInt32(appid)) + le32(UInt32(header.count + kv.count)) + header + kv
+        let file = le32(SteamAppInfo.magic28) + le32(1) + entry + le32(0)
+        try FileManager.default.createDirectory(at: steamRoot.appending(path: "appcache"), withIntermediateDirectories: true)
+        try Data(file).write(to: steamRoot.appending(path: "appcache/appinfo.vdf"))
     }
 
     @discardableResult
@@ -96,7 +134,7 @@ final class TestSteamHome {
         return process
     }
 
-    func installWineStandIn(in engine: InstalledEngine, measuresByApp: Bool = true, programCase: String = "") throws {
+    func installWineStandIn(in engine: InstalledEngine, programCase: String = "") throws {
         let bin = engine.engineDir.appending(path: "bin")
         try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
         let steam = steamRoot.appending(path: "steam.exe")
@@ -117,8 +155,7 @@ final class TestSteamHome {
         }
         let dll = engine.engineDir.appending(path: "lib/wine/dxgi/dxmt/x86_64-windows/d3d11.dll")
         try FileManager.default.createDirectory(at: dll.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let strings = [MetalFXUpscaling.keepVariable] + (measuresByApp ? [MetalFXUpscaling.appsVariable] : [])
-        try Data(strings.joined(separator: "\0").utf8).write(to: dll)
+        try Data(MetalFXUpscaling.keepVariable.utf8).write(to: dll)
     }
 
     func runningSteamEnvironment(within seconds: Double = 20) async throws -> [String: String]? {

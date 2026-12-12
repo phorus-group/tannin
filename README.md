@@ -29,6 +29,7 @@ also to play online with friends who are on Windows.
   - [Playing a game](#playing-a-game)
 - [How it works](#how-it-works)
   - [The engine](#the-engine)
+  - [Two engines](#two-engines)
   - [Bottles](#bottles)
   - [Graphics](#graphics)
   - [Settings for one game](#settings-for-one-game)
@@ -48,13 +49,26 @@ also to play online with friends who are on Windows.
 - Installs the Windows Steam client in a bottle of its own, and waits for the Steam sign-in.
 - Lists the games of the Steam account with their cover, whether they run, and their anti-cheat.
 - Starts a game alone, or with the Steam window open to play with friends.
+- Runs games on the Intel engine through Rosetta or, on Apple silicon, on the Apple silicon engine.
+  Settings chooses the engine for every game and a game's page for one game, and a game on the other
+  engine runs in a second Steam bottle that Tannin sets up on the first Play.
+- Keeps a 32-bit game on the Intel engine, from the program that Steam starts for it, and says why
+  next to the Apple silicon option of its page.
+- Chooses the Vulkan driver, KosmicKrisp or MoltenVK, for a game that draws through DXVK on the Apple
+  silicon engine.
 - Starts Direct3D 10 and 11 games at a lower resolution and upscales them to the full resolution
   of the screen with MetalFX, and calibrates a game on request and keeps MetalFX when the game
-  keeps at least 97% of its frame rate with it.
+  keeps at least 97% of its frame rate with it. Show Progress shows each step of a calibration while it
+  runs, and Calibration Details shows every value of the result.
 - Runs any Windows program, `.exe`, `.msi` or `.bat`, in a bottle the user makes, and adds the
   program, or the one its installer added, to the library. A double click on an `.exe` in Finder,
   or Open With, Tannin on an `.msi` or `.bat`, opens the file in Add Game.
 - Shows on a game's page when the game quit within seconds or did not start, with its log.
+- Explains its options with info and warning icons, which show their text when the pointer rests on
+  them or on a click.
+- Opens a filled-in GitHub issue to report how a game runs, or a problem with its log, and a daily
+  workflow adds the game reports to `compat-data`.
+- Downloads the newest compatibility list once a day. A setting turns this off.
 - Installs a newer engine that comes with an app update and moves the bottles to it, after a copy
   of their saves, Steam accounts and settings.
 - Marks games with kernel-level anti-cheat as not supported before they are downloaded.
@@ -71,6 +85,8 @@ also to play online with friends who are on Windows.
 - Updates itself through Sparkle from the GitHub releases: it checks once a day, downloads a new
   version in the background, waits until no game is running, installs it and relaunches, in the
   menu bar when it was there. A setting turns the install off, and the update window then asks.
+- Shows its licence in the About window, and Help, Acknowledgements shows the notices of the
+  projects it is built on in Finder.
 
 The application also has a command line tool, `tannin`, at `Tannin.app/Contents/Helpers/tannin`,
 for bottles, engines, recipes, the Epic and GOG libraries, and starting the library's games from a
@@ -174,6 +190,36 @@ which is what lets the Steam store show inside Steam's window.
 The application reads `engine-manifest.json` in its bundle, which names the engine archive and its
 SHA-256. A download with another SHA-256 is deleted and refused.
 
+### Two engines
+
+| Engine | What it is | When Tannin uses it |
+|---|---|---|
+| Intel | The engine above, Wine and the game as Intel code through Rosetta | On an Intel Mac always. On Apple silicon for Automatic, unless the game's file was verified on the Apple silicon engine |
+| Apple silicon | Wine built as arm64 code, which translates only the game's own Intel code with FEX. It has the Khronos Vulkan loader with KosmicKrisp and MoltenVK beside it. It runs 64-bit Windows programs only, since 32-bit ones need an entitlement Tannin is not signed with ([engine-build/README.md](engine-build/README.md)) | When Settings or the game's page chooses it, or for Automatic when the game's file was verified on it. Only when the app has `engine-manifest-arm64.json`, the engine runs on this macOS and the game is not 32-bit |
+
+Settings, Engine sets the engine for every game, and a game's page can choose another for that game.
+Tannin reads the Windows launch entries of the game in Steam's `appcache/appinfo.vdf` and the PE
+header of each of those programs in the game's folder. When every one that is installed is 32-bit,
+the game runs on the Intel engine whatever the choice, and Apple silicon is disabled on its page
+with an info icon that says why. A game whose programs cannot be read keeps the choice, and the log
+says why.
+A Steam game starts from the Steam client of its bottle, and a bottle never moves between the two
+engines, so a game on the other engine runs in a second Steam bottle, `Steam (Apple silicon)` or
+`Steam (Intel)`. Tannin sets it up on the first Play after the player agrees, with the same Steam
+recipe and a library list that points at the first bottle's Steam folder, so the game files are
+not downloaded again. Steam's installer is 32-bit, so on the Apple silicon engine Tannin copies the
+first bottle's Steam client instead, without its games, accounts, settings, logs and caches. The player signs in to Steam there once. Before a game starts in one Steam
+bottle, Tannin closes the Steam client of the other.
+
+A game that draws through DXVK on the Apple silicon engine has a Vulkan driver
+choice on its page: Automatic, KosmicKrisp or MoltenVK. Automatic is KosmicKrisp on macOS 26 or
+later with an Apple GPU and MoltenVK otherwise. Tannin sets `VK_DRIVER_FILES` to the driver's file in
+the engine's `share/vulkan/icd.d` and `VK_LOADER_LAYERS_DISABLE=~implicit~`, unless the bottle sets
+`VK_DRIVER_FILES` itself. The first line of the game's log names the driver as `vulkan=<driver>`. KosmicKrisp is built from
+the `mesa` fork, which adds the non-solid fill mode DXVK requires. MoltenVK lacks five features DXVK
+requires, geometry shaders among them, so DXVK on this engine runs on KosmicKrisp. Tannin's DXVK
+mode asks compatdb for `dxgi=dxvk` and `d3d9=dxvk`, which put the engine's DXVK first.
+
 ### Bottles
 
 A bottle is a Wine prefix, a folder with its own `C:` drive, registry and Windows version, and a
@@ -207,14 +253,14 @@ engine from r20 on, and the game page shows its controls only then. A game that 
 resolution itself is presented as before. The setting starts on when the Mac's graphics support
 MetalFX. At the first start Tannin upscales a frame from half the main screen's pixel size to its
 full size 40 times, takes the median GPU time of the last 30, and keeps the setting on when that is
-at most a tenth of one refresh of the screen. Calibrate This Mac in Settings measures it again. Settings shows the result, and Details… shows every value of the
-measurement.
+at most a tenth of one refresh of the screen. Calibrate This Mac in Settings measures it again.
+Settings shows the result, and Calibration Details shows every value of the measurement.
 
 Calibrate on a game's page starts the game, waits for steady play under load, and compares the frame
 rate with and without MetalFX until two comparisons agree. The game keeps MetalFX when it keeps at
 least 97% of its frame rate, and the result applies at once in the running game. Nothing is measured
 in a game until the player chooses Calibrate. The game page shows the frame rates and the decision,
-with Details… for every run. While the game calibrates, its page shows the current step, and Show
+with Calibration Details for every run. While the game calibrates, its page shows the current step, and Show
 Progress opens a window with each step as it happens: the wait for the first minute and for steady
 play, which part of a comparison runs, the comparisons that agree so far and the ones that did not
 count with the reason. Time with the game in the background does not count and shows as paused.

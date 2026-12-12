@@ -19,6 +19,8 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
     /// two patches each; the overlay is the "vkd3d" renderer directory of an engine.
     case vkd3d
 
+    public static let dxvkCompatdbRules = "exe=*;dxgi=dxvk;d3d9=dxvk\nexe=steamwebhelper.exe;dxgi=dxmt;d3d9=default"
+
     /// Environment contributed by this renderer, given the engine that hosts it.
     public func environment(engine: InstalledEngine) throws -> [String: String] {
         var env: [String: String] = [:]
@@ -74,6 +76,10 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
             // Source's CSM check probes — CS:GO then quits with "graphics hardware does not
             // support all features (CSM)" (#21). d9vk is required for .dxvk: a missing overlay
             // must fail loudly, never silently regress D3D9 back to wined3d.
+            if engine.dxvkTree != nil {
+                env[MetalFXUpscaling.compatdbVariable] = Self.dxvkCompatdbRules
+                return env
+            }
             guard let dxvk = engine.rendererDir("dxvk") else { throw TanninError.missing("dxvk renderer in engine \(engine.id)") }
             if let d9vk = engine.rendererDir("d9vk") {
                 env["WINEDLLPATH_PREPEND"] = [d9vk.appending(path: "wine").path, dxvk.appending(path: "wine").path].joined(separator: ":")
@@ -213,7 +219,7 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
         ?? (MTLCreateSystemDefaultDevice()?.supportsFamily(.apple7) ?? false)
 
     public func availability(in engine: InstalledEngine, macOSMajor: Int = Renderer.hostMacOSMajor, appleGPU: Bool = Renderer.hostHasAppleGPU) -> Availability {
-        if self == .wined3d { return .available }
+        if self == .wined3d || (self == .dxvk && engine.dxvkTree != nil) { return .available }
         if engine.rendererDir(rawValue) != nil {
             if let floor = Self.minimumMacOS[self], macOSMajor < floor { return .needsMacOS(floor) }
             if Self.needsAppleGPU.contains(self), !appleGPU { return .needsAppleGPU }
@@ -987,6 +993,10 @@ public struct Bottle: Sendable {
         // the vkd3d route's 6_6 this way (2026-10-15).
         merge(&env, try effective.environment(engine: engine).filter { key, _ in key.hasSuffix("+") || settings.environment[key] == nil })
         merge(&env, extra)
+        if r == .dxvk, engine.dxvkTree != nil, env[MetalFXUpscaling.compatdbVariable]?.hasPrefix(Renderer.dxvkCompatdbRules) != true {
+            env[MetalFXUpscaling.compatdbVariable] = [Renderer.dxvkCompatdbRules, env[MetalFXUpscaling.compatdbVariable]]
+                .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n")
+        }
         // A game's recipe or the player may set DXMT_CONFIG too, a GPU identity for instance
         // (GTA V falls back to 800x600 on an Apple GPU, highball-db#72), and the merges above
         // replaced the frame cap's. DXMT reads ";"-separated settings, so both apply.

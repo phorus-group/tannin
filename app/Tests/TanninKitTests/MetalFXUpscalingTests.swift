@@ -76,8 +76,8 @@ final class MetalFXUpscalingTests: XCTestCase {
 
     func testNothingIsMeasuredUntilThePlayerChoosesCalibrate() throws {
         let id = "steam:10"
-        let measuring = ["DXMT_METALFX_SPATIAL_SWAPCHAIN": "auto", "DXMT_METALFX_MEASURE": "C:\\tannin\\metalfx\\10",
-                         "DXMT_METALFX_MEASURE_KEEP": "0.97"]
+        let measuring = ["DXMT_METALFX_SPATIAL_SWAPCHAIN": "auto", "DXMT_METALFX_MEASURE_KEEP": "0.97",
+                         "WINE_COMPATDB": "exe=steam:10;env=DXMT_METALFX_MEASURE=C:\\tannin\\metalfx\\10"]
         XCTAssertEqual(MetalFXUpscaling.environment(libraryID: id, appid: 10, defaults: defaults, supported: true, withFriends: false),
                        ["DXMT_METALFX_SPATIAL_SWAPCHAIN": "auto"])
         defaults.set(false, forKey: MetalFXUpscaling.settingKey)
@@ -110,6 +110,26 @@ final class MetalFXUpscalingTests: XCTestCase {
         MetalFXUpscaling.setOverride(id, on: true, defaults: defaults)
         XCTAssertFalse(MetalFXUpscaling.isCalibrating(id, defaults: defaults), "setting the switch by hand ends the calibration")
         XCTAssertEqual(MetalFXUpscaling.folder(bottle: bottle, appid: 10), bottle.appending(path: "drive_c/tannin/metalfx/10"))
+    }
+
+    func testEachCalibratingGameGetsItsMeasurementFolderInItsOwnCompatdbRule() throws {
+        for appid in [620, 730] { MetalFXUpscaling.startCalibration("steam:\(appid)", defaults: defaults) }
+        let env = MetalFXUpscaling.calibrationEnvironment(appids: [730, 620], defaults: defaults, supported: true, logicalMode: true)
+        XCTAssertNil(env[MetalFXUpscaling.measureVariable], "no measurement folder for every program of the bottle")
+        XCTAssertEqual(env["WINE_COMPATDB"], """
+            exe=steam:620;dpi_aware=false;env=DXMT_METALFX_MEASURE=C:\\tannin\\metalfx\\620
+            exe=steam:730;dpi_aware=false;env=DXMT_METALFX_MEASURE=C:\\tannin\\metalfx\\730
+            """)
+        XCTAssertEqual(env[MetalFXUpscaling.keepVariable], "0.97")
+        XCTAssertEqual(env[MetalFXUpscaling.variable], "auto")
+        XCTAssertTrue(MetalFXUpscaling.measures(appid: 620, environment: env))
+        XCTAssertTrue(MetalFXUpscaling.measures(appid: 730, environment: env))
+        XCTAssertFalse(MetalFXUpscaling.measures(appid: 62, environment: env))
+
+        let one = MetalFXUpscaling.environment(libraryID: "steam:620", appid: 620, defaults: defaults, supported: true, withFriends: false)
+        XCTAssertNil(one[MetalFXUpscaling.measureVariable])
+        XCTAssertEqual(one["WINE_COMPATDB"], "exe=steam:620;env=DXMT_METALFX_MEASURE=C:\\tannin\\metalfx\\620")
+        XCTAssertTrue(MetalFXUpscaling.measures(appid: 620, environment: one))
     }
 
     func testOnlyAGameThatStartsOnDXMTIsUpscaled() throws {

@@ -10,7 +10,7 @@ fn dxgi_values_parse_and_print() {
         Err(FieldError::BadValue {
             key: Key::Dxgi,
             value: "default".into(),
-            expected: &["dxmt", "wined3d"],
+            expected: &["dxmt", "wined3d", "dxvk"],
         })
     );
 }

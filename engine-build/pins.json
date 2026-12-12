@@ -2,31 +2,79 @@
   "wine": {
     "kind": "git",
     "url": "https://github.com/phorus-group/wine.git",
+    "tag": "11.23-2026.12.1-436a3c85122",
     "ref": "main",
-    "commit": "a0eb9d2984c61e070fa9c47190638272464bc442",
+    "commit": "436a3c85122f573acff064474a5d0446a29b28f1",
     "licence": "LGPL-2.1-or-later",
     "in_engine": true,
-    "tag_match": "wine-*"
+    "tag_match": "wine-*",
+    "release": {
+      "x86_64": {
+        "url": "https://github.com/phorus-group/wine/releases/download/11.23-2026.12.1-436a3c85122/wine-11.23-2026.12.1-436a3c85122-x86_64.tar.xz",
+        "sha256": "a88d09867ad728b69a2450982c539cefc4d4dcde1632211ad3857dd34fc5ce7b"
+      }
+    }
   },
   "wine-arm64": {
     "kind": "git",
     "url": "https://github.com/phorus-group/wine.git",
+    "tag": "11.23-2026.12.1-436a3c85122",
     "ref": "arm64",
-    "commit": "d0e725433e48b849c8b9f9c62dfb58148c0f4022",
+    "commit": "f36b0c1bea70ed35982c47b6e1df0344dc051049",
     "licence": "LGPL-2.1-or-later",
     "in_engine": true,
-    "tag_match": "wine-*"
+    "tag_match": "wine-*",
+    "release": {
+      "arm64": {
+        "url": "https://github.com/phorus-group/wine/releases/download/11.23-2026.12.1-436a3c85122/wine-11.23-2026.12.1-436a3c85122-arm64.tar.xz",
+        "sha256": "8268d9fb343a994e1878088a904b45fa2168cb45afe800603ed9446dbbba3de4"
+      }
+    }
   },
   "dxmt": {
     "kind": "git",
     "url": "https://github.com/phorus-group/dxmt.git",
+    "tag": "0.81-rc.0-2026.12.1-469e3d70",
     "ref": "main",
-    "commit": "1f8cd51339b77efaac74445fd6741a076934d4c5",
+    "commit": "469e3d707939b9719678ed71764f2176773fcc86",
     "licence": "LGPL-2.1-or-later",
     "in_engine": true,
     "tag_match": "v*",
     "bundled_licences": {
       "DXBCParser": "https://raw.githubusercontent.com/microsoft/D3D12TranslationLayer/637158945a99b6de0b562f75700a7fc1ac58a720/LICENSE"
+    },
+    "release": {
+      "x86_64": {
+        "url": "https://github.com/phorus-group/dxmt/releases/download/0.81-rc.0-2026.12.1-469e3d70/dxmt-0.81-rc.0-2026.12.1-469e3d70-x86_64.tar.xz",
+        "sha256": "6b26bf5501f950ec6c3ec2f65482177b50c77a1912a91c1d08fe8c9519ca1761"
+      }
+    }
+  },
+  "toolchain": {
+    "kind": "git",
+    "url": "https://github.com/phorus-group/wine-macos-toolchain.git",
+    "tag": "v2026.12.2-2c5a59e",
+    "commit": "2c5a59eec0ce43afa4dd351c924aba69757822e6",
+    "licence": "Apache-2.0",
+    "in_engine": false,
+    "engine_parts": [
+      "freetype",
+      "gmp",
+      "nettle",
+      "libunistring",
+      "libtasn1",
+      "gnutls",
+      "llvm"
+    ],
+    "release": {
+      "x86_64": {
+        "url": "https://github.com/phorus-group/wine-macos-toolchain/releases/download/v2026.12.2-2c5a59e/toolchain-x86_64.json",
+        "sha256": "23d76dd3d3ae1f67da43e640952c22be6ed06d56714c139981f193e0affa3614"
+      },
+      "arm64": {
+        "url": "https://github.com/phorus-group/wine-macos-toolchain/releases/download/v2026.12.2-2c5a59e/toolchain-arm64.json",
+        "sha256": "f6896f8bc59324f57c3c310ac7238581d93283a12ec3ac04e137357fede4841c"
+      }
     }
   },
   "fex": {
@@ -36,23 +84,6 @@
     "commit": "7cfbcc683c86a9f239e076437afb44e89a1e3903",
     "licence": "MIT",
     "in_engine": true
-  },
-  "llvm": {
-    "kind": "git",
-    "url": "https://github.com/llvm/llvm-project.git",
-    "ref": "llvmorg-15.0.7",
-    "commit": "8dfdcc7b7bf66834a761bd8de445840ef68e4d1a",
-    "licence": "Apache-2.0 WITH LLVM-exception",
-    "in_engine": true,
-    "licence_url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-15.0.7/llvm/LICENSE.TXT"
-  },
-  "llvm-mingw": {
-    "kind": "archive",
-    "version": "20260908",
-    "url": "https://github.com/mstorsjo/llvm-mingw/releases/download/20260908/llvm-mingw-20260908-ucrt-macos-universal.tar.xz",
-    "sha256": "d1dc5d1ecf3a3ced5ed5544c72f1acd0c8e84eb3024d520ecc6b143eec62a149",
-    "licence": "Apache-2.0 WITH LLVM-exception",
-    "in_engine": false
   },
   "dxvk": {
     "kind": "archive",
@@ -67,6 +98,15 @@
       "dxbc-spirv": "https://raw.githubusercontent.com/doitsujin/dxbc-spirv/43d274a81abd3196725b2e6f9d0e9145f7e6d4d3/LICENSE"
     }
   },
+  "dxvk-macos": {
+    "kind": "archive",
+    "version": "v1.10.3-20230507-repack",
+    "url": "https://github.com/Gcenx/DXVK-macOS/releases/download/v1.10.3-20230507-repack/dxvk-macOS-async-v1.10.3-20230507-repack.tar.gz",
+    "sha256": "acd1520ad105d8ef124a09c8e11a259a5dc8bdc565ad18e0e52693f9807b2477",
+    "licence": "Zlib",
+    "licence_url": "https://raw.githubusercontent.com/Gcenx/DXVK-macOS/v1.10.3-20230507-repack/LICENSE",
+    "in_engine": true
+  },
   "moltenvk": {
     "kind": "archive",
     "version": "v1.4.2",
@@ -79,6 +119,34 @@
       "SPIRV-Cross": "https://raw.githubusercontent.com/KhronosGroup/SPIRV-Cross/6c09849fe88c48eaed08413aa022aaa136a3a057/LICENSE",
       "SPIRV-Tools": "https://raw.githubusercontent.com/KhronosGroup/SPIRV-Tools/0d6fd73ca73830ccab5fa1f00ed5ed40124e2c55/LICENSE",
       "cereal": "https://raw.githubusercontent.com/USCiLab/cereal/a56bad8bbb770ee266e930c95d37fff2a5be7fea/LICENSE"
+    }
+  },
+  "vulkan-loader": {
+    "kind": "git",
+    "url": "https://github.com/KhronosGroup/Vulkan-Loader.git",
+    "ref": "v1.4.363",
+    "commit": "9e9518d2cf00054a220ae1a40f4406804b420ef5",
+    "licence": "Apache-2.0",
+    "in_engine": true,
+    "licence_url": "https://raw.githubusercontent.com/KhronosGroup/Vulkan-Loader/v1.4.363/LICENSE.txt"
+  },
+  "mesa": {
+    "kind": "git",
+    "url": "https://github.com/phorus-group/mesa.git",
+    "tag": "27.0.0-devel-2026.12.1-062b0f43421",
+    "ref": "main",
+    "commit": "062b0f43421786dd688acd397849b69cd9ac23fc",
+    "licence": "MIT",
+    "in_engine": true,
+    "licence_url": "https://gitlab.freedesktop.org/mesa/mesa/-/raw/f490b6723c60713c0132f7bf9c08ff3cc39b46ae/docs/license.rst",
+    "bundled_licences": {
+      "SPIRV-Tools": "https://raw.githubusercontent.com/KhronosGroup/SPIRV-Tools/vulkan-sdk-1.4.363.0/LICENSE"
+    },
+    "release": {
+      "arm64": {
+        "url": "https://github.com/phorus-group/mesa/releases/download/27.0.0-devel-2026.12.1-062b0f43421/mesa-27.0.0-devel-2026.12.1-062b0f43421-arm64.tar.xz",
+        "sha256": "9de13a2594835a23bd6e36c1e9f8e6cbca6ed5d15f82137a6c669bbf6155b95f"
+      }
     }
   },
   "wine-mono": {
@@ -104,84 +172,6 @@
     "sha256": "e590b7d988a32d6aa4cf1d8aa3aa3d33766fdd4cf4c89c2dcc2095ecb28d066f",
     "licence": "not read",
     "in_engine": false
-  },
-  "brew": [
-    "bison",
-    "pkg-config",
-    "mingw-w64",
-    "freetype",
-    "gnutls",
-    "sdl2",
-    "molten-vk",
-    "meson",
-    "ninja",
-    "cmake"
-  ],
-  "freetype": {
-    "kind": "archive",
-    "version": "2.13.3",
-    "url": "https://download.savannah.gnu.org/releases/freetype/freetype-2.13.3.tar.xz",
-    "sha256": "0550350666d427c74daeb85d5ac7bb353acba5f76956395995311a9c6f063289",
-    "licence": "FTL OR GPL-2.0-or-later",
-    "licence_url": "https://gitlab.freedesktop.org/freetype/freetype/-/raw/VER-2-13-3/LICENSE.TXT",
-    "in_engine": true,
-    "licence_extra": [
-      "docs/FTL.TXT"
-    ]
-  },
-  "gmp": {
-    "kind": "archive",
-    "version": "6.3.0",
-    "url": "https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz",
-    "sha256": "a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898",
-    "licence": "LGPL-3.0-or-later OR GPL-2.0-or-later",
-    "in_engine": true,
-    "licence_file": "COPYING.LESSERv3",
-    "licence_extra": [
-      "COPYINGv3"
-    ]
-  },
-  "nettle": {
-    "kind": "archive",
-    "version": "3.10.1",
-    "url": "https://ftp.gnu.org/gnu/nettle/nettle-3.10.1.tar.gz",
-    "sha256": "b0fcdd7fc0cdea6e80dcf1dd85ba794af0d5b4a57e26397eee3bc193272d9132",
-    "licence": "LGPL-3.0-or-later OR GPL-2.0-or-later",
-    "licence_url": "https://git.lysator.liu.se/nettle/nettle/-/raw/nettle_3.10.1_release_20241230/COPYING.LESSERv3",
-    "in_engine": true,
-    "licence_extra": [
-      "COPYINGv3"
-    ]
-  },
-  "gnutls": {
-    "kind": "archive",
-    "version": "3.8.9",
-    "url": "https://www.gnupg.org/ftp/gcrypt/gnutls/v3.8/gnutls-3.8.9.tar.xz",
-    "sha256": "69e113d802d1670c4d5ac1b99040b1f2d5c7c05daec5003813c049b5184820ed",
-    "licence": "LGPL-2.1-or-later",
-    "licence_url": "https://gitlab.com/gnutls/gnutls/-/raw/3.8.9/COPYING.LESSERv2",
-    "in_engine": true
-  },
-  "libunistring": {
-    "kind": "archive",
-    "version": "1.3",
-    "url": "https://ftp.gnu.org/gnu/libunistring/libunistring-1.3.tar.xz",
-    "sha256": "f245786c831d25150f3dfb4317cda1acc5e3f79a5da4ad073ddca58886569527",
-    "licence": "LGPL-3.0-or-later OR GPL-2.0-or-later",
-    "in_engine": true,
-    "licence_file": "COPYING.LIB",
-    "licence_extra": [
-      "COPYING"
-    ]
-  },
-  "libtasn1": {
-    "kind": "archive",
-    "version": "4.20.0",
-    "url": "https://ftp.gnu.org/gnu/libtasn1/libtasn1-4.20.0.tar.gz",
-    "sha256": "92e0e3bd4c02d4aeee76036b2ddd83f0c732ba4cda5cb71d583272b23587a76c",
-    "licence": "LGPL-2.1-or-later",
-    "in_engine": true,
-    "licence_file": "COPYING.LESSERv2"
   },
   "winetricks": {
     "kind": "archive",

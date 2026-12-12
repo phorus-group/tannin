@@ -51,23 +51,23 @@ final class SteamPlayTests: XCTestCase {
     }
 
     func testPlayCarriesTheUpscalingVariablesUnlessTheBottleOrGameSetsThem() throws {
-        let upscaling = ["DXMT_METALFX_SPATIAL_SWAPCHAIN": "auto", "DXMT_METALFX_MEASURE": "C:\\tannin\\metalfx\\10"]
+        let upscaling = ["DXMT_METALFX_SPATIAL_SWAPCHAIN": "auto", "WINE_COMPATDB": "exe=steam:10;env=DXMT_METALFX_MEASURE=C:\\tannin\\metalfx\\10"]
         var s = settings(applied: true)
         var plan = SteamPlay.plan(appid: 10, entry: entry, recipe: recipe, settings: s, engine: try engine(),
                                   withFriends: false, upscaling: upscaling, osMajor: 27)
         XCTAssertEqual(plan.environment["DXMT_METALFX_SPATIAL_SWAPCHAIN"], "auto")
-        XCTAssertEqual(plan.environment["DXMT_METALFX_MEASURE"], "C:\\tannin\\metalfx\\10")
+        XCTAssertEqual(plan.environment["WINE_COMPATDB"], "exe=steam:10;env=DXMT_METALFX_MEASURE=C:\\tannin\\metalfx\\10")
         s.environment["DXMT_METALFX_SPATIAL_SWAPCHAIN"] = "1"
         plan = SteamPlay.plan(appid: 10, entry: entry, recipe: recipe, settings: s, engine: try engine(),
                               withFriends: false, upscaling: upscaling, osMajor: 27)
         XCTAssertNil(plan.environment["DXMT_METALFX_SPATIAL_SWAPCHAIN"])
-        XCTAssertNil(plan.environment["DXMT_METALFX_MEASURE"], "nothing to measure against the bottle's own choice")
+        XCTAssertNil(plan.environment["WINE_COMPATDB"], "nothing to measure against the bottle's own choice")
         s.environment = [:]
         s.gameEnvironment["testgame"]?["DXMT_METALFX_SPATIAL_SWAPCHAIN"] = "1"
         plan = SteamPlay.plan(appid: 10, entry: entry, recipe: recipe, settings: s, engine: try engine(),
                               withFriends: false, upscaling: upscaling, osMajor: 27)
         XCTAssertEqual(plan.environment["DXMT_METALFX_SPATIAL_SWAPCHAIN"], "1")
-        XCTAssertNil(plan.environment["DXMT_METALFX_MEASURE"])
+        XCTAssertNil(plan.environment["WINE_COMPATDB"])
     }
 
     func testPlayNeverAppliesAnOptInRecipe() throws {

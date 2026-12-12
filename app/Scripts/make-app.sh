@@ -134,6 +134,21 @@ else
     cp spike/engine-manifest.json "$APP/Contents/Resources/engine-manifest.json"
   fi
 fi
+arm64_archive="${ENGINE_ARM64_ARCHIVE:-$(ls ../engine-build/build/arm64/dist/tannin-engine-arm64-*.tar.xz 2>/dev/null | sort -V | tail -1)}"
+if [ -n "${ENGINE_ARM64_URL:-}" ] || [ -n "$arm64_archive" ]; then
+  if [ -n "${ENGINE_ARM64_URL:-}" ]; then
+    url="$ENGINE_ARM64_URL"; sha="${ENGINE_ARM64_SHA256:-}"
+  else
+    arm64_archive="$(cd "$(dirname "$arm64_archive")" && pwd)/$(basename "$arm64_archive")"
+    url="file://$arm64_archive"; sha="$(shasum -a 256 "$arm64_archive" | cut -d' ' -f1)"
+  fi
+  version="$(basename "$url" .tar.xz | sed 's/^tannin-engine-arm64-//')"
+  echo "arm64 engine: $url"
+  jq -n --arg url "$url" --arg sha "$sha" --arg id "arm64-$version" --arg version "tannin engine arm64 $version" \
+    '{id: $id, displayName: $version, arch: "arm64", minMacOS: "27.0", direct3D9: "wined3d",
+      components: {wine: {kind: "engine", url: $url, sha256: $sha, license: "LGPL-2.1-or-later", extract: {into: "engine"}, version: $version}}}' \
+    > "$APP/Contents/Resources/engine-manifest-arm64.json"
+fi
 engine_sha="$(jq -r '.components.wine.sha256' "$APP/Contents/Resources/engine-manifest.json")"
 if [ "${GITHUB_EVENT_NAME:-}" = release ] && ! [[ "$engine_sha" =~ ^[0-9a-f]{64}$ && "$engine_sha" =~ [1-9a-f] ]]; then
   echo "error: the engine manifest has the SHA-256 '$engine_sha'; a release needs ENGINE_URL and ENGINE_SHA256 of the released engine" >&2; exit 1

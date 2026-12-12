@@ -5,6 +5,7 @@
 source "$(dirname "$0")/lib.sh"
 
 dir="$1"
+PINS="$(all_pins)"
 missing=()
 
 need() {
@@ -15,7 +16,7 @@ need NOTICE.md
 for name in $(jq -r 'to_entries[] | select(.value.in_engine? == true) | .key' "$PINS"); do
   case "$name:$ARCH" in
     wine-arm64:*) continue ;;
-    fex:x86_64 | dxmt:arm64) continue ;;
+    fex:x86_64 | dxmt:arm64 | mesa:x86_64 | vulkan-loader:x86_64 | dxvk-macos:arm64) continue ;;
   esac
   need "$name-*"
   for part in $(jq -r --arg name "$name" '.[$name].bundled_licences // {} | keys[]' "$PINS"); do
@@ -28,7 +29,7 @@ done
 
 # Folders of Wine's libs that have only Wine's own code, or SQLite, which is in the public domain.
 wine_own=" adsiid dmoguids dxerr8 dxerr9 dxguid mfuuid sqlite3 strmbase strmiids strsafe uuid wbemuuid winecrt0 wmcodecdspuuid "
-for lib in "$BUILD/src/wine/libs"/*/; do
+for lib in "$(source_dir "$WINE_PIN")/libs"/*/; do
   lib="$(basename "$lib")"
   [[ "$wine_own" == *" $lib "* ]] && continue
   need "wine-libs/$lib-*"

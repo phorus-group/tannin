@@ -104,7 +104,7 @@ pub const fn effective_d3d8(requested: Option<D3d8>, arch: Arch) -> D3d8 {
 #[must_use]
 pub const fn d3d8_tree(d3d8: D3d8, d3d9: D3d9) -> D3d8 {
     match (d3d8, d3d9) {
-        (D3d8::Mtld3d, D3d9::Wined3d) => D3d8::Wined3d,
+        (D3d8::Mtld3d, D3d9::Wined3d | D3d9::Dxvk) => D3d8::Wined3d,
         (d3d8, _) => d3d8,
     }
 }

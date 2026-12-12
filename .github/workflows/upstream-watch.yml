@@ -7,14 +7,100 @@ on:
 
 jobs:
   upstream-watch:
+    name: upstream-watch / Watch upstream releases
+    runs-on: ubuntu-latest
     permissions:
       issues: write
-    uses: ./.github/workflows/upstream-releases.yml
+    steps:
+      - name: Open an issue for each new release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAMS: |
+            wine https://gitlab.winehq.org/wine/wine.git ^wine-[0-9]+\.[0-9]+$
+            dxmt github:3Shain/dxmt
+            dxvk github:doitsujin/dxvk
+            moltenvk github:KhronosGroup/MoltenVK
+            vkd3d-proton github:HansKristian-Work/vkd3d-proton
+            mesa https://gitlab.freedesktop.org/mesa/mesa.git ^mesa-[0-9]+\.[0-9]+\.[0-9]+$
+          LABEL: upstream
+          DRY_RUN: false
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          SUMMARY="$GITHUB_STEP_SUMMARY"
+          if [ "$DRY_RUN" != true ]; then
+            gh label create "$LABEL" --repo "$REPOSITORY" --force > /dev/null
+          fi
+          {
+            echo "## Upstream releases"
+            echo "| Upstream | Newest | Issue |"
+            echo "| --- | --- | --- |"
+          } >> "$SUMMARY"
+          while read -r name source pattern; do
+            [ -z "$name" ] && continue
+            case "$source" in
+              github:*)
+                repo="${source#github:}"
+                newest="$(gh api "repos/$repo/releases/latest" --jq .tag_name 2>/dev/null || true)"
+                if [ -z "$newest" ]; then
+                  newest="$(gh api "repos/$repo/tags" --jq '.[0].name')"
+                fi
+                ;;
+              *)
+                newest="$(git ls-remote --tags --refs "$source" | sed 's|.*refs/tags/||' | grep -E "${pattern:-.}" | sort -V | tail -n 1)"
+                ;;
+            esac
+            title="$name $newest"
+            existing="$(gh issue list --repo "$REPOSITORY" --state all --search "\"$title\" in:title" --json title --jq ".[] | select(.title == \"$title\") | .title")"
+            if [ -n "$existing" ]; then
+              issue=exists
+            elif [ "$DRY_RUN" = true ]; then
+              issue="would open"
+            else
+              issue="$(gh issue create --repo "$REPOSITORY" --title "$title" --label "$LABEL" --body "$source")"
+            fi
+            echo "| $name | $newest | $issue |" >> "$SUMMARY"
+          done <<< "$UPSTREAMS"
+
+  notify-start:
+    name: Notify pipeline started
+    runs-on: ubuntu-latest
+    outputs:
+      notifications-thread-ts: ${{ steps.slack.outputs.notifications-thread-ts }}
+    steps:
+      - uses: phorus-group/slack-pipeline-notify-action@main
+        id: slack
+        with:
+          slack-token: ${{ secrets.SLACK_BOT_TOKEN }}
+          notifications-channel: "C0AMP6VM0EB"
+          status: running
+
+  notify-end:
+    name: Notify pipeline finished
+    needs: [upstream-watch]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    outputs:
+      notifications-thread-ts: ${{ steps.slack.outputs.notifications-thread-ts }}
+    steps:
+      - uses: phorus-group/slack-pipeline-notify-action@main
+        id: slack
+        with:
+          slack-token: ${{ secrets.SLACK_BOT_TOKEN }}
+          notifications-channel: "C0AMP6VM0EB"
+          status: ${{ contains(needs.*.result, 'failure') && 'failure' || 'success' }}
+
+  ci-assistant:
+    needs: [upstream-watch, notify-start, notify-end]
+    if: ${{ failure() }}
+    uses: phorus-group/workflows/.github/workflows/ci-assistant.yml@main
     with:
-      upstreams: |
-        wine https://gitlab.winehq.org/wine/wine.git ^wine-[0-9]+\.[0-9]+$
-        dxmt github:3Shain/dxmt
-        dxvk github:doitsujin/dxvk
-        moltenvk github:KhronosGroup/MoltenVK
-        vkd3d-proton github:HansKristian-Work/vkd3d-proton
-        mesa https://gitlab.freedesktop.org/mesa/mesa.git ^mesa-[0-9]+\.[0-9]+\.[0-9]+$
+      slack-failure-channel: "C0AMP6VM0EB"
+      slack-thread-ts: ${{ needs.notify-end.outputs.notifications-thread-ts || needs.notify-start.outputs.notifications-thread-ts }}
+      admin-users: ${{ vars.CI_ASSISTANT_ADMIN_USERS }}
+      banned-users: ${{ vars.CI_ASSISTANT_BANNED_USERS }}
+      github-app-id: "3210197"
+    secrets:
+      claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      slack-bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
+      github-app-private-key: ${{ secrets.CI_ASSISTANT_PRIVATE_KEY }}

@@ -34,7 +34,7 @@ final class RenderedView {
 
     func elements() async -> [Element] {
         let pid = getpid(), title = title
-        return await Task.detached {
+        return {
             func string(_ element: AXUIElement, _ attribute: String) -> String {
                 var value: CFTypeRef?
                 AXUIElementCopyAttributeValue(element, attribute as CFString, &value)
@@ -46,15 +46,15 @@ final class RenderedView {
                 return (value as? [AXUIElement]) ?? []
             }
             var found: [Element] = []
-            func walk(_ element: AXUIElement) {
+            var pending = children(AXUIElementCreateApplication(pid)).filter { string($0, kAXTitleAttribute) == title }.reversed().map { $0 }
+            while let element = pending.popLast() {
                 let label = [string(element, kAXTitleAttribute), string(element, kAXDescriptionAttribute)].first { !$0.isEmpty } ?? ""
                 found.append(Element(role: string(element, kAXRoleAttribute), label: label, value: string(element, kAXValueAttribute),
                                      help: string(element, kAXHelpAttribute), element: element))
-                children(element).forEach(walk)
+                pending.append(contentsOf: children(element).reversed())
             }
-            for window in children(AXUIElementCreateApplication(pid)) where string(window, kAXTitleAttribute) == title { walk(window) }
             return found
-        }.value
+        }()
     }
 
     func texts() async -> String {

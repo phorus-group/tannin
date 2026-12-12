@@ -13,13 +13,14 @@ final class SteamOwnedLibraryTests: XCTestCase {
         var parent: UInt32? = nil
         /// Launch entries under config.launch, each with its oslist and optional osarch.
         var launch: [(oslist: String, osarch: String?)] = []
+        var executables: [String] = []
     }
 
     private func le<T: FixedWidthInteger>(_ v: T) -> [UInt8] { withUnsafeBytes(of: v.littleEndian) { Array($0) } }
 
     /// Builds a v29 file (keys as indexes into a trailing string table) or a v28 one (inline keys).
     private func appinfo(_ apps: [App], v29: Bool = true) -> Data {
-        let keys = ["appinfo", "Common", "name", "type", "oslist", "appid", "osextended", "config", "launch", "osarch", "0", "1", "2", "parent"]
+        let keys = ["appinfo", "Common", "name", "type", "oslist", "appid", "osextended", "config", "launch", "osarch", "0", "1", "2", "3", "parent", "executable"]
         func key(_ k: String) -> [UInt8] { v29 ? le(UInt32(keys.firstIndex(of: k)!)) : Array(k.utf8) + [0] }
         func str(_ k: String, _ v: String) -> [UInt8] { [0x01] + key(k) + Array(v.utf8) + [0] }
         func int(_ k: String, _ v: UInt32) -> [UInt8] { [0x02] + key(k) + le(v) }
@@ -34,7 +35,8 @@ final class SteamOwnedLibraryTests: XCTestCase {
             var info = int("appid", app.appid) + obj("Common", common)
             if !app.launch.isEmpty {
                 let entries = app.launch.enumerated().flatMap { i, l in
-                    obj(String(i), obj("config", str("oslist", l.oslist) + (l.osarch.map { str("osarch", $0) } ?? [])))
+                    obj(String(i), (i < app.executables.count ? str("executable", app.executables[i]) : [])
+                        + obj("config", str("oslist", l.oslist) + (l.osarch.map { str("osarch", $0) } ?? [])))
                 }
                 info += obj("config", obj("launch", entries))
             }
@@ -98,6 +100,15 @@ final class SteamOwnedLibraryTests: XCTestCase {
             App(appid: 570940, name: "DARK SOULS™: REMASTERED", type: "game"),
         ]))
         XCTAssertEqual(SteamOwnedLibrary.games(steamRoot: root).map(\.macBuild), [.absent, .runnable, .only32Bit])
+    }
+
+    func testReadsTheWindowsProgramsSteamStartsInLaunchOrder() throws {
+        let parsed = try SteamAppInfo.parse(appinfo([
+            App(appid: 400, name: "Portal", type: "game", oslist: "windows,macos,linux",
+                launch: [("windows", nil), ("macos", nil), ("", nil), ("linux", nil)],
+                executables: ["hl2.exe", "hl2_osx", "bin\\launcher.exe", "hl2.sh"]),
+        ]))
+        XCTAssertEqual(parsed[400]?.windowsLaunchExecutables, ["hl2.exe", "bin\\launcher.exe"])
     }
 
     func testReadsV28InlineKeys() throws {

@@ -25,18 +25,10 @@ labels and organisation ruleset of the other `phorus-group` repositories, the la
 `daily-failure`, and the repository ruleset "Enforced Check" that requires the status "Enforce all
 checks" on `main`, as `kt-platform` has.
 
-Tannin posts to the Slack channels of the other Phorus Group projects, set as the repository
-variables `SLACK_FAILURE_CHANNEL`, `SLACK_RELEASES_CHANNEL` and `SLACK_VULNERABILITIES_CHANNEL`.
-`SLACK_BOT_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `CI_ASSISTANT_PRIVATE_KEY`, `CODECOV_TOKEN`,
-`CI_ASSISTANT_ADMIN_USERS` and `CI_ASSISTANT_BANNED_USERS` are organisation values of
-`phorus-group` that every repository sees. For channels of Tannin's own, create them, invite the
-Phorus Group bot and set the ids:
-
-```bash
-gh variable set SLACK_FAILURE_CHANNEL --repo phorus-group/tannin --body "<failures channel id>"
-gh variable set SLACK_RELEASES_CHANNEL --repo phorus-group/tannin --body "<releases channel id>"
-gh variable set SLACK_VULNERABILITIES_CHANNEL --repo phorus-group/tannin --body "<vulnerabilities channel id>"
-```
+Tannin posts to the Slack channels of the other Phorus Group projects, whose ids the workflows
+name as the other `phorus-group` repositories do. `SLACK_BOT_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`,
+`CI_ASSISTANT_PRIVATE_KEY`, `CODECOV_TOKEN`, `CI_ASSISTANT_ADMIN_USERS` and
+`CI_ASSISTANT_BANNED_USERS` are organisation values of `phorus-group` that every repository sees.
 
 ### Installed applications
 
@@ -107,6 +99,29 @@ Run "Draft Release" in the Actions tab of `tannin`, check the draft, and publish
 the `engine-build` job with its publish step. The run settles whether one Intel runner builds the
 engine in its disk and time limits, and whether `wineboot` runs on a hosted runner.
 
+### Release files of the engine parts
+
+The engine job downloads the toolchain, Wine and DXMT from release files. A new release of a part
+goes in this order, because Wine is built against the toolchain release and DXMT against the
+toolchain and Wine releases that the fork names in `.github/build-inputs.json`.
+
+- Toolchain: run "Draft Release" in the Actions tab of `phorus-group/wine-macos-toolchain`, check the
+  draft and publish it. Publishing runs "Release Build", which builds for x86_64 and arm64 the
+  pieces whose inputs changed since the previous release, copies the other pieces from it, and
+  uploads the pieces, the manifests `toolchain-<arch>.json` and `SHA256SUMS`.
+- Wine: the same two steps in `phorus-group/wine` on `main`. One release has both files, x86_64
+  from `main` and arm64 from the `arm64` commit in the fork's `.github/build-inputs.json`.
+- DXMT: the same two steps in `phorus-group/dxmt`.
+- Renovate opens a pull request in `tannin` for each new release. The `tag` and `commit` of
+  `wine-arm64` in `engine-build/pins.json` are set by hand to the Wine release tag and the arm64
+  commit in the release's `release.json`.
+
+```bash
+gh workflow run draft-release.yml --repo phorus-group/wine-macos-toolchain --ref main
+gh release list --repo phorus-group/wine-macos-toolchain
+gh release edit <tag> --repo phorus-group/wine-macos-toolchain --draft=false
+```
+
 ### Second Mac account check
 
 On a second macOS account of a Mac with macOS 27, download the engine of the release, open it once,
@@ -122,12 +137,9 @@ by the steps of `tests/products.md` and sign in with a test account.
 install test of the tap fails until the first release, because the cask has zeros as version and
 SHA-256 until then.
 
-Make a fine-grained token that can write contents and pull requests of `phorus-group/homebrew-tap`
-only, and set it:
-
-```bash
-gh secret set HOMEBREW_TAP_TOKEN --repo phorus-group/tannin --env production
-```
+The release opens the tap's pull request with a token of the CI assistant GitHub App, made from
+`CI_ASSISTANT_PRIVATE_KEY` for `homebrew-tap` only. The App needs write access to contents and pull
+requests of `phorus-group/homebrew-tap` in the organisation's GitHub App settings.
 
 ### Sparkle keys
 

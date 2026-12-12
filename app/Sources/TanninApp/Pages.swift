@@ -45,6 +45,7 @@ struct GamePage: View {
                             VStack(alignment: .leading, spacing: Space.l) {
                                 compatCard(game)
                                 if !fromStore { friendsCard(game) }
+                                if !fromStore, model.appleSiliconMac { GameEngineCard(game: game) }
                             }
                             details(game).frame(width: Size.sideColumn)
                         }
@@ -52,9 +53,22 @@ struct GamePage: View {
                 }
                 .padding(Space.xl)
             }
+            .alert(T("game.engine.setup.title", model.engineName(model.engineKind(for: appid))), isPresented: setupAsk) {
+                Button(T("game.engine.setup.confirm")) {
+                    model.engineSetupAsk = nil
+                    model.setUpSteamBottle(for: model.engineKind(for: appid), then: game)
+                }
+                Button(T("game.engine.setup.cancel"), role: .cancel) { model.engineSetupAsk = nil }
+            } message: {
+                Text(T("game.engine.setup.body", game.name))
+            }
         } else {
             EmptyState(symbol: "questionmark", title: T("library.title"), message: "") { EmptyView() }
         }
+    }
+
+    private var setupAsk: Binding<Bool> {
+        Binding(get: { model.engineSetupAsk?.appid == appid }, set: { if !$0 { model.engineSetupAsk = nil } })
     }
 
     @ViewBuilder private func actions(_ game: LibraryGame) -> some View {
@@ -196,6 +210,10 @@ struct GamePage: View {
                 InfoRow(label: T("game.details.bottle"), value: AppModel.steamBottleName)
                 if let renderer = game.renderer {
                     InfoRow(label: T("game.details.graphics"), value: Renderer(rawValue: renderer).map(Renderer.displayName) ?? renderer)
+                }
+                InfoRow(label: T("game.details.engine"), value: model.engineName(model.engineKind(for: game.appid)))
+                if model.showsVulkanChoice(game.appid), let driver = model.vulkanDriver(for: game.appid) {
+                    InfoRow(label: T("game.details.vulkan"), value: driver.displayName)
                 }
                 if game.installed != nil, model.upscalingApplies(game.appid) {
                     Divider().overlay(Palette.separator.color)
@@ -568,5 +586,49 @@ func windowsName(_ version: WindowsVersion) -> String {
     case .win81: "Windows 8.1"
     case .win10: "Windows 10"
     case .win11: "Windows 11"
+    }
+}
+
+struct GameEngineCard: View {
+    @Environment(AppModel.self) private var model
+    let game: LibraryGame
+
+    var body: some View {
+        let _ = model.engineChoiceRevision
+        Card {
+            SectionTitle(text: T("game.engine.title"))
+            HStack(spacing: Space.xs) {
+                Text(T("game.engine")).font(TypeStyle.body)
+                InfoTip(text: T("game.engine.info"))
+            }
+            ChoiceList(options: model.engineOptions(for: game.appid), selection: model.engineChoice(for: game.appid)) { model.setEngineChoice($0, for: game.appid) }
+                .disabled(model.runningGames[game.appid] != nil)
+            if let kind = model.engineBottleSetup {
+                HStack(spacing: Space.s) {
+                    ProgressView().controlSize(.small)
+                    Text(T("game.engine.setup.running", model.engineName(kind))).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                }
+            }
+            if model.engineBottleReady == game.appid {
+                Text(T("game.engine.signIn")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if model.showsVulkanChoice(game.appid) {
+                Divider().overlay(Palette.separator.color)
+                HStack(spacing: Space.xs) {
+                    Text(T("game.vulkan")).font(TypeStyle.body)
+                    InfoTip(text: T("vulkan.info"))
+                }
+                ChoiceList(options: vulkanOptions, selection: model.vulkanChoice(for: game.appid)) { model.setVulkanChoice($0, for: game.appid) }
+                    .disabled(model.runningGames[game.appid] != nil)
+            }
+        }
+    }
+
+    private var vulkanOptions: [ChoiceOption<VulkanDriver?>] {
+        [ChoiceOption(value: nil, label: T("game.vulkan.automatic"), info: T("vulkan.info.automatic")),
+         ChoiceOption(value: .kosmicKrisp, label: VulkanDriver.kosmicKrisp.displayName, info: T("vulkan.info.kosmicKrisp"),
+                      warning: T("vulkan.warning.kosmicKrisp")),
+         ChoiceOption(value: .moltenVK, label: VulkanDriver.moltenVK.displayName, info: T("vulkan.info.moltenVK"))]
     }
 }

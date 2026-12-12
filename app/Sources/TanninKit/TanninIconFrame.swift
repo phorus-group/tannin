@@ -4,35 +4,72 @@ import ImageIO
 
 public enum TanninIconFrame {
     public static let size = 1024
+    public static let wineVariables = ["WINE_ICON_UNDERLAY", "WINE_ICON_OVERLAY", "WINE_ICON_INSET"]
+    public static let inset = 0.183
+
+    public static func wineEnvironment(writingTo folder: URL) throws -> [String: String] {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var env = ["WINE_ICON_INSET": String(inset)]
+        for (variable, name, layer) in [("WINE_ICON_UNDERLAY", "underlay.png", underlay()), ("WINE_ICON_OVERLAY", "overlay.png", overlay())] {
+            guard let data = layer.flatMap(png) else { throw CocoaError(.fileWriteUnknown) }
+            let file = folder.appending(path: name)
+            try data.write(to: file, options: .atomic)
+            env[variable] = file.path
+        }
+        return env
+    }
 
     public static func image(icon: CGImage?, framed: Bool) -> CGImage? {
         let s = CGFloat(size)
-        guard let ctx = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
-                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-        ctx.interpolationQuality = .high
+        guard let ctx = context() else { return nil }
+        let canvas = CGRect(x: 0, y: 0, width: s, height: s)
         guard framed else {
             guard let icon else { return nil }
-            ctx.draw(icon, in: CGRect(x: 0, y: 0, width: s, height: s))
+            ctx.draw(icon, in: canvas)
             return ctx.makeImage()
         }
-        let wine = [color(0x9A3B49), color(0x4A1620)]
-        let outer = CGRect(x: s * 0.098, y: s * 0.098, width: s * 0.804, height: s * 0.804)
-        fill(ctx, CGPath(roundedRect: outer, cornerWidth: s * 0.18, cornerHeight: s * 0.18, transform: nil), wine)
+        guard let underlay = underlay(), let overlay = overlay() else { return nil }
+        ctx.draw(underlay, in: canvas)
+        if let icon { ctx.draw(icon, in: canvas.insetBy(dx: s * inset, dy: s * inset)) }
+        ctx.draw(overlay, in: canvas)
+        return ctx.makeImage()
+    }
 
-        let inner = outer.insetBy(dx: s * 0.045, dy: s * 0.045)
-        let well = CGPath(roundedRect: inner, cornerWidth: s * 0.14, cornerHeight: s * 0.14, transform: nil)
+    private static var wine: [CGColor] { [color(0x9A3B49), color(0x4A1620)] }
+    private static var outer: CGRect { CGRect(x: CGFloat(size) * 0.098, y: CGFloat(size) * 0.098, width: CGFloat(size) * 0.804, height: CGFloat(size) * 0.804) }
+    private static var ring: CGPath { CGPath(roundedRect: outer, cornerWidth: CGFloat(size) * 0.18, cornerHeight: CGFloat(size) * 0.18, transform: nil) }
+    private static var well: CGPath {
+        let inner = outer.insetBy(dx: CGFloat(size) * 0.045, dy: CGFloat(size) * 0.045)
+        return CGPath(roundedRect: inner, cornerWidth: CGFloat(size) * 0.14, cornerHeight: CGFloat(size) * 0.14, transform: nil)
+    }
+
+    private static func context() -> CGContext? {
+        let ctx = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
+                            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        ctx?.interpolationQuality = .high
+        return ctx
+    }
+
+    static func underlay() -> CGImage? {
+        guard let ctx = context() else { return nil }
+        fill(ctx, ring, wine)
         ctx.addPath(well)
         ctx.setFillColor(color(0x1E1A1B))
         ctx.fillPath()
-        if let icon {
-            ctx.saveGState()
-            ctx.addPath(well)
-            ctx.clip()
-            ctx.draw(icon, in: inner.insetBy(dx: s * 0.04, dy: s * 0.04))
-            ctx.restoreGState()
-        }
+        return ctx.makeImage()
+    }
 
+    static func overlay() -> CGImage? {
+        guard let ctx = context() else { return nil }
+        let s = CGFloat(size)
+        let band = CGMutablePath()
+        band.addPath(ring)
+        band.addPath(well)
+        ctx.saveGState()
+        ctx.addPath(band)
+        ctx.clip(using: .evenOdd)
+        fill(ctx, ring, wine)
+        ctx.restoreGState()
         let badge = CGRect(x: outer.maxX - s * 0.235, y: outer.minY - s * 0.035, width: s * 0.27, height: s * 0.27)
         fill(ctx, CGPath(ellipseIn: badge, transform: nil), wine)
         let drop = CGRect(x: badge.midX - badge.width * 0.22, y: badge.midY - badge.height * 0.3,

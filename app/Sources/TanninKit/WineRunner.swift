@@ -134,7 +134,9 @@ public struct WineRunner: Sendable {
 
     static func launchHeader(engine: InstalledEngine, bottle: Bottle, renderer: Renderer,
                              env: [String: String], args: [String]) -> String {
-        var out = "# tannin \(engine.id) bottle=\(bottle.name) renderer=\(renderer)\n"
+        var out = "# tannin \(engine.id) bottle=\(bottle.name) renderer=\(renderer)"
+        if let driver = VulkanDriver.used(environment: env) { out += " vulkan=\(driver.displayName)" }
+        out += "\n"
         out += "# wine \(redactedForReport(args).joined(separator: " "))\n"
         out += "# sync=\(Self.effectiveSync(env: env, settings: bottle.settings))"
         let scale = appliedScale((try? Bottle.load(bottle.url))?.settings ?? bottle.settings)
@@ -578,11 +580,15 @@ public struct WineRunner: Sendable {
         }
     }
 
+    public static func winebootEnvironment(engine: InstalledEngine) -> [String: String] {
+        engine.manifest.isNativeARM64 ? ["WINEDLLOVERRIDES+": "mscoree="] : [:]
+    }
+
     public func wineboot(force: Bool = false) async throws -> LaunchResult {
         let aside = try Self.setAsideForeignMscoree(engine: engine, bottle: bottle)
         defer { if aside { Self.restoreMscoree(bottle: bottle) } }
-        return try await run(["wineboot", force ? "-fu" : "-u"], renderer: .wined3d, label: "wineboot",
-                             restoreMscoreeFirst: false)
+        return try await run(["wineboot", force ? "-fu" : "-u"], renderer: .wined3d, extraEnvironment: Self.winebootEnvironment(engine: engine),
+                             label: "wineboot", restoreMscoreeFirst: false)
     }
 
     /// Stops the bottle: asks the server to kill its clients, waits for the server to go, then
