@@ -109,10 +109,12 @@ toolchain and Wine releases that the fork names in `.github/build-inputs.json`.
   draft and publish it. Publishing runs "Release Build", which builds for x86_64 and arm64 the
   pieces whose inputs changed since the previous release, copies the other pieces from it, and
   uploads the pieces, the manifests `toolchain-<arch>.json` and `SHA256SUMS`.
-- Wine: the same two steps in `phorus-group/wine`, on `main` for x86_64 and on `arm64` for arm64.
+- Wine: the same two steps in `phorus-group/wine` on `main`. One release has both files, x86_64
+  from `main` and arm64 from the `arm64` commit in the fork's `.github/build-inputs.json`.
 - DXMT: the same two steps in `phorus-group/dxmt`.
-- Renovate opens a pull request in `tannin` for each new release. The commit of `wine-arm64` in
-  `engine-build/pins.json` is set by hand to the commit that the "Release Build" summary names.
+- Renovate opens a pull request in `tannin` for each new release. The `tag` and `commit` of
+  `wine-arm64` in `engine-build/pins.json` are set by hand to the Wine release tag and the arm64
+  commit in the release's `release.json`.
 
 ```bash
 gh workflow run draft-release.yml --repo phorus-group/wine-macos-toolchain --ref main

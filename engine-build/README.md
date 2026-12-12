@@ -144,7 +144,7 @@ unpacked into the same folder.
 | Part | Release | Contents |
 |---|---|---|
 | `toolchain` | `v<CalVer>-<short sha>` of `phorus-group/wine-macos-toolchain` | The Homebrew packages Wine and DXMT need, the host libraries with their licence files, LLVM 15 for x86_64, the MoltenVK headers, llvm-mingw, and the Vulkan loader for arm64 |
-| `wine`, `wine-arm64` | `<Wine version>-<CalVer>-<short sha>` of `phorus-group/wine` | Wine's install tree, its licence files and the commit |
+| `wine`, `wine-arm64` | `<Wine version>-<CalVer>-<short sha>` of `phorus-group/wine`, one release with the x86_64 file built from `main` and the arm64 file built from the `arm64` branch | Wine's install tree, its licence files and the commit |
 | `dxmt` | `<DXMT version>-<CalVer>-<short sha>` of `phorus-group/dxmt` | DXMT's install tree for x86_64, its licence files, the commit and the Wine commit it was built against |
 | `mesa` | `<Mesa version>-<CalVer>-<short sha>` of `phorus-group/mesa` | KosmicKrisp with the SPIRV-Tools library beside it, for arm64, its licence files and the commit |
 
