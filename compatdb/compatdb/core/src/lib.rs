@@ -469,7 +469,7 @@
 //! | Make one game DPI-unaware | `exe=Game.exe;dpi_aware=false` |
 //! | Let the registry and the manifest decide DPI awareness | `exe=*;dpi_aware=default` |
 //! | Give one 32-bit game 4 GB | `exe=Game.exe;large_address_aware=true` |
-//! | Give one game the cursor's mouse movement | `exe=Game.exe;gcmouse=false` |
+//! | Give one game the mouse's own movement | `exe=Game.exe;gcmouse=true` |
 //! | Give every process wined3d for D3D10 and D3D11, and no D3D12 | `exe=*;dxgi=wined3d` |
 //! | Give every process wined3d for D3D9 | `exe=*;d3d9=wined3d` |
 //! | Give one 32-bit game mtld3d for D3D8 | `exe=Game.exe;d3d8=mtld3d` |
