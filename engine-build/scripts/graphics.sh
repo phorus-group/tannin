@@ -44,7 +44,7 @@ if [ "$ARCH" = arm64 ]; then
   cp "$dxvk"/x32/*.dll "$STAGE/lib/dxvk/i386-windows/"
   dxvk_trees "$dxvk" aarch64-windows
   vulkan="$BUILD/vulkan/install/lib"
-  cp -P "$vulkan"/libvulkan*.dylib "$vulkan/libSPIRV-Tools.dylib" "$STAGE/lib/"
+  cp -P "$vulkan"/libvulkan*.dylib "$vulkan/libEGL.1.dylib" "$vulkan"/libgallium-*.dylib "$STAGE/lib/"
   tar -xf "$(fetch moltenvk)" -C "$work"
   cp "$work/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib" "$STAGE/lib/"
   icd() {
