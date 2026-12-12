@@ -101,7 +101,7 @@ jobs:
           echo "Changed folders:$changed" >> "$GITHUB_STEP_SUMMARY"
 
   engine-build:
-    name: engine-build / build
+    name: engine-build / build x86_64
     needs: [changes]
     if: ${{ needs.changes.outputs.engine-build == 'true' }}
     runs-on: macos-26-intel
@@ -126,7 +126,7 @@ jobs:
           artifact-name: engine-build
 
   engine-build-reproduce:
-    name: engine-build / Reproduce
+    name: engine-build / Reproduce x86_64
     needs: [engine-build]
     if: ${{ github.event_name != 'pull_request' && github.event_name != 'push' }}
     runs-on: macos-26-intel
@@ -185,7 +185,7 @@ jobs:
           fi
 
   engine-build-smoke-test:
-    name: engine-build / Smoke test
+    name: engine-build / Smoke test x86_64
     needs: [engine-build]
     runs-on: macos-26-intel
     permissions:
@@ -234,7 +234,7 @@ jobs:
           "$bindir/wineserver" -k || true
 
   engine-build-publish:
-    name: engine-build / Publish engine
+    name: engine-build / Publish x86_64 engine
     needs: [engine-build, engine-build-reproduce, engine-build-smoke-test]
     if: ${{ !failure() && !cancelled() && needs.engine-build.result == 'success' && github.event_name == 'release' && github.event.action == 'published' }}
     runs-on: macos-26-intel
