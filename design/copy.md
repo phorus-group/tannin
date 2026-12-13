@@ -690,6 +690,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | Key | Text |
 |---|---|
 | `settings.general` | General |
+| `settings.graphics` | Graphics |
 | `settings.engine` | Engine |
 | `settings.updates` | Updates |
 | `settings.advanced` | Advanced |
@@ -710,20 +711,25 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `settings.general.menuBar` | Show Tannin in the menu bar |
 | `settings.general.menuBar.hint` | Tannin keeps running in the menu bar when you close its window. |
 | `settings.general.dock` | Show Tannin in the Dock |
-| `settings.general.metalFX` | Upscale games with MetalFX |
-| `settings.general.metalFX.hint` | For games that aren't calibrated and aren't set by hand. |
-| `settings.general.metalFX.measuring` | Drawing the test scene at step %d of %d |
-| `settings.general.metalFX.unsupported` | This Mac doesn't support MetalFX. |
-| `settings.general.metalFX.measure` | Calibrate This Mac |
-| `settings.general.metalFX.again` | Calibrate Again |
-| `settings.general.metalFX.default` | Not calibrated on this screen. Tannin's default renders at %@ and upscales to %@. |
-| `settings.general.metalFX.default.full` | Not calibrated on this screen. Tannin's default is full resolution, %@. |
-| `settings.general.metalFX.result` | Games render at %@, upscaled to %@. |
-| `settings.general.metalFX.result.full` | Games run at full resolution, %@. |
-| `settings.general.metalFX.result.scene` | This Mac draws Tannin's test scene at that resolution in %@ ms of the %@ ms a frame has. A game can be lighter or heavier. Calibrate it on its page. |
-| `settings.general.metalFX.result.games` | The middle choice of %d games calibrated on this screen. |
-| `settings.general.metalFX.result.byHand` | Set by hand. The calibration chose %@. |
-| `settings.general.metalFX.byHand` | Set by hand. |
+
+## Settings, Graphics
+
+| Key | Text |
+|---|---|
+| `settings.graphics.metalFX` | Upscale games with MetalFX |
+| `settings.graphics.metalFX.hint` | For games that aren't calibrated and aren't set by hand. |
+| `settings.graphics.metalFX.measuring` | Drawing the test scene at step %d of %d |
+| `settings.graphics.metalFX.unsupported` | This Mac doesn't support MetalFX. |
+| `settings.graphics.metalFX.measure` | Calibrate This Mac |
+| `settings.graphics.metalFX.again` | Calibrate Again |
+| `settings.graphics.metalFX.default` | Not calibrated on this screen. Tannin's default renders at %@ and upscales to %@. |
+| `settings.graphics.metalFX.default.full` | Not calibrated on this screen. Tannin's default is full resolution, %@. |
+| `settings.graphics.metalFX.result` | Games render at %@, upscaled to %@. |
+| `settings.graphics.metalFX.result.full` | Games run at full resolution, %@. |
+| `settings.graphics.metalFX.result.scene` | This Mac draws Tannin's test scene at that resolution in %@ ms of the %@ ms a frame has. A game can be lighter or heavier. Calibrate it on its page. |
+| `settings.graphics.metalFX.result.games` | The middle choice of %d games calibrated on this screen. |
+| `settings.graphics.metalFX.result.byHand` | Set by hand. The calibration chose %@. |
+| `settings.graphics.metalFX.byHand` | Set by hand. |
 
 ## Settings, Engine
 

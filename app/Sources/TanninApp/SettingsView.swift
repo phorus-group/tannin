@@ -62,10 +62,13 @@ struct SettingsView: View {
                 Toggle(T("settings.general.dock"), isOn: Binding(get: { AppSettings.showsDockIcon(menuBarIcon: menuBarIcon, dockSetting: dockIcon) },
                                                                  set: { dockIcon = $0 }))
                     .disabled(!menuBarIcon)
-                MacUpscalingSection()
             }
             .tabItem { Label(T("settings.general"), systemImage: "gearshape") }
             .tag(SettingsTab.general)
+
+            Form { MacUpscalingSection() }
+                .tabItem { Label(T("settings.graphics"), systemImage: "display") }
+                .tag(SettingsTab.graphics)
 
             Form {
                 Section {

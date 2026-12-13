@@ -29,6 +29,21 @@ final class CalibrationSheetViewTests: XCTestCase {
     }
 
     @MainActor
+    func testEverySettingsPaneFitsOnTheSmallestMacBook() throws {
+        let (home, model, _) = try home()
+        defer { home.tearDown() }
+        for tab in [SettingsTab.general, .graphics, .engine, .updates, .advanced] {
+            model.settingsTab = tab
+            let host = NSHostingController(rootView: SettingsView().environment(model))
+            let window = NSWindow(contentViewController: host)
+            window.orderFrontRegardless()
+            defer { window.close() }
+            RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+            XCTAssertLessThan(window.frame.height, 560, "\(tab)")
+        }
+    }
+
+    @MainActor
     func testTheSheetShowsEachMeasuredResolutionAndOffersTheNextOne() async throws {
         try XCTSkipUnless(RenderedView.available, "reading the sheet needs the accessibility permission")
         let (home, model, screen) = try home()

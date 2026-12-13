@@ -240,22 +240,22 @@ struct MacUpscalingSection: View {
         let defaults = AppDefaults.standard
         Section {
             if !model.upscalingSupported {
-                LabeledContent(T("settings.general.metalFX")) { Text(T("settings.general.metalFX.unsupported")).foregroundStyle(Palette.textSecondary.color) }
+                LabeledContent(T("settings.graphics.metalFX")) { Text(T("settings.graphics.metalFX.unsupported")).foregroundStyle(Palette.textSecondary.color) }
             } else if let screen = model.macScreen() {
                 let now = MetalFXUpscaling.macSetting(screen, defaults: defaults)
                 let calibration = MetalFXUpscaling.macCalibration(screen, defaults: defaults)
                 Toggle(isOn: Binding(get: { now.scale < screen.most }, set: { model.setUpscalingDefault(on: $0, screen: screen) })) {
                     VStack(alignment: .leading, spacing: Space.xs) {
                         HStack(spacing: Space.xs) {
-                            Text(T("settings.general.metalFX"))
+                            Text(T("settings.graphics.metalFX"))
                             MetalFXHelpIcons()
                         }
-                        Text(T("settings.general.metalFX.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
+                        Text(T("settings.graphics.metalFX.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
                     }
                 }
                 VStack(alignment: .leading, spacing: Space.s) {
                     if let step = model.macCalibrationStep {
-                        Text(T("settings.general.metalFX.measuring", max(step, 1), screen.steps.count)).font(TypeStyle.callout)
+                        Text(T("settings.graphics.metalFX.measuring", max(step, 1), screen.steps.count)).font(TypeStyle.callout)
                         ProgressView(value: Double(max(step, 1) - 1), total: Double(screen.steps.count)).progressViewStyle(.linear).tint(Palette.accentFill.color)
                     } else {
                         ForEach(Self.lines(now, calibration: calibration, screen: screen), id: \.self) { line in
@@ -263,7 +263,7 @@ struct MacUpscalingSection: View {
                         }
                     }
                     HStack(spacing: Space.m) {
-                        Button(T(calibration == nil ? "settings.general.metalFX.measure" : "settings.general.metalFX.again")) { model.calibrateMac() }
+                        Button(T(calibration == nil ? "settings.graphics.metalFX.measure" : "settings.graphics.metalFX.again")) { model.calibrateMac() }
                             .disabled(model.macCalibrationStep != nil)
                         if calibration != nil, model.macCalibrationStep == nil { Button(T("metalFX.details")) { showingDetails = true } }
                     }
@@ -286,16 +286,16 @@ struct MacUpscalingSection: View {
         let full = now.scale == screen.most
         let size = UpscalingText.size(now.scale.size(of: screen.size)), whole = UpscalingText.size(screen.ownSize)
         guard let calibration else {
-            if now.source == .tannin { return [full ? T("settings.general.metalFX.default.full", whole) : T("settings.general.metalFX.default", size, whole)] }
-            return [full ? T("settings.general.metalFX.result.full", whole) : T("settings.general.metalFX.result", size, whole), T("settings.general.metalFX.byHand")]
+            if now.source == .tannin { return [full ? T("settings.graphics.metalFX.default.full", whole) : T("settings.graphics.metalFX.default", size, whole)] }
+            return [full ? T("settings.graphics.metalFX.result.full", whole) : T("settings.graphics.metalFX.result", size, whole), T("settings.graphics.metalFX.byHand")]
         }
-        var lines = [full ? T("settings.general.metalFX.result.full", whole) : T("settings.general.metalFX.result", size, whole)]
+        var lines = [full ? T("settings.graphics.metalFX.result.full", whole) : T("settings.graphics.metalFX.result", size, whole)]
         if now.source != .mac {
-            lines.append(T("settings.general.metalFX.result.byHand", UpscalingText.step(calibration.chosen, on: screen)))
+            lines.append(T("settings.graphics.metalFX.result.byHand", UpscalingText.step(calibration.chosen, on: screen)))
         } else if calibration.games >= 2 {
-            lines.append(T("settings.general.metalFX.result.games", calibration.games))
+            lines.append(T("settings.graphics.metalFX.result.games", calibration.games))
         } else if let step = calibration.steps.first(where: { $0.scale == calibration.chosen }) {
-            lines.append(T("settings.general.metalFX.result.scene", UpscalingText.ms(step.total), UpscalingText.ms(calibration.limit)))
+            lines.append(T("settings.graphics.metalFX.result.scene", UpscalingText.ms(step.total), UpscalingText.ms(calibration.limit)))
         }
         return lines
     }

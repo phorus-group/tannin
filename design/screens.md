@@ -27,7 +27,7 @@ Main window
   Sheets      Add game, Which program, How joining works, Log, New bottle
   Alert       Delete bottle
 Update window
-Settings window   General, Engine, Updates, Advanced
+Settings window   General, Graphics, Engine, Updates, Advanced
 Menu bar          Tannin, File, Edit, View, Game, Window, Help
 Menu bar icon     Recently Played, Play, Open Steam, Open Tannin, Settings, Quit Tannin
 Quick tour        over the main window and the Settings window
@@ -218,7 +218,7 @@ numbers, then what was chosen, why, and what calibration does not include. Show 
 with DXMT's samples in the Finder.
 
 Advanced, `metalFX.advanced`, is a disclosure group, closed at first, at the end of the card and of the
-group in Settings. It has two settings, `metalFX.advanced.upscaling` with a switch and
+Graphics pane. It has two settings, `metalFX.advanced.upscaling` with a switch and
 `metalFX.advanced.resolution` with a menu of the steps. Each shows the value before the calibration,
 the value after it and the value in use, and where the first and the last come from. Use Calibrated
 Value and Use Default go back, and are disabled when there is nothing to go back from. For a game that
@@ -335,7 +335,8 @@ Toolbar panes with a symbol and a word. The window title is the pane name.
 
 | State | Content |
 |---|---|
-| `settings.general` | Show games that cannot run in Tannin, on. Start Steam when Tannin opens, on. Quit Steam when Tannin quits, off. Show a Tannin frame on Windows program icons, on. Keep games and Steam in Applications, on. Show Tannin in the menu bar, off. Show Tannin in the Dock, on, and disabled while the menu bar icon is off. A separate group with Upscale games with MetalFX, its two MetalFX icons and `settings.general.metalFX.hint`, or `.unsupported` when the graphics don't support MetalFX. Under it what games without their own value use, `.default`, `.result` or their `.full` forms, and where that comes from, with Calibrate This Mac, or Calibrate Again and Calibration Details. While it runs, `.measuring` with a progress bar. Last, Advanced. Empty texts are left out |
+| `settings.general` | Show games that cannot run in Tannin, on. Start Steam when Tannin opens, on. Quit Steam when Tannin quits, off. Show a Tannin frame on Windows program icons, on. Keep games and Steam in Applications, on. Show Tannin in the menu bar, off. Show Tannin in the Dock, on, and disabled while the menu bar icon is off. |
+| `settings.graphics` | Upscale games with MetalFX, its two MetalFX icons and `settings.graphics.metalFX.hint`, or `.unsupported` when the graphics don't support MetalFX. Under it what games without their own value use, `.default`, `.result` or their `.full` forms, and where that comes from, with Calibrate This Mac, or Calibrate Again and Calibration Details. While it runs, `.measuring` with a progress bar. Last, Advanced. Empty texts are left out |
 | `settings.engine` | `settings.engine.choice` with the options of the game page in one row, then `settings.engine.using` with the engine games without their own choice run on, followed by `settings.engine.unavailable` when the Apple silicon option is disabled. An Intel Mac shows only `settings.engine.intelOnly`. Then the installed engine with its version and contents, Download the engine again, Source code of this engine |
 | `settings.updates` | Check for Tannin updates automatically, on. Update the game list every day, on. Check now with the last check time. The date of the game list |
 | `settings.advanced` | Write detailed engine logs with its hint, off. Show logs in Finder. Run setup again |
