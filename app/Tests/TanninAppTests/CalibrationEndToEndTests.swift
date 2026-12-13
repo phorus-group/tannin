@@ -26,11 +26,6 @@ final class CalibrationEndToEndTests: XCTestCase {
             try FileManager.default.createDirectory(at: root.deletingLastPathComponent(), withIntermediateDirectories: true)
             try FileManager.default.copyItem(at: source, to: root)
             model.engine = InstalledEngine(manifest: manifest, root: root)
-            var bottle = try Bottle.load(home.bottle.url)
-            bottle.settings.engineID = manifest.id
-            bottle.settings.renderer = .dxmt
-            try bottle.save()
-            model.reloadBottles()
         }
     }
 
@@ -43,12 +38,6 @@ final class CalibrationEndToEndTests: XCTestCase {
         }
         let home = try TestSteamHome()
         defer { home.tearDown() }
-        try SteamSeed.copyClient(from: URL(fileURLWithPath: client), to: home.steamRoot)
-        let installdir = URL(fileURLWithPath: folder).lastPathComponent
-        try home.install(appid: appid, name: "testgame", installdir: installdir)
-        let game = home.steamapps.appending(path: "common/\(installdir)")
-        try FileManager.default.removeItem(at: game)
-        try FileManager.default.copyItem(at: URL(fileURLWithPath: folder), to: game)
         let suite = "\(env["TANNIN_DEFAULTS"] ?? "tannin-tests")-e2e-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -56,18 +45,32 @@ final class CalibrationEndToEndTests: XCTestCase {
         model.settingsDefaults = defaults
         model.setupDefaults = defaults
         try prepare(model, home)
+        try SteamSeed.copyClient(from: URL(fileURLWithPath: client), to: home.steamRoot)
+        let installdir = URL(fileURLWithPath: folder).lastPathComponent
+        let game = home.steamapps.appending(path: "common/\(installdir)")
+        func installGame() throws {
+            try home.install(appid: appid, name: "testgame", installdir: installdir)
+            try FileManager.default.removeItem(at: game)
+            try FileManager.default.copyItem(at: URL(fileURLWithPath: folder), to: game)
+        }
+        try installGame()
         model.reloadLibrary()
         model.setEngineChoice(kind == .intel ? .intel : .appleSilicon, for: appid)
         IconFrame.apply(paths: home.paths)
-        if kind == .appleSilicon {
-            await model.setUpSteamBottle(for: kind, then: try XCTUnwrap(model.game(appid)))?.value
+        let entry = try XCTUnwrap(model.game(appid))
+        if kind == .intel {
+            try FileManager.default.removeItem(at: home.bottle.url)
+            model.reloadBottles()
         }
+        await model.setUpSteamBottle(for: kind, then: entry)?.value
         let bottle = try XCTUnwrap(model.steamBottle(for: kind), model.logText)
         let engine = try XCTUnwrap(model.engine(for: bottle))
         let runner = WineRunner(paths: home.paths, engine: engine, bottle: bottle)
-        if kind == .appleSilicon {
-            for _ in 0..<60 where !runner.steamIsRunning() { try await Task.sleep(for: .seconds(1)) }
-            try await runner.stopSteam()
+        for _ in 0..<60 where !runner.steamIsRunning() { try await Task.sleep(for: .seconds(1)) }
+        try await runner.stopSteam()
+        if kind == .intel {
+            try installGame()
+            model.reloadLibrary()
         }
 
         XCTAssertTrue(model.upscalingApplies(appid), "the page of the game has no upscaling switch")
