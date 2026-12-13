@@ -94,6 +94,10 @@ final class CalibrationLinesTests: XCTestCase {
         live.known = [drawn]
         let next = CalibrationStatusView.nextText(live, running: true)
         XCTAssertEqual(next, T("game.metalFX.next.kept", whole, small, "62.2", small) + " " + T("game.metalFX.next.save"))
+        live.steps = []
+        live.moved = true
+        XCTAssertEqual(CalibrationStatusView.nextText(live, running: true), T("game.metalFX.next.moved", small) + " " + T("game.metalFX.next.save"))
+        live.moved = false
         live.steps = [drawn]
         XCTAssertEqual(CalibrationStatusView.nextText(live, running: true), T("game.metalFX.next", "18.2", whole, small) + " " + T("game.metalFX.next.save"))
         XCTAssertEqual(CalibrationStatusView.nextText(live, running: false), T("game.metalFX.next", "18.2", whole, small))

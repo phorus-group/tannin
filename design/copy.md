@@ -357,6 +357,7 @@ The search pair is the default text of SwiftUI's `ContentUnavailableView.search`
 | `game.metalFX.calibrate.stop` | Stop Calibrating |
 | `game.metalFX.next` | Measured %@ fps at %@. Next is %@. |
 | `game.metalFX.next.kept` | The game didn't change to %@. It drew its 3D scene at %@, at %@ fps, so this doesn't count. Next is %@. |
+| `game.metalFX.next.moved` | The game is on another screen than the main one. Next is %@, the full resolution of that screen. |
 | `game.metalFX.next.save` | Save your game, restart it and go back to the same place. |
 | `game.metalFX.next.restart` | Restart at %@ |
 | `game.metalFX.next.start` | Play at %@ |

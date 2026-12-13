@@ -226,6 +226,18 @@ final class MetalFXUpscalingTests: XCTestCase {
         XCTAssertEqual(MetalFXUpscaling.calibration(game.id, screen: screen, defaults: defaults)?.chosen, .full)
     }
 
+    func testAGameOnAScreenOfHalfTheDensityGoesOnAtThatScreensSize() throws {
+        let external = GameScreen(size: PixelSize(3840, 2160), refreshRate: 60, most: .half)
+        XCTAssertNil(calibrate([step(.full, fps: 16.7, gpu: 58.7, on: external)], on: [screen, external]), "twice the pixels of that screen are no step of it")
+        let running = try XCTUnwrap(MetalFXUpscaling.running(game.id, defaults: defaults))
+        XCTAssertTrue(running.moved)
+        XCTAssertEqual(running.screen, external)
+        XCTAssertEqual(running.next, .half)
+        XCTAssertEqual(running.steps, [])
+        let done = MetalFXUpscaling.add(step(.half, fps: 59, gpu: 16, on: external), to: game.id, screens: [screen, external], defaults: defaults)
+        XCTAssertEqual(done?.chosen, .half)
+    }
+
     func testTheStartOfAGameCarriesItsStep() {
         func rules() -> String? { MetalFXUpscaling.environment([game], connected: [screen], defaults: defaults, supported: true)["WINE_COMPATDB"] }
         XCTAssertEqual(rules(), "exe=steam:10;dpi_aware=true;env=DXMT_METALFX_SPATIAL_SWAPCHAIN=auto;env=WINE_RENDER_SCALE=1/2")

@@ -102,6 +102,7 @@ public enum MetalFXUpscaling {
         public var steps: [StepResult] = []
         public var next: RenderScale
         public var known: [StepResult] = []
+        public var moved = false
         public init(started: Date, context: Context, screen: GameScreen, before: Setting, next: RenderScale) {
             self.started = started; self.context = context; self.screen = screen; self.before = before; self.next = next
         }
@@ -266,12 +267,14 @@ public enum MetalFXUpscaling {
             running.before = setting(libraryID, screen: other, defaults: defaults)
             running.known = calibration(libraryID, screen: other, defaults: defaults)?.evidence ?? []
             running.next = other.most
-            if step.scale != other.most {
+            running.moved = step.scale != other.most
+            if running.moved {
                 setRunning(running, libraryID, defaults: defaults)
                 return nil
             }
         }
         let same = running.steps.contains { $0.scale != step.scale && $0.size == step.size && $0.window == step.window }
+        running.moved = false
         running.steps.append(step)
         let outcome: Outcome
         if !step.followed || same {

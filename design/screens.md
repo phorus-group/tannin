@@ -188,21 +188,25 @@ same two. Under the switch come lines in `TypeStyle.callout`: what is used,
 `game.metalFX.calibratedOther` follows when a value set by hand or the default is in use and the
 calibration chose another one. `game.metalFX.ownScene` follows when the game draws its 3D scene at a
 size other than its window. `game.metalFX.changed.screen`, `.changed.engine` or `.changed.gpu` says
-why another calibration is worth a start. A game that picks its own resolution shows
-`game.metalFX.manual.title`, `.why`, `.choose` with the exact resolution, and `.lower` and `.higher`.
+why another calibration is worth a start. `game.metalFX.heavier` says the game ran slower in a
+heavier place in a later play. A game that picks its own resolution shows
+`game.metalFX.manual.title`, `.why`, `.measured`, and either `.keep` or `.choose` with the exact resolution, `.lower` and `.higher`.
 
 Calibrate opens the alert `game.metalFX.calibrate.title` with `.body`, Cancel and Play and Calibrate.
 It is disabled while the game runs or is not fully installed. While the game is calibrating the lines
 are replaced by `game.metalFX.calibrating`, a linear progress bar, and one of `game.metalFX.line.*`
 with the resolution, the seconds and the frame rate, or `game.metalFX.status.waiting`,
-`.notMeasured`, `.little`, `.paused` or `game.metalFX.progress.notRunning`. After a measured
-resolution that is not the last one the lines are `game.metalFX.next` and the primary button
+`.notMeasured`, `.little`, `.paused` or `game.metalFX.progress.notRunning`. A game that draws
+nothing new shows `.nothing` or `.still`. When the result is in and the game still runs,
+`game.metalFX.open` says that Tannin keeps counting. After a measured
+resolution that is not the last one the lines are `game.metalFX.next`, `.next.kept` when the game
+kept its own resolution, or `.next.moved` when it is on another screen, and the primary button
 `game.metalFX.next.restart`, or `.next.play` and `.next.start` when the game is not running. Show
 Progress and Stop Calibrating are links under it.
 
 Show Progress opens the sheet `game.metalFX.progress.title`, `Size.sheetWidthLog` wide. Each measured
 resolution is a row with a green check or a red cross, `game.metalFX.check.done` and
-`.check.smooth`, `.slow` or `.kept`. The running one has a small spinner and the lines of the card.
+`.check.smooth`, `.slow` or `.kept`, with `.check.close` when the last calibration's result stays. The running one has a small spinner and the lines of the card.
 Under them the disclosure group `game.metalFX.data`, closed at first and left as the player last set
 it, has the chart of the frame rate per second, `Size.chartHeight` high, and the table of every second
 with time, frame rate, GPU time, render passes, resolution, 3D scene and counted. Measure Now with an

@@ -109,6 +109,8 @@ Show Progress opens a sheet with every measured resolution, the running one, and
 closed at first, with the chart and every second DXMT counted. Switching to another app pauses the
 measuring. When the wait for steady play does not end, Measure Now in the sheet starts measuring.
 A game that quits before it was measured is measured at its next start, at the same resolution.
+When the game opens on another screen than the main one, the card says it and goes on with the full
+resolution of that screen.
 When the game picks a resolution of its own, the card says that automatic calibration isn't possible,
 and which resolution to choose once in the game's settings.
 [Upscaling with MetalFX](screens.md#upscaling-with-metalfx)

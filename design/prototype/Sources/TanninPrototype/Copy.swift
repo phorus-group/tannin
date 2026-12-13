@@ -253,6 +253,7 @@ let copyCatalog: [CopyEntry] = [
     e("game.metalFX.calibrate.stop", "Game page", "Stop Calibrating"),
     e("game.metalFX.next", "Game page", "Measured %@ fps at %@. Next is %@."),
     e("game.metalFX.next.kept", "Game page", "The game didn't change to %@. It drew its 3D scene at %@, at %@ fps, so this doesn't count. Next is %@."),
+    e("game.metalFX.next.moved", "Game page", "The game is on another screen than the main one. Next is %@, the full resolution of that screen."),
     e("game.metalFX.next.save", "Game page", "Save your game, restart it and go back to the same place."),
     e("game.metalFX.next.restart", "Game page", "Restart at %@"),
     e("game.metalFX.next.start", "Game page", "Play at %@"),

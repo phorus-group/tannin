@@ -34,11 +34,13 @@ struct SecondaryButtonStyle: ButtonStyle {
 }
 
 struct LinkButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(TypeStyle.body)
             .foregroundStyle(Palette.accent.color)
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
     }
 }
 

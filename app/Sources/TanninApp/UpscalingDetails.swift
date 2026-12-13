@@ -183,7 +183,7 @@ struct UpscalingAdvanced: View {
             .padding(.top, Space.s)
             .frame(maxWidth: .infinity, alignment: .leading)
         } label: {
-            Text(T("metalFX.advanced")).font(TypeStyle.callout)
+            Text(T("metalFX.advanced")).font(TypeStyle.callout).contentShape(Rectangle()).onTapGesture { open.toggle() }
         }
     }
 

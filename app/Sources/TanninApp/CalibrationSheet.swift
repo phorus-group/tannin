@@ -131,7 +131,7 @@ struct CalibrationStatusView: View {
                 let live = model.isRunning(game)
                 let status = live ? model.upscalingBottle(game).flatMap { MetalFXUpscaling.status(game, bottle: $0.url, now: context.date) } : nil
                 let uncollected = model.upscalingBottle(game).map { MetalFXUpscaling.hasResult(game, bottle: $0.url) } ?? false
-                let waits = !running.steps.isEmpty && !uncollected && (!live || status?.phase == .done)
+                let waits = (running.moved || !running.steps.isEmpty) && !uncollected && (!live || status?.phase == .done)
                 VStack(alignment: .leading, spacing: Space.s) {
                     if waits {
                         Text(Self.nextText(running, running: live))
@@ -160,13 +160,14 @@ struct CalibrationStatusView: View {
     }
 
     static func nextText(_ calibration: MetalFXUpscaling.RunningCalibration, running: Bool) -> String {
+        let next = UpscalingText.size(calibration.next.size(of: calibration.screen.size)), save = running ? " " + T("game.metalFX.next.save") : ""
+        if calibration.moved { return T("game.metalFX.next.moved", next) + save }
         guard let last = calibration.steps.last else { return "" }
-        let next = UpscalingText.size(calibration.next.size(of: calibration.screen.size))
         let kept = UpscalingRule.keptItsResolution(calibration.steps.count - 1, in: calibration.steps, known: calibration.known)
         let text = kept && last.scene != nil
             ? T("game.metalFX.next.kept", UpscalingText.size(last.size), UpscalingText.size(last.scene!), UpscalingText.fps(last.fps), next)
             : T("game.metalFX.next", UpscalingText.fps(last.fps), UpscalingText.size(last.ownScene ?? last.size), next)
-        return running ? text + " " + T("game.metalFX.next.save") : text
+        return text + save
     }
 
     private var requested: Bool { model.upscalingBottle(game).map { MetalFXUpscaling.measureRequested(game, bottle: $0.url) } ?? false }
