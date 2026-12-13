@@ -1,3 +1,4 @@
+import CoreGraphics
 import XCTest
 @testable import TanninKit
 @testable import TanninApp
@@ -44,7 +45,25 @@ final class SteamIntelEndToEndTests: XCTestCase {
         }
         let engine = try XCTUnwrap(model.engine(for: bottle))
         let runner = WineRunner(paths: home.paths, engine: engine, bottle: bottle)
+        if let picture = env["TANNIN_E2E_PICTURE"], let window = Self.signInWindow() {
+            try Shell.run("/usr/sbin/screencapture", ["-x", "-o", "-l", String(window), picture])
+        }
+        XCTAssertNotNil(Self.signInWindow(), "the sign-in window went away")
+        try await runner.stopSteam()
+        XCTAssertNil(Self.signInWindow())
+        model.startSteamWindow(bottle)
+        for _ in 0..<240 where Self.signInWindow() == nil { try await Task.sleep(for: .seconds(1)) }
+        try await Task.sleep(for: .seconds(20))
+        XCTAssertNotNil(Self.signInWindow(), "Steam's window did not come back after Steam was quit")
+        if let picture = env["TANNIN_E2E_PICTURE"], let window = Self.signInWindow() {
+            try Shell.run("/usr/sbin/screencapture", ["-x", "-o", "-l", String(window), picture + "-again.png"])
+        }
         try await runner.stopSteam()
         _ = try? runner.kill()
+    }
+
+    private static func signInWindow() -> CGWindowID? {
+        let all = CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as? [[String: Any]] ?? []
+        return all.first { ($0[kCGWindowName as String] as? String) == "Sign in to Steam" }?[kCGWindowNumber as String] as? CGWindowID
     }
 }
