@@ -5,92 +5,105 @@ import XCTest
 
 final class CalibrationSheetViewTests: XCTestCase {
     private let openKey = "calibrationMeasurementsOpen"
+    private let game = MetalFXUpscaling.Game.steam(620)
 
     override func tearDown() {
-        AppDefaults.standard.removeObject(forKey: openKey)
-        AppDefaults.standard.removeObject(forKey: MetalFXUpscaling.calibratingKey)
+        for key in [openKey, MetalFXUpscaling.runningKey, MetalFXUpscaling.gamesKey, MetalFXUpscaling.gameHandKey, MetalFXUpscaling.macKey, MetalFXUpscaling.defaultHandKey] {
+            AppDefaults.standard.removeObject(forKey: key)
+        }
     }
 
-    private func state(steady: Int, fps: Double) -> String {
-        """
-        phase steady
-        paused 0
-        wait 60 60
-        steady \(steady) 20
-        window 0 4
-        second 0 6
-        run 1
-        failed 1 6
-        agreed 0 2
-        reason fps
-        keep 0.97
-        fps \(fps)
-        measurement 1 fps 60.0 50.0 40.0 62.0 3.00 3.00 3.00 3.00
-
-        """
-    }
-
-    private func samples(_ seconds: ClosedRange<Int>) -> String {
-        seconds.map { second -> String in
-            let step = second <= 60 ? 0 : second <= 84 ? (second - 61) / 6 + 1 : 0
-            let measurement = second <= 84 ? 1 : 2
-            return "\(second) 58.0 3.00 \(step == 2 || step == 3 ? 0 : 1) 1 1 1 \(measurement) \(step)\n"
-        }.joined()
+    private func step(_ scale: RenderScale, _ screen: GameScreen, fps: Double, gpu: Double) -> StepResult {
+        let size = scale.size(of: screen.size)
+        return StepResult(scale: scale, size: size, window: screen.size, screen: screen.size, scene: size, fps: fps, low: fps - 5, gpu: gpu)
     }
 
     @MainActor
-    func testTheSheetShowsWhatIsMeasuredAndKeepsTheMeasurementsOpen() async throws {
-        try XCTSkipUnless(RenderedView.available, "reading the sheet needs the accessibility permission")
-        AppDefaults.standard.removeObject(forKey: openKey)
+    private func home() throws -> (TestSteamHome, AppModel, GameScreen) {
         let home = try TestSteamHome()
-        defer { home.tearDown() }
         try home.install(appid: 620)
         let model = home.model()
         model.reloadLibrary()
-        let game = try XCTUnwrap(model.game(620))
-        let folder = MetalFXUpscaling.folder(bottle: home.bottle.url, appid: 620)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let stateFile = folder.appending(path: "testgame.exe.state")
-        try state(steady: 5, fps: 58).write(to: stateFile, atomically: true, encoding: .utf8)
-        try samples(1...90).write(to: folder.appending(path: "testgame.exe.samples"), atomically: true, encoding: .utf8)
-        model.runningGames[620] = Date()
+        let screen = try XCTUnwrap(model.gameScreen(game))
+        return (home, model, screen)
+    }
 
-        let sheet = RenderedView(CalibrationProgressSheet(game: game).environment(model), width: 700, height: 1200)
+    @MainActor
+    func testTheSheetShowsEachMeasuredResolutionAndOffersTheNextOne() async throws {
+        try XCTSkipUnless(RenderedView.available, "reading the sheet needs the accessibility permission")
+        let (home, model, screen) = try home()
+        defer { home.tearDown() }
+        let defaults = AppDefaults.standard
+        MetalFXUpscaling.startCalibration(game.id, screen: screen, context: .init(engine: "", gpu: ""), defaults: defaults)
+        MetalFXUpscaling.add(step(screen.most, screen, fps: 18.2, gpu: 55.1), to: game.id, screens: [screen], defaults: defaults)
+        let next = try XCTUnwrap(MetalFXUpscaling.running(game.id, defaults: defaults)?.next)
+        let folder = MetalFXUpscaling.folder(bottle: home.bottle.url, game: game)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let state = folder.appending(path: "testgame.exe.state")
+        try "phase done\n".write(to: state, atomically: true, encoding: .utf8)
+        model.runningGames[620] = Date()
+        let sheet = RenderedView(CalibrationProgressSheet(game: game, name: "testgame").environment(model), width: 700, height: 1200)
         defer { sheet.close() }
         try await sheet.settle()
         var texts = await sheet.texts()
-        XCTAssertTrue(texts.contains(T("game.metalFX.check.averages", "61.0", "45.0")),
-                      "a discarded measurement shows its average with and without MetalFX:\n\(texts)")
-        XCTAssertTrue(texts.contains(T("game.metalFX.check.wait.again", 5, 20)), "the running wait shows its steady seconds:\n\(texts)")
-        XCTAssertFalse(texts.contains(T("game.metalFX.data.chart")), "the measurements start closed")
+        XCTAssertTrue(texts.contains(T("game.metalFX.check.done", "18.2", "55.1", 30)), "the measured step shows its numbers:\n\(texts)")
+        XCTAssertTrue(texts.contains(T("game.metalFX.check.slow")))
+        let restart = T("game.metalFX.next.restart", UpscalingText.size(next.size(of: screen.size)))
+        let button = try await sheet.element(restart, waiting: 5)
+        XCTAssertNotNil(button, "the next step has its button:\n\(texts)")
 
-        try state(steady: 9, fps: 61).write(to: stateFile, atomically: true, encoding: .utf8)
-        try samples(1...94).write(to: folder.appending(path: "testgame.exe.samples"), atomically: true, encoding: .utf8)
+        try "phase steady\npaused 0\nwait 60 60\nsteady 9 20\nwindow 0 3\nsecond 0 10\nnow 61.2\n".write(to: state, atomically: true, encoding: .utf8)
+        try (1...94).map { "\($0) 58.0 33.00 16.00 17.0 1 1 0 1728x1117 1728x1117\n" }.joined()
+            .write(to: folder.appending(path: "testgame.exe.samples"), atomically: true, encoding: .utf8)
         try await sheet.settle(1.5)
         texts = await sheet.texts()
-        XCTAssertTrue(texts.contains(T("game.metalFX.check.wait.again", 9, 20)), "the sheet follows the state file:\n\(texts)")
-
-        let all = await sheet.elements()
-        let disclosure = try XCTUnwrap(all.first { $0.role == NSAccessibility.Role.disclosureTriangle.rawValue },
-                                       "the sheet has a disclosure for the measurements")
+        XCTAssertTrue(texts.contains(T("game.metalFX.line.steady", UpscalingText.size(next.size(of: screen.size)), 9, 20, "61")), "the sheet follows the state file:\n\(texts)")
+        XCTAssertFalse(texts.contains(T("game.metalFX.data.chart")), "the measurements start closed")
+        let found1 = await sheet.elements().first { $0.role == NSAccessibility.Role.disclosureTriangle.rawValue }
+        let disclosure = try XCTUnwrap(found1)
         XCTAssertEqual(disclosure.label, T("game.metalFX.data"))
-        let pressed = disclosure.press()
-        XCTAssertTrue(pressed)
+        XCTAssertTrue(disclosure.press())
         texts = try await sheet.texts(waitingFor: T("game.metalFX.data.chart"))
-        XCTAssertTrue(texts.contains(T("game.metalFX.data.chart")), "the chart shows once the measurements open:\n\(texts)")
-        XCTAssertTrue(texts.contains(T("game.metalFX.data.check.with", 1, "60.0", "62.0", "3.2")), "the checks show:\n\(texts)")
-        XCTAssertTrue(texts.contains("1:34"), "the newest second is in the table")
+        XCTAssertTrue(texts.contains("1:34"), "the newest second is in the table:\n\(texts)")
         XCTAssertTrue(AppDefaults.standard.bool(forKey: openKey), "the open state is saved")
+        let found2 = try await sheet.element(T("game.metalFX.progress.measureNow"), waiting: 5)
+        let measureNow = try XCTUnwrap(found2)
+        XCTAssertTrue(measureNow.press())
+        XCTAssertTrue(MetalFXUpscaling.measureRequested(game, bottle: home.bottle.url), "Measure Now asks DXMT to start")
+    }
 
-        let again = RenderedView(CalibrationProgressSheet(game: game).environment(model), width: 700, height: 1200)
-        defer { again.close() }
-        let reopened = try await again.texts(waitingFor: T("game.metalFX.data.chart"))
-        XCTAssertTrue(reopened.contains(T("game.metalFX.data.chart")), "a sheet opened again shows the measurements open")
-
-        let found = try await sheet.element(T("game.metalFX.progress.measureNow"), waiting: 5)
-        let measureNow = try XCTUnwrap(found)
-        let measured = measureNow.press()
-        XCTAssertTrue(measured)
-        XCTAssertTrue(MetalFXUpscaling.measureRequested(appid: 620, bottle: home.bottle.url), "Measure Now asks DXMT to start")
+    @MainActor
+    func testAdvancedStartsClosedAndShowsBeforeAfterAndTheValueInUse() async throws {
+        try XCTSkipUnless(RenderedView.available, "reading the view needs the accessibility permission")
+        let (home, model, screen) = try home()
+        defer { home.tearDown() }
+        let defaults = AppDefaults.standard
+        MetalFXUpscaling.startCalibration(game.id, screen: screen, context: .init(engine: "", gpu: ""), defaults: defaults)
+        MetalFXUpscaling.add(step(screen.most, screen, fps: 61, gpu: 12), to: game.id, screens: [screen], defaults: defaults)
+        XCTAssertEqual(MetalFXUpscaling.calibration(game.id, screen: screen, defaults: defaults)?.chosen, screen.most)
+        let view = RenderedView(UpscalingSwitch(game: game, name: "testgame", ready: true).environment(model), width: 600, height: 900)
+        defer { view.close() }
+        try await view.settle()
+        var texts = await view.texts()
+        XCTAssertFalse(texts.contains(T("metalFX.advanced.before")), "Advanced starts closed:\n\(texts)")
+        let found3 = await view.elements().first { $0.role == NSAccessibility.Role.disclosureTriangle.rawValue }
+        let disclosure = try XCTUnwrap(found3)
+        XCTAssertTrue(disclosure.press())
+        texts = try await view.texts(waitingFor: T("metalFX.advanced.hint"))
+        for key in ["metalFX.advanced.before", "metalFX.advanced.after", "metalFX.advanced.now", "metalFX.advanced.source.game"] {
+            XCTAssertTrue(texts.contains(T(key)), "\(key) is missing:\n\(texts)")
+        }
+        model.setUpscalingScale(game, .half.times(screen.most), screen: screen)
+        XCTAssertEqual(model.upscalingSetting(game)?.source, .gameByHand)
+        try await view.settle(1)
+        let found4 = try await view.element(T("metalFX.advanced.calibrated"), waiting: 5)
+        let calibrated = try XCTUnwrap(found4)
+        XCTAssertTrue(calibrated.press())
+        XCTAssertEqual(model.upscalingSetting(game), .init(scale: screen.most, source: .game), "the way back to the calibrated value")
+        try await view.settle(1)
+        let found5 = try await view.element(T("metalFX.advanced.default"), waiting: 5)
+        let standard = try XCTUnwrap(found5)
+        XCTAssertTrue(standard.press())
+        XCTAssertEqual(model.upscalingSetting(game), MetalFXUpscaling.macSetting(screen, defaults: defaults), "the way back to the default")
     }
 }

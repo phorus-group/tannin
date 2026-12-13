@@ -4,112 +4,342 @@ import Metal
 import MetalFX
 
 public enum MetalFXUpscaling {
-    public static let settingKey = "metalFXUpscaling"
-    public static let macMeasurementKey = "metalFXMacMeasurement"
-    public static let overridesKey = "metalFXOverrides"
-    public static let gameMeasurementsKey = "metalFXGameMeasurements"
-    public static let calibratingKey = "metalFXCalibrating"
-    public static let stoppedKey = "metalFXCalibrationStopped"
-    public static let keepVariable = "DXMT_METALFX_MEASURE_KEEP"
-    public static let keepRatio = 0.97
-    public static let logicalModeVariable = "WINE_LOGICAL_MODE"
+    public static let gameHandKey = "upscalingByHand"
+    public static let defaultHandKey = "upscalingDefaultByHand"
+    static let followsDefault = "default"
+    public static let gamesKey = "upscalingGames"
+    public static let macKey = "upscalingMac"
+    public static let runningKey = "upscalingCalibrations"
+    public static let screensKey = "upscalingGameScreens"
     public static let variable = "DXMT_METALFX_SPATIAL_SWAPCHAIN"
+    public static let scaleVariable = "WINE_RENDER_SCALE"
     public static let measureVariable = "DXMT_METALFX_MEASURE"
+    public static let limitVariable = "DXMT_METALFX_MEASURE_LIMIT"
+    public static let knownVariable = "DXMT_METALFX_MEASURE_KNOWN"
+    public static let passesVariable = "DXMT_METALFX_MEASURE_PASSES"
     public static let compatdbVariable = "WINE_COMPATDB"
     public static let measureRoot = "C:\\tannin\\metalfx"
     static let steamPrograms: Set<String> = ["steam.exe", "steamwebhelper.exe", "steamservice.exe"]
 
-    public struct MacMeasurement: Equatable, Sendable {
-        public var milliseconds: Double
-        public var width: Int
-        public var height: Int
-        public var refreshRate: Int
+    public struct Game: Hashable, Sendable {
+        public var id: String
+        public var match: String
+        public var folder: String
+        public init(id: String, match: String, folder: String) { self.id = id; self.match = match; self.folder = folder }
+        public static func steam(_ appid: Int) -> Game {
+            Game(id: PlayLink.Target.steam(appid: appid).libraryID, match: "steam:\(appid)", folder: String(appid))
+        }
+        public static func program(id: String, pin: UUID, file: String) -> Game? {
+            file.lowercased().hasSuffix(".exe") && !file.contains(";") ? Game(id: id, match: file, folder: pin.uuidString) : nil
+        }
+    }
+
+    public enum Source: String, Codable, Sendable { case tannin, mac, macByHand, game, gameByHand }
+
+    public struct Setting: Hashable, Codable, Sendable {
+        public var scale: RenderScale
+        public var source: Source
+        public init(scale: RenderScale, source: Source) { self.scale = scale; self.source = source }
+        public var upscales: Bool { !scale.isFull }
+    }
+
+    public struct Context: Hashable, Codable, Sendable {
+        public var engine: String
         public var gpu: String
-        public var date: Date?
-        public init(milliseconds: Double, width: Int, height: Int, refreshRate: Int, gpu: String = "", date: Date? = nil) {
-            self.milliseconds = milliseconds; self.width = width; self.height = height; self.refreshRate = refreshRate
-            self.gpu = gpu; self.date = date
+        public init(engine: String, gpu: String) { self.engine = engine; self.gpu = gpu }
+    }
+
+    public struct Load: Hashable, Codable, Sendable {
+        public var fps: Double
+        public var gpu: Double
+        public init(fps: Double, gpu: Double) { self.fps = fps; self.gpu = gpu }
+    }
+
+    public enum Outcome: Hashable, Codable, Sendable {
+        case chosen(RenderScale)
+        case notPossible(PixelSize)
+    }
+
+    public struct GameCalibration: Hashable, Codable, Sendable {
+        public var date: Date
+        public var context: Context
+        public var screen: GameScreen
+        public var steps: [StepResult]
+        public var limit: Double
+        public var outcome: Outcome
+        public var before: Setting
+        public var known: [StepResult]
+        public var open = false
+        public var heavier: Load?
+        public init(date: Date, context: Context, screen: GameScreen, steps: [StepResult], limit: Double, outcome: Outcome, before: Setting,
+                    known: [StepResult] = []) {
+            self.date = date; self.context = context; self.screen = screen; self.steps = steps; self.limit = limit
+            self.outcome = outcome; self.before = before; self.known = known
+        }
+        public var evidence: [StepResult] {
+            Dictionary((known + steps).map { ($0.scale, $0) }) { old, new in
+                (old.sceneShare ?? 0) > (new.sceneShare ?? 0) * 1.1 || new.isClose(to: old) ? old : new
+            }.values.sorted { $0.scale < $1.scale }
+        }
+        public func verdict(_ index: Int) -> Double { UpscalingRule.verdict(steps[index], known: known) }
+        public var chosen: RenderScale? { if case .chosen(let scale) = outcome { scale } else { nil } }
+        public func step(_ scale: RenderScale) -> StepResult? { steps.last { $0.scale == scale } }
+        public var ownScene: PixelSize? {
+            chosen.flatMap(step)?.ownScene
+        }
+        public var loadFollowsResolution: Bool {
+            guard ownScene == nil, let low = steps.min(by: { $0.scale < $1.scale }), let high = steps.max(by: { $0.scale < $1.scale }),
+                  low.scale < high.scale, low.gpu > 0 else { return false }
+            return high.gpu / low.gpu >= 1 + 0.3 * (pow(high.scale.value / low.scale.value, 2) - 1)
         }
     }
 
-    public enum GameMeasurement: Equatable, Sendable {
-        case upscaled(with: Double, without: Double, input: String, output: String)
-        case fullResolution(String)
-    }
-
-    public static func choice(for measurement: MacMeasurement) -> Bool {
-        measurement.milliseconds <= 100 / Double(max(measurement.refreshRate, 1))
-    }
-
-    public static func choice(for measurement: GameMeasurement) -> Bool? {
-        guard case .upscaled(let with, let without, _, _) = measurement else { return nil }
-        return with >= without * keepRatio
-    }
-
-    static func fields(_ text: String) -> [String: String] {
-        var fields: [String: String] = [:]
-        for line in text.split(whereSeparator: \.isNewline) {
-            let parts = line.split(separator: " ", maxSplits: 1).map(String.init)
-            if parts.count == 2 { fields[parts[0]] = parts[1].trimmingCharacters(in: .whitespacesAndNewlines) }
+    public struct RunningCalibration: Hashable, Codable, Sendable {
+        public var started: Date
+        public var context: Context
+        public var screen: GameScreen
+        public var before: Setting
+        public var steps: [StepResult] = []
+        public var next: RenderScale
+        public var known: [StepResult] = []
+        public init(started: Date, context: Context, screen: GameScreen, before: Setting, next: RenderScale) {
+            self.started = started; self.context = context; self.screen = screen; self.before = before; self.next = next
         }
-        return fields
     }
 
-    public static func parse(_ text: String) -> GameMeasurement? {
-        let fields = self.fields(text)
-        if let full = fields["full"] { return .fullResolution(full) }
-        guard let input = fields["input"], let output = fields["output"],
-              let with = fields["on"].flatMap(Double.init), let without = fields["off"].flatMap(Double.init) else { return nil }
-        return .upscaled(with: with, without: without, input: input, output: output)
+    public struct MacCalibration: Hashable, Codable, Sendable {
+        public struct Step: Hashable, Codable, Sendable {
+            public var scale: RenderScale
+            public var draw: Double
+            public var upscale: Double
+            public var total: Double { draw + upscale }
+            public init(scale: RenderScale, draw: Double, upscale: Double) { self.scale = scale; self.draw = draw; self.upscale = upscale }
+        }
+        public var date: Date
+        public var gpu: String
+        public var screen: GameScreen
+        public var steps: [Step]
+        public var limit: Double
+        public var chosen: RenderScale
+        public var games: Int
+        public var before: Setting
+        public init(date: Date, gpu: String, screen: GameScreen, steps: [Step], limit: Double, chosen: RenderScale, games: Int, before: Setting) {
+            self.date = date; self.gpu = gpu; self.screen = screen; self.steps = steps; self.limit = limit
+            self.chosen = chosen; self.games = games; self.before = before
+        }
     }
 
-    public static func isOn(defaults: UserDefaults, supported: Bool) -> Bool {
-        supported && (defaults.object(forKey: settingKey) as? Bool ?? true)
+    public static func tanninDefault(_ screen: GameScreen) -> Setting {
+        let pixels = screen.ownSize.pixels
+        let scale: RenderScale = pixels >= 5_000_000 ? .half : pixels >= 3_000_000 ? RenderScale(2, 3) : .full
+        return Setting(scale: scale.times(screen.most), source: .tannin)
     }
 
-    public static func isOn(_ libraryID: String, defaults: UserDefaults, supported: Bool) -> Bool {
-        guard supported else { return false }
-        if isCalibrating(libraryID, defaults: defaults) { return true }
-        if let set = overrides(defaults)[libraryID] { return set }
-        if let measured = gameMeasurement(libraryID, defaults: defaults).flatMap(choice(for:)) { return measured }
-        return isOn(defaults: defaults, supported: supported)
+    public static func macSetting(_ screen: GameScreen, defaults: UserDefaults, byHand: Bool = true) -> Setting {
+        if byHand, defaults.string(forKey: defaultHandKey) == followsDefault { return tanninDefault(screen) }
+        if byHand, let set = defaults.string(forKey: defaultHandKey).flatMap(RenderScale.init) {
+            return Setting(scale: set.times(screen.most), source: .macByHand)
+        }
+        if let calibrated = macCalibration(screen, defaults: defaults) { return Setting(scale: calibrated.chosen, source: .mac) }
+        return tanninDefault(screen)
     }
 
-    public static func environment(libraryID: String, appid: Int, defaults: UserDefaults, supported: Bool, withFriends: Bool,
-                                   logicalMode: Bool = false) -> [String: String] {
-        guard isOn(libraryID, defaults: defaults, supported: supported) else { return [:] }
-        var env = [variable: "auto"]
-        if logicalMode { env[logicalModeVariable] = "1" }
-        let measure = !withFriends && isCalibrating(libraryID, defaults: defaults)
-        if measure { env[keepVariable] = String(keepRatio) }
-        if let rule = rule(appid: appid, measure: measure, logicalMode: logicalMode) { env[compatdbVariable] = rule }
-        return env
+    public static func setting(_ libraryID: String, screen: GameScreen, defaults: UserDefaults, byHand: Bool = true) -> Setting {
+        if byHand, defaults.dictionary(forKey: gameHandKey)?[libraryID] as? String == followsDefault { return macSetting(screen, defaults: defaults) }
+        if byHand, let set = handScale(libraryID, defaults: defaults) { return Setting(scale: set.times(screen.most), source: .gameByHand) }
+        if let chosen = calibration(libraryID, screen: screen, defaults: defaults)?.chosen { return Setting(scale: chosen, source: .game) }
+        return macSetting(screen, defaults: defaults)
     }
 
-    public static func calibrationEnvironment(appids: [Int], defaults: UserDefaults, supported: Bool, logicalMode: Bool) -> [String: String] {
-        let ids = appids.sorted().filter { isCalibrating(PlayLink.Target.steam(appid: $0).libraryID, defaults: defaults) }
-        guard supported, !ids.isEmpty else { return [:] }
-        var env = [variable: "auto", keepVariable: String(keepRatio),
-                   compatdbVariable: ids.compactMap { rule(appid: $0, measure: true, logicalMode: logicalMode) }.joined(separator: "\n")]
-        if logicalMode { env[logicalModeVariable] = "1" }
-        return env
+    public static func handScale(_ libraryID: String, defaults: UserDefaults) -> RenderScale? {
+        (defaults.dictionary(forKey: gameHandKey)?[libraryID] as? String).flatMap(RenderScale.init)
     }
 
-    static func rule(appid: Int, measure: Bool, logicalMode: Bool) -> String? {
-        var fields = ["exe=steam:\(appid)"]
-        if logicalMode { fields.append("dpi_aware=false") }
-        if measure { fields.append(measureField(appid)) }
-        return fields.count > 1 ? fields.joined(separator: ";") : nil
+    public static func setByHand(_ libraryID: String, _ scale: RenderScale?, defaults: UserDefaults) {
+        var all = defaults.dictionary(forKey: gameHandKey) as? [String: String] ?? [:]
+        all[libraryID] = scale?.text
+        defaults.set(all, forKey: gameHandKey)
     }
 
-    static func measureField(_ appid: Int) -> String {
-        "env=\(measureVariable)=\(measureRoot)\\\(appid)"
+    public static func setToDefault(_ libraryID: String, defaults: UserDefaults) {
+        var all = defaults.dictionary(forKey: gameHandKey) as? [String: String] ?? [:]
+        all[libraryID] = followsDefault
+        defaults.set(all, forKey: gameHandKey)
     }
 
-    public static func measures(appid: Int, environment: [String: String]) -> Bool {
+    public static func setDefaultToTannins(defaults: UserDefaults) { defaults.set(followsDefault, forKey: defaultHandKey) }
+
+    public static func setDefaultByHand(_ scale: RenderScale?, defaults: UserDefaults) {
+        if let scale { defaults.set(scale.text, forKey: defaultHandKey) } else { defaults.removeObject(forKey: defaultHandKey) }
+    }
+
+    public static func migrate(defaults: UserDefaults) {
+        if let old = defaults.dictionary(forKey: "metalFXOverrides") as? [String: Bool] {
+            for (id, on) in old where handScale(id, defaults: defaults) == nil { setByHand(id, on ? .half : .full, defaults: defaults) }
+        }
+        if let old = defaults.dictionary(forKey: "metalFXMacMeasurement"), let on = defaults.object(forKey: "metalFXUpscaling") as? Bool,
+           let time = old["milliseconds"] as? Double, let rate = old["refreshRate"] as? Int, on != (time <= 100 / Double(max(rate, 1))) {
+            setDefaultByHand(on ? .half : .full, defaults: defaults)
+        }
+        for key in ["metalFXOverrides", "metalFXMacMeasurement", "metalFXUpscaling", "metalFXGameMeasurements", "metalFXCalibrating",
+                    "metalFXCalibrationStopped"] { defaults.removeObject(forKey: key) }
+    }
+
+    private static func read<T: Decodable>(_ key: String, _ defaults: UserDefaults) -> T? {
+        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
+    }
+
+    private static func write(_ value: some Encodable, _ key: String, _ defaults: UserDefaults) {
+        if let data = try? JSONEncoder().encode(value) { defaults.set(data, forKey: key) }
+    }
+
+    public static func calibrations(_ libraryID: String, defaults: UserDefaults) -> [String: GameCalibration] {
+        (read(gamesKey, defaults) as [String: [String: GameCalibration]]?)?[libraryID] ?? [:]
+    }
+
+    public static func calibration(_ libraryID: String, screen: GameScreen, defaults: UserDefaults) -> GameCalibration? {
+        calibrations(libraryID, defaults: defaults)[screen.key]
+    }
+
+    static func save(_ calibration: GameCalibration, for libraryID: String, defaults: UserDefaults) {
+        var all: [String: [String: GameCalibration]] = read(gamesKey, defaults) ?? [:]
+        all[libraryID, default: [:]][calibration.screen.key] = calibration
+        write(all, gamesKey, defaults)
+    }
+
+    public static func macCalibration(_ screen: GameScreen, defaults: UserDefaults) -> MacCalibration? {
+        (read(macKey, defaults) as [String: MacCalibration]?)?[screen.key]
+    }
+
+    public static func hasMacCalibration(defaults: UserDefaults) -> Bool { defaults.data(forKey: macKey) != nil }
+
+    public static func save(_ calibration: MacCalibration, defaults: UserDefaults) {
+        var all: [String: MacCalibration] = read(macKey, defaults) ?? [:]
+        all[calibration.screen.key] = calibration
+        write(all, macKey, defaults)
+    }
+
+    public static func gameChoices(_ screen: GameScreen, gpu: String, defaults: UserDefaults) -> [RenderScale] {
+        let all: [String: [String: GameCalibration]] = read(gamesKey, defaults) ?? [:]
+        return all.values.compactMap { $0[screen.key] }.filter { $0.context.gpu == gpu && $0.loadFollowsResolution }
+            .compactMap(\.chosen).sorted()
+    }
+
+    public static func chooseForMac(_ steps: [MacCalibration.Step], limit: Double, games: [RenderScale]) -> RenderScale {
+        if games.count >= 2 { return games[(games.count - 1) / 2] }
+        return steps.filter { $0.total <= limit }.map(\.scale).max() ?? steps.map(\.scale).min() ?? .full
+    }
+
+    public static func macFrameLimit(refreshRate: Int) -> Double { 1000 / UpscalingRule.target(refreshRate: refreshRate) }
+
+    private static func allRunning(_ defaults: UserDefaults) -> [String: RunningCalibration] { read(runningKey, defaults) ?? [:] }
+
+    public static func running(_ libraryID: String, defaults: UserDefaults) -> RunningCalibration? { allRunning(defaults)[libraryID] }
+
+    public static func calibrating(defaults: UserDefaults) -> [String] { allRunning(defaults).keys.sorted() }
+
+    public static func isCalibrating(_ libraryID: String, defaults: UserDefaults) -> Bool { running(libraryID, defaults: defaults) != nil }
+
+    static func setRunning(_ running: RunningCalibration?, _ libraryID: String, defaults: UserDefaults) {
+        var all = allRunning(defaults)
+        all[libraryID] = running
+        write(all, runningKey, defaults)
+    }
+
+    public static func startCalibration(_ libraryID: String, screen: GameScreen, context: Context, defaults: UserDefaults, date: Date = Date()) {
+        close(libraryID, defaults: defaults)
+        let before = setting(libraryID, screen: screen, defaults: defaults)
+        var running = RunningCalibration(started: date, context: context, screen: screen, before: before, next: screen.most)
+        running.known = calibration(libraryID, screen: screen, defaults: defaults)?.evidence ?? []
+        setRunning(running, libraryID, defaults: defaults)
+    }
+
+    public static func stopCalibration(_ libraryID: String, defaults: UserDefaults) { setRunning(nil, libraryID, defaults: defaults) }
+
+    @discardableResult
+    static func add(_ step: StepResult, to libraryID: String, screens: [GameScreen], defaults: UserDefaults, date: Date = Date()) -> GameCalibration? {
+        guard var running = running(libraryID, defaults: defaults) else { return nil }
+        if step.screen != running.screen.size, let other = screens.first(where: { $0.size == step.screen }) {
+            setScreen(other, for: libraryID, defaults: defaults)
+            running.screen = other
+            running.steps = []
+            running.before = setting(libraryID, screen: other, defaults: defaults)
+            running.known = calibration(libraryID, screen: other, defaults: defaults)?.evidence ?? []
+            running.next = other.most
+            if step.scale != other.most {
+                setRunning(running, libraryID, defaults: defaults)
+                return nil
+            }
+        }
+        let same = running.steps.contains { $0.scale != step.scale && $0.size == step.size && $0.window == step.window }
+        running.steps.append(step)
+        let outcome: Outcome
+        if !step.followed || same {
+            outcome = .notPossible(step.size)
+        } else {
+            switch UpscalingRule.next(running.steps, steps: running.screen.steps, refreshRate: running.screen.refreshRate, known: running.known) {
+            case .measure(let scale):
+                running.next = scale
+                setRunning(running, libraryID, defaults: defaults)
+                return nil
+            case .choose(let scale): outcome = .chosen(scale)
+            }
+        }
+        var done = GameCalibration(date: date, context: running.context, screen: running.screen, steps: running.steps,
+                                   limit: UpscalingRule.limit(running.steps, steps: running.screen.steps, refreshRate: running.screen.refreshRate),
+                                   outcome: outcome, before: running.before, known: running.known)
+        done.open = true
+        save(done, for: libraryID, defaults: defaults)
+        setRunning(nil, libraryID, defaults: defaults)
+        return done
+    }
+
+    public static func gameScreen(_ libraryID: String, connected: [GameScreen], defaults: UserDefaults) -> GameScreen? {
+        let key = defaults.dictionary(forKey: screensKey)?[libraryID] as? String
+        return connected.first { $0.key == key } ?? connected.first
+    }
+
+    public static func setScreen(_ screen: GameScreen, for libraryID: String, defaults: UserDefaults) {
+        var all = defaults.dictionary(forKey: screensKey) as? [String: String] ?? [:]
+        all[libraryID] = screen.key
+        defaults.set(all, forKey: screensKey)
+    }
+
+    static func rule(_ game: Game, scale: RenderScale, measure: RunningCalibration? = nil, known: StepResult? = nil) -> String {
+        var fields = ["exe=\(game.match)", "dpi_aware=true", "env=\(variable)=auto"]
+        if !scale.isFull { fields.append("env=\(scaleVariable)=\(scale.text)") }
+        if let measure {
+            fields.append(measureField(game))
+            let limit = UpscalingRule.limit(measure.steps, steps: measure.screen.steps, refreshRate: measure.screen.refreshRate)
+            fields.append("env=\(limitVariable)=" + String(format: "%.1f", limit))
+            if let passes = measure.steps.first?.passes, passes > 0 { fields.append("env=\(passesVariable)=" + String(format: "%.1f", passes)) }
+        }
+        if let known {
+            fields.append(measureField(game))
+            fields.append("env=\(knownVariable)=" + String(format: "%.1f/%.2f", known.fps, known.gpu))
+        }
+        return fields.joined(separator: ";")
+    }
+
+    static func measureField(_ game: Game) -> String { "env=\(measureVariable)=\(measureRoot)\\\(game.folder)" }
+
+    public static func environment(_ games: [Game], connected: [GameScreen], defaults: UserDefaults, supported: Bool) -> [String: String] {
+        guard supported else { return [:] }
+        let rules = games.sorted { $0.id < $1.id }.compactMap { game -> String? in
+            let id = game.id
+            if let running = running(id, defaults: defaults) { return rule(game, scale: running.next, measure: running) }
+            guard let screen = gameScreen(id, connected: connected, defaults: defaults) else { return nil }
+            let setting = setting(id, screen: screen, defaults: defaults)
+            let known = setting.source == .game ? calibration(id, screen: screen, defaults: defaults)?.step(setting.scale) : nil
+            return setting.upscales || known != nil ? rule(game, scale: setting.scale, known: known) : nil
+        }
+        return rules.isEmpty ? [:] : [compatdbVariable: rules.joined(separator: "\n")]
+    }
+
+    public static func measures(_ game: Game, environment: [String: String]) -> Bool {
         (environment[compatdbVariable] ?? "").split(whereSeparator: \.isNewline).contains { line in
             let fields = line.split(separator: ";").map(String.init)
-            return fields.first == "exe=steam:\(appid)" && fields.contains(measureField(appid))
+            return fields.first == "exe=\(game.match)" && fields.contains(measureField(game)) && !fields.contains { $0.hasPrefix("env=\(knownVariable)=") }
         }
     }
 
@@ -126,428 +356,205 @@ public enum MetalFXUpscaling {
         let modified = (try? dll.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?.timeIntervalSince1970 ?? 0
         let key = "\(dll.path)@\(modified)"
         if let known = supportCache.withLock({ $0[key] }) { return known }
-        let found = (try? Data(contentsOf: dll, options: .mappedIfSafe))?.range(of: Data(keepVariable.utf8)) != nil
+        let found = (try? Data(contentsOf: dll, options: .mappedIfSafe))?.range(of: Data(limitVariable.utf8)) != nil
         supportCache.withLock { $0[key] = found }
         return found
-    }
-
-    public static func folder(bottle: URL, appid: Int) -> URL {
-        bottle.appending(path: "drive_c/tannin/metalfx/\(appid)")
-    }
-
-    @discardableResult
-    public static func collect(appid: Int, libraryID: String, bottle: URL, defaults: UserDefaults, context: GameContext? = nil,
-                               removeStatus: Bool = true) -> GameMeasurement? {
-        let folder = folder(bottle: bottle, appid: appid)
-        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        let stopped = statusFiles(in: folder).contains {
-            (try? String(contentsOf: $0, encoding: .utf8)).flatMap(parseStatus)?.phase == .stopped
-        }
-        let readings = files.filter { $0.pathExtension == "txt" && !steamPrograms.contains($0.deletingPathExtension().lastPathComponent.lowercased()) }
-            .compactMap { file -> (text: String, measurement: GameMeasurement)? in
-                guard let text = try? String(contentsOf: file, encoding: .utf8), let measurement = parse(text) else { return nil }
-                return (text.split(whereSeparator: \.isNewline).joined(separator: "\n") + "\n", measurement)
-            }
-        for file in files where removeStatus || file.pathExtension == "txt" { try? FileManager.default.removeItem(at: file) }
-        guard isCalibrating(libraryID, defaults: defaults) else { return nil }
-        guard let found = readings.first(where: { choice(for: $0.measurement) != nil }) ?? readings.first else {
-            if stopped, !calibrationStopped(libraryID, defaults: defaults) {
-                defaults.set((defaults.stringArray(forKey: stoppedKey) ?? []) + [libraryID], forKey: stoppedKey)
-            }
-            return nil
-        }
-        var stored = found.text
-        if let context {
-            stored += "date \(context.date.timeIntervalSince1970)\nengine \(context.engine)\ngpu \(context.gpu)\n"
-            stored += "screen \(context.screen)\nrefresh \(context.refreshRate)\n"
-        }
-        var all = defaults.dictionary(forKey: gameMeasurementsKey) as? [String: String] ?? [:]
-        all[libraryID] = stored
-        defaults.set(all, forKey: gameMeasurementsKey)
-        stopCalibration(libraryID, defaults: defaults)
-        return found.measurement
-    }
-
-    public struct CalibrationStatus: Equatable, Sendable {
-        public enum Phase: String, Sendable { case start, steady, measure, stopped, done }
-        public enum Reason: String, Sendable { case frameRate = "fps", scene }
-        public struct Count: Equatable, Sendable {
-            public var value: Int
-            public var limit: Int
-            public init(value: Int, limit: Int) { self.value = value; self.limit = limit }
-        }
-        public var phase: Phase
-        public var wait = Count(value: 0, limit: 0)
-        public var steady = Count(value: 0, limit: 0)
-        public var window = Count(value: 0, limit: 0)
-        public var second = Count(value: 0, limit: 0)
-        public var run = 0
-        public var failed = Count(value: 0, limit: 0)
-        public var agreed = Count(value: 0, limit: 0)
-        public var reason: Reason?
-        public var paused = false
-        public var fps: Double?
-        public var keepRatio = MetalFXUpscaling.keepRatio
-        public var measurements: [MetalFXUpscaling.Measurement] = []
-        public var decision: MetalFXUpscaling.Decision?
-        public var canMeasureNow: Bool { phase == .start || phase == .steady }
-        public var withMetalFX: Bool { window.value == 1 || window.value == window.limit }
-        public var progress: Double {
-            func part(_ count: Count) -> Double { count.limit > 0 ? min(Double(count.value) / Double(count.limit), 1) : 0 }
-            switch phase {
-            case .start: return part(wait)
-            case .steady: return part(steady)
-            case .measure:
-                return part(Count(value: max(window.value - 1, 0) * second.limit + second.value, limit: window.limit * second.limit))
-            case .stopped, .done: return 1
-            }
-        }
-    }
-
-    public struct Measurement: Equatable, Sendable {
-        public enum Result: String, Sendable { case kept, frameRate = "fps", scene }
-        public var number: Int
-        public var result: Result
-        public var fps: [Double]
-        public var passes: [Double]
-        public var vote: Bool?
-        public var with: Double { (fps[0] + fps[3]) / 2 }
-        public var without: Double { (fps[1] + fps[2]) / 2 }
-        public var withApart: Double { Self.apart(fps[0], fps[3]) }
-        public var withoutApart: Double { Self.apart(fps[1], fps[2]) }
-        public var passesApart: Double { Self.apart(passes.min() ?? 0, passes.max() ?? 0) }
-        public var withSteady: Bool { withApart <= Self.frameRateLimit }
-        public var withoutSteady: Bool { withoutApart <= Self.frameRateLimit }
-        public var passesSteady: Bool { passesApart <= Self.passesLimit }
-        public static let frameRateLimit = 0.1
-        public static let passesLimit = 0.25
-
-        static func apart(_ a: Double, _ b: Double) -> Double {
-            let high = max(a, b)
-            return high > 0 ? abs(a - b) / high : 0
-        }
-    }
-
-    public enum Decision: Equatable, Sendable {
-        case upscaled(on: Bool, with: Double, without: Double)
-        case full(String)
-    }
-
-    public struct CalibrationSample: Equatable, Sendable {
-        public var second: Int
-        public var fps: Double
-        public var passes: Double
-        public var metalFX: Bool
-        public var heavy: Bool
-        public var steady: Bool
-        public var counted: Bool
-        public var measurement: Int
-        public var step: Int
-        public init(second: Int, fps: Double, passes: Double, metalFX: Bool, heavy: Bool, steady: Bool, counted: Bool, measurement: Int, step: Int) {
-            self.second = second; self.fps = fps; self.passes = passes; self.metalFX = metalFX; self.heavy = heavy
-            self.steady = steady; self.counted = counted; self.measurement = measurement; self.step = step
-        }
-    }
-
-    public static func parseSamples(_ text: String) -> [CalibrationSample] {
-        let all = text.split(whereSeparator: \.isNewline).compactMap { line -> CalibrationSample? in
-            let parts = line.split(separator: " ").map(String.init)
-            guard parts.count == 9, let second = Int(parts[0]), let fps = Double(parts[1]), let passes = Double(parts[2]),
-                  let measurement = Int(parts[7]), let step = Int(parts[8]) else { return nil }
-            let flags = parts[3...6].map { $0 == "1" }
-            return CalibrationSample(second: second, fps: fps, passes: passes, metalFX: flags[0], heavy: flags[1], steady: flags[2],
-                                     counted: flags[3], measurement: measurement, step: step)
-        }
-        let restart = all.indices.last { $0 > 0 && all[$0].second <= all[$0 - 1].second }
-        return restart.map { Array(all[$0...]) } ?? all
-    }
-
-    public static func samples(appid: Int, bottle: URL) -> [CalibrationSample] {
-        let files = ((try? FileManager.default.contentsOfDirectory(at: folder(bottle: bottle, appid: appid), includingPropertiesForKeys: [.contentModificationDateKey])) ?? [])
-            .filter { $0.pathExtension == "samples" && !steamPrograms.contains($0.deletingPathExtension().lastPathComponent.lowercased()) }
-            .sorted { modified($0) > modified($1) }
-        return files.first.flatMap { try? String(contentsOf: $0, encoding: .utf8) }.map(parseSamples) ?? []
-    }
-
-    static func parseMeasurement(_ parts: [String]) -> Measurement? {
-        guard parts.count >= 11, parts[0] == "measurement", let number = Int(parts[1]),
-              let result = Measurement.Result(rawValue: parts[2]) else { return nil }
-        let values = parts[3..<11].compactMap(Double.init)
-        guard values.count == 8 else { return nil }
-        let vote = parts.count > 11 ? parts[11] == "on" : nil
-        return .init(number: number, result: result, fps: Array(values[0..<4]), passes: Array(values[4..<8]), vote: vote)
-    }
-
-    public static func parseStatus(_ text: String) -> CalibrationStatus? {
-        let fields = self.fields(text)
-        guard let phase = fields["phase"].flatMap(CalibrationStatus.Phase.init(rawValue:)) else { return nil }
-        func count(_ key: String) -> CalibrationStatus.Count {
-            let parts = (fields[key] ?? "").split(separator: " ").compactMap { Int($0) }
-            return .init(value: parts.first ?? 0, limit: parts.count > 1 ? parts[1] : 0)
-        }
-        var status = CalibrationStatus(phase: phase)
-        status.wait = count("wait")
-        status.steady = count("steady")
-        status.window = count("window")
-        status.second = count("second")
-        status.run = count("run").value
-        status.failed = count("failed")
-        status.agreed = count("agreed")
-        status.reason = fields["reason"].flatMap(CalibrationStatus.Reason.init(rawValue:))
-        status.paused = fields["paused"] == "1"
-        status.fps = fields["fps"].flatMap(Double.init)
-        if let keep = fields["keep"].flatMap(Double.init) { status.keepRatio = keep }
-        for line in text.split(whereSeparator: \.isNewline) {
-            let parts = line.split(separator: " ").map(String.init)
-            if let measurement = parseMeasurement(parts) { status.measurements.append(measurement) }
-            if parts.first == "decision", parts.count >= 2 {
-                if parts[1] == "full", parts.count == 3 { status.decision = .full(parts[2]) }
-                if parts.count == 4, let with = Double(parts[2]), let without = Double(parts[3]) {
-                    status.decision = .upscaled(on: parts[1] == "on", with: with, without: without)
-                }
-            }
-        }
-        return status
-    }
-
-    @discardableResult
-    public static func measureNow(appid: Int, bottle: URL) -> Bool {
-        guard let file = statusFiles(in: folder(bottle: bottle, appid: appid)).first else { return false }
-        return FileManager.default.createFile(atPath: file.deletingPathExtension().appendingPathExtension("start").path, contents: Data())
-    }
-
-    public static func measureRequested(appid: Int, bottle: URL) -> Bool {
-        statusFiles(in: folder(bottle: bottle, appid: appid)).contains {
-            FileManager.default.fileExists(atPath: $0.deletingPathExtension().appendingPathExtension("start").path)
-        }
-    }
-
-    public static func status(appid: Int, bottle: URL, now: Date = Date()) -> CalibrationStatus? {
-        for file in statusFiles(in: folder(bottle: bottle, appid: appid)) {
-            guard var status = (try? String(contentsOf: file, encoding: .utf8)).flatMap(parseStatus) else { continue }
-            if status.phase != .stopped, status.phase != .done, now.timeIntervalSince(modified(file)) > 3 { status.paused = true }
-            return status
-        }
-        return nil
-    }
-
-    private static func modified(_ url: URL) -> Date {
-        (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
-    }
-
-    public static func calibrationStopped(_ libraryID: String, defaults: UserDefaults) -> Bool {
-        (defaults.stringArray(forKey: stoppedKey) ?? []).contains(libraryID)
-    }
-
-    public static func clearStopped(_ libraryID: String, defaults: UserDefaults) {
-        guard calibrationStopped(libraryID, defaults: defaults) else { return }
-        defaults.set((defaults.stringArray(forKey: stoppedKey) ?? []).filter { $0 != libraryID }, forKey: stoppedKey)
-    }
-
-    private static func statusFiles(in folder: URL) -> [URL] {
-        return ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [])
-            .filter { $0.pathExtension == "state" && !steamPrograms.contains($0.deletingPathExtension().lastPathComponent.lowercased()) }
-            .sorted { modified($0) > modified($1) }
-    }
-
-    public static func setOverride(_ libraryID: String, on: Bool, defaults: UserDefaults) {
-        var all = overrides(defaults)
-        all[libraryID] = on
-        defaults.set(all, forKey: overridesKey)
-        stopCalibration(libraryID, defaults: defaults)
-    }
-
-    public static func startCalibration(_ libraryID: String, defaults: UserDefaults) {
-        var set = overrides(defaults)
-        set[libraryID] = nil
-        defaults.set(set, forKey: overridesKey)
-        var measured = defaults.dictionary(forKey: gameMeasurementsKey) as? [String: String] ?? [:]
-        measured[libraryID] = nil
-        defaults.set(measured, forKey: gameMeasurementsKey)
-        defaults.set(Array(Set(calibrating(defaults)).union([libraryID])).sorted(), forKey: calibratingKey)
-        clearStopped(libraryID, defaults: defaults)
-    }
-
-    public static func stopCalibrating(_ libraryID: String, appid: Int, bottle: URL, defaults: UserDefaults) {
-        requestStop(appid: appid, bottle: bottle)
-        stopCalibration(libraryID, defaults: defaults)
-    }
-
-    public static func requestStop(appid: Int, bottle: URL) {
-        for file in statusFiles(in: folder(bottle: bottle, appid: appid)) {
-            let stop = file.deletingPathExtension().appendingPathExtension("stop")
-            if !FileManager.default.fileExists(atPath: stop.path) { FileManager.default.createFile(atPath: stop.path, contents: Data()) }
-        }
-    }
-
-    public static func stopCalibration(_ libraryID: String, defaults: UserDefaults) {
-        clearStopped(libraryID, defaults: defaults)
-        defaults.set(calibrating(defaults).filter { $0 != libraryID }, forKey: calibratingKey)
-    }
-
-    public static func isCalibrating(_ libraryID: String, defaults: UserDefaults) -> Bool {
-        calibrating(defaults).contains(libraryID)
-    }
-
-    public struct MacResult: Equatable, Sendable {
-        public var milliseconds: Double
-        public var on: Bool
-    }
-
-    public struct GameResult: Equatable, Sendable {
-        public var with: Double
-        public var without: Double
-        public var turnedOn: Bool?
-        public init(with: Double, without: Double, turnedOn: Bool?) {
-            self.with = with; self.without = without; self.turnedOn = turnedOn
-        }
-    }
-
-    public static func macResult(defaults: UserDefaults) -> MacResult? {
-        macDetails(defaults: defaults).map { MacResult(milliseconds: $0.milliseconds, on: $0.on) }
-    }
-
-    public struct MacDetails: Equatable, Sendable {
-        public var date: Date?
-        public var gpu: String
-        public var width: Int
-        public var height: Int
-        public var refreshRate: Int
-        public var milliseconds: Double
-        public var limit: Double
-        public var on: Bool
-        public var changedByHand: Bool
-    }
-
-    public struct GameContext: Equatable, Sendable {
-        public var date: Date
-        public var engine: String
-        public var gpu: String
-        public var screen: String
-        public var refreshRate: Int
-        public init(date: Date, engine: String, gpu: String, screen: String, refreshRate: Int) {
-            self.date = date; self.engine = engine; self.gpu = gpu; self.screen = screen; self.refreshRate = refreshRate
-        }
-    }
-
-    public struct GameDetails: Equatable, Sendable {
-        public var date: Date?
-        public var engine: String?
-        public var gpu: String?
-        public var screen: String?
-        public var refreshRate: Int?
-        public var input: String
-        public var output: String?
-        public var runs: [[Double]]
-        public var with: Double?
-        public var without: Double?
-        public var turnedOn: Bool?
-        public var setByHand: Bool?
-    }
-
-    public static func macDetails(defaults: UserDefaults) -> MacDetails? {
-        guard let m = macMeasurement(defaults: defaults) else { return nil }
-        let on = choice(for: m)
-        let setting = defaults.object(forKey: settingKey) as? Bool ?? on
-        return MacDetails(date: m.date, gpu: m.gpu, width: m.width, height: m.height, refreshRate: m.refreshRate,
-                          milliseconds: m.milliseconds, limit: 100 / Double(max(m.refreshRate, 1)), on: on, changedByHand: setting != on)
-    }
-
-    public static func gameDetails(_ libraryID: String, defaults: UserDefaults) -> GameDetails? {
-        guard let text = (defaults.dictionary(forKey: gameMeasurementsKey) as? [String: String])?[libraryID],
-              let measurement = parse(text) else { return nil }
-        let fields = self.fields(text)
-        let runs = text.split(whereSeparator: \.isNewline).compactMap { line -> [Double]? in
-            let parts = line.split(separator: " ")
-            guard parts.first == "run" else { return nil }
-            let values = parts.dropFirst().compactMap { Double($0) }
-            return values.count == 4 ? values : nil
-        }
-        var details = GameDetails(date: fields["date"].flatMap(Double.init).map(Date.init(timeIntervalSince1970:)),
-                                  engine: fields["engine"], gpu: fields["gpu"], screen: fields["screen"],
-                                  refreshRate: fields["refresh"].flatMap { Int($0) }, input: "", output: nil, runs: runs,
-                                  with: nil, without: nil, turnedOn: choice(for: measurement), setByHand: overrides(defaults)[libraryID])
-        switch measurement {
-        case .fullResolution(let size):
-            details.input = size
-        case .upscaled(let with, let without, let input, let output):
-            details.input = input
-            details.output = output
-            details.with = with
-            details.without = without
-        }
-        return details
-    }
-
-    public static func gameResult(_ libraryID: String, defaults: UserDefaults) -> GameResult? {
-        guard let d = gameDetails(libraryID, defaults: defaults), let with = d.with, let without = d.without else { return nil }
-        return GameResult(with: with, without: without, turnedOn: d.setByHand == nil ? d.turnedOn : nil)
-    }
-
-    public static func isSetByHand(_ libraryID: String, defaults: UserDefaults) -> Bool { overrides(defaults)[libraryID] != nil }
-
-    public static func gameMeasurement(_ libraryID: String, defaults: UserDefaults) -> GameMeasurement? {
-        (defaults.dictionary(forKey: gameMeasurementsKey) as? [String: String])?[libraryID].flatMap(parse)
-    }
-
-    public static func macMeasurement(defaults: UserDefaults) -> MacMeasurement? {
-        guard let d = defaults.dictionary(forKey: macMeasurementKey), let ms = d["milliseconds"] as? Double,
-              let w = d["width"] as? Int, let h = d["height"] as? Int, let hz = d["refreshRate"] as? Int else { return nil }
-        return MacMeasurement(milliseconds: ms, width: w, height: h, refreshRate: hz, gpu: d["gpu"] as? String ?? "", date: d["date"] as? Date)
-    }
-
-    public static func save(_ measurement: MacMeasurement, defaults: UserDefaults) {
-        var stored: [String: Any] = ["milliseconds": measurement.milliseconds, "width": measurement.width, "height": measurement.height,
-                                     "refreshRate": measurement.refreshRate, "gpu": measurement.gpu]
-        if let date = measurement.date { stored["date"] = date }
-        defaults.set(stored, forKey: macMeasurementKey)
-        defaults.set(choice(for: measurement), forKey: settingKey)
     }
 
     public static var supported: Bool {
         MTLCreateSystemDefaultDevice().map { MTLFXSpatialScalerDescriptor.supportsDevice($0) } ?? false
     }
 
-    public static func measure(width: Int, height: Int, refreshRate: Int) -> MacMeasurement? {
-        guard let device = MTLCreateSystemDefaultDevice(), MTLFXSpatialScalerDescriptor.supportsDevice(device),
-              let queue = device.makeCommandQueue(), width > 1, height > 1 else { return nil }
-        let descriptor = MTLFXSpatialScalerDescriptor()
-        descriptor.inputWidth = width / 2
-        descriptor.inputHeight = height / 2
-        descriptor.outputWidth = width
-        descriptor.outputHeight = height
-        descriptor.colorTextureFormat = .rgba8Unorm
-        descriptor.outputTextureFormat = .rgba8Unorm
-        descriptor.colorProcessingMode = .perceptual
-        guard let scaler = descriptor.makeSpatialScaler(device: device) else { return nil }
-        func texture(_ w: Int, _ h: Int, _ usage: MTLTextureUsage) -> MTLTexture? {
-            let t = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: w, height: h, mipmapped: false)
-            t.usage = usage
-            t.storageMode = .private
-            return device.makeTexture(descriptor: t)
+    static func fields(_ text: String) -> [String: String] {
+        var fields: [String: String] = [:]
+        for line in text.split(whereSeparator: \.isNewline) {
+            let parts = line.split(separator: " ", maxSplits: 1).map(String.init)
+            if parts.count == 2, fields[parts[0]] == nil { fields[parts[0]] = parts[1].trimmingCharacters(in: .whitespacesAndNewlines) }
         }
-        guard let input = texture(width / 2, height / 2, scaler.colorTextureUsage),
-              let output = texture(width, height, scaler.outputTextureUsage) else { return nil }
-        scaler.colorTexture = input
-        scaler.outputTexture = output
-        var times: [Double] = []
-        for run in 0..<40 {
-            guard let buffer = queue.makeCommandBuffer() else { return nil }
-            scaler.encode(commandBuffer: buffer)
-            buffer.commit()
-            buffer.waitUntilCompleted()
-            if run >= 10 { times.append((buffer.gpuEndTime - buffer.gpuStartTime) * 1000) }
-        }
-        times.sort()
-        return MacMeasurement(milliseconds: times[times.count / 2], width: width, height: height, refreshRate: refreshRate,
-                              gpu: device.name, date: Date())
+        return fields
     }
 
-    private static func calibrating(_ defaults: UserDefaults) -> [String] {
-        defaults.stringArray(forKey: calibratingKey) ?? []
+    public static func folder(bottle: URL, game: Game) -> URL { bottle.appending(path: "drive_c/tannin/metalfx/\(game.folder)") }
+
+    private static func modified(_ url: URL) -> Date {
+        (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
     }
 
-    private static func overrides(_ defaults: UserDefaults) -> [String: Bool] {
-        defaults.dictionary(forKey: overridesKey) as? [String: Bool] ?? [:]
+    private static func files(_ type: String, _ game: Game, bottle: URL) -> [URL] {
+        ((try? FileManager.default.contentsOfDirectory(at: folder(bottle: bottle, game: game), includingPropertiesForKeys: [.contentModificationDateKey])) ?? [])
+            .filter { $0.pathExtension == type && !steamPrograms.contains($0.deletingPathExtension().lastPathComponent.lowercased()) }
+            .sorted { modified($0) > modified($1) }
+    }
+
+    private static func request(_ type: String, _ game: Game, bottle: URL) -> Bool {
+        guard let state = files("state", game, bottle: bottle).first else { return false }
+        return FileManager.default.createFile(atPath: state.deletingPathExtension().appendingPathExtension(type).path, contents: Data())
+    }
+
+    @discardableResult
+    public static func measureNow(_ game: Game, bottle: URL) -> Bool { request("start", game, bottle: bottle) }
+
+    public static func measureRequested(_ game: Game, bottle: URL) -> Bool { !files("start", game, bottle: bottle).isEmpty }
+
+    public static func requestStop(_ game: Game, bottle: URL) { _ = request("stop", game, bottle: bottle) }
+
+    public static func clear(_ game: Game, bottle: URL) {
+        for type in ["state", "txt", "samples", "start", "stop"] {
+            for file in files(type, game, bottle: bottle) { try? FileManager.default.removeItem(at: file) }
+        }
+    }
+
+    public enum Collected: Equatable, Sendable {
+        case none
+        case heavier(Load)
+        case step(StepResult)
+        case done(GameCalibration)
+    }
+
+    @discardableResult
+    public static func collect(_ game: Game, bottle: URL, screens: [GameScreen], defaults: UserDefaults, date: Date = Date()) -> Collected {
+        let id = game.id
+        if let note = files("heavier", game, bottle: bottle).first {
+            let fields = (try? String(contentsOf: note, encoding: .utf8)).map(fields) ?? [:]
+            try? FileManager.default.removeItem(at: note)
+            if let fps = fields["fps"].flatMap(Double.init), let gpu = fields["gpu"].flatMap(Double.init),
+               let screen = gameScreen(id, connected: screens, defaults: defaults), var last = calibration(id, screen: screen, defaults: defaults) {
+                let load = Load(fps: fps, gpu: gpu)
+                last.heavier = load
+                save(last, for: id, defaults: defaults)
+                return .heavier(load)
+            }
+        }
+        guard let file = files("txt", game, bottle: bottle).first,
+              var step = (try? String(contentsOf: file, encoding: .utf8)).flatMap(StepResult.init(text:)) else { return .none }
+        reopen(id, for: step, defaults: defaults)
+        guard let running = running(id, defaults: defaults), step.scale == running.next else {
+            for file in files("txt", game, bottle: bottle) { try? FileManager.default.removeItem(at: file) }
+            return .none
+        }
+        let kept = folder(bottle: bottle, game: game).appending(path: "steps")
+        try? FileManager.default.createDirectory(at: kept, withIntermediateDirectories: true)
+        let stamp = ISO8601DateFormatter().string(from: date).replacingOccurrences(of: ":", with: "")
+        let name = "\(stamp)-\(step.scale.part)-\(step.scale.whole)"
+        for type in ["txt", "samples"] {
+            let target = kept.appending(path: "\(name).\(type)")
+            try? FileManager.default.removeItem(at: target)
+            try? FileManager.default.moveItem(at: file.deletingPathExtension().appendingPathExtension(type), to: target)
+            if type == "samples" { step.samples = target.path }
+        }
+        if let done = add(step, to: id, screens: screens, defaults: defaults, date: date) { return .done(done) }
+        return .step(step)
+    }
+
+    private static func reopen(_ libraryID: String, for step: StepResult, defaults: UserDefaults) {
+        if var running = running(libraryID, defaults: defaults) {
+            guard step.scale != running.next, running.steps.last?.scale == step.scale else { return }
+            running.steps.removeLast()
+            running.next = step.scale
+            setRunning(running, libraryID, defaults: defaults)
+            return
+        }
+        guard let last = calibrations(libraryID, defaults: defaults).values.first(where: \.open), last.steps.last?.scale == step.scale else { return }
+        var running = RunningCalibration(started: last.date, context: last.context, screen: last.screen, before: last.before, next: step.scale)
+        running.steps = last.steps.dropLast()
+        running.known = last.known
+        setRunning(running, libraryID, defaults: defaults)
+        remove(last, for: libraryID, defaults: defaults)
+    }
+
+    private static func remove(_ calibration: GameCalibration, for libraryID: String, defaults: UserDefaults) {
+        var all: [String: [String: GameCalibration]] = read(gamesKey, defaults) ?? [:]
+        all[libraryID]?[calibration.screen.key] = nil
+        write(all, gamesKey, defaults)
+    }
+
+    public static func close(_ libraryID: String, defaults: UserDefaults) {
+        for var calibration in calibrations(libraryID, defaults: defaults).values where calibration.open {
+            calibration.open = false
+            save(calibration, for: libraryID, defaults: defaults)
+        }
+    }
+
+    public struct Sample: Equatable, Sendable {
+        public var second: Int
+        public var fps: Double
+        public var passes: Double
+        public var gpu: Double
+        public var longest: Double
+        public var heavy: Bool
+        public var counted: Bool
+        public var stage: Int
+        public var size: PixelSize
+        public var scene: PixelSize
+    }
+
+    public static func parseSamples(_ text: String) -> [Sample] {
+        let all = text.split(whereSeparator: \.isNewline).compactMap { line -> Sample? in
+            let parts = line.split(separator: " ").map(String.init)
+            guard parts.count == 10, let second = Int(parts[0]), let fps = Double(parts[1]), let passes = Double(parts[2]), let gpu = Double(parts[3]),
+                  let longest = Double(parts[4]), let stage = Int(parts[7]), let size = PixelSize(parts[8]), let scene = PixelSize(parts[9]) else { return nil }
+            return Sample(second: second, fps: fps, passes: passes, gpu: gpu, longest: longest, heavy: parts[5] == "1", counted: parts[6] == "1",
+                          stage: stage, size: size, scene: scene)
+        }
+        let restart = all.indices.last { $0 > 0 && all[$0].second <= all[$0 - 1].second }
+        return restart.map { Array(all[$0...]) } ?? all
+    }
+
+    public static func samples(_ game: Game, bottle: URL) -> [Sample] {
+        files("samples", game, bottle: bottle).first.flatMap { try? String(contentsOf: $0, encoding: .utf8) }.map(parseSamples) ?? []
+    }
+
+    public struct Status: Equatable, Sendable {
+        public enum Phase: String, Sendable { case start, steady, measure, done }
+        public struct Count: Equatable, Sendable {
+            public var value: Int
+            public var limit: Int
+            public init(_ value: Int, _ limit: Int) { self.value = value; self.limit = limit }
+            var part: Double { limit > 0 ? min(Double(value) / Double(limit), 1) : 0 }
+        }
+        public var phase: Phase
+        public var paused = false
+        public var wait = Count(0, 0)
+        public var steady = Count(0, 0)
+        public var window = Count(0, 0)
+        public var second = Count(0, 0)
+        public var fps = 0.0
+        public var size: PixelSize?
+        public var canMeasureNow: Bool { phase == .start || phase == .steady }
+        public var progress: Double {
+            switch phase {
+            case .start: wait.part * 0.5
+            case .steady: 0.5 + steady.part * 0.1
+            case .measure: 0.6 + 0.4 * Count(window.value * second.limit + second.value, window.limit * second.limit).part
+            case .done: 1
+            }
+        }
+    }
+
+    public static func parseStatus(_ text: String) -> Status? {
+        let fields = fields(text)
+        guard let phase = fields["phase"].flatMap(Status.Phase.init(rawValue:)) else { return nil }
+        func count(_ key: String) -> Status.Count {
+            let parts = (fields[key] ?? "").split(separator: " ").compactMap { Int($0) }
+            return parts.count == 2 ? .init(parts[0], parts[1]) : .init(0, 0)
+        }
+        var status = Status(phase: phase)
+        status.paused = fields["paused"] == "1"
+        status.wait = count("wait")
+        status.steady = count("steady")
+        status.window = count("window")
+        status.second = count("second")
+        status.fps = fields["now"].flatMap(Double.init) ?? 0
+        status.size = fields["size"].flatMap(PixelSize.init)
+        return status
+    }
+
+    public static func status(_ game: Game, bottle: URL, now: Date = Date()) -> Status? {
+        for file in files("state", game, bottle: bottle) {
+            guard var status = (try? String(contentsOf: file, encoding: .utf8)).flatMap(parseStatus) else { continue }
+            if status.phase != .done, now.timeIntervalSince(modified(file)) > 3 { status.paused = true }
+            return status
+        }
+        return nil
     }
 }

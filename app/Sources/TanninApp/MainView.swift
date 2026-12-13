@@ -306,6 +306,10 @@ struct ProgramPage: View {
                         Card {
                             SectionTitle(text: T("game.details.title"))
                             InfoRow(label: T("game.details.bottle"), value: program.bottle)
+                            if let game = model.upscalingGame(program), model.upscalingApplies(game) {
+                                Divider().overlay(Palette.separator.color)
+                                UpscalingSwitch(game: game, name: program.name, ready: true)
+                            }
                         }
                         .frame(width: Size.sideColumn)
                     }

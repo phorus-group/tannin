@@ -73,32 +73,37 @@ final class CalibrationEndToEndTests: XCTestCase {
             model.reloadLibrary()
         }
 
-        XCTAssertTrue(model.upscalingApplies(appid), "the page of the game has no upscaling switch")
-        let id = PlayLink.Target.steam(appid: appid).libraryID
-        MetalFXUpscaling.startCalibration(id, defaults: defaults)
-        var launch = model.upscalingEnvironment(try XCTUnwrap(model.game(appid)), in: try Bottle.load(bottle.url), withFriends: false, defaults: defaults)
-        XCTAssertTrue(MetalFXUpscaling.measures(appid: appid, environment: launch), "\(launch)")
-        launch["SteamAppId"] = String(appid)
+        let entryGame = MetalFXUpscaling.Game.steam(appid)
+        XCTAssertTrue(model.upscalingApplies(entryGame), "the page of the game has no upscaling switch")
+        let screen = try XCTUnwrap(model.gameScreen(entryGame, defaults: defaults))
+        MetalFXUpscaling.startCalibration(entryGame.id, screen: screen, context: model.upscalingContext(entryGame), defaults: defaults)
         let exe = game.appending(path: program)
-        let run = Task.detached { [launch] in
-            _ = try? await runner.start(exe, extraEnvironment: launch, workingDirectory: exe.deletingLastPathComponent())
+        var starts = 0
+        while MetalFXUpscaling.isCalibrating(entryGame.id, defaults: defaults), starts < 6 {
+            starts += 1
+            let before = MetalFXUpscaling.running(entryGame.id, defaults: defaults)?.steps.count ?? 0
+            var launch = model.upscalingEnvironment(entryGame, in: try Bottle.load(bottle.url), defaults: defaults)
+            XCTAssertTrue(MetalFXUpscaling.measures(entryGame, environment: launch), "\(launch)")
+            launch["SteamAppId"] = String(appid)
+            let run = Task.detached { [launch] in
+                _ = try? await runner.start(exe, extraEnvironment: launch, workingDirectory: exe.deletingLastPathComponent())
+            }
+            for _ in 0..<420 where MetalFXUpscaling.running(entryGame.id, defaults: defaults)?.steps.count == before {
+                try await Task.sleep(for: .seconds(1))
+                model.collectUpscaling(entryGame, defaults: defaults)
+            }
+            _ = try? runner.kill()
+            await run.value
         }
-        var status: MetalFXUpscaling.CalibrationStatus?
-        for _ in 0..<600 where status?.phase != .done && status?.phase != .stopped {
-            try await Task.sleep(for: .seconds(1))
-            status = MetalFXUpscaling.status(appid: appid, bottle: bottle.url)
+        let result = try XCTUnwrap(MetalFXUpscaling.calibration(entryGame.id, screen: screen, defaults: defaults), "no result after \(starts) starts")
+        for step in result.steps {
+            print("e2e: \(step.scale.text) \(step.size) scene \(step.scene.map(String.init(describing:)) ?? "-") \(step.fps) fps gpu \(step.gpu) passes \(step.passes) \(step.samples ?? "")")
+            XCTAssertGreaterThanOrEqual(step.passes, 5, "the game drew no scene, an error message draws 1 render pass")
         }
-        print("e2e: \(status.map { "\($0.phase) \(String(describing: $0.decision))" } ?? "no status")")
-        XCTAssertEqual(status?.phase, .done)
-        model.collectUpscaling(appid, defaults: defaults)
-        let result = try XCTUnwrap(MetalFXUpscaling.gameDetails(id, defaults: defaults))
-        print("e2e: \(result.input) to \(result.output ?? "?"), \(result.with ?? 0) with, \(result.without ?? 0) without, on \(String(describing: result.turnedOn)) engine \(result.engine ?? "")")
-        XCTAssertFalse(MetalFXUpscaling.isCalibrating(id, defaults: defaults))
-        XCTAssertEqual(model.upscalingOn(appid, defaults: defaults), result.turnedOn)
-        XCTAssertEqual(result.engine, engine.id)
-        let next = model.upscalingEnvironment(try XCTUnwrap(model.game(appid)), in: try Bottle.load(bottle.url), withFriends: false, defaults: defaults)
-        XCTAssertEqual(next[MetalFXUpscaling.variable], result.turnedOn == true ? "auto" : nil)
-        _ = try? runner.kill()
-        await run.value
+        print("e2e: \(result.outcome) limit \(result.limit) engine \(result.context.engine)")
+        XCTAssertEqual(result.context.engine, engine.id)
+        let next = model.upscalingEnvironment(entryGame, in: try Bottle.load(bottle.url), defaults: defaults)[MetalFXUpscaling.compatdbVariable] ?? ""
+        let chosen = try XCTUnwrap(result.chosen)
+        XCTAssertEqual(next.contains("\(MetalFXUpscaling.scaleVariable)=\(chosen.text)"), !chosen.isFull)
     }
 }

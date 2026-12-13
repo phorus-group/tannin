@@ -163,7 +163,7 @@ final class TestSteamHome {
         """, to: ["wine", "wineserver"].map { bin.appending(path: $0) })
         let dll = engine.engineDir.appending(path: "lib/wine/dxgi/dxmt/x86_64-windows/d3d11.dll")
         try FileManager.default.createDirectory(at: dll.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try Data(MetalFXUpscaling.keepVariable.utf8).write(to: dll)
+        try Data(MetalFXUpscaling.limitVariable.utf8).write(to: dll)
     }
 
     private func writeStandIn(_ cases: String, to files: [URL]) throws {

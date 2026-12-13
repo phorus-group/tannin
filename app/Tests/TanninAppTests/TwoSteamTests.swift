@@ -246,15 +246,15 @@ final class TwoSteamTests: XCTestCase {
     func testUpscalingFollowsTheEngineOfTheGame() async throws {
         try await withBothSteams { home, model, second in
             try XCTSkipUnless(model.upscalingSupported, "MetalFX is not supported here")
-            XCTAssertFalse(model.upscalingApplies(620))
+            XCTAssertFalse(model.upscalingApplies(.steam(620)))
             let dll = home.paths.engine("arm64-r30").appending(path: "engine/lib/wine/dxgi/dxmt/aarch64-windows/d3d11.dll")
             try FileManager.default.createDirectory(at: dll.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try Data(MetalFXUpscaling.keepVariable.utf8).write(to: dll)
+            try Data(MetalFXUpscaling.limitVariable.utf8).write(to: dll)
             var settings = second.settings
             settings.renderer = .dxmt
             try Bottle(url: second.url, settings: settings).save()
             model.reloadBottles()
-            XCTAssertTrue(model.upscalingApplies(620))
+            XCTAssertTrue(model.upscalingApplies(.steam(620)))
         }
     }
 

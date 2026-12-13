@@ -179,61 +179,47 @@ Steam bottle yet opens the alert `game.engine.setup.title` with `.body`, Cancel 
 `game.engine.setup.confirm`. The Details card shows `game.details.engine` and, where the game has
 the driver choice, `game.details.vulkan`.
 
-The Details card of an installed game that starts on DXMT has the switch `game.metalFX` on a Mac
-whose graphics support MetalFX, its label followed by the two MetalFX icons, an info icon of
-`metalFX.info` and `exclamationmark.triangle` in `TypeStyle.callout` and `statusIssues` with the
-help popover and VoiceOver label `metalFX.warning`, which Settings shows the same way, with the link
-Calibrate, `game.metalFX.calibrate`, under it. The switch follows what the player set on it, then
-the calibration of the game on this Mac, then the general switch `settings.general.metalFX`. Under
-it one line in `TypeStyle.callout`: `game.metalFX.calibrating` with an info icon of
-`.calibrating.info`, Show Progress and Stop Calibrating while the game is calibrating, and under it
-the state, read once a second. While DXMT writes its state file, a linear progress bar of the whole
-calibration, `game.metalFX.status.elapsed` with the time since the game started,
-`game.metalFX.status.paused` with an info icon while the game is in the background, and one of
-`game.metalFX.line.start`, `.steady`, `.measure` or `.done` with the current measurement, step and
-frame rate. While the game runs and no state file is there, `game.metalFX.status.waiting` for the
-first 15 seconds and `game.metalFX.status.notMeasured` after that, or at once when the game's
-process runs without the measurement variable. Without a running game,
-`game.metalFX.progress.notRunning`.
+The Details card of an installed game, and of a program added to the library, that starts on DXMT has
+the switch `game.metalFX` on a Mac whose graphics support MetalFX. Its label is followed by two icons,
+an info icon with `metalFX.info` and `exclamationmark.triangle` in `TypeStyle.callout` and
+`statusIssues` with `metalFX.warning`, each as help popover and VoiceOver label. Settings shows the
+same two. Under the switch come lines in `TypeStyle.callout`: what is used,
+`game.metalFX.use.upscaled` or `.use.full`, then where it comes from, one of `game.metalFX.from.*`.
+`game.metalFX.calibratedOther` follows when a value set by hand or the default is in use and the
+calibration chose another one. `game.metalFX.ownScene` follows when the game draws its 3D scene at a
+size other than its window. `game.metalFX.changed.screen`, `.changed.engine` or `.changed.gpu` says
+why another calibration is worth a start. A game that picks its own resolution shows
+`game.metalFX.manual.title`, `.why`, `.choose` with the exact resolution, and `.lower` and `.higher`.
 
-Show Progress opens the sheet `game.metalFX.progress.title`, `Size.sheetWidthLog` wide, with
-`.progress.intro`, the same lines and bar, and a checklist. Each measurement,
-`game.metalFX.check.measurement`, has the rows `.check.wait` with an info icon, four `.check.step`
-rows, steps 1 and 4 `.check.with` and steps 2 and 3 `.check.without`, and `.check.result`; the
-decision row `.check.decision` ends the list. A row done has a green check and what was measured:
-the seconds played and the steady seconds in a row when the wait ended, also after Measure Now, the
-step's average frame rate, `.check.kept.on` or `.kept.off` with both averages, or a red cross with
-`.check.discarded.fps` and how far the two frame rates were apart, or `.discarded.scene`, each
-followed by `.check.averages` with both averages. The running row has a
-small spinner and the second of the step, the frame rate now and the average so far. Pending rows
-have an empty circle in `textSecondary`. The list shows two measurements, and adds one each time a
-measurement finishes. The decision row shows `game.metalFX.decision.on` or `.off` with
-both averages and the 97% limit, `.decision.full`, or `game.metalFX.status.stopped`. Under the
-checklist a disclosure group `game.metalFX.data`, closed at first and left as the player last set
-it, has the chart `.data.chart` of the frame rate per second, `Size.chartHeight` high, with each
-step shaded in `accent` with MetalFX and `textSecondary` without and a line in `textSecondary` with
-the step's number where it starts, the checks `.data.check.with`, `.without` and `.passes` of each
-finished measurement with their values and limits, and the table `.data.samples` of every second of
-the current session, newest first, with the time, frame rate, render passes, MetalFX on or off, the
-stage, steady and counted. Measure Now with an info icon is enabled during the waits and adds
-`game.metalFX.progress.requested` until the game starts measuring, and Done closes the sheet.
-`game.metalFX.status.stopped` replaces the lines, with no bar, after six comparisons that did not
-count, and stays after the game quits until the next Play, followed by
-`game.metalFX.progress.notRunning` once the game has quit. An info icon is `info.circle` in
-`TypeStyle.callout`, its text shows in a help popover and is its VoiceOver label. Otherwise the
-line is `game.metalFX.result.on` or `.off` with the two frame rates and what Tannin decided,
-`game.metalFX.result` with the frame rates only once the switch was set by hand, each of the
-three with an info icon of `.result.info`, or `game.metalFX.full` when the calibration found the
-game at the full resolution of the screen.
-Details…, `metalFX.details`, next to Calibrate opens a sheet after the measured game, as the
-Details… buttons of System Settings do, with the title `metalFX.details.game.title` and labelled
-rows: when it was calibrated, the engine, the graphics, the screen with its refresh rate, the render
-and output sizes, each counted run with its two parts with and two without MetalFX, the averages,
-the rule, the decision and whether the switch was changed by hand. Done closes it. A line whose text
-is empty is left out. The switch and Calibrate show only when the bottle's engine can calibrate.
-Calibrate opens the alert `game.metalFX.calibrate.title` with `.body`, Cancel and Play and
-Calibrate, which starts the game as Play does. Calibrate is disabled while the game runs or is not
-fully installed. [Upscaling with MetalFX](#upscaling-with-metalfx)
+Calibrate opens the alert `game.metalFX.calibrate.title` with `.body`, Cancel and Play and Calibrate.
+It is disabled while the game runs or is not fully installed. While the game is calibrating the lines
+are replaced by `game.metalFX.calibrating`, a linear progress bar, and one of `game.metalFX.line.*`
+with the resolution, the seconds and the frame rate, or `game.metalFX.status.waiting`,
+`.notMeasured`, `.little`, `.paused` or `game.metalFX.progress.notRunning`. After a measured
+resolution that is not the last one the lines are `game.metalFX.next` and the primary button
+`game.metalFX.next.restart`, or `.next.play` and `.next.start` when the game is not running. Show
+Progress and Stop Calibrating are links under it.
+
+Show Progress opens the sheet `game.metalFX.progress.title`, `Size.sheetWidthLog` wide. Each measured
+resolution is a row with a green check or a red cross, `game.metalFX.check.done` and
+`.check.smooth`, `.slow` or `.kept`. The running one has a small spinner and the lines of the card.
+Under them the disclosure group `game.metalFX.data`, closed at first and left as the player last set
+it, has the chart of the frame rate per second, `Size.chartHeight` high, and the table of every second
+with time, frame rate, GPU time, render passes, resolution, 3D scene and counted. Measure Now with an
+info icon is on the left, Done on the right.
+
+Calibration Details, `metalFX.details`, opens a sheet with when it ran, the engine, the graphics, the
+screen and the frame rate that counts as smooth, then every resolution that was measured with its
+numbers, then what was chosen, why, and what calibration does not include. Show Files opens the folder
+with DXMT's samples in the Finder.
+
+Advanced, `metalFX.advanced`, is a disclosure group, closed at first, at the end of the card and of the
+group in Settings. It has two settings, `metalFX.advanced.upscaling` with a switch and
+`metalFX.advanced.resolution` with a menu of the steps. Each shows the value before the calibration,
+the value after it and the value in use, and where the first and the last come from. Use Calibrated
+Value and Use Default go back, and are disabled when there is nothing to go back from. For a game that
+picks its own resolution the menu is replaced by that resolution, marked
+`metalFX.advanced.source.inGame`. [Upscaling with MetalFX](#upscaling-with-metalfx)
 
 The Details card of an installed game that can run ends with the switch `game.macApp`. It follows
 the general switch `settings.general.macApps` until the player sets it, and then keeps the
@@ -345,7 +331,7 @@ Toolbar panes with a symbol and a word. The window title is the pane name.
 
 | State | Content |
 |---|---|
-| `settings.general` | Show games that cannot run in Tannin, on. Start Steam when Tannin opens, on. Quit Steam when Tannin quits, off. Show a Tannin frame on Windows program icons, on. Keep games and Steam in Applications, on. Show Tannin in the menu bar, off. Show Tannin in the Dock, on, and disabled while the menu bar icon is off. A separate group with Upscale games with MetalFX, its two MetalFX icons and its hint, on when the graphics support MetalFX and disabled when they don't, and a line with `settings.general.metalFX.result.on` or `.off` after the first calibration, `.measuring` with a small spinner while this Mac is measured, or `.unsupported`, with Details… and Calibrate This Mac on the right. Details… opens the sheet `metalFX.details.mac.title` with when it ran, the graphics, the screen, the render and output sizes, the upscale time, the rule with its limit in milliseconds, the decision and whether the switch was changed by hand. Empty texts are left out |
+| `settings.general` | Show games that cannot run in Tannin, on. Start Steam when Tannin opens, on. Quit Steam when Tannin quits, off. Show a Tannin frame on Windows program icons, on. Keep games and Steam in Applications, on. Show Tannin in the menu bar, off. Show Tannin in the Dock, on, and disabled while the menu bar icon is off. A separate group with Upscale games with MetalFX, its two MetalFX icons and `settings.general.metalFX.hint`, or `.unsupported` when the graphics don't support MetalFX. Under it what games without their own value use, `.default`, `.result` or their `.full` forms, and where that comes from, with Calibrate This Mac, or Calibrate Again and Calibration Details. While it runs, `.measuring` with a progress bar. Last, Advanced. Empty texts are left out |
 | `settings.engine` | `settings.engine.choice` with the options of the game page in one row, then `settings.engine.using` with the engine games without their own choice run on, followed by `settings.engine.unavailable` when the Apple silicon option is disabled. An Intel Mac shows only `settings.engine.intelOnly`. Then the installed engine with its version and contents, Download the engine again, Source code of this engine |
 | `settings.updates` | Check for Tannin updates automatically, on. Update the game list every day, on. Check now with the last check time. The date of the game list |
 | `settings.advanced` | Write detailed engine logs with its hint, off. Show logs in Finder. Run setup again |
@@ -431,27 +417,29 @@ when that switch changes.
 
 ## Upscaling with MetalFX
 
-With upscaling on for a game, the game starts at the logical size of the screen, half the pixels in
-each direction on a 2x Retina screen, while other programs keep the full pixels. DXMT upscales the game to
-the window's full size with MetalFX spatial scaling, and a game that renders at the full size is
-presented as before. Only Direct3D 10 and 11 games on DXMT are upscaled. Games that ship DLSS use
-the bottle's DLSS switch, which reaches MetalFX's temporal scaler through the game.
+With upscaling on for a game, the game starts at a lower render resolution, one of half, two thirds,
+three quarters and five sixths of the screen in each direction, while other programs keep the full
+pixels. DXMT upscales it to the window with MetalFX spatial scaling. At full resolution nothing is
+upscaled. Only Direct3D 10 and 11 games on DXMT are upscaled. Games that ship DLSS use the bottle's
+DLSS switch, which reaches MetalFX's temporal scaler through the game.
 
-The general switch starts on when the Mac's graphics support MetalFX. At the first start Tannin
-measures how long MetalFX takes to upscale one frame to the size of the main screen, and keeps the
-switch on when that is at most a tenth of one refresh of the screen. Calibrate This Mac in Settings
-measures again. This draws nothing on the screen.
+The value in use comes from the first of these that is there: set by hand for the game, the game's
+calibration on this screen, set by hand in Settings, this Mac's calibration on this screen, Tannin's
+default. The default is half on a screen of 5 million pixels or more, two thirds from 3 million, and
+full below that. A calibration never replaces a value set by hand, and it stores the value from before.
+Results belong to the screen they were measured on.
 
-A game is calibrated only after the player chooses Calibrate on its page and confirms. DXMT then
-waits for steady play under load, leaving out menus and loading screens, and compares the frame
-rate with and without MetalFX in 24 second runs. The game's own image and resolution do not change,
-only the last scaling step, and the picture is a little softer for half of each run. Two runs that
-agree end the calibration. The game keeps MetalFX when it keeps at least 97% of its frame rate with
-it, and the result applies at once in the same session and in later ones. A session that ends
-before that tries again at the next Play. A game that played at the full resolution of the screen
-shows `game.metalFX.full`. The game page follows the calibration live, step by step, so the player
-can see that it runs and why a comparison did not count. Calibrate This Mac takes well under a second
-and keeps its spinner.
+Smooth means at least 95% of 60 fps, or of the screen's refresh rate when that is lower. A game that
+stays under it at the lowest resolution gets the highest one that costs at most 5% of its frame rate
+there. Calibration of a game starts at full resolution and goes down. A step counts only when the game
+drew its 3D scene at the size that was asked, which DXMT reads from the render passes. Each step
+counts 30 seconds of steady play under load, and 60 when the result is near the limit. Menus, loading
+screens, the time in the background and screens drawn in a single render pass are left out.
+
+Calibrate This Mac draws a scene of Tannin's own off the screen at every step and upscales it. The
+scene takes about as long as a demanding 3D game at the same resolution. The highest step that fits in
+the time of a frame becomes the default. With two or more games calibrated on this screen whose load
+grows with the resolution, the middle choice of those games is the default.
 
 ## Accessibility
 
