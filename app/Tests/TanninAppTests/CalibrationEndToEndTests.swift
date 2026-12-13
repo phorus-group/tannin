@@ -2,13 +2,44 @@ import XCTest
 @testable import TanninKit
 @testable import TanninApp
 
-final class CalibrationAppleSiliconEndToEndTests: XCTestCase {
+final class CalibrationEndToEndTests: XCTestCase {
     @MainActor
     func testCalibrationOnTheAppleSiliconEngineMeasuresAGameAndTheSwitchFollows() async throws {
+        guard let manifestPath = ProcessInfo.processInfo.environment["TANNIN_E2E_ARM64_MANIFEST"] else {
+            throw XCTSkip("set TANNIN_E2E_ARM64_MANIFEST to run it")
+        }
+        try await calibrates(.appleSilicon) { model, _ in
+            model.appleSiliconMac = true
+            model.bundledARM64ManifestURL = URL(fileURLWithPath: manifestPath)
+        }
+    }
+
+    @MainActor
+    func testCalibrationOnTheIntelEngineMeasuresAGameAndTheSwitchFollows() async throws {
+        guard let folder = ProcessInfo.processInfo.environment["TANNIN_E2E_INTEL_ENGINE"] else {
+            throw XCTSkip("set TANNIN_E2E_INTEL_ENGINE to run it")
+        }
+        try await calibrates(.intel) { model, home in
+            let source = URL(fileURLWithPath: folder)
+            let manifest = try EngineManifest.load(from: source.appending(path: "manifest.json"))
+            let root = home.paths.engine(manifest.id)
+            try FileManager.default.createDirectory(at: root.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: source, to: root)
+            model.engine = InstalledEngine(manifest: manifest, root: root)
+            var bottle = try Bottle.load(home.bottle.url)
+            bottle.settings.engineID = manifest.id
+            bottle.settings.renderer = .dxmt
+            try bottle.save()
+            model.reloadBottles()
+        }
+    }
+
+    @MainActor
+    private func calibrates(_ kind: EngineKind, prepare: (AppModel, TestSteamHome) throws -> Void) async throws {
         let env = ProcessInfo.processInfo.environment
-        guard let client = env["TANNIN_E2E_STEAM"], let manifestPath = env["TANNIN_E2E_ARM64_MANIFEST"], let folder = env["TANNIN_E2E_GAME"],
+        guard let client = env["TANNIN_E2E_STEAM"], let folder = env["TANNIN_E2E_GAME"],
               let appid = env["TANNIN_E2E_GAME_APPID"].flatMap({ Int($0) }), let program = env["TANNIN_E2E_GAME_PROGRAM"] else {
-            throw XCTSkip("set TANNIN_E2E_STEAM, TANNIN_E2E_ARM64_MANIFEST, TANNIN_E2E_GAME, TANNIN_E2E_GAME_APPID and TANNIN_E2E_GAME_PROGRAM to run it")
+            throw XCTSkip("set TANNIN_E2E_STEAM, TANNIN_E2E_GAME, TANNIN_E2E_GAME_APPID and TANNIN_E2E_GAME_PROGRAM to run it")
         }
         let home = try TestSteamHome()
         defer { home.tearDown() }
@@ -24,16 +55,20 @@ final class CalibrationAppleSiliconEndToEndTests: XCTestCase {
         let model = home.model()
         model.settingsDefaults = defaults
         model.setupDefaults = defaults
-        model.appleSiliconMac = true
-        model.bundledARM64ManifestURL = URL(fileURLWithPath: manifestPath)
+        try prepare(model, home)
         model.reloadLibrary()
-        model.setEngineChoice(.appleSilicon, for: appid)
-        await model.setUpSteamBottle(for: .appleSilicon, then: try XCTUnwrap(model.game(appid)))?.value
-        let bottle = try XCTUnwrap(model.steamBottle(for: .appleSilicon), model.logText)
+        model.setEngineChoice(kind == .intel ? .intel : .appleSilicon, for: appid)
+        IconFrame.apply(paths: home.paths)
+        if kind == .appleSilicon {
+            await model.setUpSteamBottle(for: kind, then: try XCTUnwrap(model.game(appid)))?.value
+        }
+        let bottle = try XCTUnwrap(model.steamBottle(for: kind), model.logText)
         let engine = try XCTUnwrap(model.engine(for: bottle))
         let runner = WineRunner(paths: home.paths, engine: engine, bottle: bottle)
-        for _ in 0..<60 where !runner.steamIsRunning() { try await Task.sleep(for: .seconds(1)) }
-        try await runner.stopSteam()
+        if kind == .appleSilicon {
+            for _ in 0..<60 where !runner.steamIsRunning() { try await Task.sleep(for: .seconds(1)) }
+            try await runner.stopSteam()
+        }
 
         XCTAssertTrue(model.upscalingApplies(appid), "the page of the game has no upscaling switch")
         let id = PlayLink.Target.steam(appid: appid).libraryID
