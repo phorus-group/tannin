@@ -10,6 +10,7 @@ jq -n --arg version "$version" --arg arch "$ARCH" --slurpfile pins "$(all_pins)"
 for lib in "$(toolchain)"/hostlibs/lib/*.dylib; do
   cp -P "$lib" "$STAGE/lib/"
 done
+cp -R "$(toolchain)/hostlibs/lib/gstreamer-1.0" "$STAGE/lib/"
 pe_strip="$(llvm_mingw)/bin/llvm-strip"
 find "$STAGE/lib" -type f \( -path '*-windows/*' \) | while read -r file; do
   "$pe_strip" --strip-debug "$file" 2> /dev/null || true

@@ -30,6 +30,9 @@ requires, and each copied file keeps its own notice.
 | [FEX](https://github.com/athei/FEX), Mach9's branch | MIT | The x86_64 code of Windows programs in the arm64 engine |
 | [FreeType](https://freetype.org) | FreeType licence or GPL 2.0 or later | Fonts in Wine |
 | [GnuTLS](https://www.gnutls.org), with [Nettle](https://www.lysator.liu.se/~nisse/nettle/), [GMP](https://gmplib.org), [libtasn1](https://www.gnu.org/software/libtasn1/) and [libunistring](https://www.gnu.org/software/libunistring/) | LGPL 2.1 or later for GnuTLS and libtasn1, LGPL 3.0 or later or GPL 2.0 or later for the others | TLS in Wine |
+| [GStreamer](https://gstreamer.freedesktop.org) with [GLib](https://gitlab.gnome.org/GNOME/glib) | LGPL 2.1 or later | Video and compressed sound in Wine |
+| [FFmpeg](https://ffmpeg.org), in [GStreamer's Meson port](https://gitlab.freedesktop.org/gstreamer/meson-ports/ffmpeg) | LGPL 2.1 or later | The decoders for formats that macOS cannot decode, through GStreamer |
+| [libffi](https://github.com/libffi/libffi), [PCRE2](https://github.com/PCRE2Project/pcre2) and [proxy-libintl](https://github.com/frida/proxy-libintl) | MIT, BSD 3-Clause and LGPL 2.0 or later | GLib |
 | [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) | Apache 2.0 with LLVM exception | The compiler of the Windows half of the arm64 engine, not in the engine |
 
 These libraries are built into the parts above, and their licence texts are in `share/licenses/` of

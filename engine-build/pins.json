@@ -64,6 +64,12 @@
       "libunistring",
       "libtasn1",
       "gnutls",
+      "gstreamer",
+      "ffmpeg",
+      "glib",
+      "libffi",
+      "pcre2",
+      "proxy-libintl",
       "llvm"
     ],
     "release": {
