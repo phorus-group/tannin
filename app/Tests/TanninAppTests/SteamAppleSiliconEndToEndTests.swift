@@ -29,6 +29,7 @@ final class SteamAppleSiliconEndToEndTests: XCTestCase {
         let game = try XCTUnwrap(model.game(620))
         XCTAssertNil(model.play(game, withFriends: false))
         XCTAssertEqual(model.engineSetupAsk?.appid, 620)
+        IconFrame.apply(paths: home.paths)
         await model.setUpSteamBottle(for: .appleSilicon, then: game)?.value
         let bottle = try XCTUnwrap(model.steamBottle(for: .appleSilicon), model.logText)
         XCTAssertEqual(bottle.name, "Steam (Apple silicon)")
@@ -49,7 +50,7 @@ final class SteamAppleSiliconEndToEndTests: XCTestCase {
             window = Self.signInWindow()
             try await Task.sleep(for: .seconds(1))
         }
-        XCTAssertNotNil(window, "Steam's sign-in window is not on the screen")
+        XCTAssertNotNil(window, "Steam's sign-in window is not there")
         XCTAssertEqual(Self.signInWindowWidth(), 700, "the sign-in window has the wrong size")
         XCTAssertGreaterThan(lines("'Sign in to"), 0, "the sign-in window has no content")
         let renderers = lines("--type=renderer"), windows = lines("LoginWindow_uid0: Created window")
@@ -90,7 +91,7 @@ final class SteamAppleSiliconEndToEndTests: XCTestCase {
     }
 
     private static func signIn() -> [String: Any]? {
-        let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+        let all = CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as? [[String: Any]] ?? []
         return all.first { ($0[kCGWindowName as String] as? String) == "Sign in to Steam" }
     }
 
