@@ -396,6 +396,8 @@ public enum MetalFXUpscaling {
 
     public static func measureRequested(_ game: Game, bottle: URL) -> Bool { !files("start", game, bottle: bottle).isEmpty }
 
+    public static func hasResult(_ game: Game, bottle: URL) -> Bool { !files("txt", game, bottle: bottle).isEmpty }
+
     public static func requestStop(_ game: Game, bottle: URL) { _ = request("stop", game, bottle: bottle) }
 
     public static func clear(_ game: Game, bottle: URL) {

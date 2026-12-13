@@ -1730,8 +1730,12 @@ extension AppModel {
         MacApps.shown(libraryID, defaultOn: AppSettings.macAppsShown(defaults), overrides: AppSettings.macAppOverrides(defaults))
     }
 
+    static func usesRetinaPixels(_ settings: BottleSettings?, backingScale: Double) -> Bool {
+        settings.map { WineRunner.displayRegistry(for: $0, backingScale: backingScale).retinaMode == "y" } ?? (backingScale > 1)
+    }
+
     func connectedScreens(for bottle: Bottle?) -> [GameScreen] {
-        let retina = bottle.map { WineRunner.appliedScale($0.settings).retinaMode == "y" } ?? ((NSScreen.screens.first?.backingScaleFactor ?? 1) > 1)
+        let retina = Self.usesRetinaPixels(bottle?.settings, backingScale: Double(NSScreen.screens.first?.backingScaleFactor ?? 1))
         return NSScreen.screens.map { screen in
             let points = retina ? 2.0 : 1.0
             return GameScreen(size: PixelSize(Int(screen.frame.width * points), Int(screen.frame.height * points)),

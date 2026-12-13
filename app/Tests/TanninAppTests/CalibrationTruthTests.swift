@@ -70,6 +70,20 @@ final class CalibrationLinesTests: XCTestCase {
     }
 
     @MainActor
+    func testTheStepsFollowTheScreenOfThisStartNotTheOneOfTheLastStart() {
+        var settings = BottleSettings(name: "testname", engineID: "testengine")
+        settings.autoScale = true
+        settings.scaleSynced = "y,192"
+        XCTAssertFalse(AppModel.usesRetinaPixels(settings, backingScale: 1), "the last start was on a Retina screen, this one is not")
+        settings.scaleSynced = "n,96"
+        XCTAssertTrue(AppModel.usesRetinaPixels(settings, backingScale: 2))
+        settings.autoScale = false
+        settings.dpiScale = 192
+        XCTAssertTrue(AppModel.usesRetinaPixels(settings, backingScale: 1), "a scale set by hand stays")
+        XCTAssertTrue(AppModel.usesRetinaPixels(nil, backingScale: 2))
+    }
+
+    @MainActor
     func testAStepTheGameDidNotFollowIsNeverShownAsAMeasurementOfThatSize() {
         let screen = running.screen, small = UpscalingText.size(PixelSize(1728, 1117)), whole = UpscalingText.size(screen.size)
         let saved = StepResult(scale: .full, size: screen.size, window: screen.size, screen: screen.size, scene: PixelSize(1728, 1117), fps: 62.2, gpu: 15.9)

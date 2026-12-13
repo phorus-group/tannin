@@ -130,7 +130,8 @@ struct CalibrationStatusView: View {
             if let running = MetalFXUpscaling.running(game.id, defaults: AppDefaults.standard) {
                 let live = model.isRunning(game)
                 let status = live ? model.upscalingBottle(game).flatMap { MetalFXUpscaling.status(game, bottle: $0.url, now: context.date) } : nil
-                let waits = !running.steps.isEmpty && (!live || status?.phase == .done)
+                let uncollected = model.upscalingBottle(game).map { MetalFXUpscaling.hasResult(game, bottle: $0.url) } ?? false
+                let waits = !running.steps.isEmpty && !uncollected && (!live || status?.phase == .done)
                 VStack(alignment: .leading, spacing: Space.s) {
                     if waits {
                         Text(Self.nextText(running, running: live))

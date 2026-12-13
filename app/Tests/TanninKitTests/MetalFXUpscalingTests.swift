@@ -254,7 +254,9 @@ final class MetalFXUpscalingTests: XCTestCase {
         XCTAssertEqual(collect(), .none, "Steam's own windows never count")
         try write(text(step(.full, fps: 20, gpu: 50)), "game.exe.txt")
         try write("1 20.0 78.00 50.00 51.0 1 1 1 3456x2234 3456x2234\r\n", "game.exe.samples")
+        XCTAssertTrue(MetalFXUpscaling.hasResult(game, bottle: bottle), "until it is collected the page does not show the step before")
         guard case .step(let slow) = collect() else { return XCTFail("the step is kept") }
+        XCTAssertFalse(MetalFXUpscaling.hasResult(game, bottle: bottle))
         XCTAssertEqual(slow.low, 41.5)
         XCTAssertEqual(slow.windows, [60.1, 60.3])
         XCTAssertEqual(slow.scene, screen.size)
