@@ -514,6 +514,7 @@ public enum MetalFXUpscaling {
         }
         public var phase: Phase
         public var paused = false
+        public var idle: TimeInterval = 0
         public var wait = Count(0, 0)
         public var steady = Count(0, 0)
         public var window = Count(0, 0)
@@ -552,7 +553,8 @@ public enum MetalFXUpscaling {
     public static func status(_ game: Game, bottle: URL, now: Date = Date()) -> Status? {
         for file in files("state", game, bottle: bottle) {
             guard var status = (try? String(contentsOf: file, encoding: .utf8)).flatMap(parseStatus) else { continue }
-            if status.phase != .done, now.timeIntervalSince(modified(file)) > 3 { status.paused = true }
+            status.idle = max(now.timeIntervalSince(modified(file)), 0)
+            if status.phase != .done, status.idle > 3 { status.paused = true }
             return status
         }
         return nil

@@ -266,6 +266,7 @@ let copyCatalog: [CopyEntry] = [
     e("game.metalFX.status.waiting", "Game page", "Waiting for the game's first frames"),
     e("game.metalFX.status.notMeasured", "Game page", "The game isn't being measured. Quit it and start it with Play in Tannin."),
     e("game.metalFX.status.nothing", "Game page", "The game hasn't drawn anything for %d seconds. If its window stays empty, click Stop and start it again."),
+    e("game.metalFX.status.still", "Game page", "The game hasn't drawn a new picture for %d minutes. Go back to it. If it stands still, click Stop and start it again."),
     e("game.metalFX.status.little", "Game page", "The game is drawing too little to measure. Go on to a place in the game."),
     e("game.metalFX.status.paused", "Game page", "Paused. Go back to the game to continue."),
     e("game.metalFX.progress", "Game page", "Show Progress"),

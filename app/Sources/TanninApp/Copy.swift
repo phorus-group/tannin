@@ -231,6 +231,7 @@ let copyCatalog: [String: String] = [
     "game.metalFX.status.waiting": "Waiting for the game\u{2019}s first frames",
     "game.metalFX.status.notMeasured": "The game isn\u{2019}t being measured. Quit it and start it with Play in Tannin.",
     "game.metalFX.status.nothing": "The game hasn\u{2019}t drawn anything for %d seconds. If its window stays empty, click Stop and start it again.",
+    "game.metalFX.status.still": "The game hasn\u{2019}t drawn a new picture for %d minutes. Go back to it. If it stands still, click Stop and start it again.",
     "game.metalFX.status.little": "The game is drawing too little to measure. Go on to a place in the game.",
     "game.metalFX.status.paused": "Paused. Go back to the game to continue.",
     "game.metalFX.progress": "Show Progress",

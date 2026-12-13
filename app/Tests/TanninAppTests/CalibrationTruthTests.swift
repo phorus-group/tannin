@@ -45,6 +45,17 @@ final class CalibrationLinesTests: XCTestCase {
         XCTAssertEqual(line(nil), T("game.metalFX.line.measure", whole, 17, 30, "62"))
     }
 
+    func testAGameThatStoppedDrawingIsNamedAndNotShownAsProgress() {
+        var status = MetalFXUpscaling.Status(phase: .start)
+        status.wait = .init(3, 60)
+        status.fps = 17
+        status.paused = true
+        status.idle = 20
+        XCTAssertEqual(lines(status), [T("game.metalFX.status.paused")], "no seconds and no frame rate while nothing is counted")
+        status.idle = 300
+        XCTAssertEqual(lines(status), [T("game.metalFX.status.still", 5)])
+    }
+
     func testAGameThatDrawsNothingIsNamedAndNotWaitedForSilently() {
         XCTAssertEqual(lines(nil, age: 61), [T("game.metalFX.status.nothing", 61)])
         XCTAssertEqual(lines(nil, age: 59), [T("game.metalFX.status.waiting")])

@@ -144,7 +144,7 @@ struct CalibrationStatusView: View {
                             .buttonStyle(PrimaryButtonStyle())
                         }
                     } else {
-                        if let status, status.phase != .done {
+                        if let status, status.phase != .done, !status.paused {
                             ProgressView(value: status.progress).progressViewStyle(.linear).tint(Palette.accentFill.color)
                         }
                         let last = live ? model.upscalingBottle(game).flatMap { MetalFXUpscaling.samples(game, bottle: $0.url).last } : nil
@@ -178,6 +178,10 @@ struct CalibrationStatusView: View {
             if measured == false { return [T("game.metalFX.status.notMeasured")] }
             return [elapsed > firstFramesLimit ? T("game.metalFX.status.nothing", Int(elapsed)) : T("game.metalFX.status.waiting")]
         }
+        if status.paused, status.phase != .done {
+            let waiting = status.idle >= 60 ? T("game.metalFX.status.still", Int(status.idle / 60)) : T("game.metalFX.status.paused")
+            return [waiting] + (requested && status.canMeasureNow ? [T("game.metalFX.progress.requested")] : [])
+        }
         let asked = calibration.next.size(of: calibration.screen.size), fps = String(format: "%.0f", status.fps)
         let smaller = scene.flatMap { $0.width > 0 && Double($0.width) < Double(asked.width) * 0.9 ? $0 : nil }
         let size = smaller.map { T("game.metalFX.line.scene", UpscalingText.size(asked), UpscalingText.size($0)) } ?? UpscalingText.size(asked)
@@ -191,8 +195,7 @@ struct CalibrationStatusView: View {
         case .done: lines.append(T("game.metalFX.line.done", size))
         }
         if status.phase == .start || status.phase == .steady { lines.append(T("game.metalFX.line.play")) }
-        if status.paused { lines.append(T("game.metalFX.status.paused")) }
-        else if let passes, passes < 2, status.phase != .done { lines.append(T("game.metalFX.status.little")) }
+        if let passes, passes < 2, status.phase != .done { lines.append(T("game.metalFX.status.little")) }
         if requested, status.canMeasureNow { lines.append(T("game.metalFX.progress.requested")) }
         return lines
     }
