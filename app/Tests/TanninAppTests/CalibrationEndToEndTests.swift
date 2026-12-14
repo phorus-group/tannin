@@ -77,7 +77,7 @@ final class CalibrationEndToEndTests: XCTestCase {
             MetalFXUpscaling.close(game.id, defaults: defaults)
             for step in done.steps { print("e2e: round \(round + 1) \(step.scale.text) \(step.size) scene \(step.scene.map(String.init(describing:)) ?? "-") \(step.fps) fps gpu \(step.gpu) passes \(step.passes)") }
             print("e2e: round \(round + 1) \(done.outcome) \(UpscalingDetailsSheet.sections(done).last?.rows.map { "\($0.0): \($0.1)" }.joined(separator: ", ") ?? "")")
-            print("e2e: round \(round + 1) page \(UpscalingSwitch.lines(MetalFXUpscaling.setting(game.id, screen: screen, defaults: defaults), calibration: done, screen: screen, context: done.context, others: false, manual: done.steps.last.map { ManualResolution(step: $0, screen: screen) }))")
+            print("e2e: round \(round + 1) page \(UpscalingSwitch.lines(MetalFXUpscaling.setting(game.id, screen: screen, defaults: defaults), calibration: done, screen: screen, context: done.context, others: false))")
             print("e2e: round \(round + 1) next start \(MetalFXUpscaling.environment([game], connected: [screen], defaults: defaults, supported: true))")
             XCTAssertLessThanOrEqual(done.steps.count, screen.steps.count)
         }

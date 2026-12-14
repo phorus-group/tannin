@@ -84,6 +84,11 @@ public enum MetalFXUpscaling {
         public func verdict(_ index: Int) -> Double { UpscalingRule.verdict(steps[index], known: known) }
         public var chosen: RenderScale? { if case .chosen(let scale) = outcome { scale } else { nil } }
         public func step(_ scale: RenderScale) -> StepResult? { steps.last { $0.scale == scale } }
+        public var decisive: StepResult? { chosen.map(step) ?? steps.last }
+        public var gamesOwnSize: PixelSize? { if case .notPossible(let size) = outcome { size } else { nil } }
+        public func upscales(_ now: Setting) -> Bool {
+            (now.source == .game || now.upscales) && (gamesOwnSize.map { $0.pixels < screen.ownSize.pixels } ?? false) || now.scale < screen.most
+        }
         public var ownScene: PixelSize? {
             chosen.flatMap(step)?.ownScene
         }

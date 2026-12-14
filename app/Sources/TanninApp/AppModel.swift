@@ -1887,6 +1887,9 @@ extension AppModel {
 
     func setUpscaling(_ game: MetalFXUpscaling.Game, on: Bool, defaults: UserDefaults = AppDefaults.standard) {
         guard let screen = gameScreen(game, defaults: defaults) else { return }
+        if on, MetalFXUpscaling.calibration(game.id, screen: screen, defaults: defaults)?.gamesOwnSize != nil {
+            return setUpscalingScale(game, nil, screen: screen, defaults: defaults)
+        }
         let automatic = upscalingSetting(game, byHand: false, defaults: defaults)
         let scale = !on ? screen.most : automatic.flatMap { $0.scale < screen.most ? $0.scale : nil } ?? Self.upscaledScale(screen, defaults: defaults)
         setUpscalingScale(game, scale == automatic?.scale ? nil : scale, screen: screen, defaults: defaults)

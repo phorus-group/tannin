@@ -54,8 +54,8 @@ public enum UpscalingRule {
         let limit = limit(results, steps: steps, refreshRate: refreshRate, known: known)
         guard let index = results.lastIndex(where: { $0.scale == scale }), !keptItsResolution(index, in: results),
               verdict(results[index], known: known) >= limit else { return .nothingSmooth }
-        if results[index].ownScene != nil { return .gameSetsItsScene }
         if limit < target(refreshRate: refreshRate) { return .lowestLimit }
+        if results[index].ownScene != nil { return .gameSetsItsScene }
         guard let above = steps.first(where: { $0 > scale }) else { return .full }
         if results.indices.contains(where: { keptItsResolution($0, in: results) }) { return .gameKeptItsResolution }
         return results.contains { $0.scale == above } ? .highest : .estimated

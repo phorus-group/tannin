@@ -103,8 +103,9 @@ struct UpscalingDetailsSheet: View {
         switch c.outcome {
         case .chosen(let scale):
             chosen.append((T("metalFX.advanced.resolution"), UpscalingText.step(scale, on: c.screen)))
+            let scene = c.ownScene.map { " " + T("game.metalFX.manual.scene", UpscalingText.size($0)) } ?? ""
             chosen.append((T("metalFX.details.why"), why(UpscalingRule.reason(for: scale, in: c.steps, steps: c.screen.steps, refreshRate: c.screen.refreshRate, known: c.known),
-                                                         target: target)))
+                                                         target: target) + scene))
         case .notPossible:
             chosen.append((T("metalFX.details.why"), T("metalFX.details.why.manual")))
         }
@@ -112,7 +113,7 @@ struct UpscalingDetailsSheet: View {
         return [
             Section(rows: [(T("metalFX.details.date"), date(c.date)), (T("metalFX.details.engine"), c.context.engine),
                            (T("metalFX.details.gpu"), c.context.gpu), screenRow(c.screen),
-                           (T("metalFX.details.target"), T("metalFX.details.fps", UpscalingText.fps(c.limit)))]),
+                           (T(c.limit < target ? "metalFX.details.target.lowered" : "metalFX.details.target"), T("metalFX.details.fps", UpscalingText.fps(c.limit)))]),
             Section(header: T("metalFX.details.tried"), rows: c.steps.enumerated().map { index, step in
                 let kept = UpscalingRule.keptItsResolution(index, in: c.steps)
                 return (kept ? T("metalFX.details.asked", UpscalingText.size(step.size)) : UpscalingText.size(step.size), stepText(step, kept: kept, verdict: c.verdict(index), limit: c.limit))
@@ -157,6 +158,7 @@ struct UpscalingAdvanced: View {
     let screen: GameScreen
     let column: Column
     var inSettings = false
+    var upscales: Bool?
     var inGame: PixelSize?
     var scene: PixelSize?
     let set: (RenderScale) -> Void
@@ -167,7 +169,8 @@ struct UpscalingAdvanced: View {
         DisclosureGroup(isExpanded: $open) {
             VStack(alignment: .leading, spacing: Space.m) {
                 setting(T("metalFX.advanced.upscaling"), before: column.before.map { onOff($0.scale) }, after: column.after.map(onOff)) {
-                    Toggle(T("metalFX.advanced.upscaling"), isOn: Binding(get: { column.now.scale < screen.most }, set: { on in
+                    Toggle(T("metalFX.advanced.upscaling"), isOn: Binding(get: { upscales ?? (column.now.scale < screen.most) }, set: { on in
+                        if on, inGame != nil { return useCalibrated() }
                         set(on ? upscaled : screen.most)
                     }))
                     .toggleStyle(.switch).labelsHidden()
@@ -207,6 +210,11 @@ struct UpscalingAdvanced: View {
             .first { $0 < screen.most } ?? screen.steps[2]
     }
 
+    static func inUse(upscaling: Bool, now: MetalFXUpscaling.Setting, upscales: Bool?, inGame: PixelSize?, screen: GameScreen) -> String {
+        if upscaling { return T(upscales ?? (now.scale < screen.most) ? "metalFX.advanced.on" : "metalFX.advanced.off") }
+        return inGame.map(UpscalingText.size) ?? UpscalingText.step(now.scale, on: screen)
+    }
+
     private func onOff(_ scale: RenderScale) -> String { T(scale < screen.most ? "metalFX.advanced.on" : "metalFX.advanced.off") }
 
     private func setting(_ name: String, before: String?, after: String?, @ViewBuilder control: () -> some View) -> some View {
@@ -219,8 +227,8 @@ struct UpscalingAdvanced: View {
             line(T("metalFX.advanced.before"), before ?? T("metalFX.advanced.none"), column.before.map { UpscalingText.source($0.source, inSettings: inSettings) })
             line(T("metalFX.advanced.after"), after ?? T("metalFX.advanced.none"),
                  name == T("metalFX.advanced.resolution") ? scene.map { T("game.metalFX.check.scene", UpscalingText.size($0)) } : nil)
-            line(T("metalFX.advanced.now"), name == T("metalFX.advanced.upscaling") ? onOff(column.now.scale) : UpscalingText.step(column.now.scale, on: screen),
-                 inGame == nil ? UpscalingText.source(column.now.source, inSettings: inSettings) : T("metalFX.advanced.source.inGame"))
+            line(T("metalFX.advanced.now"), Self.inUse(upscaling: name == T("metalFX.advanced.upscaling"), now: column.now, upscales: upscales, inGame: inGame, screen: screen),
+                 inGame == nil || column.now.source != .game ? UpscalingText.source(column.now.source, inSettings: inSettings) : T("metalFX.advanced.source.inGame"))
             if name == T("metalFX.advanced.resolution"), let scene, column.now.source == .game {
                 Text(T("game.metalFX.check.scene", UpscalingText.size(scene))).font(TypeStyle.caption).foregroundStyle(Palette.textSecondary.color)
                     .frame(maxWidth: .infinity, alignment: .trailing)
