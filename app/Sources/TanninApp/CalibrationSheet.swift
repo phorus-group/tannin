@@ -81,18 +81,21 @@ struct UpscalingSwitch: View {
 
     static func lines(_ now: MetalFXUpscaling.Setting, calibration: MetalFXUpscaling.GameCalibration?, screen: GameScreen,
                       context: MetalFXUpscaling.Context, others: Bool, manual: ManualResolution?) -> [String] {
-        if case .notPossible(let size)? = calibration?.outcome {
-            return [T("game.metalFX.manual.title"), T("game.metalFX.manual.why", UpscalingText.size(size))] + measured(calibration)
+        let ownSize: PixelSize? = if case .notPossible(let size)? = calibration?.outcome { size } else { nil }
+        let why = ownSize.map { [T("game.metalFX.manual.title"), T("game.metalFX.manual.why", UpscalingText.size($0))] } ?? []
+        if now.source == .game, ownSize != nil {
+            return why + measured(calibration)
                 + (manual.map { UpscalingText.manual($0, screen: screen, upscales: true) } ?? [])
         }
         if now.source == .game, let scene = calibration?.ownScene {
-            return [T("game.metalFX.manual.title"), T("game.metalFX.manual.scene", UpscalingText.size(screen.ownSize), UpscalingText.size(scene))] + measured(calibration)
-                + (manual.map { UpscalingText.manual($0, screen: screen, upscales: false) } ?? []) + heavier(calibration, now: now)
+            return [UpscalingText.use(now, on: screen), T("game.metalFX.manual.scene", UpscalingText.size(scene))] + measured(calibration)
+                + (now.scale == screen.most ? manual.map { UpscalingText.manual($0, screen: screen, upscales: false) } ?? [] : [])
+                + heavier(calibration, now: now) + changed(calibration, context: context)
         }
         var lines = [UpscalingText.use(now, on: screen)]
         switch now.source {
         case .game:
-            lines.append(T("game.metalFX.from.game", UpscalingText.fps(calibration?.step(now.scale)?.fps ?? 0)))
+            if let step = calibration?.step(now.scale) { lines.append(T("game.metalFX.from.game", UpscalingText.fps(step.fps))) }
         case .gameByHand:
             lines.append(T("game.metalFX.from.gameByHand"))
             if let chosen = calibration?.chosen { lines.append(T("game.metalFX.calibratedOther", UpscalingText.step(chosen, on: screen))) }
@@ -103,10 +106,13 @@ struct UpscalingSwitch: View {
                 lines.append(others ? T("game.metalFX.changed.screen") : T("game.metalFX.from.\(now.source.rawValue)"))
             }
         }
-        lines += heavier(calibration, now: now)
-        if let calibration, calibration.context.gpu != context.gpu { lines.append(T("game.metalFX.changed.gpu")) }
-        else if let calibration, calibration.context.engine != context.engine { lines.append(T("game.metalFX.changed.engine")) }
-        return lines
+        return lines + why + heavier(calibration, now: now) + changed(calibration, context: context)
+    }
+
+    private static func changed(_ calibration: MetalFXUpscaling.GameCalibration?, context: MetalFXUpscaling.Context) -> [String] {
+        guard let calibration else { return [] }
+        if calibration.context.gpu != context.gpu { return [T("game.metalFX.changed.gpu")] }
+        return calibration.context.engine != context.engine ? [T("game.metalFX.changed.engine")] : []
     }
 
     private static func heavier(_ calibration: MetalFXUpscaling.GameCalibration?, now: MetalFXUpscaling.Setting) -> [String] {
@@ -163,7 +169,7 @@ struct CalibrationStatusView: View {
         let next = UpscalingText.size(calibration.next.size(of: calibration.screen.size)), save = running ? " " + T("game.metalFX.next.save") : ""
         if calibration.moved { return T("game.metalFX.next.moved", next) + save }
         guard let last = calibration.steps.last else { return "" }
-        let kept = UpscalingRule.keptItsResolution(calibration.steps.count - 1, in: calibration.steps, known: calibration.known)
+        let kept = UpscalingRule.keptItsResolution(calibration.steps.count - 1, in: calibration.steps)
         let text = kept && last.scene != nil
             ? T("game.metalFX.next.kept", UpscalingText.size(last.size), UpscalingText.size(last.scene!), UpscalingText.fps(last.fps), next)
             : T("game.metalFX.next", UpscalingText.fps(last.fps), UpscalingText.size(last.ownScene ?? last.size), next)
@@ -225,7 +231,7 @@ struct CalibrationProgressSheet: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: Space.s) {
                         ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                            CalibrationStepRow(step: step, limit: limit, verdict: UpscalingRule.verdict(step, known: running?.known ?? done?.known ?? []), kept: UpscalingRule.keptItsResolution(index, in: steps, known: running?.known ?? done?.known ?? []), screen: screen)
+                            CalibrationStepRow(step: step, limit: limit, verdict: UpscalingRule.verdict(step, known: running?.known ?? done?.known ?? []), kept: UpscalingRule.keptItsResolution(index, in: steps), screen: screen)
                         }
                         if let running {
                             HStack(alignment: .firstTextBaseline, spacing: Space.s) {

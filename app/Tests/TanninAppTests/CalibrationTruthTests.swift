@@ -90,8 +90,7 @@ final class CalibrationLinesTests: XCTestCase {
         let drawn = StepResult(scale: .full, size: screen.size, window: screen.size, screen: screen.size, scene: screen.size, fps: 18.2, gpu: 54.9)
         let half = StepResult(scale: .half, size: PixelSize(1728, 1117), window: screen.size, screen: screen.size, scene: PixelSize(1728, 1117), fps: 60.3, gpu: 16.5)
         var live = running
-        live.steps = [saved]
-        live.known = [drawn]
+        live.steps = [half, saved]
         let next = CalibrationStatusView.nextText(live, running: true)
         XCTAssertEqual(next, T("game.metalFX.next.kept", whole, small, "62.2", small) + " " + T("game.metalFX.next.save"))
         live.steps = []
@@ -101,12 +100,13 @@ final class CalibrationLinesTests: XCTestCase {
         live.steps = [drawn]
         XCTAssertEqual(CalibrationStatusView.nextText(live, running: true), T("game.metalFX.next", "18.2", whole, small) + " " + T("game.metalFX.next.save"))
         XCTAssertEqual(CalibrationStatusView.nextText(live, running: false), T("game.metalFX.next", "18.2", whole, small))
-        let done = MetalFXUpscaling.GameCalibration(date: Date(), context: running.context, screen: screen, steps: [saved, half], limit: 57, outcome: .chosen(.half),
-                                                    before: running.before, known: [drawn])
+        let done = MetalFXUpscaling.GameCalibration(date: Date(), context: running.context, screen: screen, steps: [half, saved], limit: 57, outcome: .chosen(.half),
+                                                    before: running.before)
         let rows = UpscalingDetailsSheet.sections(done)[1].rows
-        XCTAssertEqual(rows[0].0, T("metalFX.details.asked", whole))
-        XCTAssertTrue(rows[0].1.hasPrefix(T("game.metalFX.check.kept", small, "62.2")), rows[0].1)
-        XCTAssertEqual(rows[1].0, small)
+        XCTAssertEqual(rows[1].0, T("metalFX.details.asked", whole))
+        XCTAssertTrue(rows[1].1.hasPrefix(T("game.metalFX.check.kept", small, "62.2")), rows[1].1)
+        XCTAssertEqual(rows[0].0, small)
+        XCTAssertEqual(UpscalingDetailsSheet.sections(done)[2].rows[1].1, T("metalFX.details.why.kept"))
         XCTAssertEqual(CalibrationStepRow.texts(saved, limit: 57, kept: true), [T("game.metalFX.check.kept", small, "62.2")])
         XCTAssertEqual(CalibrationStepRow.texts(half, limit: 57, kept: false), [T("game.metalFX.check.done", "60.3", "16.5", 30), T("game.metalFX.check.smooth")])
         XCTAssertEqual(CalibrationStepRow.texts(saved, limit: 57, kept: false),
@@ -116,17 +116,16 @@ final class CalibrationLinesTests: XCTestCase {
                        T("game.metalFX.check.close", "56.0"), T("game.metalFX.check.slow")])
         var own = done
         own.steps = [saved]
-        own.known = []
         own.outcome = .chosen(.full)
         func page() -> [String] {
             UpscalingSwitch.lines(.init(scale: .full, source: .game), calibration: own, screen: screen, context: running.context, others: false,
                                   manual: ManualResolution(step: own.steps[0], screen: screen))
         }
-        let sizes = T("game.metalFX.manual.scene", whole, small)
+        let sizes = T("game.metalFX.manual.scene", small)
         own.steps[0].fps = 61.1
         own.steps[0].gpu = 14.26
         let game = page()
-        XCTAssertEqual(game.prefix(3), [T("game.metalFX.manual.title"), sizes, T("game.metalFX.manual.measured", "61.1")])
+        XCTAssertEqual(game.prefix(3), [T("game.metalFX.use.full", whole), sizes, T("game.metalFX.manual.measured", "61.1")])
         XCTAssertEqual(game.count, 4)
         XCTAssertTrue(game[3].hasPrefix(T("game.metalFX.manual.keep")), game[3])
         XCTAssertTrue(game[3].contains(UpscalingText.size(PixelSize(2228, 1440))), game[3])
@@ -136,6 +135,50 @@ final class CalibrationLinesTests: XCTestCase {
         XCTAssertTrue(light[3].contains(UpscalingText.size(PixelSize(2785, 1800))), light[3])
         XCTAssertTrue(light[3].contains("58") || light[3].contains("57"), light[3])
         for line in game + light { XCTAssertFalse(line.lowercased().contains("calibrate again"), line) }
+    }
+
+    @MainActor
+    func testEachReasonAppearsOnlyWhereItsNumbersSayIt() {
+        let display = GameScreen(size: PixelSize(3456, 2234), refreshRate: 60)
+        func why(_ chosen: RenderScale, _ steps: [(RenderScale, Double, Double, Double)]) -> String? {
+            let results = steps.map { scale, fps, gpu, share in
+                let size = scale.size(of: display.size)
+                return StepResult(scale: scale, size: size, window: display.size, screen: display.size,
+                                  scene: PixelSize(Int(Double(size.width) * share), Int(Double(size.height) * share)), fps: fps, gpu: gpu)
+            }
+            let limit = UpscalingRule.limit(results, steps: display.steps, refreshRate: display.refreshRate)
+            let done = MetalFXUpscaling.GameCalibration(date: Date(), context: running.context, screen: display, steps: results, limit: limit, outcome: .chosen(chosen), before: running.before)
+            return UpscalingDetailsSheet.sections(done).last?.rows.first { $0.0 == T("metalFX.details.why") }?.1
+        }
+        let up = RenderScale(2, 3)
+        XCTAssertEqual(why(.full, [(.full, 59, 15, 1)]), T("metalFX.details.why.full"))
+        XCTAssertEqual(why(.half, [(.full, 20, 50, 1), (.half, 58, 16, 1), (up, 50, 20, 1)]), T("metalFX.details.why.highest"), "58 fps at the lowest resolution is above 57")
+        XCTAssertEqual(why(.half, [(.full, 20, 50, 1), (.half, 58, 17, 1)]), T("metalFX.details.why.estimated"))
+        XCTAssertEqual(why(.half, [(.full, 20, 50, 1), (.half, 58, 10, 1), (up, 58, 10, 0.75)]), T("metalFX.details.why.kept"))
+        XCTAssertEqual(why(.full, [(.full, 59, 15, 0.5)]), T("metalFX.details.why.scene"))
+        XCTAssertEqual(why(.half, [(.full, 20, 50, 1), (.half, 40, 25, 1), (up, 30, 33, 1)]), T("metalFX.details.why.lowest", "57.0"))
+        XCTAssertEqual(why(.half, [(.full, 20, 50, 1)]), T("metalFX.details.why.nothing"))
+        func mac(_ total: Double, games: Int = 0) -> String? {
+            let mac = MetalFXUpscaling.MacCalibration(date: Date(), gpu: "", screen: display, steps: [.init(scale: .half, draw: total, upscale: 0)], limit: 17.5, chosen: .half, games: games, before: running.before)
+            return UpscalingDetailsSheet.sections(mac).last?.rows.last?.1
+        }
+        XCTAssertEqual(mac(12), T("metalFX.details.macWhy.scene"))
+        XCTAssertEqual(mac(30), T("metalFX.details.macWhy.lowest"))
+        XCTAssertEqual(mac(30, games: 2), T("metalFX.details.macWhy.games", 2))
+    }
+
+    @MainActor
+    func testTheAdviceSaysNoChangeOnlyForAGameThatIsSmoothOrThatTheGPUDoesNotLimit() {
+        let display = GameScreen(size: PixelSize(3456, 2234), refreshRate: 60)
+        for fps in stride(from: 10.0, through: 60, by: 2) {
+            for gpu in stride(from: 2.0, through: 1000 / fps, by: 2) {
+                let step = StepResult(scale: .full, size: PixelSize(1600, 900), window: display.size, screen: display.size, scene: PixelSize(1600, 900), fps: fps, gpu: gpu)
+                let text = UpscalingText.manual(ManualResolution(step: step, screen: display), screen: display, upscales: true)
+                guard text[0].hasPrefix(T("game.metalFX.manual.keep")) else { continue }
+                XCTAssertTrue(fps >= 57 || text[0].contains(T("game.metalFX.manual.keep.processor")), "\(fps) fps, \(gpu) ms: \(text)")
+                if text[0].contains(T("game.metalFX.manual.keep.processor")) { XCTAssertTrue(gpu <= 1000 / 57.0 || gpu < 700 / fps, "\(fps) fps, \(gpu) ms") }
+            }
+        }
     }
 
     @MainActor
@@ -158,7 +201,10 @@ final class CalibrationLinesTests: XCTestCase {
         var fixed = done
         fixed.outcome = .notPossible(PixelSize(1600, 900))
         fixed.steps = [StepResult(scale: .full, size: PixelSize(1600, 900), window: PixelSize(3456, 1944), screen: screen.size, scene: PixelSize(1600, 900), fps: 74, gpu: 13.5)]
-        let text = page(.init(scale: .half, source: .tannin), fixed)
+        XCTAssertEqual(page(.init(scale: .full, source: .gameByHand), fixed).prefix(3),
+                       [T("game.metalFX.use.full", whole), T("game.metalFX.from.gameByHand"), T("game.metalFX.manual.title")], "a value set by hand is what the game runs with")
+        XCTAssertFalse(page(.init(scale: .full, source: .gameByHand), fixed).contains { $0.contains("MetalFX") })
+        let text = page(.init(scale: .full, source: .game), fixed)
         XCTAssertEqual(text[0], T("game.metalFX.manual.title"))
         XCTAssertEqual(text[1], T("game.metalFX.manual.why", UpscalingText.size(PixelSize(1600, 900))))
         let better = UpscalingText.size(PixelSize(1671, 1080))

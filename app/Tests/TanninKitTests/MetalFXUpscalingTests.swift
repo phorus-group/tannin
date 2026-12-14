@@ -105,19 +105,92 @@ final class MetalFXUpscalingTests: XCTestCase {
         XCTAssertEqual(chosen, tried.min(), "tried \(tried.map(\.text))")
     }
 
-    func testARepeatGivesTheSameChoiceWhenTheGameSavedItsLowerResolution() {
+    private func play(engine: String = "testengine", most: Int = 12, _ game: (RenderScale) -> StepResult) -> MetalFXUpscaling.GameCalibration? {
+        MetalFXUpscaling.startCalibration(self.game.id, screen: screen, context: .init(engine: engine, gpu: "testgpu"), defaults: defaults)
+        for _ in 0..<most {
+            guard let running = MetalFXUpscaling.running(self.game.id, defaults: defaults) else { break }
+            if let done = MetalFXUpscaling.add(game(running.next), to: self.game.id, screens: [screen], defaults: defaults) { return done }
+        }
+        XCTFail("the calibration never ended")
+        return nil
+    }
+
+    private func reason(_ done: MetalFXUpscaling.GameCalibration?) -> UpscalingRule.Reason? {
+        guard let done, let chosen = done.chosen else { return nil }
+        return UpscalingRule.reason(for: chosen, in: done.steps, steps: screen.steps, refreshRate: screen.refreshRate, known: done.known)
+    }
+
+    func testASecondCalibrationBelievesWhatItMeasuresNow() {
+        func at(_ scale: RenderScale, full: Double, share: Double = 1) -> StepResult {
+            let fps = min(60, full / (0.25 + 0.75 * scale.value * scale.value)), size = scale.size(of: screen.size)
+            return step(scale, fps: fps, gpu: 1000 / fps, scene: PixelSize(Int(Double(size.width) * share), Int(Double(size.height) * share)))
+        }
+        XCTAssertEqual(play { at($0, full: 20) }?.chosen, .half)
+        let heavy = play { at($0, full: 40, share: 0.5) }
+        XCTAssertEqual(heavy?.steps.map(\.scale), play(engine: "other") { at($0, full: 40, share: 0.5) }?.steps.map(\.scale), "the same as without an earlier calibration")
+        XCTAssertEqual(play { at($0, full: 45) }?.chosen, RenderScale(5, 6))
+        let own = play { at($0, full: 58, share: 0.5) }
+        XCTAssertEqual(own?.chosen, .full)
+        XCTAssertEqual(own?.steps.count, 1)
+        XCTAssertEqual(reason(own), .gameSetsItsScene)
+        XCTAssertEqual(play { self.step($0, fps: 58, gpu: 17.2) }?.chosen, .full)
+        XCTAssertNotEqual(play { self.step($0, fps: $0.isFull ? 53 : 60, gpu: $0.isFull ? 18.9 : 16.6) }?.chosen, .full, "53 fps is not smooth because it was 58 before")
+        XCTAssertNotEqual(play { self.step($0, fps: $0.isFull ? 54 : 60, gpu: $0.isFull ? 18.5 : 16.6) }?.chosen, .full)
+        for _ in 0..<2 {
+            let new = play(engine: "newengine") { self.step($0, fps: $0.isFull ? 56.5 : 60, gpu: $0.isFull ? 17.7 : 16.6) }
+            XCTAssertNotEqual(new?.chosen, .full)
+            XCTAssertEqual(play(engine: "newerengine") { self.step($0, fps: 59, gpu: 16.9) }?.chosen, .full, "another engine has its own numbers")
+        }
+    }
+
+    func testAGameThatSavedItsLowerResolutionIsJudgedByThisRunAndTheReasonSaysWho() {
         let slow = [step(.full, fps: 18.2, gpu: 55), step(.half, fps: 60.3, gpu: 16.5)]
         XCTAssertEqual(calibrate(slow)?.chosen, .half)
         let saved = step(.full, fps: 62, gpu: 15.9, scene: PixelSize(1728, 1117))
-        for _ in 0..<3 { XCTAssertEqual(calibrate([saved, slow[1]])?.chosen, .half) }
-        XCTAssertEqual(MetalFXUpscaling.calibration(game.id, screen: screen, defaults: defaults)?.steps.count, 2)
+        for _ in 0..<3 {
+            let done = calibrate([saved])
+            XCTAssertEqual(done?.chosen, .full)
+            XCTAssertEqual(done?.ownScene, PixelSize(1728, 1117))
+            XCTAssertEqual(reason(done), .gameSetsItsScene)
+        }
+    }
+
+    func testEveryOrderOfResultsEndsWithAChoiceThatThisCalibrationMeasured() {
+        var ended = 0
+        let earlier: [[StepResult]] = [[], screen.steps.map { step($0, fps: 58, gpu: 17.2) }, screen.steps.map { step($0, fps: 56, gpu: 17.8) }]
+        func go(_ results: [StepResult], known: [StepResult]) {
+            switch UpscalingRule.next(results, steps: screen.steps, refreshRate: screen.refreshRate, known: known) {
+            case .measure(let scale):
+                XCTAssertFalse(results.contains { $0.scale == scale }, "\(scale.text) is measured twice")
+                guard results.count < screen.steps.count else { return XCTFail("no end after \(results.map { "\($0.scale.text) \($0.fps)" })") }
+                let size = scale.size(of: screen.size)
+                for scene in [size, PixelSize(size.width / 2, size.height / 2), results.map(\.size).min { $0.width < $1.width } ?? size] {
+                    for (fps, gpu) in [(60.0, 16.6), (57.5, 17.3), (56.5, 17.7), (30, 33), (30, 6)] { go(results + [step(scale, fps: fps, gpu: gpu, scene: scene)], known: known) }
+                }
+            case .choose(let scale):
+                ended += 1
+                let counts = results.indices.filter { !UpscalingRule.keptItsResolution($0, in: results) }.map { results[$0] }
+                let limit = UpscalingRule.limit(results, steps: screen.steps, refreshRate: screen.refreshRate)
+                let smooth = counts.filter { UpscalingRule.verdict($0, known: known) >= limit }.map(\.scale)
+                if scale != smooth.max() ?? screen.steps[0] { XCTFail("\(scale.text) after \(results.map { "\($0.scale.text) \($0.fps)" })") }
+                let reason = UpscalingRule.reason(for: scale, in: results, steps: screen.steps, refreshRate: screen.refreshRate, known: known)
+                if (reason == .nothingSmooth) != smooth.isEmpty { XCTFail("\(reason) for \(scale.text)") }
+                if reason == .full, scale != .full { XCTFail("not full") }
+                if reason == .lowestLimit, !results.contains(where: { $0.scale == screen.steps[0] && $0.fps < 57 }) { XCTFail("the lowest step reached 57 fps") }
+                if reason == .estimated, let step = results.last(where: { $0.scale == scale }), let above = screen.steps.first(where: { $0 > scale }),
+                   !UpscalingRule.isOutOfReach(above, from: step, limit: limit) { XCTFail("the next step was not ruled out") }
+                if reason == .highest, !counts.contains(where: { $0.scale > scale && UpscalingRule.verdict($0, known: known) < limit }) { XCTFail("no higher step was slow") }
+            }
+        }
+        for known in earlier { go([], known: known) }
+        XCTAssertGreaterThan(ended, 1000)
     }
 
     func testCloseResultsKeepTheChoiceOfTheLastCalibration() {
         XCTAssertEqual(calibrate([step(.full, fps: 58.3, gpu: 17.1)])?.chosen, .full)
-        for fps in [53.0, 56.9, 61, 52.6] {
+        for fps in [56.1, 56.9, 61] {
             let done = calibrate([step(.full, fps: fps, gpu: 1000 / fps)])
-            XCTAssertEqual(done?.chosen, .full, "\(fps) fps is within 10% of 58.3")
+            XCTAssertEqual(done?.chosen, .full, "\(fps) fps is within 5% of 58.3")
             XCTAssertEqual(done?.steps.last?.fps, fps, "the number shown is the one of this run")
             XCTAssertEqual(done?.verdict(0), 58.3)
         }
@@ -180,7 +253,13 @@ final class MetalFXUpscalingTests: XCTestCase {
         let own = StepResult(scale: .full, size: PixelSize(1600, 900), window: PixelSize(3456, 1944), screen: screen.size, fps: 77)
         let done = calibrate([own])
         XCTAssertEqual(done?.outcome, .notPossible(PixelSize(1600, 900)))
-        XCTAssertEqual(MetalFXUpscaling.setting(game.id, screen: screen, defaults: defaults).source, .tannin)
+        func rules() -> String? { MetalFXUpscaling.environment([game], connected: [screen], defaults: defaults, supported: true)["WINE_COMPATDB"] }
+        XCTAssertEqual(MetalFXUpscaling.setting(game.id, screen: screen, defaults: defaults), .init(scale: .full, source: .game))
+        XCTAssertEqual(rules(), "exe=steam:10;dpi_aware=true;env=DXMT_METALFX_SPATIAL_SWAPCHAIN=auto", "a smaller screen would not offer the resolution the page names")
+        MetalFXUpscaling.setByHand(game.id, .half, defaults: defaults)
+        XCTAssertEqual(rules(), "exe=steam:10;dpi_aware=true;env=DXMT_METALFX_SPATIAL_SWAPCHAIN=auto;env=WINE_RENDER_SCALE=1/2")
+        MetalFXUpscaling.setByHand(game.id, .full, defaults: defaults)
+        XCTAssertNil(rules(), "full resolution by hand has no upscaler")
     }
 
     func testTheAdviceNeverNamesASizeTheEstimateDoesNotSupport() {

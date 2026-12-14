@@ -16,38 +16,49 @@ public enum UpscalingRule {
     public static func limit(_ results: [StepResult], steps: [RenderScale], refreshRate: Int) -> Double {
         let target = target(refreshRate: refreshRate)
         guard let lowest = steps.first, let fps = results.last(where: { $0.scale == lowest })?.fps else { return target }
-        return min(target, fps * keep)
+        return fps >= target ? target : fps * keep
     }
 
     public static func verdict(_ step: StepResult, known: [StepResult]) -> Double {
         known.first { $0.scale == step.scale && step.isClose(to: $0) }?.fps ?? step.fps
     }
 
-    public static func keptItsResolution(_ index: Int, in results: [StepResult], known: [StepResult] = []) -> Bool {
+    public static func keptItsResolution(_ index: Int, in results: [StepResult]) -> Bool {
         guard let share = results[index].sceneShare else { return false }
         return results[..<index].contains { $0.scale < results[index].scale && ($0.sceneShare ?? 0) > share * 1.1 }
-            || known.contains { $0.scale == results[index].scale && ($0.sceneShare ?? 0) > share * 1.1 }
     }
 
     public static func next(_ results: [StepResult], steps: [RenderScale], refreshRate: Int, known: [StepResult] = []) -> Next {
         guard let highest = steps.last, let lowest = steps.first else { return .choose(.full) }
         func fps(_ step: StepResult) -> Double { verdict(step, known: known) }
-        let kept = Set(results.indices.filter { keptItsResolution($0, in: results, known: known) }.map { results[$0].scale })
+        let kept = Set(results.indices.filter { keptItsResolution($0, in: results) }.map { results[$0].scale })
         let measured = Dictionary(results.filter { !kept.contains($0.scale) }.map { ($0.scale, $0) }) { $1 }
-        guard !measured.isEmpty else {
-            guard let last = results.last, let scene = last.scene else { return .measure(highest) }
-            return .measure(steps.last { $0.size(of: last.screen).width <= scene.width + 2 } ?? lowest)
-        }
+        guard !results.isEmpty else { return .measure(highest) }
+        guard !measured.isEmpty else { return .choose(lowest) }
+        let tried = Set(results.map(\.scale))
         let limit = limit(results, steps: steps, refreshRate: refreshRate)
         guard let smooth = measured.values.filter({ fps($0) >= limit }).map(\.scale).max() else {
-            let below = steps.filter { $0 < measured.keys.min()! }
+            let below = steps.filter { $0 < measured.keys.min()! && !tried.contains($0) }
             guard let from = measured.values.min(by: { $0.scale < $1.scale }), !below.isEmpty else { return .choose(lowest) }
             return .measure(below.last { estimate(from, at: $0) <= 1000 / limit } ?? below[0])
         }
         let slow = measured.values.filter { fps($0) < limit && $0.scale > smooth }.map(\.scale).min()
         guard kept.isEmpty, let best = measured[smooth] else { return .choose(smooth) }
-        let open = steps.filter { $0 > smooth && (slow == nil || $0 < slow!) && !isOutOfReach($0, from: best, limit: limit) }
+        let open = steps.filter { $0 > smooth && !tried.contains($0) && (slow == nil || $0 < slow!) && !isOutOfReach($0, from: best, limit: limit) }
         return open.isEmpty ? .choose(smooth) : .measure(open[open.count / 2])
+    }
+
+    public enum Reason: Hashable, Sendable { case full, highest, estimated, gameKeptItsResolution, gameSetsItsScene, lowestLimit, nothingSmooth }
+
+    public static func reason(for scale: RenderScale, in results: [StepResult], steps: [RenderScale], refreshRate: Int, known: [StepResult] = []) -> Reason {
+        let limit = limit(results, steps: steps, refreshRate: refreshRate)
+        guard let index = results.lastIndex(where: { $0.scale == scale }), !keptItsResolution(index, in: results),
+              verdict(results[index], known: known) >= limit else { return .nothingSmooth }
+        if results[index].ownScene != nil { return .gameSetsItsScene }
+        if limit < target(refreshRate: refreshRate) { return .lowestLimit }
+        guard let above = steps.first(where: { $0 > scale }) else { return .full }
+        if results.indices.contains(where: { keptItsResolution($0, in: results) }) { return .gameKeptItsResolution }
+        return results.contains { $0.scale == above } ? .highest : .estimated
     }
 
     public static func isOutOfReach(_ scale: RenderScale, from step: StepResult, limit: Double) -> Bool {
@@ -105,8 +116,8 @@ public struct StepResult: Hashable, Codable, Sendable {
     public var sceneShare: Double? { scene.flatMap { size.width > 0 ? Double($0.width) / Double(size.width) : nil } }
 
     public func isClose(to other: StepResult) -> Bool {
-        let shares = (sceneShare ?? 1, other.sceneShare ?? 1)
-        return abs(shares.0 - shares.1) <= 0.1 * shares.1 && abs(fps - other.fps) <= 0.1 * other.fps
+        func near(_ now: Double, _ before: Double, _ part: Double) -> Bool { abs(now - before) <= part * before }
+        return near(sceneShare ?? 1, other.sceneShare ?? 1, 0.02) && near(fps, other.fps, 0.05) && near(gpu, other.gpu, 0.05) && near(passes, other.passes, 0.05)
     }
 
     public var ownScene: PixelSize? { sceneShare.flatMap { $0 < 0.9 || $0 > 1.1 ? scene : nil } }
@@ -138,7 +149,7 @@ public struct ManualResolution: Hashable, Codable, Sendable {
         }
         let sizes = Self.heights.filter { $0 < own.height - 40 }.map { PixelSize(Int((Double($0) * shape).rounded()), $0) } + [own]
         func isLarger(_ size: PixelSize) -> Bool { size.pixels > now.pixels * 1.2 }
-        gpuHasTime = step.fps < target && step.gpu < 0.7 * 1000 / max(step.fps, 1)
+        gpuHasTime = step.fps < target && (step.gpu < 0.7 * 1000 / max(step.fps, 1) || estimate(now) >= target)
         if !gpuHasTime {
             let best = sizes.last { estimate($0) >= target }
             if let best, isLarger(best) { choose = best }

@@ -79,9 +79,7 @@ public enum MetalFXUpscaling {
             self.outcome = outcome; self.before = before; self.known = known
         }
         public var evidence: [StepResult] {
-            Dictionary((known + steps).map { ($0.scale, $0) }) { old, new in
-                (old.sceneShare ?? 0) > (new.sceneShare ?? 0) * 1.1 || new.isClose(to: old) ? old : new
-            }.values.sorted { $0.scale < $1.scale }
+            steps.map { step in known.first { $0.scale == step.scale && step.isClose(to: $0) } ?? step }
         }
         public func verdict(_ index: Int) -> Double { UpscalingRule.verdict(steps[index], known: known) }
         public var chosen: RenderScale? { if case .chosen(let scale) = outcome { scale } else { nil } }
@@ -150,7 +148,12 @@ public enum MetalFXUpscaling {
     public static func setting(_ libraryID: String, screen: GameScreen, defaults: UserDefaults, byHand: Bool = true) -> Setting {
         if byHand, defaults.dictionary(forKey: gameHandKey)?[libraryID] as? String == followsDefault { return macSetting(screen, defaults: defaults) }
         if byHand, let set = handScale(libraryID, defaults: defaults) { return Setting(scale: set.times(screen.most), source: .gameByHand) }
-        if let chosen = calibration(libraryID, screen: screen, defaults: defaults)?.chosen { return Setting(scale: chosen, source: .game) }
+        if let outcome = calibration(libraryID, screen: screen, defaults: defaults)?.outcome {
+            switch outcome {
+            case .chosen(let scale): return Setting(scale: scale, source: .game)
+            case .notPossible: return Setting(scale: screen.most, source: .game)
+            }
+        }
         return macSetting(screen, defaults: defaults)
     }
 
@@ -253,8 +256,13 @@ public enum MetalFXUpscaling {
         close(libraryID, defaults: defaults)
         let before = setting(libraryID, screen: screen, defaults: defaults)
         var running = RunningCalibration(started: date, context: context, screen: screen, before: before, next: screen.most)
-        running.known = calibration(libraryID, screen: screen, defaults: defaults)?.evidence ?? []
+        running.known = evidence(libraryID, screen: screen, context: context, defaults: defaults)
         setRunning(running, libraryID, defaults: defaults)
+    }
+
+    private static func evidence(_ libraryID: String, screen: GameScreen, context: Context, defaults: UserDefaults) -> [StepResult] {
+        guard let last = calibration(libraryID, screen: screen, defaults: defaults), last.context == context, last.screen == screen else { return [] }
+        return last.evidence
     }
 
     public static func stopCalibration(_ libraryID: String, defaults: UserDefaults) { setRunning(nil, libraryID, defaults: defaults) }
@@ -267,7 +275,7 @@ public enum MetalFXUpscaling {
             running.screen = other
             running.steps = []
             running.before = setting(libraryID, screen: other, defaults: defaults)
-            running.known = calibration(libraryID, screen: other, defaults: defaults)?.evidence ?? []
+            running.known = evidence(libraryID, screen: other, context: running.context, defaults: defaults)
             running.next = other.most
             running.moved = step.scale != other.most
             if running.moved {
@@ -335,8 +343,9 @@ public enum MetalFXUpscaling {
             if let running = running(id, defaults: defaults) { return rule(game, scale: running.next, measure: running) }
             guard let screen = gameScreen(id, connected: connected, defaults: defaults) else { return nil }
             let setting = setting(id, screen: screen, defaults: defaults)
-            let known = setting.source == .game ? calibration(id, screen: screen, defaults: defaults)?.step(setting.scale) : nil
-            return setting.upscales || known != nil ? rule(game, scale: setting.scale, known: known) : nil
+            let calibration = setting.source == .game ? calibration(id, screen: screen, defaults: defaults) : nil
+            let known = calibration?.chosen != nil ? calibration?.step(setting.scale) : nil
+            return setting.upscales || calibration != nil ? rule(game, scale: setting.scale, known: known) : nil
         }
         return rules.isEmpty ? [:] : [compatdbVariable: rules.joined(separator: "\n")]
     }

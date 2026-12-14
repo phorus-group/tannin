@@ -30,6 +30,60 @@ final class CalibrationEndToEndTests: XCTestCase {
     }
 
     @MainActor
+    func testASecondCalibrationFollowsAChangeInTheGame() async throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let home = env["TANNIN_E2E_HOME"], let name = env["TANNIN_E2E_BOTTLE"], let program = env["TANNIN_E2E_PROGRAM_FILE"], let rounds = env["TANNIN_E2E_ROUNDS"] else {
+            throw XCTSkip("set TANNIN_E2E_HOME, TANNIN_E2E_BOTTLE, TANNIN_E2E_PROGRAM_FILE and TANNIN_E2E_ROUNDS to run it")
+        }
+        let paths = TanninPaths(home: URL(fileURLWithPath: home))
+        let bottle = try Bottle.load(paths.bottles.appending(path: name))
+        let engine = try EngineStore(paths: paths).engine(bottle.settings.engineID)
+        let runner = WineRunner(paths: paths, engine: engine, bottle: bottle)
+        let suite = "\(env["TANNIN_DEFAULTS"] ?? "tannin-tests")-e2e-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let exe = URL(fileURLWithPath: program)
+        let game = try XCTUnwrap(MetalFXUpscaling.Game.program(id: "e2e", pin: UUID(), file: exe.lastPathComponent))
+        let display = try XCTUnwrap(NSScreen.screens.first)
+        let screen = GameScreen(size: PixelSize(Int(display.frame.width * display.backingScaleFactor), Int(display.frame.height * display.backingScaleFactor)),
+                                refreshRate: display.maximumFramesPerSecond)
+        try FileManager.default.createDirectory(at: MetalFXUpscaling.folder(bottle: bottle.url, game: game), withIntermediateDirectories: true)
+        func script(_ path: String?) async throws {
+            guard let path else { return }
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/bin/bash")
+            process.arguments = [path, name]
+            try process.run()
+            while process.isRunning { try await Task.sleep(for: .seconds(1)) }
+        }
+        for (round, line) in rounds.split(separator: "|", omittingEmptySubsequences: false).enumerated() {
+            if round > 0 { try await script(env["TANNIN_E2E_BETWEEN"]) }
+            let arguments = line.split(separator: " ").map(String.init)
+            MetalFXUpscaling.startCalibration(game.id, screen: screen, context: .init(engine: engine.id, gpu: "e2e"), defaults: defaults)
+            var starts = 0
+            while let running = MetalFXUpscaling.running(game.id, defaults: defaults), starts <= screen.steps.count {
+                starts += 1
+                let rules = MetalFXUpscaling.environment([game], connected: [screen], defaults: defaults, supported: true)
+                let run = Task.detached { _ = try? await runner.start(exe, arguments: arguments, extraEnvironment: rules, workingDirectory: exe.deletingLastPathComponent()) }
+                try await script(env["TANNIN_E2E_DRIVE"])
+                for _ in 0..<300 where MetalFXUpscaling.running(game.id, defaults: defaults)?.steps.count == running.steps.count {
+                    try await Task.sleep(for: .seconds(1))
+                    MetalFXUpscaling.collect(game, bottle: bottle.url, screens: [screen], defaults: defaults)
+                }
+                _ = try? runner.kill()
+                await run.value
+            }
+            let done = try XCTUnwrap(MetalFXUpscaling.calibration(game.id, screen: screen, defaults: defaults), "round \(round + 1) has no result after \(starts) starts")
+            MetalFXUpscaling.close(game.id, defaults: defaults)
+            for step in done.steps { print("e2e: round \(round + 1) \(step.scale.text) \(step.size) scene \(step.scene.map(String.init(describing:)) ?? "-") \(step.fps) fps gpu \(step.gpu) passes \(step.passes)") }
+            print("e2e: round \(round + 1) \(done.outcome) \(UpscalingDetailsSheet.sections(done).last?.rows.map { "\($0.0): \($0.1)" }.joined(separator: ", ") ?? "")")
+            print("e2e: round \(round + 1) page \(UpscalingSwitch.lines(MetalFXUpscaling.setting(game.id, screen: screen, defaults: defaults), calibration: done, screen: screen, context: done.context, others: false, manual: done.steps.last.map { ManualResolution(step: $0, screen: screen) }))")
+            print("e2e: round \(round + 1) next start \(MetalFXUpscaling.environment([game], connected: [screen], defaults: defaults, supported: true))")
+            XCTAssertLessThanOrEqual(done.steps.count, screen.steps.count)
+        }
+    }
+
+    @MainActor
     private func calibrates(_ kind: EngineKind, prepare: (AppModel, TestSteamHome) throws -> Void) async throws {
         let env = ProcessInfo.processInfo.environment
         guard let client = env["TANNIN_E2E_STEAM"], let folder = env["TANNIN_E2E_GAME"],

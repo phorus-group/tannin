@@ -92,7 +92,8 @@ struct UpscalingDetailsSheet: View {
          }),
          Section(header: T("metalFX.details.chosen"), rows: [
             (T("metalFX.advanced.resolution"), UpscalingText.step(c.chosen, on: c.screen)),
-            (T("metalFX.details.why"), c.games >= 2 ? T("metalFX.details.macWhy.games", c.games) : T("metalFX.details.macWhy.scene")),
+            (T("metalFX.details.why"), c.games >= 2 ? T("metalFX.details.macWhy.games", c.games)
+                : T((c.steps.first { $0.scale == c.chosen }?.total ?? 0) <= c.limit ? "metalFX.details.macWhy.scene" : "metalFX.details.macWhy.lowest")),
          ])]
     }
 
@@ -102,8 +103,8 @@ struct UpscalingDetailsSheet: View {
         switch c.outcome {
         case .chosen(let scale):
             chosen.append((T("metalFX.advanced.resolution"), UpscalingText.step(scale, on: c.screen)))
-            chosen.append((T("metalFX.details.why"), c.ownScene != nil ? T("metalFX.details.why.scene") : c.limit < target ? T("metalFX.details.why.lowest", UpscalingText.fps(target))
-                : T(scale == c.screen.most ? "metalFX.details.why.full" : "metalFX.details.why.highest")))
+            chosen.append((T("metalFX.details.why"), why(UpscalingRule.reason(for: scale, in: c.steps, steps: c.screen.steps, refreshRate: c.screen.refreshRate, known: c.known),
+                                                         target: target)))
         case .notPossible:
             chosen.append((T("metalFX.details.why"), T("metalFX.details.why.manual")))
         }
@@ -113,11 +114,23 @@ struct UpscalingDetailsSheet: View {
                            (T("metalFX.details.gpu"), c.context.gpu), screenRow(c.screen),
                            (T("metalFX.details.target"), T("metalFX.details.fps", UpscalingText.fps(c.limit)))]),
             Section(header: T("metalFX.details.tried"), rows: c.steps.enumerated().map { index, step in
-                let kept = UpscalingRule.keptItsResolution(index, in: c.steps, known: c.known)
+                let kept = UpscalingRule.keptItsResolution(index, in: c.steps)
                 return (kept ? T("metalFX.details.asked", UpscalingText.size(step.size)) : UpscalingText.size(step.size), stepText(step, kept: kept, verdict: c.verdict(index), limit: c.limit))
             }),
             Section(header: T("metalFX.details.chosen"), rows: chosen),
         ]
+    }
+
+    static func why(_ reason: UpscalingRule.Reason, target: Double) -> String {
+        switch reason {
+        case .full: T("metalFX.details.why.full")
+        case .highest: T("metalFX.details.why.highest")
+        case .estimated: T("metalFX.details.why.estimated")
+        case .gameKeptItsResolution: T("metalFX.details.why.kept")
+        case .gameSetsItsScene: T("metalFX.details.why.scene")
+        case .lowestLimit: T("metalFX.details.why.lowest", UpscalingText.fps(target))
+        case .nothingSmooth: T("metalFX.details.why.nothing")
+        }
     }
 
     static func stepText(_ step: StepResult, kept: Bool, verdict: Double, limit: Double) -> String {
