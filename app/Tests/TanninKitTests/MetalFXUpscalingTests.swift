@@ -143,6 +143,16 @@ final class MetalFXUpscalingTests: XCTestCase {
         }
     }
 
+    func testTheLimitAndTheChoiceTakeTheSameFrameRateOfTheLowestStep() {
+        let first = play { self.step($0, fps: $0 == .half ? 56.2 : 20, gpu: $0 == .half ? 17.8 : 50) }
+        XCTAssertEqual(first?.chosen, .half)
+        XCTAssertEqual(reason(first), .lowestLimit)
+        let second = play { self.step($0, fps: $0 == .half ? 57.3 : 20, gpu: $0 == .half ? 17.4 : 50) }
+        XCTAssertEqual(second?.chosen, .half)
+        XCTAssertEqual(reason(second), .lowestLimit)
+        XCTAssertEqual(second?.limit ?? 0, 56.2 * 0.95, accuracy: 0.01)
+    }
+
     func testAGameThatSavedItsLowerResolutionIsJudgedByThisRunAndTheReasonSaysWho() {
         let slow = [step(.full, fps: 18.2, gpu: 55), step(.half, fps: 60.3, gpu: 16.5)]
         XCTAssertEqual(calibrate(slow)?.chosen, .half)
@@ -170,13 +180,14 @@ final class MetalFXUpscalingTests: XCTestCase {
             case .choose(let scale):
                 ended += 1
                 let counts = results.indices.filter { !UpscalingRule.keptItsResolution($0, in: results) }.map { results[$0] }
-                let limit = UpscalingRule.limit(results, steps: screen.steps, refreshRate: screen.refreshRate)
+                let limit = UpscalingRule.limit(results, steps: screen.steps, refreshRate: screen.refreshRate, known: known)
                 let smooth = counts.filter { UpscalingRule.verdict($0, known: known) >= limit }.map(\.scale)
                 if scale != smooth.max() ?? screen.steps[0] { XCTFail("\(scale.text) after \(results.map { "\($0.scale.text) \($0.fps)" })") }
                 let reason = UpscalingRule.reason(for: scale, in: results, steps: screen.steps, refreshRate: screen.refreshRate, known: known)
                 if (reason == .nothingSmooth) != smooth.isEmpty { XCTFail("\(reason) for \(scale.text)") }
+                if reason == .nothingSmooth, counts.contains(where: { $0.scale == screen.steps[0] }) { XCTFail("nothing smooth though the lowest step sets the limit, \(results.map(\.fps))") }
                 if reason == .full, scale != .full { XCTFail("not full") }
-                if reason == .lowestLimit, !results.contains(where: { $0.scale == screen.steps[0] && $0.fps < 57 }) { XCTFail("the lowest step reached 57 fps") }
+                if reason == .lowestLimit, !results.contains(where: { $0.scale == screen.steps[0] && UpscalingRule.verdict($0, known: known) < 57 }) { XCTFail("the lowest step reached 57 fps") }
                 if reason == .estimated, let step = results.last(where: { $0.scale == scale }), let above = screen.steps.first(where: { $0 > scale }),
                    !UpscalingRule.isOutOfReach(above, from: step, limit: limit) { XCTFail("the next step was not ruled out") }
                 if reason == .highest, !counts.contains(where: { $0.scale > scale && UpscalingRule.verdict($0, known: known) < limit }) { XCTFail("no higher step was slow") }

@@ -13,9 +13,9 @@ public enum UpscalingRule {
         min(targetFrameRate, refreshRate > 0 ? Double(refreshRate) : targetFrameRate) * keep
     }
 
-    public static func limit(_ results: [StepResult], steps: [RenderScale], refreshRate: Int) -> Double {
+    public static func limit(_ results: [StepResult], steps: [RenderScale], refreshRate: Int, known: [StepResult] = []) -> Double {
         let target = target(refreshRate: refreshRate)
-        guard let lowest = steps.first, let fps = results.last(where: { $0.scale == lowest })?.fps else { return target }
+        guard let lowest = steps.first, let fps = results.last(where: { $0.scale == lowest }).map({ verdict($0, known: known) }) else { return target }
         return fps >= target ? target : fps * keep
     }
 
@@ -36,7 +36,7 @@ public enum UpscalingRule {
         guard !results.isEmpty else { return .measure(highest) }
         guard !measured.isEmpty else { return .choose(lowest) }
         let tried = Set(results.map(\.scale))
-        let limit = limit(results, steps: steps, refreshRate: refreshRate)
+        let limit = limit(results, steps: steps, refreshRate: refreshRate, known: known)
         guard let smooth = measured.values.filter({ fps($0) >= limit }).map(\.scale).max() else {
             let below = steps.filter { $0 < measured.keys.min()! && !tried.contains($0) }
             guard let from = measured.values.min(by: { $0.scale < $1.scale }), !below.isEmpty else { return .choose(lowest) }
@@ -51,7 +51,7 @@ public enum UpscalingRule {
     public enum Reason: Hashable, Sendable { case full, highest, estimated, gameKeptItsResolution, gameSetsItsScene, lowestLimit, nothingSmooth }
 
     public static func reason(for scale: RenderScale, in results: [StepResult], steps: [RenderScale], refreshRate: Int, known: [StepResult] = []) -> Reason {
-        let limit = limit(results, steps: steps, refreshRate: refreshRate)
+        let limit = limit(results, steps: steps, refreshRate: refreshRate, known: known)
         guard let index = results.lastIndex(where: { $0.scale == scale }), !keptItsResolution(index, in: results),
               verdict(results[index], known: known) >= limit else { return .nothingSmooth }
         if results[index].ownScene != nil { return .gameSetsItsScene }

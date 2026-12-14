@@ -226,7 +226,7 @@ struct CalibrationProgressSheet: View {
             Text(T("game.metalFX.progress.title", name)).font(TypeStyle.title).accessibilityAddTraits(.isHeader)
             if let screen {
                 let steps = running?.steps ?? done?.steps ?? []
-                let limit = running.map { UpscalingRule.limit($0.steps, steps: screen.steps, refreshRate: screen.refreshRate) } ?? done?.limit ?? 0
+                let limit = running.map { UpscalingRule.limit($0.steps, steps: screen.steps, refreshRate: screen.refreshRate, known: $0.known) } ?? done?.limit ?? 0
                 Text(T("game.metalFX.progress.intro", UpscalingText.fps(limit))).font(TypeStyle.body).fixedSize(horizontal: false, vertical: true)
                 ScrollView {
                     VStack(alignment: .leading, spacing: Space.s) {

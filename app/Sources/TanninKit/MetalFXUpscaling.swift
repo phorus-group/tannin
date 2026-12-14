@@ -299,7 +299,7 @@ public enum MetalFXUpscaling {
             }
         }
         var done = GameCalibration(date: date, context: running.context, screen: running.screen, steps: running.steps,
-                                   limit: UpscalingRule.limit(running.steps, steps: running.screen.steps, refreshRate: running.screen.refreshRate),
+                                   limit: UpscalingRule.limit(running.steps, steps: running.screen.steps, refreshRate: running.screen.refreshRate, known: running.known),
                                    outcome: outcome, before: running.before, known: running.known)
         done.open = true
         save(done, for: libraryID, defaults: defaults)
@@ -323,7 +323,7 @@ public enum MetalFXUpscaling {
         if !scale.isFull { fields.append("env=\(scaleVariable)=\(scale.text)") }
         if let measure {
             fields.append(measureField(game))
-            let limit = UpscalingRule.limit(measure.steps, steps: measure.screen.steps, refreshRate: measure.screen.refreshRate)
+            let limit = UpscalingRule.limit(measure.steps, steps: measure.screen.steps, refreshRate: measure.screen.refreshRate, known: measure.known)
             fields.append("env=\(limitVariable)=" + String(format: "%.1f", limit))
             if let passes = measure.steps.first?.passes, passes > 0 { fields.append("env=\(passesVariable)=" + String(format: "%.1f", passes)) }
         }
