@@ -382,10 +382,12 @@ final class MetalFXUpscalingTests: XCTestCase {
         try FileManager.default.createDirectory(at: dll.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data("DXMT_METALFX_MEASURE_KEEP".utf8).write(to: dll)
         XCTAssertFalse(MetalFXUpscaling.engineSupports(engineDir: bottle), "an older engine only compared on and off")
+        XCTAssertTrue(MetalFXUpscaling.engineUpscalesTheEarlierWay(engineDir: bottle))
         try FileManager.default.removeItem(at: dll)
         try Data("xx DXMT_METALFX_MEASURE_LIMIT xx".utf8).write(to: dll)
         try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(9)], ofItemAtPath: dll.path)
         XCTAssertTrue(MetalFXUpscaling.engineSupports(engineDir: bottle))
+        XCTAssertFalse(MetalFXUpscaling.engineUpscalesTheEarlierWay(engineDir: bottle))
     }
 
     func testTheMacsOwnTestSceneOnThisGPU() throws {

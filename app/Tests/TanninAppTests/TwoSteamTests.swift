@@ -259,6 +259,32 @@ final class TwoSteamTests: XCTestCase {
     }
 
     @MainActor
+    func testAGameStaysUpscaledUntilTheNewEngineIsInstalled() async throws {
+        try await withBothSteams { home, model, second in
+            try XCTSkipUnless(model.upscalingSupported, "MetalFX is not supported here")
+            let name = "tannin-upscaling-\(UUID().uuidString)"
+            let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+            defer { defaults.removePersistentDomain(forName: name) }
+            let dll = home.paths.engine("arm64-r30").appending(path: "engine/lib/wine/dxgi/dxmt/aarch64-windows/d3d11.dll")
+            try FileManager.default.createDirectory(at: dll.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data("DXMT_METALFX_MEASURE_KEEP".utf8).write(to: dll)
+            var settings = second.settings
+            settings.renderer = .dxmt
+            settings.scaleSynced = "y,192"
+            try Bottle(url: second.url, settings: settings).save()
+            model.reloadBottles()
+            let bottle = try XCTUnwrap(model.gameBottle(620))
+            MetalFXUpscaling.setByHand("steam:620", .half, defaults: defaults)
+            let start = model.steamEnvironment(for: bottle, defaults: defaults)
+            XCTAssertEqual(start["WINE_COMPATDB"], "exe=steam:620;dpi_aware=false;env=DXMT_METALFX_SPATIAL_SWAPCHAIN=auto")
+            XCTAssertEqual(start["WINE_LOGICAL_MODE"], "1")
+            XCTAssertFalse(model.upscalingApplies(.steam(620)), "the page has no calibration for an engine that can't do it")
+            MetalFXUpscaling.setByHand("steam:620", .full, defaults: defaults)
+            XCTAssertEqual(model.steamEnvironment(for: bottle, defaults: defaults), [:])
+        }
+    }
+
+    @MainActor
     func testANewSteamBottleGetsTheNewestEngine() async throws {
         try await withBothSteams { home, model, second in
             try FileManager.default.removeItem(at: second.url)

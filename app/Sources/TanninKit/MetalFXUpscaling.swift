@@ -18,6 +18,8 @@ public enum MetalFXUpscaling {
     public static let knownVariable = "DXMT_METALFX_MEASURE_KNOWN"
     public static let passesVariable = "DXMT_METALFX_MEASURE_PASSES"
     public static let compatdbVariable = "WINE_COMPATDB"
+    public static let logicalModeVariable = "WINE_LOGICAL_MODE"
+    static let earlierVariable = "DXMT_METALFX_MEASURE_KEEP"
     public static let measureRoot = "C:\\tannin\\metalfx"
     static let steamPrograms: Set<String> = ["steam.exe", "steamwebhelper.exe", "steamservice.exe"]
 
@@ -339,6 +341,17 @@ public enum MetalFXUpscaling {
         return rules.isEmpty ? [:] : [compatdbVariable: rules.joined(separator: "\n")]
     }
 
+    public static func earlierEnvironment(_ games: [Game], connected: [GameScreen], defaults: UserDefaults, supported: Bool, logicalMode: Bool) -> [String: String] {
+        guard supported else { return [:] }
+        let rules = games.sorted { $0.id < $1.id }.compactMap { game -> String? in
+            guard let screen = gameScreen(game.id, connected: connected, defaults: defaults),
+                  setting(game.id, screen: screen, defaults: defaults).upscales else { return nil }
+            return (["exe=\(game.match)"] + (logicalMode ? ["dpi_aware=false"] : []) + ["env=\(variable)=auto"]).joined(separator: ";")
+        }
+        guard !rules.isEmpty else { return [:] }
+        return [compatdbVariable: rules.joined(separator: "\n")].merging(logicalMode ? [logicalModeVariable: "1"] : [:]) { $1 }
+    }
+
     public static func measures(_ game: Game, environment: [String: String]) -> Bool {
         (environment[compatdbVariable] ?? "").split(whereSeparator: \.isNewline).contains { line in
             let fields = line.split(separator: ";").map(String.init)
@@ -353,13 +366,19 @@ public enum MetalFXUpscaling {
 
     private static let supportCache = OSAllocatedUnfairLock(initialState: [String: Bool]())
 
-    public static func engineSupports(engineDir: URL) -> Bool {
+    public static func engineSupports(engineDir: URL) -> Bool { engine(engineDir, knows: limitVariable) }
+
+    public static func engineUpscalesTheEarlierWay(engineDir: URL) -> Bool {
+        !engineSupports(engineDir: engineDir) && engine(engineDir, knows: earlierVariable)
+    }
+
+    private static func engine(_ engineDir: URL, knows name: String) -> Bool {
         let dlls = ["x86_64-windows", "aarch64-windows"].map { engineDir.appending(path: "lib/wine/dxgi/dxmt/\($0)/d3d11.dll") }
         guard let dll = dlls.first(where: { FileManager.default.fileExists(atPath: $0.path) }) else { return false }
         let modified = (try? dll.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?.timeIntervalSince1970 ?? 0
-        let key = "\(dll.path)@\(modified)"
+        let key = "\(name) \(dll.path)@\(modified)"
         if let known = supportCache.withLock({ $0[key] }) { return known }
-        let found = (try? Data(contentsOf: dll, options: .mappedIfSafe))?.range(of: Data(limitVariable.utf8)) != nil
+        let found = (try? Data(contentsOf: dll, options: .mappedIfSafe))?.range(of: Data(name.utf8)) != nil
         supportCache.withLock { $0[key] = found }
         return found
     }

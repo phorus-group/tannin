@@ -1826,7 +1826,12 @@ extension AppModel {
         guard steamBottles.contains(where: { $0.name == bottle.name }), engine(for: bottle) != nil else { return [:] }
         let installed = games.isEmpty ? SteamLibrary.games(in: steamBottle ?? bottle).map(\.appid) : games.filter { $0.installed != nil }.map(\.appid)
         let found = installed.filter { gameBottle($0)?.name == bottle.name }.map { MetalFXUpscaling.Game.steam($0) }
-        return startEnvironment(found.filter(upscalingApplies), for: bottle, defaults: defaults)
+        let earlier = found.filter { upscalingApplies($0, engine: MetalFXUpscaling.engineUpscalesTheEarlierWay) }
+        guard earlier.isEmpty else {
+            return MetalFXUpscaling.earlierEnvironment(earlier, connected: connectedScreens(for: bottle), defaults: defaults, supported: upscalingSupported,
+                                                       logicalMode: WineRunner.appliedScale(bottle.settings).retinaMode == "y")
+        }
+        return startEnvironment(found.filter { upscalingApplies($0) }, for: bottle, defaults: defaults)
     }
 
     func gameMeasured(_ game: MetalFXUpscaling.Game) -> Bool? { appid(of: game).flatMap { measuredGames[$0] } }
@@ -1864,11 +1869,11 @@ extension AppModel {
         return restart
     }
 
-    func upscalingApplies(_ game: MetalFXUpscaling.Game) -> Bool {
+    func upscalingApplies(_ game: MetalFXUpscaling.Game, engine supports: (URL) -> Bool = MetalFXUpscaling.engineSupports) -> Bool {
         guard upscalingSupported, let bottle = upscalingBottle(game) else { return false }
         let appid = appid(of: game)
         guard let engine = appid.map({ gameEngine(for: $0) }) ?? engine(for: bottle),
-              MetalFXUpscaling.engineSupports(engineDir: engine.engineDir) else { return false }
+              supports(engine.engineDir) else { return false }
         if let renderer = program(game.id).flatMap({ pin(of: $0)?.1.renderer }) { return renderer == .dxmt }
         return MetalFXUpscaling.applies(entry: appid.flatMap { gameDB[$0] }, settings: bottle.settings)
     }
