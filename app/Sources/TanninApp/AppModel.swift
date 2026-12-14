@@ -214,6 +214,7 @@ final class AppModel {
     var bundledManifestURL: URL? = AppModel.engineManifestURL()
     var engineUpdate: EngineUpdate?
     var movingBottles: Set<String> = []
+    var unmovedBottles: [String: String] = [:]
     var settingsDefaults: UserDefaults
     var updatesGameList: Bool
     var openInBrowser: (URL) -> Void = { NSWorkspace.shared.open($0) }
@@ -326,7 +327,7 @@ final class AppModel {
         }
         prepareInstallScripts()
         if updatesGameList { updateGameListIfDue() }
-        if upgradeTargets.contains(where: { !EngineUpgrade.movable(bottles, to: $0.id).isEmpty }) {
+        if upgradeTargets.contains(where: { !EngineUpgrade.movable(bottles, to: $0.id).allSatisfy { unmovedBottles[$0.name] != nil } }) {
             await moveBottlesToEngine()
         }
     }
@@ -524,7 +525,7 @@ final class AppModel {
 
     private func moveBottles(to engine: InstalledEngine) async {
         let paths = paths
-        for bottle in EngineUpgrade.movable(bottles, to: engine.id) {
+        for bottle in EngineUpgrade.movable(bottles, to: engine.id) where unmovedBottles[bottle.name] == nil {
             guard startingGame == nil || !steamBottles.contains(where: { $0.name == bottle.name }) else { continue }
             movingBottles.insert(bottle.name)
             let old = self.engine(for: bottle)
@@ -535,7 +536,9 @@ final class AppModel {
             movingBottles.remove(bottle.name)
             switch result {
             case .success: appendLog("note: moved the bottle \(bottle.name) from \(bottle.settings.engineID) to \(engine.id)")
-            case .failure(let error): appendLog("note: \(Self.problemText(error))")
+            case .failure(let error):
+                if let failed = error as? EngineUpgrade.CopyFailed { unmovedBottles[bottle.name] = failed.reason }
+                appendLog("note: \(Self.problemText(error))")
             }
             reloadBottles()
         }

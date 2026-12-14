@@ -441,6 +441,8 @@ let copyCatalog: [String: String] = [
     "update.engine.banner": "New engine available",
     "update.engine.install": "Install Now",
     "update.engine.installing": "Installing the new engine",
+    "update.bottle.notMoved.title": "%@ still uses the old engine",
+    "update.bottle.notMoved.body": "Tannin copies the saves and settings of a bottle before it changes the engine. This copy failed: %@ Nothing in the bottle was changed. Tannin tries again the next time it opens.",
     "update.failed.title": "Update failed",
     "update.failed.body": "Tannin couldn\u{2019}t verify the update.",
     "update.failed.web": "Open Website",

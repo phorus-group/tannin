@@ -240,6 +240,13 @@ struct EngineUpdateBanner: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        if !model.unmovedBottles.isEmpty {
+            VStack(spacing: Space.s) {
+                ForEach(model.unmovedBottles.keys.sorted(), id: \.self) { name in
+                    Banner(.warning, title: T("update.bottle.notMoved.title", name), message: T("update.bottle.notMoved.body", model.unmovedBottles[name] ?? "")) {}
+                }
+            }
+        }
         switch model.engineUpdate {
         case .available:
             Banner(.info, title: T("update.engine.banner")) {
