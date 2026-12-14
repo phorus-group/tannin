@@ -11,11 +11,10 @@ cp "$wine_src/COPYING.LIB" "$target/wine-COPYING.LIB"
 cp "$wine_src/LICENSE" "$target/wine-LICENSE"
 if [ "$ARCH" = arm64 ]; then
   cp "$BUILD/src/fex/LICENSE" "$target/fex-LICENSE"
-else
-  cp "$dxmt_src/LICENSE" "$target/dxmt-LICENSE"
-  cp "$dxmt_src/LICENSE.OLD" "$target/dxmt-LICENSE.OLD"
-  cp "$dxmt_src/COPYING.LIB" "$target/dxmt-COPYING.LIB"
 fi
+cp "$dxmt_src/LICENSE" "$target/dxmt-LICENSE"
+cp "$dxmt_src/LICENSE.OLD" "$target/dxmt-LICENSE.OLD"
+cp "$dxmt_src/COPYING.LIB" "$target/dxmt-COPYING.LIB"
 for name in $(jq -r 'to_entries[] | select(.value.licence_file? != null) | .key' "$PINS"); do
   cp "$licences/$name/$(pin "$name" licence_file)" "$target/$name-LICENSE"
 done
