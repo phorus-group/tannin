@@ -29,7 +29,7 @@ final class MetalFXHelpTests: XCTestCase {
         let model = home.model()
         model.reloadLibrary()
         try await assertHelpIcons(UpscalingSwitch(game: .steam(620), name: "testgame", ready: true).environment(model), "the game page")
-        model.settingsTab = .general
+        model.settingsTab = .graphics
         try await assertHelpIcons(SettingsView().environment(model), "Settings")
     }
 }
