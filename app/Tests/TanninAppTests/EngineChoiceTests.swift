@@ -41,6 +41,34 @@ final class EngineMoveTests: XCTestCase {
     }
 
     @MainActor
+    func testABottleThatCouldNotBeCopiedIsNamedAndTriedAgainOnlyAtTheNextStart() async throws {
+        let home = try TestSteamHome(engineID: "x64-r13")
+        let locked = home.bottle.driveC.appending(path: "users/testuser/AppData/Roaming/testgame/zz-locked.dat")
+        defer { chmod(locked.path, 0o644); home.tearDown() }
+        try home.installEngine("x64-r13")
+        try home.installEngine("x64-r23")
+        try FileManager.default.createDirectory(at: locked.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("testdata".utf8).write(to: locked)
+        chmod(locked.path, 0)
+        let model = home.model()
+        model.chooseEngine()
+        await model.moveBottlesToEngine()
+        let reason = try XCTUnwrap(model.unmovedBottles["Steam"])
+        XCTAssertFalse(reason.isEmpty)
+        XCTAssertTrue(T("update.bottle.notMoved.body", reason).contains(reason))
+        let kept = FileManager.default.enumerator(atPath: home.paths.home.appending(path: "tannin-backups").path)?.allObjects ?? []
+        XCTAssertTrue(kept.isEmpty, "\(kept)")
+        chmod(locked.path, 0o644)
+        await model.moveBottlesToEngine()
+        XCTAssertEqual(try Bottle.load(home.bottle.url).settings.engineID, "x64-r13", "not again while the app runs")
+        let next = home.model()
+        next.chooseEngine()
+        await next.moveBottlesToEngine()
+        XCTAssertEqual(try Bottle.load(home.bottle.url).settings.engineID, "x64-r23")
+        XCTAssertTrue(next.unmovedBottles.isEmpty)
+    }
+
+    @MainActor
     func testANewerBundledEngineShowsTheBanner() throws {
         let home = try TestSteamHome(engineID: "x64-r13")
         defer { home.tearDown() }

@@ -6,6 +6,18 @@ public enum TanninIconFrame {
     public static let size = 1024
     public static let wineVariables = ["WINE_ICON_UNDERLAY", "WINE_ICON_OVERLAY", "WINE_ICON_INSET"]
     public static let inset = 0.183
+    public static let settingKey = "iconFrame"
+
+    public static func isOn(_ defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: settingKey) as? Bool ?? true
+    }
+
+    public static func apply(isOn: Bool, home: URL) {
+        let env = isOn ? (try? wineEnvironment(writingTo: home.appending(path: "icon-frame"))) ?? [:] : [:]
+        for variable in wineVariables {
+            if let value = env[variable] { setenv(variable, value, 1) } else { unsetenv(variable) }
+        }
+    }
 
     public static func wineEnvironment(writingTo folder: URL) throws -> [String: String] {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

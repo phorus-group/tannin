@@ -119,6 +119,8 @@ final class AppModel {
     var appleSiliconMac = Machine.isAppleSilicon
     var engineBottleSetup: EngineKind?
     var engineBottleReady: Int?
+    @ObservationIgnored var askForDocuments: (() -> Void)?
+    @ObservationIgnored var installScriptStamp: [String: Date] = [:]
     var engineSetupAsk: LibraryGame?
     var bundledARM64ManifestURL: URL? = AppModel.arm64EngineManifestURL()
     @ObservationIgnored private var ticking = false
@@ -168,11 +170,14 @@ final class AppModel {
     private var crashHandlerSeen: Set<Int> = []
     private var stoppedGames: Set<Int> = []
     var gameLogs: [Int: URL] = [:]
-    private var startTimes: [Int: Date] = [:]
+    var startTimes: [Int: Date] = [:]
     private var launchFacts: [Int: (renderer: String, engine: String)] = [:]
     private var playAttempts: [Int: UUID] = [:]
     @ObservationIgnored private var checkingEngines: Set<String> = []
     private var calibrationStops: Set<Int> = []
+    private var programStarts: [String: Date] = [:]
+    private(set) var restartingForStep: String?
+    private(set) var macCalibrationStep: Int?
     private var measuredGames: [Int: Bool] = [:]
     private var calibrationRestarts: Set<String> = []
     private(set) var calibrationRestart: Task<Void, Never>?
@@ -182,6 +187,8 @@ final class AppModel {
     var alert: AppAlert?
     var steamBroken = false
     private(set) var steamRunningSince: Date?
+    private(set) var runningSteamName: String?
+    private(set) var gameBottleNames: [Int: String] = [:]
     var steamRepairing = false
     var libraryLoaded = true
     private var libraryStamp: [String: Date] = [:]
@@ -207,6 +214,7 @@ final class AppModel {
     var bundledManifestURL: URL? = AppModel.engineManifestURL()
     var engineUpdate: EngineUpdate?
     var movingBottles: Set<String> = []
+    var unmovedBottles: [String: String] = [:]
     var settingsDefaults: UserDefaults
     var updatesGameList: Bool
     var openInBrowser: (URL) -> Void = { NSWorkspace.shared.open($0) }
@@ -220,7 +228,6 @@ final class AppModel {
     var openMainWindow: (() -> Void)?
     private(set) var macAppsRevision = 0
     private(set) var upscalingRevision = 0
-    private(set) var measuringMac = false
     let upscalingSupported = MetalFXUpscaling.supported
 
     struct Startup {
@@ -236,6 +243,9 @@ final class AppModel {
         settingsDefaults = startServices ? startup.settings : AppDefaults.standard
         updatesGameList = startServices
         guard startServices else { return }
+        askForDocuments = {
+            Task.detached { _ = try? FileManager.default.contentsOfDirectory(atPath: FileManager.default.homeDirectoryForCurrentUser.appending(path: "Documents").path) }
+        }
         setupDefaults = startup.standard
         gameListUpdater = startup.gameListUpdater
         gameDB = GameDB(directories: startup.gameDirectories())
@@ -258,7 +268,7 @@ final class AppModel {
         }
         updateGameListIfDue()
         startHousekeeping()
-        if MetalFXUpscaling.macMeasurement(defaults: startup.standard) == nil { measureMac(defaults: startup.standard) }
+        MetalFXUpscaling.migrate(defaults: startup.standard)
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.writeRunningGames(quitting: true)
@@ -315,9 +325,22 @@ final class AppModel {
             let stamp = SteamLibrary.manifestStamp(of: bottle)
             if stamp != libraryStamp { reloadLibrary() }
         }
+        prepareInstallScripts()
         if updatesGameList { updateGameListIfDue() }
-        if let engine, !EngineUpgrade.movable(bottles, to: engine.id).isEmpty {
+        if upgradeTargets.contains(where: { !EngineUpgrade.movable(bottles, to: $0.id).allSatisfy { unmovedBottles[$0.name] != nil } }) {
             await moveBottlesToEngine()
+        }
+    }
+
+    func prepareInstallScripts() {
+        guard let bottle = runningSteam, bottle.name != Self.steamBottleName, let runner = runner(for: bottle) else { return }
+        let stamp = SteamLibrary.manifestStamp(of: bottle)
+        guard stamp != installScriptStamp else { return }
+        installScriptStamp = stamp
+        Task.detached {
+            await runner.prepareSteamInstallScripts(appids: SteamLibrary.games(in: bottle).filter(\.isFullyInstalled).map(\.appid)) { line in
+                Task { @MainActor in self.appendLog(line) }
+            }
         }
     }
 
@@ -345,7 +368,7 @@ final class AppModel {
 
     func quitSteamIfAsked() {
         guard AppSettings.quitsSteam(enabled: AppSettings.defaults.bool(forKey: AppSettings.quitSteamKey), steamRunning: steamRunning),
-              let bottle = steamBottle, let runner = runner(for: bottle) else { return }
+              let bottle = runningSteam, let runner = runner(for: bottle), !runner.steamGameIsRunning() else { return }
         let done = DispatchSemaphore(value: 0)
         Task.detached {
             try? await runner.stopSteam()
@@ -405,25 +428,50 @@ final class AppModel {
     var bundledManifest: EngineManifest? { bundledManifestURL.flatMap { try? EngineManifest.load(from: $0) } }
 
     func checkEngineUpdate() {
-        guard engineUpdate == nil, let current = engine, let bundled = bundledManifest,
-              EngineUpgrade.isNewer(bundled.id, than: current.id) else { return }
+        guard engineUpdate == nil, !newerEngines.isEmpty else { return }
         engineUpdate = .available
+    }
+
+    private var bundledEngines: [EngineManifest] {
+        [bundledManifest, appleSiliconMac ? bundledARM64Manifest : nil].compactMap { $0 }
+    }
+
+    private var newerEngines: [EngineManifest] {
+        let used = [engine?.id].compactMap { $0 } + bottles.filter { !$0.settings.engineExplicit }.map(\.settings.engineID)
+        let installed = Set(installedEngines.map(\.id))
+        return bundledEngines.filter { bundled in
+            !installed.contains(bundled.id) && bundled.runs(onMacOS: EngineManifest.currentMacOS)
+                && used.contains { EngineUpgrade.isNewer(bundled.id, than: $0) }
+        }
+    }
+
+    private var upgradeTargets: [InstalledEngine] {
+        let general = engine.map { EngineKind(manifest: $0.manifest) }
+        let other = EngineKind.allCases.filter { kind in
+            kind != general && bottles.contains { Self.engineKind(of: $0) == kind }
+        }
+        return [engine].compactMap { $0 } + other.compactMap { installedEngine($0) }
     }
 
     @discardableResult
     func installEngineUpdate() -> Task<Void, Never>? {
-        guard engineUpdate == .available, let manifest = bundledManifest else { return nil }
+        let manifests = newerEngines
+        guard engineUpdate == .available, !manifests.isEmpty else { return nil }
         engineUpdate = .installing(0)
-        markPending(manifest.id, true)
         let paths = paths
         return Task {
             do {
-                let installed = try await EngineStore(paths: paths).install(manifest) { _, done, total in
-                    Task { @MainActor in
-                        if let total, total > 0 { self.engineUpdate = .installing(Double(done) / Double(total)) }
+                for manifest in manifests {
+                    engineUpdate = .installing(0)
+                    markPending(manifest.id, true)
+                    let installed = try await EngineStore(paths: paths).install(manifest) { _, done, total in
+                        Task { @MainActor in
+                            if let total, total > 0 { self.engineUpdate = .installing(Double(done) / Double(total)) }
+                        }
                     }
+                    await finishEngineUpdate(installed)
+                    if case .blocked = engineUpdate { return }
                 }
-                await finishEngineUpdate(installed)
             } catch {
                 engineUpdate = .available
                 appendLog("error: the new engine was not installed: \(error.localizedDescription)")
@@ -446,7 +494,9 @@ final class AppModel {
     }
 
     func checkEngineUpdateAgain() {
-        guard let id = bundledManifest?.id, let installed = try? EngineStore(paths: paths).engine(id) else { return }
+        let blocked = setupDefaults.stringArray(forKey: Self.blockedEnginesKey) ?? []
+        guard let id = bundledEngines.map(\.id).first(where: blocked.contains) ?? bundledManifest?.id,
+              let installed = try? EngineStore(paths: paths).engine(id) else { return }
         Task { await finishEngineUpdate(installed) }
     }
 
@@ -468,19 +518,27 @@ final class AppModel {
     }
 
     func moveBottlesToEngine() async {
-        guard let engine, movingBottles.isEmpty else { return }
+        guard movingBottles.isEmpty else { return }
         reloadBottles()
+        for engine in upgradeTargets { await moveBottles(to: engine) }
+    }
+
+    private func moveBottles(to engine: InstalledEngine) async {
         let paths = paths
-        for bottle in EngineUpgrade.movable(bottles, to: engine.id) {
-            guard startingGame == nil || bottle.name != Self.steamBottleName else { continue }
+        for bottle in EngineUpgrade.movable(bottles, to: engine.id) where unmovedBottles[bottle.name] == nil {
+            guard startingGame == nil || !steamBottles.contains(where: { $0.name == bottle.name }) else { continue }
             movingBottles.insert(bottle.name)
+            let old = self.engine(for: bottle)
+            let renderer = old.map { Renderer.defaultMode(for: $0) } == bottle.settings.renderer ? Renderer.defaultMode(for: engine) : nil
             let result = await Task.detached(priority: .utility) {
-                Result { try EngineUpgrade.move(bottle, to: engine.id, paths: paths) }
+                Result { try EngineUpgrade.move(bottle, to: engine.id, paths: paths, renderer: renderer) }
             }.value
             movingBottles.remove(bottle.name)
             switch result {
             case .success: appendLog("note: moved the bottle \(bottle.name) from \(bottle.settings.engineID) to \(engine.id)")
-            case .failure(let error): appendLog("note: \(Self.problemText(error))")
+            case .failure(let error):
+                if let failed = error as? EngineUpgrade.CopyFailed { unmovedBottles[bottle.name] = failed.reason }
+                appendLog("note: \(Self.problemText(error))")
             }
             reloadBottles()
         }
@@ -632,6 +690,7 @@ final class AppModel {
 
     private func runSteamInstall() async {
         defer { steamRepairing = false }
+        askForDocuments?()
         guard let engine else { steamFailedStep = .bottle; setupPage = .steamFailed; return }
         do {
             steamStep = .bottle
@@ -695,7 +754,7 @@ final class AppModel {
             failSteamSetup(at: .firstStart)
             return
         }
-        let environment = calibrationEnvironment(for: bottle)
+        let environment = steamEnvironment(for: bottle)
         Task.detached {
             do {
                 let result = try await runner.startResumingKnownSteamCrash(pin: pin, extraEnvironment: environment) { line in
@@ -754,8 +813,14 @@ final class AppModel {
     func startSteamWindow(_ bottle: Bottle? = nil, requestedFrom page: Page? = nil) -> Task<Void, Never>? {
         guard let bottle = bottle ?? steamBottle, !movingBottles.contains(bottle.name), let runner = runner(for: bottle),
               let pin = bottle.settings.pins.first(where: { $0.path.lowercased().hasSuffix("steam.exe") }) else { return nil }
-        let environment = calibrationEnvironment(for: bottle)
+        guard !askToStopGame(outside: bottle) else { return nil }
+        let environment = steamEnvironment(for: bottle)
+        let others = otherSteamRunners(than: bottle)
         return Task.detached {
+            for other in others where other.steamIsRunning() { try? await other.stopSteam() }
+            await runner.prepareSteamInstallScripts(appids: SteamLibrary.games(in: runner.bottle).map(\.appid)) { line in
+                Task { @MainActor in self.appendLog(line) }
+            }
             do {
                 let result = try await runner.startResumingKnownSteamCrash(pin: pin, extraEnvironment: environment) { line in
                     Task { @MainActor in self.appendLog(line) }
@@ -775,8 +840,29 @@ final class AppModel {
         return startSteamWindow(requestedFrom: page)
     }
 
+    var runningSteam: Bottle? { runningSteamName.flatMap { name in bottles.first { $0.name == name } } }
+
+    private func otherSteamRunners(than bottle: Bottle) -> [WineRunner] {
+        steamBottles.filter { $0.name != bottle.name }.compactMap { runner(for: $0) }
+    }
+
+    private func askToStopGame(in runners: [WineRunner]) -> Bool {
+        guard let busy = runners.first(where: { $0.steamGameIsRunning() }) else { return false }
+        let appid = gameBottleNames.first { $0.value == busy.bottle.name && runningGames[$0.key] != nil }?.key
+        alert = AppAlert(title: T("steam.other.game", appid.flatMap { game($0)?.name } ?? T("steam.other.game.unknown")),
+                         message: T("steam.other.game.body"))
+        return true
+    }
+
+    private func askToStopGame(outside bottle: Bottle) -> Bool { askToStopGame(in: otherSteamRunners(than: bottle)) }
+
+    func quitSteam() {
+        guard let runner = (runningSteam ?? steamBottle).flatMap({ runner(for: $0) }), !askToStopGame(in: [runner]) else { return }
+        stopSteam()
+    }
+
     func stopSteam() {
-        guard let bottle = steamBottle, let runner = runner(for: bottle) else { return }
+        guard let bottle = runningSteam ?? steamBottle, let runner = runner(for: bottle) else { return }
         Task.detached {
             try? await runner.stopSteam()
             await self.refreshProcesses()
@@ -787,9 +873,9 @@ final class AppModel {
     func repairSteam() -> Task<Void, Never> {
         steamRepairing = true
         showSetup = true
-        let runner = steamBottle.flatMap { runner(for: $0) }
+        let runners = steamBottles.compactMap { runner(for: $0) }
         return Task {
-            if let runner { try? await Task.detached { try await runner.stopSteam() }.value }
+            for runner in runners { try? await Task.detached { try await runner.stopSteam() }.value }
             await refreshProcesses()
             guard !steamRunning else {
                 steamRepairing = false
@@ -810,10 +896,11 @@ final class AppModel {
 
     @discardableResult
     func steamURL(_ url: String) -> Task<Void, Never>? {
-        guard let bottle = steamBottle, !movingBottles.contains(bottle.name), let runner = runner(for: bottle), let exe = steamExe else { return nil }
+        guard let bottle = runningSteam ?? steamBottle, !movingBottles.contains(bottle.name), let runner = runner(for: bottle),
+              let exe = SteamLibrary.steamRoot(of: bottle)?.appending(path: "steam.exe") else { return nil }
         let page = page
         steamOpenWaitPage = nil
-        let environment = steamRunning ? [:] : calibrationEnvironment(for: bottle)
+        let environment = steamRunning ? [:] : steamEnvironment(for: bottle)
         return Task.detached {
             do {
                 try await runner.start(exe, arguments: [url], extraEnvironment: environment)
@@ -850,8 +937,10 @@ final class AppModel {
     func refreshProcesses() async {
         processChecks += 1
         macSteamOpen = !NSRunningApplication.runningApplications(withBundleIdentifier: MacSteam.bundleID).isEmpty
-        guard let bottle = steamBottle else {
+        guard let bottle = steamBottle ?? steamBottles.first else {
             steamRunning = false
+            runningSteamName = nil
+            gameBottleNames = [:]
             steamSignedIn = false
             steamBroken = false
             steamRunningSince = nil
@@ -862,24 +951,27 @@ final class AppModel {
             return
         }
         let prefix = bottle.url
-        let root = steamRoot
         let since = steamRunningSince ?? Date()
-        let others = steamBottles.map(\.url).filter { $0 != prefix }
-        let (running, signedIn, lines, broken) = await Task.detached(priority: .utility) {
-            let running = WineRunner.steamIsRunning(inPrefix: prefix)
-            return (running, SteamAccounts.signedIn(bottleURL: prefix) != nil, ([prefix] + others).flatMap { Self.commandLines(ofPrefix: $0) },
-                    running && root.map { SteamFirstStart.isBroken(steamRoot: $0, runningSince: since) } == true)
+        let all = [bottle] + steamBottles.filter { $0.url != prefix }
+        let (active, signedIn, linesByBottle, broken) = await Task.detached(priority: .utility) {
+            let active = all.first { WineRunner.steamIsRunning(inPrefix: $0.url) }
+            return (active, SteamAccounts.signedIn(bottleURL: prefix) != nil, all.map { ($0.name, Self.commandLines(ofPrefix: $0.url)) },
+                    active.flatMap { SteamLibrary.steamRoot(of: $0) }.map { SteamFirstStart.isBroken(steamRoot: $0, runningSince: since) } == true)
         }.value
-        guard steamBottle?.url == prefix else { return }
-        steamRunningSince = running ? since : nil
-        steamRunning = running
+        guard (steamBottle ?? steamBottles.first)?.url == prefix else { return }
+        let lines = linesByBottle.flatMap(\.1)
+        steamRunningSince = active != nil ? since : nil
+        steamRunning = active != nil
+        runningSteamName = active?.name
         steamSignedIn = signedIn
         steamBroken = broken
         var now: [Int: Date] = [:]
         for game in games {
             guard let folder = game.installed?.installdir, !folder.isEmpty else { continue }
-            if lines.contains(where: { $0.contains("common\\\(folder)\\") || $0.contains("common/\(folder)/") }) {
+            let owner = linesByBottle.first { $0.1.contains { $0.contains("common\\\(folder)\\") || $0.contains("common/\(folder)/") } }
+            if let owner {
                 now[game.appid] = runningGames[game.appid] ?? Date()
+                gameBottleNames[game.appid] = owner.0
             }
         }
         if let starting = startingGame, now[starting] != nil { startingGame = nil }
@@ -894,6 +986,7 @@ final class AppModel {
         for appid in Set(runningGames.keys).subtracting(now.keys) {
             let ranFor = Date().timeIntervalSince(runningGames[appid] ?? Date())
             let stopped = stoppedGames.remove(appid) != nil
+            let bottle = gameBottle(appid) ?? bottle
             SessionWatch.append(SessionRecord(title: game(appid)?.name ?? String(appid), bottle: bottle.name, appid: appid,
                                               started: runningGames[appid] ?? Date(), ended: Date(),
                                               reason: stopped ? "stopped" : "ended",
@@ -904,26 +997,32 @@ final class AppModel {
             if !stopped, ranFor < Self.shortRun || crashHandlerSeen.contains(appid) { crashedGame = CrashedGame(appid: appid, ranFor: ranFor) }
             crashHandlerSeen.remove(appid)
         }
-        for appid in Set(runningGames.keys).subtracting(now.keys) { collectUpscaling(appid) }
+        let ended = Set(runningGames.keys).subtracting(now.keys)
         for appid in calibrationStops {
-            if now[appid] != nil { MetalFXUpscaling.requestStop(appid: appid, bottle: bottle.url) }
+            if now[appid] != nil { MetalFXUpscaling.requestStop(.steam(appid), bottle: (gameBottle(appid) ?? bottle).url) }
             else if startingGame != appid { calibrationStops.remove(appid) }
         }
-        for appid in now.keys where MetalFXUpscaling.isCalibrating(PlayLink.Target.steam(appid: appid).libraryID, defaults: AppDefaults.standard) {
-            collectUpscaling(appid, removeStatus: false)
+        for appid in now.keys {
+            collectUpscaling(appid)
         }
         let finishedFriendsGames = friendsGames.intersection(runningGames.keys).subtracting(now.keys)
         friendsGames.subtract(finishedFriendsGames)
         runningGames = now
-        checkMeasuredGames(now, in: bottle)
+        gameBottleNames = gameBottleNames.filter { now[$0.key] != nil }
+        checkMeasuredGames(now)
+        for appid in ended { self.ended(.steam(appid)) }
         if now.isEmpty { restartSteamForCalibration() }
         writeRunningGames()
-        if steamOpenWaitPage != nil, runner(for: bottle)?.steamGameIsRunning() != true {
+        if steamOpenWaitPage != nil, !steamBottles.contains(where: { runner(for: $0)?.steamGameIsRunning() == true }) {
             steamOpenWaitPage = nil
         }
         if !finishedFriendsGames.isEmpty, now.isEmpty, startingGame == nil {
-            restoreSteamWindow(in: bottle)
+            restoreSteamWindow(in: finishedFriendsGames.first.flatMap { gameBottle($0) } ?? bottle)
         }
+    }
+
+    func gameBottle(_ appid: Int) -> Bottle? {
+        gameBottleNames[appid].flatMap { name in bottles.first { $0.name == name } } ?? steamBottle(for: engineKind(for: appid)) ?? steamBottle
     }
 
     func writeRunningGames(quitting: Bool = false, force: Bool = false) {
@@ -940,7 +1039,7 @@ final class AppModel {
             guard !runner.steamGameIsRunning(), startingGame == nil else { return }
             do {
                 let sync = runner.launcherSync(for: pin.launchURL(driveC: bottle.driveC))
-                let environment = pin.environment.merging(sync?.environment ?? [:]) { $1 }.merging(self.calibrationEnvironment(for: bottle)) { $1 }
+                let environment = pin.environment.merging(sync?.environment ?? [:]) { $1 }.merging(self.steamEnvironment(for: bottle)) { $1 }
                 let outcome = try await runner.restartSteamIfMismatched(renderer: pin.renderer, extraEnvironment: environment)
                 guard startingGame == nil else { return }
                 switch outcome {
@@ -1087,10 +1186,15 @@ final class AppModel {
         case .steam:
             return nil
         case .pin:
-            guard let program = program(id), let (bottle, pin) = pin(of: program) else { return nil }
+            guard let program = program(id), var (bottle, pin) = pin(of: program) else { return nil }
+            if let game = upscalingGame(program) {
+                bottle = (try? Bottle.load(bottle.url)) ?? bottle
+                pin.environment = upscalingEnvironment(game, in: bottle).merging(pin.environment) { $1 }
+            }
+            let (startBottle, startPin) = (bottle, pin)
             return start(id: id, name: program.name, tracked: true, request: request) { [paths] in
-                guard let engine = await self.engine(for: bottle) else { throw TanninError.missing("engine \(bottle.settings.engineID)") }
-                return try await LibraryLaunch.pin(pin, runner: WineRunner(paths: paths, engine: engine, bottle: bottle)).exitStatus
+                guard let engine = await self.engine(for: startBottle) else { throw TanninError.missing("engine \(startBottle.settings.engineID)") }
+                return try await LibraryLaunch.pin(startPin, runner: WineRunner(paths: paths, engine: engine, bottle: startBottle)).exitStatus
             }
         case let .launcher(launcherID):
             let bottles = bottles
@@ -1121,6 +1225,8 @@ final class AppModel {
         if tracked {
             runningCounts[id, default: 0] += 1
             otherGamesRunning.insert(id)
+            programStarts[id] = Date()
+            if let game = program(id).flatMap(upscalingGame) { watchCalibration(game) }
         }
         writeRunningGames(force: true)
         return Task.detached {
@@ -1139,9 +1245,20 @@ final class AppModel {
                     if self.runningCounts[id] ?? 0 <= 0 {
                         self.runningCounts[id] = nil
                         self.otherGamesRunning.remove(id)
+                        self.programStarts[id] = nil
+                        if let game = self.program(id).flatMap(self.upscalingGame) { self.ended(game) }
                     }
                 }
                 self.writeRunningGames(force: true)
+            }
+        }
+    }
+
+    private func watchCalibration(_ game: MetalFXUpscaling.Game) {
+        Task {
+            while otherGamesRunning.contains(game.id) {
+                collectUpscaling(game)
+                try? await Task.sleep(for: .seconds(2))
             }
         }
     }
@@ -1265,6 +1382,10 @@ final class AppModel {
             && startingGame != game.appid && runningGames[game.appid] == nil
     }
 
+    func needsSteamSignIn(_ appid: Int) -> Bool {
+        engineBottleReady == appid && !(steamBottle(for: engineKind(for: appid)).map { SteamAccounts.hasAccount(bottleURL: $0.url) } ?? false)
+    }
+
     @discardableResult
     func play(_ game: LibraryGame, withFriends: Bool, request: String? = nil) -> Task<Void, Never>? {
         let kind = engineKind(for: game.appid)
@@ -1277,11 +1398,12 @@ final class AppModel {
         guard !movingBottles.contains(cached.name) else { return nil }
         let bottle = (try? Bottle.load(cached.url)) ?? cached
         guard let engine = engine(for: bottle) else { return nil }
-        if bottle.name != Self.steamBottleName, SteamAccounts.signedIn(bottleURL: bottle.url) == nil {
+        if bottle.name != Self.steamBottleName, !SteamAccounts.hasAccount(bottleURL: bottle.url) {
             engineBottleReady = game.appid
             return startSteamWindow(bottle)
         }
-        let others = steamBottles.filter { $0.name != bottle.name }.compactMap { runner(for: $0) }
+        guard !askToStopGame(outside: bottle) else { return nil }
+        let others = otherSteamRunners(than: bottle)
         let vulkan = vulkanEnvironment(for: game.appid, engine: engine)
         if let request {
             finishSteamRequest(game.appid, status: 1)
@@ -1304,7 +1426,7 @@ final class AppModel {
         playAttempts[game.appid] = attempt
         launchFacts[game.appid] = nil
         let paths = paths
-        let upscaling = upscalingEnvironment(game, in: bottle, withFriends: withFriends)
+        let upscaling = upscalingEnvironment(.steam(game.appid), in: bottle)
         return Task.detached {
             do {
                 for other in others where WineRunner.steamIsRunning(inPrefix: other.bottle.url) { try? await other.stopSteam() }
@@ -1358,7 +1480,7 @@ final class AppModel {
     }
 
     func stop(_ game: LibraryGame) {
-        guard let bottle = steamBottle, let folder = game.installed?.installdir else { return }
+        guard let bottle = gameBottle(game.appid), let folder = game.installed?.installdir else { return }
         stoppedGames.insert(game.appid)
         let pids = ProcessTable.processes(ofPrefix: bottle.url).filter { pid in
             ProcessTable.commandLineAndEnvironment(of: pid)?.arguments.joined(separator: " ").contains(folder) == true
@@ -1466,14 +1588,15 @@ final class AppModel {
     }
 
     func openGameLog(_ appid: Int, title: String) {
+        let bottle = gameBottle(appid)?.name ?? AppModel.steamBottleName
         if gameLogs[appid] == nil, startingGame != appid, let since = startTimes[appid] {
             let logs = (try? FileManager.default.contentsOfDirectory(at: paths.logs, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
-            gameLogs[appid] = logs.filter { $0.lastPathComponent.contains("-\(AppModel.steamBottleName)-") && $0.modificationDate >= since.addingTimeInterval(-1) }
+            gameLogs[appid] = logs.filter { $0.lastPathComponent.contains("-\(bottle)-") && $0.modificationDate >= since.addingTimeInterval(-1) }
                 .max { $0.modificationDate < $1.modificationDate }
         }
         logText = gameLogs[appid].flatMap { try? String(contentsOf: $0, encoding: .utf8) }.map { String($0.suffix(300_000)) } ?? ""
         logTitle = title
-        logSubject = AppModel.steamBottleName
+        logSubject = bottle
     }
 
     func openLog(_ subject: String, title: String? = nil) {
@@ -1610,74 +1733,130 @@ extension AppModel {
         MacApps.shown(libraryID, defaultOn: AppSettings.macAppsShown(defaults), overrides: AppSettings.macAppOverrides(defaults))
     }
 
-    func upscalingEnvironment(_ game: LibraryGame, in bottle: Bottle, withFriends: Bool, defaults: UserDefaults = AppDefaults.standard) -> [String: String] {
-        collectUpscaling(game.appid, defaults: defaults)
-        guard upscalingApplies(game.appid) else { return [:] }
-        let env = MetalFXUpscaling.environment(libraryID: PlayLink.Target.steam(appid: game.appid).libraryID, appid: game.appid,
-                                               defaults: defaults, supported: upscalingSupported, withFriends: withFriends,
-                                               logicalMode: WineRunner.appliedScale(bottle.settings).retinaMode == "y")
-        guard MetalFXUpscaling.measures(appid: game.appid, environment: env) else { return env }
-        MetalFXUpscaling.clearStopped(PlayLink.Target.steam(appid: game.appid).libraryID, defaults: defaults)
+    static func usesRetinaPixels(_ settings: BottleSettings?, backingScale: Double) -> Bool {
+        settings.map { WineRunner.displayRegistry(for: $0, backingScale: backingScale).retinaMode == "y" } ?? (backingScale > 1)
+    }
+
+    func connectedScreens(for bottle: Bottle?) -> [GameScreen] {
+        let retina = Self.usesRetinaPixels(bottle?.settings, backingScale: Double(NSScreen.screens.first?.backingScaleFactor ?? 1))
+        return NSScreen.screens.map { screen in
+            let points = retina ? 2.0 : 1.0
+            return GameScreen(size: PixelSize(Int(screen.frame.width * points), Int(screen.frame.height * points)),
+                              refreshRate: screen.maximumFramesPerSecond,
+                              most: screen.backingScaleFactor < points ? .half : .full)
+        }
+    }
+
+    func upscalingGame(_ program: LibraryProgram) -> MetalFXUpscaling.Game? {
+        pin(of: program).flatMap { bottle, pin in
+            .program(id: program.id, pin: pin.id, file: pin.executableURL(driveC: bottle.driveC).lastPathComponent)
+        }
+    }
+
+    private func appid(of game: MetalFXUpscaling.Game) -> Int? {
+        game.id.hasPrefix("steam:") ? Int(game.id.dropFirst("steam:".count)) : nil
+    }
+
+    func upscalingBottle(_ game: MetalFXUpscaling.Game) -> Bottle? {
+        if let appid = appid(of: game) { return gameBottle(appid) }
+        return program(game.id).flatMap { pin(of: $0)?.0 }
+    }
+
+    func isRunning(_ game: MetalFXUpscaling.Game) -> Bool {
+        appid(of: game).map { runningGames[$0] != nil } ?? otherGamesRunning.contains(game.id)
+    }
+
+    func isStarting(_ game: MetalFXUpscaling.Game) -> Bool { appid(of: game).map { startingGame == $0 } ?? false }
+
+    func runningSince(_ game: MetalFXUpscaling.Game) -> Date? {
+        appid(of: game).flatMap { runningGames[$0] } ?? programStarts[game.id]
+    }
+
+    private func playForUpscaling(_ game: MetalFXUpscaling.Game) {
+        if let appid = appid(of: game) {
+            if let entry = self.game(appid) { _ = play(entry, withFriends: false) }
+        } else if let program = program(game.id) {
+            launch(.pin(bottle: program.bottle, id: program.pinID))
+        }
+    }
+
+    private func stopForUpscaling(_ game: MetalFXUpscaling.Game) {
+        if let appid = appid(of: game) {
+            if let entry = self.game(appid) { stop(entry) }
+        } else if let program = program(game.id) {
+            stop(program)
+        }
+    }
+
+    func gameScreen(_ game: MetalFXUpscaling.Game, defaults: UserDefaults = AppDefaults.standard) -> GameScreen? {
+        MetalFXUpscaling.gameScreen(game.id, connected: connectedScreens(for: upscalingBottle(game)), defaults: defaults)
+    }
+
+    func upscalingSetting(_ game: MetalFXUpscaling.Game, byHand: Bool = true, defaults: UserDefaults = AppDefaults.standard) -> MetalFXUpscaling.Setting? {
+        gameScreen(game, defaults: defaults).map { MetalFXUpscaling.setting(game.id, screen: $0, defaults: defaults, byHand: byHand) }
+    }
+
+    func upscalingContext(_ game: MetalFXUpscaling.Game) -> MetalFXUpscaling.Context {
+        .init(engine: upscalingBottle(game)?.settings.engineID ?? "", gpu: MTLCreateSystemDefaultDevice()?.name ?? "")
+    }
+
+    func collectUpscaling(_ game: MetalFXUpscaling.Game, defaults: UserDefaults = AppDefaults.standard) {
+        guard let bottle = upscalingBottle(game) else { return }
+        let found = MetalFXUpscaling.collect(game, bottle: bottle.url, screens: connectedScreens(for: bottle), defaults: defaults)
+        guard found != .none else { return }
         upscalingRevision += 1
-        try? FileManager.default.createDirectory(at: MetalFXUpscaling.folder(bottle: bottle.url, appid: game.appid),
-                                                 withIntermediateDirectories: true)
-        let everyGame = calibrationEnvironment(for: bottle, defaults: defaults)
-        return MetalFXUpscaling.measures(appid: game.appid, environment: everyGame) ? env.merging(everyGame) { $1 } : env
+        if isRunning(game) { NSApplication.shared.requestUserAttention(.informationalRequest) }
     }
 
-    func collectUpscaling(_ appid: Int, defaults: UserDefaults = AppDefaults.standard, removeStatus: Bool = true) {
-        guard let bottle = steamBottle else { return }
-        let screen = NSScreen.screens.first
-        let scale = screen?.backingScaleFactor ?? 1
-        let context = MetalFXUpscaling.GameContext(
-            date: Date(), engine: bottle.settings.engineID, gpu: MTLCreateSystemDefaultDevice()?.name ?? "",
-            screen: "\(Int((screen?.frame.width ?? 0) * scale))x\(Int((screen?.frame.height ?? 0) * scale))",
-            refreshRate: screen?.maximumFramesPerSecond ?? 0)
-        let id = PlayLink.Target.steam(appid: appid).libraryID
-        let stopped = MetalFXUpscaling.calibrationStopped(id, defaults: defaults)
-        if MetalFXUpscaling.collect(appid: appid, libraryID: id, bottle: bottle.url, defaults: defaults, context: context,
-                                    removeStatus: removeStatus) != nil
-            || MetalFXUpscaling.calibrationStopped(id, defaults: defaults) != stopped {
-            upscalingRevision += 1
-        }
+    func collectUpscaling(_ appid: Int, defaults: UserDefaults = AppDefaults.standard) { collectUpscaling(.steam(appid), defaults: defaults) }
+
+    func upscalingEnvironment(_ game: MetalFXUpscaling.Game, in bottle: Bottle, defaults: UserDefaults = AppDefaults.standard) -> [String: String] {
+        collectUpscaling(game, defaults: defaults)
+        if MetalFXUpscaling.isCalibrating(game.id, defaults: defaults) { MetalFXUpscaling.clear(game, bottle: bottle.url) }
+        guard appid(of: game) == nil else { return steamEnvironment(for: bottle, defaults: defaults) }
+        return upscalingApplies(game) ? startEnvironment([game], for: bottle, defaults: defaults) : [:]
     }
 
-    func calibrationEnvironment(for bottle: Bottle, defaults: UserDefaults = AppDefaults.standard) -> [String: String] {
-        guard bottle.name == Self.steamBottleName, engine(for: bottle) != nil else { return [:] }
-        let appids = (defaults.stringArray(forKey: MetalFXUpscaling.calibratingKey) ?? []).compactMap { id -> Int? in
-            guard id.hasPrefix("steam:"), let appid = Int(id.dropFirst("steam:".count)), upscalingApplies(appid) else { return nil }
-            return appid
-        }
-        let env = MetalFXUpscaling.calibrationEnvironment(appids: appids, defaults: defaults, supported: upscalingSupported,
-                                                          logicalMode: WineRunner.appliedScale(bottle.settings).retinaMode == "y")
-        for appid in appids where MetalFXUpscaling.measures(appid: appid, environment: env) {
-            try? FileManager.default.createDirectory(at: MetalFXUpscaling.folder(bottle: bottle.url, appid: appid), withIntermediateDirectories: true)
+    private func startEnvironment(_ games: [MetalFXUpscaling.Game], for bottle: Bottle, defaults: UserDefaults) -> [String: String] {
+        let env = MetalFXUpscaling.environment(games, connected: connectedScreens(for: bottle), defaults: defaults, supported: upscalingSupported)
+        for game in games where (env[MetalFXUpscaling.compatdbVariable] ?? "").contains("\\\(game.folder)") {
+            try? FileManager.default.createDirectory(at: MetalFXUpscaling.folder(bottle: bottle.url, game: game), withIntermediateDirectories: true)
         }
         return env
     }
 
-    func gameMeasured(_ appid: Int) -> Bool? {
-        measuredGames[appid]
+    func steamEnvironment(for bottle: Bottle, defaults: UserDefaults = AppDefaults.standard) -> [String: String] {
+        guard steamBottles.contains(where: { $0.name == bottle.name }), engine(for: bottle) != nil else { return [:] }
+        let installed = games.isEmpty ? SteamLibrary.games(in: steamBottle ?? bottle).map(\.appid) : games.filter { $0.installed != nil }.map(\.appid)
+        let found = installed.filter { gameBottle($0)?.name == bottle.name }.map { MetalFXUpscaling.Game.steam($0) }
+        let earlier = found.filter { upscalingApplies($0, engine: MetalFXUpscaling.engineUpscalesTheEarlierWay) }
+        guard earlier.isEmpty else {
+            return MetalFXUpscaling.earlierEnvironment(earlier, connected: connectedScreens(for: bottle), defaults: defaults, supported: upscalingSupported,
+                                                       logicalMode: WineRunner.appliedScale(bottle.settings).retinaMode == "y")
+        }
+        return startEnvironment(found.filter { upscalingApplies($0) }, for: bottle, defaults: defaults)
     }
 
-    private func checkMeasuredGames(_ running: [Int: Date], in bottle: Bottle) {
+    func gameMeasured(_ game: MetalFXUpscaling.Game) -> Bool? { appid(of: game).flatMap { measuredGames[$0] } }
+
+    private func checkMeasuredGames(_ running: [Int: Date]) {
         var found: [Int: Bool] = [:]
-        for appid in running.keys where MetalFXUpscaling.isCalibrating(PlayLink.Target.steam(appid: appid).libraryID, defaults: AppDefaults.standard) {
-            guard let folder = game(appid)?.installed?.installdir else { continue }
+        for appid in running.keys where MetalFXUpscaling.isCalibrating(MetalFXUpscaling.Game.steam(appid).id, defaults: AppDefaults.standard) {
+            guard let folder = game(appid)?.installed?.installdir, let bottle = gameBottle(appid) else { continue }
             let environments = ProcessTable.processes(ofPrefix: bottle.url).compactMap { ProcessTable.commandLineAndEnvironment(of: $0) }
                 .filter { $0.arguments.joined(separator: " ").contains(folder) }
             guard !environments.isEmpty else { continue }
-            found[appid] = environments.contains { MetalFXUpscaling.measures(appid: appid, environment: $0.environment) }
+            found[appid] = environments.contains { MetalFXUpscaling.measures(.steam(appid), environment: $0.environment) }
         }
         measuredGames = found
     }
 
     @discardableResult
     func restartSteamForCalibration() -> Task<Void, Never>? {
-        guard let bottle = steamBottle, steamRunning, startingGame == nil, !movingBottles.contains(bottle.name),
+        guard let bottle = runningSteam ?? steamBottle, steamRunning, startingGame == nil, !movingBottles.contains(bottle.name),
               let runner = runner(for: bottle), !runner.steamGameIsRunning() else { return nil }
-        let wanted = calibrationEnvironment(for: bottle)
-        guard !wanted.isEmpty, let live = runner.runningSteamEnvironment(), wanted.contains(where: { live[$0.key] != $0.value }) else { return nil }
+        let wanted = steamEnvironment(for: bottle)
+        guard !MetalFXUpscaling.calibrating(defaults: AppDefaults.standard).isEmpty, !wanted.isEmpty, let live = runner.runningSteamEnvironment(), wanted.contains(where: { live[$0.key] != $0.value }) else { return nil }
         let key = wanted.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: "\n")
         guard !calibrationRestarts.contains(key) else { return nil }
         calibrationRestarts.insert(key)
@@ -1693,53 +1872,101 @@ extension AppModel {
         return restart
     }
 
-    func upscalingApplies(_ appid: Int) -> Bool {
-        guard upscalingSupported, let bottle = steamBottle, let engine = engine(for: bottle),
-              MetalFXUpscaling.engineSupports(engineDir: engine.engineDir) else { return false }
-        return MetalFXUpscaling.applies(entry: gameDB[appid], settings: bottle.settings)
+    func upscalingApplies(_ game: MetalFXUpscaling.Game, engine supports: (URL) -> Bool = MetalFXUpscaling.engineSupports) -> Bool {
+        guard upscalingSupported, let bottle = upscalingBottle(game) else { return false }
+        let appid = appid(of: game)
+        guard let engine = appid.map({ gameEngine(for: $0) }) ?? engine(for: bottle),
+              supports(engine.engineDir) else { return false }
+        if let renderer = program(game.id).flatMap({ pin(of: $0)?.1.renderer }) { return renderer == .dxmt }
+        return MetalFXUpscaling.applies(entry: appid.flatMap { gameDB[$0] }, settings: bottle.settings)
     }
 
-    func upscalingOn(_ appid: Int, defaults: UserDefaults = AppDefaults.standard) -> Bool {
-        MetalFXUpscaling.isOn(PlayLink.Target.steam(appid: appid).libraryID, defaults: defaults, supported: upscalingSupported)
+    func upscalingOn(_ game: MetalFXUpscaling.Game, defaults: UserDefaults = AppDefaults.standard) -> Bool {
+        upscalingSupported && upscalingSetting(game, defaults: defaults)?.upscales == true
     }
 
-    func setUpscaling(_ appid: Int, on: Bool, defaults: UserDefaults = AppDefaults.standard) {
-        MetalFXUpscaling.setOverride(PlayLink.Target.steam(appid: appid).libraryID, on: on, defaults: defaults)
-        upscalingRevision += 1
-    }
-
-    func calibrateUpscaling(_ game: LibraryGame, defaults: UserDefaults = AppDefaults.standard) {
-        MetalFXUpscaling.startCalibration(PlayLink.Target.steam(appid: game.appid).libraryID, defaults: defaults)
-        upscalingRevision += 1
-        _ = play(game, withFriends: false)
-    }
-
-    func stopCalibratingUpscaling(_ appid: Int, defaults: UserDefaults = AppDefaults.standard) {
-        guard let bottle = steamBottle else {
-            MetalFXUpscaling.stopCalibration(PlayLink.Target.steam(appid: appid).libraryID, defaults: defaults)
-            upscalingRevision += 1
-            return
+    func setUpscaling(_ game: MetalFXUpscaling.Game, on: Bool, defaults: UserDefaults = AppDefaults.standard) {
+        guard let screen = gameScreen(game, defaults: defaults) else { return }
+        if on, MetalFXUpscaling.calibration(game.id, screen: screen, defaults: defaults)?.gamesOwnSize != nil {
+            return setUpscalingScale(game, nil, screen: screen, defaults: defaults)
         }
-        MetalFXUpscaling.stopCalibrating(PlayLink.Target.steam(appid: appid).libraryID, appid: appid, bottle: bottle.url, defaults: defaults)
-        if runningGames[appid] != nil || startingGame == appid { calibrationStops.insert(appid) }
+        let automatic = upscalingSetting(game, byHand: false, defaults: defaults)
+        let scale = !on ? screen.most : automatic.flatMap { $0.scale < screen.most ? $0.scale : nil } ?? Self.upscaledScale(screen, defaults: defaults)
+        setUpscalingScale(game, scale == automatic?.scale ? nil : scale, screen: screen, defaults: defaults)
+    }
+
+    static func upscaledScale(_ screen: GameScreen, defaults: UserDefaults) -> RenderScale {
+        [MetalFXUpscaling.macSetting(screen, defaults: defaults, byHand: false), MetalFXUpscaling.tanninDefault(screen)]
+            .first { $0.scale < screen.most }?.scale ?? screen.steps[2]
+    }
+
+    func setUpscalingScale(_ game: MetalFXUpscaling.Game, _ scale: RenderScale?, screen: GameScreen, defaults: UserDefaults = AppDefaults.standard) {
+        MetalFXUpscaling.setByHand(game.id, scale?.over(screen.most), defaults: defaults)
         upscalingRevision += 1
     }
 
-    func setUpscalingDefault(_ on: Bool, defaults: UserDefaults = AppDefaults.standard) {
-        defaults.set(on, forKey: MetalFXUpscaling.settingKey)
+    func setUpscalingToDefault(_ game: MetalFXUpscaling.Game, defaults: UserDefaults = AppDefaults.standard) {
+        MetalFXUpscaling.setToDefault(game.id, defaults: defaults)
         upscalingRevision += 1
     }
 
-    func measureMac(defaults: UserDefaults = AppDefaults.standard) {
-        guard upscalingSupported, !measuringMac, let screen = NSScreen.screens.first else { return }
-        let width = Int(screen.frame.width * screen.backingScaleFactor), height = Int(screen.frame.height * screen.backingScaleFactor)
-        let refresh = screen.maximumFramesPerSecond
-        measuringMac = true
-        Task.detached(priority: .utility) {
-            let measurement = MetalFXUpscaling.measure(width: width, height: height, refreshRate: refresh)
+    func calibrateUpscaling(_ game: MetalFXUpscaling.Game, defaults: UserDefaults = AppDefaults.standard) {
+        guard let screen = gameScreen(game, defaults: defaults) else { return }
+        MetalFXUpscaling.startCalibration(game.id, screen: screen, context: upscalingContext(game), defaults: defaults)
+        upscalingRevision += 1
+        playForUpscaling(game)
+    }
+
+    func continueCalibration(_ game: MetalFXUpscaling.Game) {
+        guard isRunning(game) else { return playForUpscaling(game) }
+        restartingForStep = game.id
+        stopForUpscaling(game)
+    }
+
+    func stopCalibratingUpscaling(_ game: MetalFXUpscaling.Game, defaults: UserDefaults = AppDefaults.standard) {
+        if let bottle = upscalingBottle(game) { MetalFXUpscaling.requestStop(game, bottle: bottle.url) }
+        MetalFXUpscaling.stopCalibration(game.id, defaults: defaults)
+        MetalFXUpscaling.close(game.id, defaults: defaults)
+        if restartingForStep == game.id { restartingForStep = nil }
+        if let appid = appid(of: game), isRunning(game) || isStarting(game) { calibrationStops.insert(appid) }
+        upscalingRevision += 1
+    }
+
+    private func ended(_ game: MetalFXUpscaling.Game) {
+        collectUpscaling(game)
+        MetalFXUpscaling.close(game.id, defaults: AppDefaults.standard)
+        upscalingRevision += 1
+        guard restartingForStep == game.id else { return }
+        restartingForStep = nil
+        playForUpscaling(game)
+    }
+
+    func macScreen() -> GameScreen? { connectedScreens(for: nil).first }
+
+    func setUpscalingDefault(on: Bool, screen: GameScreen, defaults: UserDefaults = AppDefaults.standard) {
+        let automatic = MetalFXUpscaling.macSetting(screen, defaults: defaults, byHand: false).scale
+        let scale = !on ? screen.most : automatic < screen.most ? automatic : Self.upscaledScale(screen, defaults: defaults)
+        setUpscalingDefault(scale == automatic ? nil : scale, screen: screen, defaults: defaults)
+    }
+
+    func setUpscalingDefault(_ scale: RenderScale?, screen: GameScreen, asDefault: Bool = false, defaults: UserDefaults = AppDefaults.standard) {
+        if asDefault { MetalFXUpscaling.setDefaultToTannins(defaults: defaults) }
+        else { MetalFXUpscaling.setDefaultByHand(scale?.over(screen.most), defaults: defaults) }
+        upscalingRevision += 1
+    }
+
+    func calibrateMac(defaults: UserDefaults = AppDefaults.standard) {
+        guard upscalingSupported, macCalibrationStep == nil, let screen = macScreen() else { return }
+        let before = MetalFXUpscaling.macSetting(screen, defaults: defaults)
+        let games = MetalFXUpscaling.gameChoices(screen, gpu: MTLCreateSystemDefaultDevice()?.name ?? "", defaults: defaults)
+        macCalibrationStep = 0
+        Task.detached(priority: .userInitiated) {
+            let result = MacLoad.calibrate(screen: screen, games: games, before: before) { step in
+                Task { @MainActor in if self.macCalibrationStep != nil { self.macCalibrationStep = step } }
+            }
             await MainActor.run {
-                if let measurement { MetalFXUpscaling.save(measurement, defaults: defaults) }
-                self.measuringMac = false
+                if let result { MetalFXUpscaling.save(result, defaults: defaults) }
+                self.macCalibrationStep = nil
                 self.upscalingRevision += 1
             }
         }

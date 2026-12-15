@@ -27,9 +27,14 @@ requires, and each copied file keeps its own notice.
 | [DXVK](https://github.com/doitsujin/dxvk) | zlib | Direct3D 9 to 11 on Vulkan |
 | [MoltenVK](https://github.com/KhronosGroup/MoltenVK) | Apache 2.0 | Vulkan on Metal |
 | [LLVM](https://github.com/llvm/llvm-project) | Apache 2.0 with LLVM exception | Linked into DXMT's `winemetal.so` |
-| [FEX](https://github.com/athei/FEX), Mach9's branch | MIT | The x86_64 code of Windows programs in the arm64 engine |
+| [FEX](https://github.com/FEX-Emu/FEX), with the commits of [Mach9's branch](https://github.com/athei/FEX) | MIT | The x86_64 code of Windows programs in the arm64 engine, from the [fex](https://github.com/phorus-group/fex) fork |
+| [Mesa](https://gitlab.freedesktop.org/mesa/mesa) | MIT for the core, each file's own licence otherwise | Vulkan and OpenGL on Metal in the arm64 engine, from the [mesa](https://github.com/phorus-group/mesa) fork |
+| [Vulkan Loader](https://github.com/KhronosGroup/Vulkan-Loader) | Apache 2.0 | Loads the Vulkan drivers of the arm64 engine |
 | [FreeType](https://freetype.org) | FreeType licence or GPL 2.0 or later | Fonts in Wine |
 | [GnuTLS](https://www.gnutls.org), with [Nettle](https://www.lysator.liu.se/~nisse/nettle/), [GMP](https://gmplib.org), [libtasn1](https://www.gnu.org/software/libtasn1/) and [libunistring](https://www.gnu.org/software/libunistring/) | LGPL 2.1 or later for GnuTLS and libtasn1, LGPL 3.0 or later or GPL 2.0 or later for the others | TLS in Wine |
+| [GStreamer](https://gstreamer.freedesktop.org) with [GLib](https://gitlab.gnome.org/GNOME/glib) | LGPL 2.1 or later | Video and compressed sound in Wine |
+| [FFmpeg](https://ffmpeg.org), in [GStreamer's Meson port](https://gitlab.freedesktop.org/gstreamer/meson-ports/ffmpeg) | LGPL 2.1 or later | The decoders for formats that macOS cannot decode, through GStreamer |
+| [libffi](https://github.com/libffi/libffi), [PCRE2](https://github.com/PCRE2Project/pcre2) and [proxy-libintl](https://github.com/frida/proxy-libintl) | MIT, BSD 3-Clause and LGPL 2.0 or later | GLib |
 | [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) | Apache 2.0 with LLVM exception | The compiler of the Windows half of the arm64 engine, not in the engine |
 
 These libraries are built into the parts above, and their licence texts are in `share/licenses/` of
@@ -42,6 +47,7 @@ the engine too.
 | [libdisplay-info](https://github.com/doitsujin/libdisplay-info) and [dxbc-spirv](https://github.com/doitsujin/dxbc-spirv) | MIT | DXVK's DLLs |
 | [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross) and [SPIRV-Tools](https://github.com/KhronosGroup/SPIRV-Tools) | Apache 2.0 | MoltenVK |
 | [cereal](https://github.com/USCiLab/cereal) | BSD 3-Clause | MoltenVK |
+| [fmt](https://github.com/fmtlib/fmt), [xxHash](https://github.com/Cyan4973/xxHash), [range-v3](https://github.com/ericniebler/range-v3), [unordered_dense](https://github.com/martinus/unordered_dense), [rpmalloc](https://github.com/FEX-Emu/rpmalloc), [cpp-optparse](https://github.com/Sonicadvance1/cpp-optparse), [tiny-json](https://github.com/rafagafe/tiny-json), Cephes and [SoftFloat](https://github.com/ucb-bar/berkeley-softfloat-3) | Each library's own licence, in `share/licenses/` | FEX |
 
 This software is based in part on the work of the Independent JPEG Group.
 
@@ -70,6 +76,7 @@ LGPL v2.1.
 | [wine](https://github.com/phorus-group/wine) | Wine | LGPL 2.1 or later |
 | [dxmt](https://github.com/phorus-group/dxmt) | DXMT | LGPL 2.1 or later, and MIT for its releases up to `v0.80` |
 | [mesa](https://github.com/phorus-group/mesa) | Mesa, with KosmicKrisp by LunarG | MIT for the core, each file's own licence otherwise |
+| [fex](https://github.com/phorus-group/fex) | FEX, with the commits of [athei/FEX](https://github.com/athei/FEX) | MIT |
 
 ## Names
 

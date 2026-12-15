@@ -3,7 +3,7 @@ import SwiftUI
 import TanninKit
 
 enum SettingsTab: Hashable {
-    case general, engine, updates, advanced
+    case general, graphics, engine, updates, advanced
 }
 
 extension AppModel {

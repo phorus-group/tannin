@@ -87,7 +87,7 @@ extension AppModel {
 
     var firstSteamEngineKind: EngineKind? {
         guard let bottle = steamBottle else { return nil }
-        return engine(for: bottle).map { EngineKind(manifest: $0.manifest) } ?? (bottle.settings.engineID.hasPrefix("arm64-") ? .appleSilicon : .intel)
+        return engine(for: bottle).map { EngineKind(manifest: $0.manifest) } ?? Self.engineKind(of: bottle)
     }
 
     func steamBottleName(for kind: EngineKind) -> String {
@@ -95,11 +95,26 @@ extension AppModel {
     }
 
     func steamBottle(for kind: EngineKind) -> Bottle? {
-        bottles.first { $0.name == steamBottleName(for: kind) }
+        if let bottle = bottles.first(where: { $0.name == steamBottleName(for: kind) }), Self.engineKind(of: bottle) == kind { return bottle }
+        let other = EngineKind.allCases.first { $0 != kind }
+        return bottles.first { $0.name == EngineKind.steamBottleName(for: kind, first: other) && Self.engineKind(of: $0) == kind }
     }
+
+    static func engineKind(of bottle: Bottle) -> EngineKind { bottle.settings.engineID.hasPrefix("arm64-") ? .appleSilicon : .intel }
 
     var steamBottles: [Bottle] {
         EngineKind.allCases.compactMap { steamBottle(for: $0) }
+    }
+
+    enum SteamInstall: String { case missing, settingUp, installed, running }
+
+    var steamEngineKinds: [EngineKind] { appleSiliconMac ? [.intel, .appleSilicon] : [.intel] }
+
+    func steamInstall(for kind: EngineKind) -> SteamInstall {
+        if engineBottleSetup == kind { return .settingUp }
+        guard let bottle = steamBottle(for: kind),
+              FileManager.default.fileExists(atPath: bottle.driveC.appending(path: SteamPlay.steamPath).path) else { return .missing }
+        return runningSteam?.name == bottle.name ? .running : .installed
     }
 
     func vulkanChoice(for appid: Int) -> VulkanDriver? {
@@ -154,6 +169,7 @@ extension AppModel {
     func setUpSteamBottle(for kind: EngineKind, then game: LibraryGame) -> Task<Void, Never>? {
         guard engineBottleSetup == nil else { return nil }
         engineBottleSetup = kind
+        askForDocuments?()
         let name = steamBottleName(for: kind)
         let first = steamRoot
         let paths = paths
@@ -161,10 +177,11 @@ extension AppModel {
             defer { engineBottleSetup = nil }
             do {
                 let engine: InstalledEngine
-                if let installed = installedEngine(kind) {
+                let bundled = kind == .appleSilicon ? bundledARM64Manifest : bundledManifest
+                if let installed = installedEngine(kind), bundled.map({ EngineUpgrade.isNewer($0.id, than: installed.id) }) != true {
                     engine = installed
                 } else {
-                    guard let manifest = kind == .appleSilicon ? bundledARM64Manifest : bundledManifest else {
+                    guard let manifest = bundled else {
                         throw TanninError.missing("the \(engineName(kind)) engine")
                     }
                     engine = try await EngineStore(paths: paths).install(manifest)
@@ -184,7 +201,6 @@ extension AppModel {
                 }
                 reloadBottles()
                 if let created = bottles.first(where: { $0.name == name }) {
-                    stopSteam()
                     startSteamWindow(created)
                     engineBottleReady = game.appid
                 }

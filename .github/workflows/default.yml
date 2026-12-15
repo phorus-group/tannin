@@ -51,6 +51,19 @@ jobs:
           release: ${{ github.event_name == 'release' }}
           release-url: ${{ github.event.release.html_url }}
 
+  keep-previous-latest:
+    name: Keep the previous release latest
+    if: ${{ github.event_name == 'release' && github.event.action == 'published' && !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Mark the release as a pre-release until its files are uploaded
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release edit "$TAG" --prerelease --repo "$GITHUB_REPOSITORY"
+
   changes:
     name: Changed folders
     runs-on: ubuntu-latest
@@ -695,6 +708,20 @@ jobs:
           done <<< "$SCRIPTS"
           exit "$failed"
 
+  make-latest:
+    name: Make the release latest
+    needs: [keep-previous-latest, release-checksums]
+    if: ${{ !failure() && !cancelled() && needs.keep-previous-latest.result == 'success' && needs.release-checksums.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Make the release latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release edit "$TAG" --prerelease=false --latest --repo "$GITHUB_REPOSITORY"
+
   enforce-all-checks:
     name: Enforce all checks
     needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish, compatdb, compatdb-unit-test, compat-data, compat-data-publish, app, app-unit-test, app-publish, release-checksums, tests]
@@ -711,7 +738,7 @@ jobs:
 
   notify-end:
     name: Notify pipeline finished
-    needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish, compatdb, compatdb-unit-test, compat-data, compat-data-publish, app, app-unit-test, app-publish, release-checksums, tests, enforce-all-checks]
+    needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish, compatdb, compatdb-unit-test, compat-data, compat-data-publish, app, app-unit-test, app-publish, release-checksums, tests, enforce-all-checks, make-latest]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     outputs:
@@ -728,7 +755,7 @@ jobs:
           release-url: ${{ github.event.release.html_url }}
 
   ci-assistant:
-    needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish, compatdb, compatdb-unit-test, compat-data, compat-data-publish, app, app-unit-test, app-publish, release-checksums, tests, notify-start, notify-end]
+    needs: [changes, engine-build, engine-build-reproduce, engine-build-smoke-test, engine-build-publish, compatdb, compatdb-unit-test, compat-data, compat-data-publish, app, app-unit-test, app-publish, release-checksums, tests, notify-start, notify-end, make-latest]
     if: ${{ failure() }}
     uses: phorus-group/workflows/.github/workflows/ci-assistant.yml@main
     with:

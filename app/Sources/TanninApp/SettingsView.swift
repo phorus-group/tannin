@@ -20,7 +20,6 @@ struct SettingsView: View {
     @AppStorage(AppSettings.dockIconKey, store: AppDefaults.standard) private var dockIcon = true
     @AppStorage(AppSettings.macAppsShownKey, store: AppDefaults.standard) private var macApps = true
     @AppStorage(AppSettings.installUpdatesKey, store: AppDefaults.standard) private var installUpdates = true
-    @State private var showingMacDetails = false
     @State private var startAtLogin = LoginItem.isOn(MainAppLoginItem.shared)
 
     var body: some View {
@@ -63,37 +62,13 @@ struct SettingsView: View {
                 Toggle(T("settings.general.dock"), isOn: Binding(get: { AppSettings.showsDockIcon(menuBarIcon: menuBarIcon, dockSetting: dockIcon) },
                                                                  set: { dockIcon = $0 }))
                     .disabled(!menuBarIcon)
-                Section {
-                    Toggle(isOn: Binding(get: { upscalingOn }, set: { model.setUpscalingDefault($0) })) {
-                        VStack(alignment: .leading, spacing: Space.xs) {
-                            HStack(spacing: Space.xs) {
-                                Text(T("settings.general.metalFX"))
-                                MetalFXHelpIcons()
-                            }
-                            if !T("settings.general.metalFX.hint").isEmpty {
-                                Text(T("settings.general.metalFX.hint")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
-                            }
-                        }
-                    }
-                    .disabled(!model.upscalingSupported)
-                    HStack(spacing: Space.m) {
-                        Text(upscalingStatus).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: Space.l)
-                        if model.measuringMac { ProgressView().controlSize(.small) }
-                        if macDetails != nil, !model.measuringMac {
-                            Button(T("metalFX.details")) { showingMacDetails = true }
-                        }
-                        Button(T("settings.general.metalFX.measure")) { model.measureMac() }
-                            .disabled(model.measuringMac || !model.upscalingSupported)
-                    }
-                    .sheet(isPresented: $showingMacDetails) {
-                        UpscalingDetailsSheet(title: T("metalFX.details.mac.title"), sections: macDetails.map(UpscalingDetailsSheet.sections) ?? [])
-                    }
-                }
             }
             .tabItem { Label(T("settings.general"), systemImage: "gearshape") }
             .tag(SettingsTab.general)
+
+            Form { MacUpscalingSection() }
+                .tabItem { Label(T("settings.graphics"), systemImage: "display") }
+                .tag(SettingsTab.graphics)
 
             Form {
                 Section {
@@ -175,23 +150,5 @@ struct SettingsView: View {
         if !model.appleSiliconMac { return T("settings.engine.intelOnly") }
         let using = T("settings.engine.using", model.engineName(model.generalEngineKind))
         return model.appleSiliconEngineAvailable ? using : using + " " + T("settings.engine.unavailable")
-    }
-
-    private var upscalingOn: Bool {
-        let _ = model.upscalingRevision
-        return MetalFXUpscaling.isOn(defaults: AppDefaults.standard, supported: model.upscalingSupported)
-    }
-
-    private var upscalingStatus: String {
-        let _ = model.upscalingRevision
-        if !model.upscalingSupported { return T("settings.general.metalFX.unsupported") }
-        if model.measuringMac { return T("settings.general.metalFX.measuring") }
-        guard let result = MetalFXUpscaling.macResult(defaults: AppDefaults.standard) else { return "" }
-        return T(result.on ? "settings.general.metalFX.result.on" : "settings.general.metalFX.result.off", String(format: "%.1f", result.milliseconds))
-    }
-
-    private var macDetails: MetalFXUpscaling.MacDetails? {
-        let _ = model.upscalingRevision
-        return MetalFXUpscaling.macDetails(defaults: AppDefaults.standard)
     }
 }

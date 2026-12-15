@@ -10,6 +10,11 @@ struct Tannin: AsyncParsableCommand {
         subcommands: [Config.self, Engine.self, Bottle.self, Run.self, LibraryCommand.self, Play.self, QuitCommand.self, PinCommand.self, Recipe.self, Tricks.self, Env.self, Epic.self, GOG.self, Report.self, BugReportCommand.self, Verify.self],
         defaultSubcommand: nil
     )
+
+    static func main() async {
+        TanninIconFrame.apply(isOn: TanninIconFrame.isOn(AppSettings.defaults), home: TanninPaths().home)
+        await main(nil)
+    }
 }
 
 func fail(_ message: String) -> Never {

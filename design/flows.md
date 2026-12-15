@@ -97,21 +97,22 @@ From the Steam library.
 7. `game.running` while the game process lives, with Stop. The game window is in front.
 8. When the game quits normally, the page goes back to `game.ready`.
 
-Calibrating MetalFX for a game. The player clicks Calibrate next to Upscale with MetalFX in the
-Details card and confirms with Play and Calibrate. The game starts as with Play, and the card shows
-`game.metalFX.calibrating` with Show Progress and Stop Calibrating, and under it a progress bar of
-the whole calibration, the time since the game started, and the current measurement, step and frame
-rate, updated each second. Show Progress opens a sheet with the same lines, a checklist of every
-measurement and its steps, each done with what it measured, running with its live values, or
-pending, and Show Measurements, closed at first, with the chart, the checks and every second DXMT
-measured. Every Steam that Tannin starts while a game is calibrating carries the measurement
-variables of every calibrating game, and Tannin restarts an idle Steam that runs without them, so a
-game started from Steam's own window is measured too. A game that runs without them shows `game.metalFX.status.notMeasured`.
-The player plays normally. Switching to another app pauses the calibration, and it goes on when the
-game is in front again. When the wait for steady play does not end, Measure Now in the sheet starts
-measuring. Once two comparisons agree, the result applies in the running game, and the card shows
-the two frame rates a few seconds later. After six comparisons that did not count the card shows
-`game.metalFX.status.stopped`. A session without a result calibrates again at the next Play.
+Calibrating a game. The player clicks Calibrate under Upscale with MetalFX in the Details card and
+confirms with Play and Calibrate. The game starts at the full resolution of the screen. The player
+goes to a busy place and plays. The card shows the resolution, the wait, the measuring and the frame
+rate, updated each second. When the game runs smoothly at full resolution, that is the result.
+Otherwise the card shows what was measured and the next resolution, with the button
+`game.metalFX.next.restart`. The player saves the game and clicks it, Tannin stops the game and
+starts it at that resolution, and the player goes back to the same place. Most games need 1 to 3
+starts. The result is the highest resolution that runs smoothly, and the next start uses it.
+Show Progress opens a sheet with every measured resolution, the running one, and Show Measurements,
+closed at first, with the chart and every second DXMT counted. Switching to another app pauses the
+measuring. When the wait for steady play does not end, Measure Now in the sheet starts measuring.
+A game that quits before it was measured is measured at its next start, at the same resolution.
+When the game opens on another screen than the main one, the card says it and goes on with the full
+resolution of that screen.
+When the game picks a resolution of its own, the card says that automatic calibration isn't possible,
+and which resolution to choose once in the game's settings.
 [Upscaling with MetalFX](screens.md#upscaling-with-metalfx)
 
 Games the player does not have yet. The player clicks Add Game in the toolbar. `addGame.list`
@@ -261,10 +262,11 @@ The Steam bottle can be deleted like any other. The Steam page then shows `steam
 
 1. The player chooses Tannin, Settings, or presses Command-Comma.
 2. The window opens on `settings.general`. The title is the name of the pane.
-3. The toolbar switches between General, Engine, Updates and Advanced. Each switch applies at once.
+3. The toolbar switches between General, Graphics, Engine, Updates and Advanced. Each switch applies at once.
 4. Run setup again in `settings.advanced` opens `setup.welcome` and keeps bottles and games.
-5. Calibrate This Mac under Upscale games with MetalFX measures this Mac again, shows a spinner while it
-   runs, and sets the switch from the result.
+5. Calibrate This Mac under Upscale games with MetalFX draws Tannin's test scene at each resolution for
+   3 seconds, shows the step and a progress bar, and sets the resolution for games that aren't
+   calibrated. Advanced under it has every value before and after, and the one in use.
 
 ## The quick tour
 

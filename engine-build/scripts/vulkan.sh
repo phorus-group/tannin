@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the Khronos Vulkan loader and takes Mesa's KosmicKrisp driver from the mesa release file,
+# Builds the Khronos Vulkan loader and takes Mesa's KosmicKrisp driver and its OpenGL, libEGL with Zink, from the mesa release file,
 # or from the mesa fork's build script, into $BUILD/vulkan/install for the arm64 engine. graphics.sh
 # copies the loader, KosmicKrisp and MoltenVK into the engine with one driver file each.
 source "$(dirname "$0")/lib.sh"
@@ -38,4 +38,5 @@ else
   check_release_commit mesa "$release"
   tree="$release/stage"
 fi
-cp -f "$tree/lib/libvulkan_kosmickrisp.dylib" "$tree/lib/libSPIRV-Tools.dylib" "$install/lib/"
+rm -f "$install"/lib/libgallium-*.dylib
+cp -f "$tree/lib/libvulkan_kosmickrisp.dylib" "$tree/lib/libEGL.1.dylib" "$tree"/lib/libgallium-*.dylib "$install/lib/"

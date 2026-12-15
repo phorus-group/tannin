@@ -440,19 +440,19 @@ fn process(exe: &str, env: &str) -> Process {
 
 #[test]
 fn a_process_resolves_with_the_app_id_of_its_environment_block() -> TestResult {
-    let table = Table::parse_strict("exe=steam:220;gcmouse=false")?.with_builtin();
+    let table = Table::parse_strict("exe=steam:220;gcmouse=true")?.with_builtin();
     let game = process("hl2.exe", "A=1\0SteamAppId=220\0\0");
     assert_eq!(game.steam_app(), Some(220));
-    assert_eq!(game.resolve(&table).gcmouse(), Some(false));
+    assert_eq!(game.resolve(&table).gcmouse(), Some(true));
     // Steam's own processes have the variable empty.
     let steam = process("steam.exe", "SteamAppId=\0\0");
     assert_eq!(steam.steam_app(), None);
-    assert_eq!(steam.resolve(&table).gcmouse(), Some(true));
+    assert_eq!(steam.resolve(&table).gcmouse(), Some(false));
     // Another app, and no variable at all.
     let other = process("hl2.exe", "SteamAppId=221\0\0");
-    assert_eq!(other.resolve(&table).gcmouse(), Some(true));
+    assert_eq!(other.resolve(&table).gcmouse(), Some(false));
     let outside = process("hl2.exe", "A=1\0\0");
-    assert_eq!(outside.resolve(&table).gcmouse(), Some(true));
+    assert_eq!(outside.resolve(&table).gcmouse(), Some(false));
     Ok(())
 }
 

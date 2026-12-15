@@ -4,9 +4,7 @@ import XCTest
 
 final class CalibrationSteamStartTests: XCTestCase {
     override func tearDown() {
-        AppDefaults.standard.removeObject(forKey: MetalFXUpscaling.calibratingKey)
-        AppDefaults.standard.removeObject(forKey: MetalFXUpscaling.overridesKey)
-        AppDefaults.standard.removeObject(forKey: MetalFXUpscaling.gameMeasurementsKey)
+        AppDefaults.standard.removeObject(forKey: MetalFXUpscaling.runningKey)
     }
 
     @MainActor private func calibrating(_ home: TestSteamHome, engine: InstalledEngine? = nil) throws {
@@ -18,15 +16,15 @@ final class CalibrationSteamStartTests: XCTestCase {
         try home.install(appid: 620, name: "testgame", installdir: "testgame")
         try home.install(appid: 730, name: "testgame2", installdir: "testgame2")
         for appid in [730, 620] {
-            MetalFXUpscaling.startCalibration(PlayLink.Target.steam(appid: appid).libraryID, defaults: AppDefaults.standard)
+            MetalFXUpscaling.startCalibration(MetalFXUpscaling.Game.steam(appid).id, screen: GameScreen(size: PixelSize(3456, 2234), refreshRate: 120),
+                                              context: .init(engine: "", gpu: ""), defaults: AppDefaults.standard)
         }
     }
 
     private func assertMeasuresBothGames(_ env: [String: String]?, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertNil(env?[MetalFXUpscaling.measureVariable], file: file, line: line)
-        XCTAssertTrue(MetalFXUpscaling.measures(appid: 620, environment: env ?? [:]), "Steam measures every calibrating game", file: file, line: line)
-        XCTAssertTrue(MetalFXUpscaling.measures(appid: 730, environment: env ?? [:]), "Steam measures every calibrating game", file: file, line: line)
-        XCTAssertEqual(env?[MetalFXUpscaling.keepVariable], String(MetalFXUpscaling.keepRatio), file: file, line: line)
+        XCTAssertTrue(MetalFXUpscaling.measures(.steam(620), environment: env ?? [:]), "Steam measures every calibrating game", file: file, line: line)
+        XCTAssertTrue(MetalFXUpscaling.measures(.steam(730), environment: env ?? [:]), "Steam measures every calibrating game", file: file, line: line)
     }
 
     @MainActor
@@ -101,7 +99,6 @@ final class CalibrationSteamStartTests: XCTestCase {
         steam.executableURL = home.steamRoot.appending(path: "steam.exe")
         steam.arguments = ["60"]
         steam.environment = ["WINEPREFIX": home.bottle.url.path, "WINEMSYNC": "0", "WINEESYNC": "0",
-                             MetalFXUpscaling.variable: "auto", MetalFXUpscaling.keepVariable: String(MetalFXUpscaling.keepRatio),
                              MetalFXUpscaling.compatdbVariable: "exe=steam:620;env=DXMT_METALFX_MEASURE=C:\\tannin\\metalfx\\620"]
         steam.currentDirectoryURL = home.bottle.driveC
         try steam.run()

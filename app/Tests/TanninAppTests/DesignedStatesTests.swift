@@ -172,12 +172,12 @@ final class StopCalibratingEarlyTests: XCTestCase {
         let suite = "\(ProcessInfo.processInfo.environment["TANNIN_DEFAULTS"]!)-tannin-stop-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        MetalFXUpscaling.startCalibration("steam:620", defaults: defaults)
+        MetalFXUpscaling.startCalibration("steam:620", screen: GameScreen(size: PixelSize(3456, 2234), refreshRate: 120), context: .init(engine: "", gpu: ""), defaults: defaults)
         try home.startGame()
         try await Task.sleep(for: .milliseconds(200))
         await model.refreshProcesses()
-        model.stopCalibratingUpscaling(620, defaults: defaults)
-        let folder = MetalFXUpscaling.folder(bottle: home.bottle.url, appid: 620)
+        model.stopCalibratingUpscaling(.steam(620), defaults: defaults)
+        let folder = MetalFXUpscaling.folder(bottle: home.bottle.url, game: .steam(620))
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try "phase start\npaused 0\n".write(to: folder.appending(path: "game.exe.state"), atomically: true, encoding: .utf8)
         await model.refreshProcesses()

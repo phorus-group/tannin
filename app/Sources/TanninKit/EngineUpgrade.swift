@@ -26,6 +26,17 @@ public enum EngineUpgrade {
         return paths.home.appending(path: "tannin-backups/\(day.string(from: date))-before-engine-\(engineID)")
     }
 
+    public struct CopyFailed: LocalizedError {
+        public let bottle: String
+        public let reason: String
+        public var errorDescription: String? { "the bottle \(bottle) is not moved: its saves and settings were not copied: \(reason)" }
+    }
+
+    private static func discard(_ backup: URL) {
+        try? FileManager.default.removeItem(at: backup)
+        rmdir(backup.deletingLastPathComponent().path)
+    }
+
     @discardableResult
     public static func backUp(_ bottle: Bottle, into folder: URL) throws -> URL {
         let fm = FileManager.default
@@ -35,6 +46,18 @@ public enum EngineUpgrade {
             target = folder.appending(path: "\(bottle.settings.name)-\(n)")
             n += 1
         }
+        do {
+            try copy(bottle, to: target)
+        } catch {
+            discard(target)
+            throw CopyFailed(bottle: bottle.settings.name, reason: error.localizedDescription)
+        }
+        return target
+    }
+
+    private static func copy(_ bottle: Bottle, to target: URL) throws {
+        let fm = FileManager.default
+        try fm.createDirectory(at: target, withIntermediateDirectories: true)
         var sources = [bottle.settingsURL]
         let users = bottle.driveC.appending(path: "users")
         for user in (try? fm.contentsOfDirectory(at: users, includingPropertiesForKeys: nil)) ?? [] {
@@ -52,14 +75,13 @@ public enum EngineUpgrade {
             try fm.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
             try fm.copyItem(at: source, to: destination)
         }
-        return target
     }
 
     public static func inUse(_ bottle: Bottle) -> Bool {
         ProcessTable.liveServer(forPrefix: bottle.url) != nil || !ProcessTable.processes(ofPrefix: bottle.url).isEmpty
     }
 
-    public static func move(_ bottle: Bottle, to engineID: String, paths: TanninPaths, date: Date = Date(),
+    public static func move(_ bottle: Bottle, to engineID: String, paths: TanninPaths, renderer: Renderer? = nil, date: Date = Date(),
                             inUse: (Bottle) -> Bool = EngineUpgrade.inUse) throws -> Bottle {
         try Bottle.withLock(bottle.url) {
             let current = try Bottle.load(bottle.url)
@@ -67,15 +89,21 @@ public enum EngineUpgrade {
                 throw TanninError.failed("the bottle \(current.settings.name) is not moved: its engine was chosen or changed")
             }
             guard !inUse(current) else { throw TanninError.failed("the bottle \(current.settings.name) is not moved: a program is running in it") }
-            try backUp(current, into: backupFolder(paths: paths, engineID: engineID, date: date))
-            guard !inUse(current) else { throw TanninError.failed("the bottle \(current.settings.name) is not moved: a program started during the move") }
-            var latest = try Bottle.load(bottle.url)
-            guard latest.settings.engineID == current.settings.engineID, movable([latest], to: engineID).count == 1 else {
-                throw TanninError.failed("the bottle \(latest.settings.name) is not moved: its engine was chosen during the backup")
+            let backup = try backUp(current, into: backupFolder(paths: paths, engineID: engineID, date: date))
+            do {
+                guard !inUse(current) else { throw TanninError.failed("the bottle \(current.settings.name) is not moved: a program started during the move") }
+                var latest = try Bottle.load(bottle.url)
+                guard latest.settings.engineID == current.settings.engineID, movable([latest], to: engineID).count == 1 else {
+                    throw TanninError.failed("the bottle \(latest.settings.name) is not moved: its engine was chosen during the backup")
+                }
+                latest.settings.engineID = engineID
+                if let renderer, !latest.settings.rendererExplicit { latest.settings.renderer = renderer }
+                try latest.save()
+                return latest
+            } catch {
+                discard(backup)
+                throw error
             }
-            latest.settings.engineID = engineID
-            try latest.save()
-            return latest
         }
     }
 

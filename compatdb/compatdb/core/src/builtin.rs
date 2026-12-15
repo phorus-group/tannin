@@ -137,27 +137,25 @@ pub fn dpi_aware() -> Rule {
     }
 }
 
-/// Mouse movement from GameController in every process.
+/// Mouse movement from the cursor in every process.
 ///
-/// The Mac driver takes the mouse movement of raw input (`WM_INPUT`) and
+/// The Mac driver can take the mouse movement of raw input (`WM_INPUT`) and
 /// DirectInput from GameController's `GCMouse`, which reports the device's
-/// own counts. Otherwise that movement is the cursor's, which macOS has
-/// already accelerated and, on a retina display, scaled, so mouselook in a
-/// game that reads raw input or DirectInput turns further the faster the
-/// hand moves. winemac.drv reads the value through ntdll when it reads its
-/// settings, and without one keeps upstream Wine's behaviour, which also
-/// takes the movement from GameController.
+/// own counts. Once one mouse is connected it then takes it from nowhere
+/// else: movement that comes to the window as an event, with no `GCMouse`
+/// behind it, moves the cursor and turns no view. Seen in No Asteroids with
+/// posted events. This rule takes the movement from the cursor, as the
+/// `x86_64` engine does, which macOS has already accelerated. winemac.drv reads
+/// the value through ntdll when it reads its settings, and without one takes
+/// the movement from GameController, as upstream Wine does.
 ///
 /// It matches every process, like the other [`defaults`]. A rule for one
-/// game with `gcmouse = false` gives it the cursor's movement again: for a
-/// game whose sensitivity was tuned to that, a mouse that GameController
-/// reports twice, or a regression. A `*` rule with it does the same for every
-/// process.
+/// game with `gcmouse = true` gives it the device's own counts.
 #[must_use]
 pub fn gcmouse() -> Rule {
     Rule {
         exe: Exe::Any,
-        gcmouse: Setting::Set(true),
+        gcmouse: Setting::Set(false),
         ..Rule::default()
     }
 }

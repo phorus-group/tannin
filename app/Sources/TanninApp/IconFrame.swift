@@ -2,16 +2,13 @@ import Foundation
 import TanninKit
 
 enum IconFrame {
-    static let key = "iconFrame"
+    static let key = TanninIconFrame.settingKey
 
     static var isOn: Bool {
-        AppDefaults.standard.object(forKey: key) as? Bool ?? true
+        TanninIconFrame.isOn(AppDefaults.standard)
     }
 
     static func apply(paths: TanninPaths) {
-        let env = isOn ? (try? TanninIconFrame.wineEnvironment(writingTo: paths.home.appending(path: "icon-frame"))) ?? [:] : [:]
-        for variable in TanninIconFrame.wineVariables {
-            if let value = env[variable] { setenv(variable, value, 1) } else { unsetenv(variable) }
-        }
+        TanninIconFrame.apply(isOn: isOn, home: paths.home)
     }
 }

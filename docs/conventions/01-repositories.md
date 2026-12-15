@@ -9,6 +9,7 @@ Tannin is kept in the GitHub organisation `phorus-group`, in these repositories.
 | `mesa` | Fork of Mesa for Phorus Group's KosmicKrisp commits | MIT for the core, each file's own licence otherwise |
 | `dxmt` | Fork of DXMT, with Mullion's history on a branch `mullion` | LGPL 2.1 or later, MIT for tags up to v0.80 |
 | `vkd3d-proton` | Fork of vkd3d-proton | LGPL 2.1 |
+| `fex` | Fork of FEX with Mach9's commits and Phorus Group's commits | MIT |
 | `homebrew-tap` | The cask of the application | MIT |
 
 The folders of `tannin`.
@@ -25,7 +26,7 @@ The folders of `tannin`.
 ## Rules
 
 - Code that Phorus Group writes for Tannin goes in a folder of `tannin`, never in a new repository.
-- An upstream project that Tannin uses unchanged, such as DXVK, MoltenVK, FEX or Wine Mono, is a
+- An upstream project that Tannin uses unchanged, such as DXVK, MoltenVK or Wine Mono, is a
   pin with its commit or release and SHA-256 in `engine-build/pins.json`.
 - When Phorus Group changes the code of an upstream project, that project gets its own fork
   repository, with the branches `upstream` and `main` as in the forks above.

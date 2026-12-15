@@ -584,7 +584,7 @@ fn every_process_gets_the_wildcard_defaults() {
         resolution.scalar(Scalar::LargeAddressAware).set_by.as_ref(),
         None
     );
-    assert_eq!(resolution.gcmouse(), Some(true));
+    assert_eq!(resolution.gcmouse(), Some(false));
     assert_eq!(resolution.force_nx(), Some(true));
     assert_eq!(resolution.opengl(), Some(OpenGl::Egl));
     assert_eq!(resolution.env, wildcard_env());
@@ -849,17 +849,17 @@ fn a_star_rule_gives_every_process_wined3d() {
 }
 
 #[test]
-fn a_game_rule_turns_gcmouse_off() {
-    let table = with_lines("exe=Game.exe;gcmouse=false");
+fn a_game_rule_turns_gcmouse_on() {
+    let table = with_lines("exe=Game.exe;gcmouse=true");
     let game = table.resolve("game.exe", &VersionInfo::default(), None);
-    assert_eq!(game.gcmouse(), Some(false));
+    assert_eq!(game.gcmouse(), Some(true));
     // Nothing else changes for that game.
     let mut expected = table.resolve("other.exe", &VersionInfo::default(), None);
-    assert_eq!(expected.gcmouse(), Some(true));
+    assert_eq!(expected.gcmouse(), Some(false));
     set_by(
         &mut expected,
         Scalar::Gcmouse,
-        ScalarValue::Bool(false),
+        ScalarValue::Bool(true),
         &Origin::Line(1),
     );
     assert_eq!(game, expected);

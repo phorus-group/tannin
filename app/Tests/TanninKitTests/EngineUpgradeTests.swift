@@ -25,6 +25,22 @@ final class EngineUpgradeTests: XCTestCase {
         XCTAssertEqual(EngineUpgrade.movable(bottles, to: "x64-r23").map(\.settings.name), ["old", "older"])
     }
 
+    func testAMoveTakesTheNewGraphicsModeUnlessThePersonChoseOne() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "engine-upgrade-mode-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let paths = TanninPaths(home: root)
+        for explicit in [false, true] {
+            var settings = BottleSettings(name: "testbottle\(explicit)", engineID: "arm64-2026.12.1")
+            settings.renderer = .dxvk
+            settings.rendererExplicit = explicit
+            let bottle = Bottle(url: paths.bottle(settings.name), settings: settings)
+            try FileManager.default.createDirectory(at: bottle.url, withIntermediateDirectories: true)
+            try bottle.save()
+            let moved = try EngineUpgrade.move(bottle, to: "arm64-2026.12.2", paths: paths, renderer: .dxmt)
+            XCTAssertEqual(moved.settings.renderer, explicit ? .dxvk : .dxmt)
+        }
+    }
+
     func testAMoveBacksUpTheSavesTheSteamAccountsAndTheSettingsFirst() throws {
         let root = FileManager.default.temporaryDirectory.appending(path: "engine-upgrade-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
@@ -46,6 +62,60 @@ final class EngineUpgradeTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: backup.appending(path: "drive_c/users/testuser/AppData/Roaming/testgame/save.dat"), encoding: .utf8), "testdata")
         XCTAssertTrue(FileManager.default.fileExists(atPath: backup.appending(path: "drive_c/Program Files (x86)/Steam/userdata/1/config/localconfig.vdf").path))
         XCTAssertEqual(try Bottle.load(backup).settings.engineID, "x64-r13")
+    }
+
+    private func failingMove(_ root: URL, before: (Bottle) throws -> Void) throws {
+        let paths = TanninPaths(home: root)
+        let bottle = Bottle(url: paths.bottle("testbottle"), settings: BottleSettings(name: "testbottle", engineID: "x64-r13"))
+        let save = bottle.driveC.appending(path: "users/testuser/AppData/Roaming/testgame/save.dat")
+        try FileManager.default.createDirectory(at: save.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("testdata".utf8).write(to: save)
+        try bottle.save()
+        let date = Date(timeIntervalSince1970: 1_796_860_800)
+        let folder = EngineUpgrade.backupFolder(paths: paths, engineID: "x64-r23", date: date)
+        let older = folder.appending(path: "testbottle/older.txt")
+        try FileManager.default.createDirectory(at: older.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("testdata".utf8).write(to: older)
+        try before(bottle)
+        for _ in 0..<3 {
+            XCTAssertThrowsError(try EngineUpgrade.move(bottle, to: "x64-r23", paths: paths, date: date)) { error in
+                XCTAssertTrue(error is EngineUpgrade.CopyFailed, "\(error)")
+                XCTAssertFalse((error as? EngineUpgrade.CopyFailed)?.reason.isEmpty ?? true)
+            }
+            XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), ["testbottle"], "only the older backup is left")
+        }
+        XCTAssertEqual(try String(contentsOf: older, encoding: .utf8), "testdata")
+        XCTAssertEqual(try String(contentsOf: save, encoding: .utf8), "testdata")
+        XCTAssertEqual(try Bottle.load(bottle.url).settings.engineID, "x64-r13")
+    }
+
+    func testACopyThatFailsLeavesNoPartBehindAndKeepsTheOlderBackup() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "engine-upgrade-\(UUID().uuidString)")
+        var locked = ""
+        defer { chmod(locked, 0o644); try? FileManager.default.removeItem(at: root) }
+        try failingMove(root) { bottle in
+            let file = bottle.driveC.appending(path: "users/testuser/AppData/Roaming/testgame/zz-locked.dat")
+            try Data("testdata".utf8).write(to: file)
+            locked = file.path
+            chmod(locked, 0)
+        }
+    }
+
+    func testAMoveOnAFullDiskLeavesNoPartBehindAndKeepsTheOlderBackup() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "engine-upgrade-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let disk = root.appending(path: "disk"), image = root.appending(path: "disk.dmg")
+        try Shell.run("/usr/bin/hdiutil", ["create", "-size", "8m", "-fs", "HFS+", "-volname", "testdisk", image.path])
+        try Shell.run("/usr/bin/hdiutil", ["attach", "-nobrowse", "-mountpoint", disk.path, image.path])
+        defer { try? Shell.run("/usr/bin/hdiutil", ["detach", "-force", disk.path]) }
+        try failingMove(disk) { bottle in
+            let folder = bottle.driveC.appending(path: "users/testuser/AppData/Roaming/testgame")
+            try Data(count: 3_000_000).write(to: folder.appending(path: "yy-large.dat"))
+            let values = try disk.resourceValues(forKeys: [.volumeAvailableCapacityKey])
+            let free = values.volumeAvailableCapacity ?? 0
+            if free > 2_000_000 { try Data(count: free - 1_500_000).write(to: disk.appending(path: "filler.dat")) }
+        }
     }
 }
 

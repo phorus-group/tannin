@@ -131,7 +131,7 @@ struct GamePage: View {
                 Button(T("game.menu.files")) { NSWorkspace.shared.activateFileViewerSelecting([folder]) }
             }
             Button(T("game.menu.log")) { model.openGameLog(game.appid, title: game.name) }
-            Button(T("game.menu.bottle")) { model.page = .bottle(AppModel.steamBottleName) }
+            Button(T("game.menu.bottle")) { model.page = .bottle(model.gameBottle(game.appid)?.name ?? AppModel.steamBottleName) }
             Button(T("game.menu.store")) { model.openStorePage(game.appid) }
             Button(T("game.menu.report")) { model.reportProblem() }
             if game.installed != nil { Button(T("game.menu.uninstall")) { model.steamURL("steam://uninstall/\(game.appid)") } }
@@ -207,7 +207,7 @@ struct GamePage: View {
                 if let installed = game.installed, installed.sizeOnDisk > 0 {
                     InfoRow(label: T("game.details.size"), value: AppModel.bytes(installed.sizeOnDisk))
                 }
-                InfoRow(label: T("game.details.bottle"), value: AppModel.steamBottleName)
+                InfoRow(label: T("game.details.bottle"), value: model.gameBottle(game.appid)?.name ?? AppModel.steamBottleName)
                 if let renderer = game.renderer {
                     InfoRow(label: T("game.details.graphics"), value: Renderer(rawValue: renderer).map(Renderer.displayName) ?? renderer)
                 }
@@ -215,9 +215,9 @@ struct GamePage: View {
                 if model.showsVulkanChoice(game.appid), let driver = model.vulkanDriver(for: game.appid) {
                     InfoRow(label: T("game.details.vulkan"), value: driver.displayName)
                 }
-                if game.installed != nil, model.upscalingApplies(game.appid) {
+                if game.installed != nil, model.upscalingApplies(.steam(game.appid)) {
                     Divider().overlay(Palette.separator.color)
-                    UpscalingSwitch(game: game)
+                    UpscalingSwitch(game: .steam(game.appid), name: game.name, ready: game.installed?.isFullyInstalled == true)
                 }
                 if model.menuBarInstalled.contains(game) {
                     Divider().overlay(Palette.separator.color)
@@ -256,144 +256,6 @@ struct MacAppSwitch: View {
     }
 }
 
-struct UpscalingSwitch: View {
-    @Environment(AppModel.self) private var model
-    @State private var confirming = false
-    @State private var showingDetails = false
-    @State private var showingProgress = false
-    let game: LibraryGame
-
-    var body: some View {
-        let _ = model.upscalingRevision
-        let id = PlayLink.Target.steam(appid: game.appid).libraryID
-        let calibrating = MetalFXUpscaling.isCalibrating(id, defaults: AppDefaults.standard)
-        let measured = MetalFXUpscaling.gameMeasurement(id, defaults: AppDefaults.standard)
-        VStack(alignment: .leading, spacing: Space.xs) {
-            HStack(spacing: Space.s) {
-                Text(T("game.metalFX")).font(TypeStyle.body).lineLimit(1).fixedSize()
-                MetalFXHelpIcons()
-                Spacer(minLength: Space.l)
-                Toggle(T("game.metalFX"), isOn: Binding(get: { model.upscalingOn(game.appid) }, set: { model.setUpscaling(game.appid, on: $0) }))
-                    .toggleStyle(.switch).labelsHidden()
-            }
-            if let note = note(measured, calibrating: calibrating) {
-                HStack(spacing: Space.xs) {
-                    Text(note).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color).fixedSize(horizontal: false, vertical: true)
-                    if calibrating {
-                        InfoTip(text: T("game.metalFX.calibrating.info"))
-                    } else if case .upscaled = measured {
-                        InfoTip(text: T("game.metalFX.result.info"))
-                    }
-                }
-            }
-            if calibrating {
-                CalibrationStatusView(appid: game.appid, compact: true)
-            }
-            HStack(spacing: Space.m) {
-                if calibrating {
-                    Button(T("game.metalFX.progress")) { showingProgress = true }.buttonStyle(LinkButtonStyle())
-                    Button(T("game.metalFX.calibrate.stop")) { model.stopCalibratingUpscaling(game.appid) }.buttonStyle(LinkButtonStyle())
-                } else {
-                    Button(T("game.metalFX.calibrate")) { confirming = true }
-                        .buttonStyle(LinkButtonStyle())
-                        .disabled(game.installed?.isFullyInstalled != true || model.runningGames[game.appid] != nil)
-                }
-                if measured != nil {
-                    Button(T("metalFX.details")) { showingDetails = true }.buttonStyle(LinkButtonStyle())
-                }
-            }
-        }
-        .onAppear { model.collectUpscaling(game.appid, removeStatus: model.runningGames[game.appid] == nil) }
-        .sheet(isPresented: $showingDetails) {
-            UpscalingDetailsSheet(title: T("metalFX.details.game.title", game.name),
-                                  sections: MetalFXUpscaling.gameDetails(id, defaults: AppDefaults.standard).map(UpscalingDetailsSheet.sections) ?? [])
-        }
-        .sheet(isPresented: $showingProgress) { CalibrationProgressSheet(game: game) }
-        .alert(T("game.metalFX.calibrate.title", game.name), isPresented: $confirming) {
-            Button(T("game.metalFX.calibrate.confirm")) { model.calibrateUpscaling(game) }
-            Button(T("game.metalFX.calibrate.cancel"), role: .cancel) {}
-        } message: {
-            Text(T("game.metalFX.calibrate.body"))
-        }
-    }
-
-    private func note(_ measured: MetalFXUpscaling.GameMeasurement?, calibrating: Bool) -> String? {
-        if calibrating { return T("game.metalFX.calibrating") }
-        switch measured {
-        case .upscaled:
-            guard let result = MetalFXUpscaling.gameResult(PlayLink.Target.steam(appid: game.appid).libraryID, defaults: AppDefaults.standard) else { return nil }
-            let key = result.turnedOn.map { $0 ? "game.metalFX.result.on" : "game.metalFX.result.off" } ?? "game.metalFX.result"
-            return T(key, String(format: "%.0f", result.with), String(format: "%.0f", result.without))
-        case .fullResolution:
-            return T("game.metalFX.full")
-        case nil:
-            return model.upscalingOn(game.appid) && !T("game.metalFX.lower").isEmpty ? T("game.metalFX.lower") : nil
-        }
-    }
-}
-
-struct CalibrationStatusView: View {
-    @Environment(AppModel.self) private var model
-    let appid: Int
-    var compact = false
-    var requested = false
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            let _ = model.upscalingRevision
-            let live = model.runningGames[appid] == nil ? nil
-                : model.steamBottle.flatMap { MetalFXUpscaling.status(appid: appid, bottle: $0.url, now: context.date) }
-            let stopped = live.map { $0.phase == .stopped }
-                ?? MetalFXUpscaling.calibrationStopped(PlayLink.Target.steam(appid: appid).libraryID, defaults: AppDefaults.standard)
-            let all = Self.lines(status: live, running: model.runningGames[appid] != nil, since: model.runningGames[appid], now: context.date,
-                                 measured: model.gameMeasured(appid), stopped: stopped, requested: requested)
-            VStack(alignment: .leading, spacing: Space.xs) {
-                if let live, !stopped {
-                    ProgressView(value: CalibrationReport.make(status: live, samples: []).progress).progressViewStyle(.linear)
-                        .tint(Palette.accentFill.color)
-                }
-                ForEach(Array(all.enumerated()), id: \.offset) { _, line in
-                    HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
-                        Text(line.text).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if let info = line.info, !compact { InfoTip(text: info) }
-                    }
-                }
-            }
-        }
-    }
-
-    static let firstFramesLimit: TimeInterval = 15
-
-    static func lines(status: MetalFXUpscaling.CalibrationStatus?, running: Bool, since: Date?, now: Date, measured: Bool?,
-                      stopped: Bool, requested: Bool = false) -> [(text: String, info: String?)] {
-        if stopped {
-            let line = (text: T("game.metalFX.status.stopped", status?.failed.limit ?? 6), info: String?.none)
-            return running ? [line] : [line, (T("game.metalFX.progress.notRunning"), nil)]
-        }
-        guard running else { return [(T("game.metalFX.progress.notRunning"), nil)] }
-        let elapsed = max(now.timeIntervalSince(since ?? now), 0)
-        guard let status else {
-            if measured == false || elapsed > firstFramesLimit { return [(T("game.metalFX.status.notMeasured"), nil)] }
-            return [(T("game.metalFX.status.waiting"), nil)]
-        }
-        let seconds = Int(elapsed)
-        var lines: [(text: String, info: String?)] = [(T("game.metalFX.status.elapsed", String(format: "%d:%02d", seconds / 60, seconds % 60)), nil)]
-        if status.paused { lines.append((T("game.metalFX.status.paused"), T("game.metalFX.status.paused.info"))) }
-        let fps = String(format: "%.0f", status.fps ?? 0)
-        let measurement = status.measurements.count + 1
-        switch status.phase {
-        case .start: lines.append((T("game.metalFX.line.start", status.wait.value, status.wait.limit, fps), nil))
-        case .steady: lines.append((T("game.metalFX.line.steady", measurement, status.steady.value, status.steady.limit, fps), nil))
-        case .measure: lines.append((T("game.metalFX.line.measure", measurement, status.window.value, fps), nil))
-        case .done: lines.append((T("game.metalFX.line.done"), nil))
-        case .stopped: break
-        }
-        if requested, status.canMeasureNow { lines.append((T("game.metalFX.progress.requested"), nil)) }
-        return lines
-    }
-}
-
 struct AnyButtonStyle: ButtonStyle {
     private let make: (Configuration) -> AnyView
     init<S: ButtonStyle>(_ style: S) { make = { AnyView(style.makeBody(configuration: $0)) } }
@@ -417,13 +279,16 @@ struct SteamPage: View {
                     if model.steamBottle == nil {
                         Button(T("steam.install")) { model.setupPage = .steamOffer; model.showSetup = true }.buttonStyle(PrimaryButtonStyle())
                     } else if !model.steamRepairing {
-                        if model.steamRunning && !model.steamBroken { Button(T("steam.quit")) { model.stopSteam() }.buttonStyle(SecondaryButtonStyle()) }
+                        if model.steamRunning && !model.steamBroken { Button(T("steam.quit")) { model.quitSteam() }.buttonStyle(SecondaryButtonStyle()) }
                         Button(T("steam.open")) { model.openSteam() }.buttonStyle(PrimaryButtonStyle())
                     }
                 }
                 .tourAnchor(.steam)
                 if model.steamOpenWaitPage == .steam {
                     Banner(.warning, title: T("steam.open.wait"))
+                }
+                Card {
+                    ForEach(model.steamEngineKinds, id: \.self) { SteamEngineRow(kind: $0) }
                 }
                 if model.steamBottle == nil {
                     if !T("steam.missing.body").isEmpty { Text(T("steam.missing.body")).font(TypeStyle.body) }
@@ -445,10 +310,10 @@ struct SteamPage: View {
                         }
                     }
                     Card {
-                        if let version = model.steamRoot.flatMap(SteamLibrary.clientVersion) {
+                        if let version = (model.runningSteam.flatMap { SteamLibrary.steamRoot(of: $0) } ?? model.steamRoot).flatMap(SteamLibrary.clientVersion) {
                             InfoRow(label: T("steam.info.version"), value: version, mono: true)
                         }
-                        InfoRow(label: T("steam.info.bottle"), value: AppModel.steamBottleName)
+                        InfoRow(label: T("steam.info.bottle"), value: model.runningSteam?.name ?? AppModel.steamBottleName)
                         InfoRow(label: T("steam.info.games"), value: "\(model.games.filter { $0.installed?.isFullyInstalled == true }.count)")
                         Divider().overlay(Palette.separator.color)
                         MacAppSwitch(label: T("steam.macApp"), libraryID: PlayLink.Target.launcher(id: "steam").libraryID)
@@ -470,7 +335,22 @@ struct SteamPage: View {
     }
 
     private var status: String {
-        model.steamBottle == nil ? T("steam.status.missing") : model.steamRunning ? T("steam.status.running") : T("steam.status.off")
+        model.steamRunning ? T("steam.status.running") : model.steamBottle == nil ? T("steam.status.missing") : T("steam.status.off")
+    }
+}
+
+struct SteamEngineRow: View {
+    @Environment(AppModel.self) private var model
+    let kind: EngineKind
+
+    var body: some View {
+        let state = T("steam.engine.\(model.steamInstall(for: kind).rawValue)")
+        HStack(spacing: Space.s) {
+            InfoRow(label: model.engineName(kind), value: state)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(T("ax.steamEngine", model.engineName(kind), state))
+            InfoTip(text: T(kind == .appleSilicon ? "engine.info.appleSilicon" : "engine.info.intel"))
+        }
     }
 }
 
@@ -609,7 +489,7 @@ struct GameEngineCard: View {
                     Text(T("game.engine.setup.running", model.engineName(kind))).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
                 }
             }
-            if model.engineBottleReady == game.appid {
+            if model.needsSteamSignIn(game.appid) {
                 Text(T("game.engine.signIn")).font(TypeStyle.callout).foregroundStyle(Palette.textSecondary.color)
                     .fixedSize(horizontal: false, vertical: true)
             }
