@@ -123,6 +123,7 @@ enum Size {
     static let sheetWidthWide: CGFloat = 600
     static let sheetWidthLog: CGFloat = 720
     static let sheetWidthSmall: CGFloat = 420
+    static let sheetListHeight: CGFloat = 360
     static let labelColumn: CGFloat = 150
     static let sideColumn: CGFloat = 300
     static let inlineProgress: CGFloat = 320
@@ -156,6 +157,7 @@ enum Size {
         ("sheetWidthWide", "600", "Add game sheet"),
         ("sheetWidthLog", "720", "Log sheet"),
         ("sheetWidthSmall", "420", "New bottle sheet"),
+        ("sheetListHeight", "360", "Smallest height of the list in a details sheet"),
         ("labelColumn", "150", "Label column of a label and value row"),
         ("sideColumn", "300", "Details card beside the cards of the game page"),
         ("inlineProgress", "320", "Progress bar inside a page or banner"),

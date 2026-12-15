@@ -64,6 +64,7 @@ struct UpscalingDetailsSheet: View {
                 }
             }
             .formStyle(.grouped)
+            .frame(minHeight: Size.sheetListHeight)
             HStack {
                 if let files {
                     Button(T("game.metalFX.data.files")) { NSWorkspace.shared.activateFileViewerSelecting([files]) }.buttonStyle(SecondaryButtonStyle())

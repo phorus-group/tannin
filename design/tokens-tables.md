@@ -108,6 +108,7 @@ specifies 4.5:1 for text up to 17 pt and 3:1 from 18 pt. [Apple HIG on accessibi
 | `Size.sheetWidthWide` | 600 pt | Add game sheet |
 | `Size.sheetWidthLog` | 720 pt | Log sheet |
 | `Size.sheetWidthSmall` | 420 pt | New bottle sheet |
+| `Size.sheetListHeight` | 360 pt | Smallest height of the list in a details sheet |
 | `Size.labelColumn` | 150 pt | Label column of a label and value row |
 | `Size.sideColumn` | 300 pt | Details card beside the cards of the game page |
 | `Size.inlineProgress` | 320 pt | Progress bar inside a page or banner |
