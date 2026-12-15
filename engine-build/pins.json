@@ -2,41 +2,41 @@
   "wine": {
     "kind": "git",
     "url": "https://github.com/phorus-group/wine.git",
-    "tag": "11.23-2026.12.1-436a3c85122",
+    "tag": "11.23-2026.12.2-7461ed3229a",
     "ref": "main",
-    "commit": "436a3c85122f573acff064474a5d0446a29b28f1",
+    "commit": "7461ed3229a17b4a2b99135efa784eaf837fc134",
     "licence": "LGPL-2.1-or-later",
     "in_engine": true,
     "tag_match": "wine-*",
     "release": {
       "x86_64": {
-        "url": "https://github.com/phorus-group/wine/releases/download/11.23-2026.12.1-436a3c85122/wine-11.23-2026.12.1-436a3c85122-x86_64.tar.xz",
-        "sha256": "a88d09867ad728b69a2450982c539cefc4d4dcde1632211ad3857dd34fc5ce7b"
+        "url": "https://github.com/phorus-group/wine/releases/download/11.23-2026.12.2-7461ed3229a/wine-11.23-2026.12.2-7461ed3229a-x86_64.tar.xz",
+        "sha256": "b03bfa623a995f498a9fa33ea3068800eb214a4d612660c89dfe6814650a6fe2"
       }
     }
   },
   "wine-arm64": {
     "kind": "git",
     "url": "https://github.com/phorus-group/wine.git",
-    "tag": "11.23-2026.12.1-436a3c85122",
+    "tag": "11.23-2026.12.2-7461ed3229a",
     "ref": "arm64",
-    "commit": "f36b0c1bea70ed35982c47b6e1df0344dc051049",
+    "commit": "62b8ecfff1d38a06de7704f20c83fc5405283cd1",
     "licence": "LGPL-2.1-or-later",
     "in_engine": true,
     "tag_match": "wine-*",
     "release": {
       "arm64": {
-        "url": "https://github.com/phorus-group/wine/releases/download/11.23-2026.12.1-436a3c85122/wine-11.23-2026.12.1-436a3c85122-arm64.tar.xz",
-        "sha256": "8268d9fb343a994e1878088a904b45fa2168cb45afe800603ed9446dbbba3de4"
+        "url": "https://github.com/phorus-group/wine/releases/download/11.23-2026.12.2-7461ed3229a/wine-11.23-2026.12.2-7461ed3229a-arm64.tar.xz",
+        "sha256": "b10078703c5bcce11cd3934333f0becd3ceedc2b8f0ea0e0b023a0b163cecdce"
       }
     }
   },
   "dxmt": {
     "kind": "git",
     "url": "https://github.com/phorus-group/dxmt.git",
-    "tag": "0.81-rc.0-2026.12.1-469e3d70",
+    "tag": "0.81-rc.0-2026.12.2-52f5ef8d",
     "ref": "main",
-    "commit": "469e3d707939b9719678ed71764f2176773fcc86",
+    "commit": "52f5ef8dc59e302a06bd3a576842b64e646d6eff",
     "licence": "LGPL-2.1-or-later",
     "in_engine": true,
     "tag_match": "v*",
@@ -45,16 +45,20 @@
     },
     "release": {
       "x86_64": {
-        "url": "https://github.com/phorus-group/dxmt/releases/download/0.81-rc.0-2026.12.1-469e3d70/dxmt-0.81-rc.0-2026.12.1-469e3d70-x86_64.tar.xz",
-        "sha256": "6b26bf5501f950ec6c3ec2f65482177b50c77a1912a91c1d08fe8c9519ca1761"
+        "url": "https://github.com/phorus-group/dxmt/releases/download/0.81-rc.0-2026.12.2-52f5ef8d/dxmt-0.81-rc.0-2026.12.2-52f5ef8d-x86_64.tar.xz",
+        "sha256": "80198f042e505b406c8fccc30437d2341f0ae89443861c15e1575f7a7097ae9f"
+      },
+      "arm64": {
+        "url": "https://github.com/phorus-group/dxmt/releases/download/0.81-rc.0-2026.12.2-52f5ef8d/dxmt-0.81-rc.0-2026.12.2-52f5ef8d-arm64.tar.xz",
+        "sha256": "ba8436ff58cfa7db2fe21760ee507be2d9402c3c3ecbfa479478f2421406b11a"
       }
     }
   },
   "toolchain": {
     "kind": "git",
     "url": "https://github.com/phorus-group/wine-macos-toolchain.git",
-    "tag": "v2026.12.2-2c5a59e",
-    "commit": "2c5a59eec0ce43afa4dd351c924aba69757822e6",
+    "tag": "v2026.12.3-bcac4a7",
+    "commit": "bcac4a7483c9abbb2990a91370e1c646dc84d354",
     "licence": "Apache-2.0",
     "in_engine": false,
     "engine_parts": [
@@ -74,12 +78,12 @@
     ],
     "release": {
       "x86_64": {
-        "url": "https://github.com/phorus-group/wine-macos-toolchain/releases/download/v2026.12.2-2c5a59e/toolchain-x86_64.json",
-        "sha256": "23d76dd3d3ae1f67da43e640952c22be6ed06d56714c139981f193e0affa3614"
+        "url": "https://github.com/phorus-group/wine-macos-toolchain/releases/download/v2026.12.3-bcac4a7/toolchain-x86_64.json",
+        "sha256": "c605fef72ab1165ea44fc5cf571523dd200c572c83aa5c5b2f3bebc2eff066ac"
       },
       "arm64": {
-        "url": "https://github.com/phorus-group/wine-macos-toolchain/releases/download/v2026.12.2-2c5a59e/toolchain-arm64.json",
-        "sha256": "f6896f8bc59324f57c3c310ac7238581d93283a12ec3ac04e137357fede4841c"
+        "url": "https://github.com/phorus-group/wine-macos-toolchain/releases/download/v2026.12.3-bcac4a7/toolchain-arm64.json",
+        "sha256": "8743009ccbaaa543a267580209af1282a5ebd7d0aa224d8be93ded6ec60daab8"
       }
     }
   },
@@ -157,19 +161,16 @@
   "mesa": {
     "kind": "git",
     "url": "https://github.com/phorus-group/mesa.git",
-    "tag": "27.0.0-devel-2026.12.1-062b0f43421",
+    "tag": "27.0.0-devel-2026.12.2-8f0f08d4968",
     "ref": "main",
-    "commit": "062b0f43421786dd688acd397849b69cd9ac23fc",
+    "commit": "8f0f08d4968875a32f9d60c30b671ffbe2785121",
     "licence": "MIT",
     "in_engine": true,
     "licence_url": "https://gitlab.freedesktop.org/mesa/mesa/-/raw/f490b6723c60713c0132f7bf9c08ff3cc39b46ae/docs/license.rst",
-    "bundled_licences": {
-      "SPIRV-Tools": "https://raw.githubusercontent.com/KhronosGroup/SPIRV-Tools/vulkan-sdk-1.4.363.0/LICENSE"
-    },
     "release": {
       "arm64": {
-        "url": "https://github.com/phorus-group/mesa/releases/download/27.0.0-devel-2026.12.1-062b0f43421/mesa-27.0.0-devel-2026.12.1-062b0f43421-arm64.tar.xz",
-        "sha256": "9de13a2594835a23bd6e36c1e9f8e6cbca6ed5d15f82137a6c669bbf6155b95f"
+        "url": "https://github.com/phorus-group/mesa/releases/download/27.0.0-devel-2026.12.2-8f0f08d4968/mesa-27.0.0-devel-2026.12.2-8f0f08d4968-arm64.tar.xz",
+        "sha256": "6416052d615a6835fd77be27a9a102744c1071c78b1992d3cf5c4fd56979c1a2"
       }
     }
   },
