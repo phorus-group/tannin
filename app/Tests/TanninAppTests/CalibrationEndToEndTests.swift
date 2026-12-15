@@ -58,7 +58,11 @@ final class CalibrationEndToEndTests: XCTestCase {
         }
         for (round, line) in rounds.split(separator: "|", omittingEmptySubsequences: false).enumerated() {
             if round > 0 { try await script(env["TANNIN_E2E_BETWEEN"]) }
-            let arguments = line.split(separator: " ").map(String.init)
+            var arguments: [String] = [], word = "", quoted = false
+            for character in line {
+                if character == "\"" { quoted.toggle() } else if character == " " && !quoted { if !word.isEmpty { arguments.append(word) }; word = "" } else { word.append(character) }
+            }
+            if !word.isEmpty { arguments.append(word) }
             MetalFXUpscaling.startCalibration(game.id, screen: screen, context: .init(engine: engine.id, gpu: "e2e"), defaults: defaults)
             var starts = 0
             while let running = MetalFXUpscaling.running(game.id, defaults: defaults), starts <= screen.steps.count {
