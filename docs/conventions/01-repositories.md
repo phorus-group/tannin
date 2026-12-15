@@ -9,7 +9,7 @@ Tannin is kept in the GitHub organisation `phorus-group`, in these repositories.
 | `mesa` | Fork of Mesa for Phorus Group's KosmicKrisp commits | MIT for the core, each file's own licence otherwise |
 | `dxmt` | Fork of DXMT, with Mullion's history on a branch `mullion` | LGPL 2.1 or later, MIT for tags up to v0.80 |
 | `vkd3d-proton` | Fork of vkd3d-proton | LGPL 2.1 |
-| `FEX` | Fork of FEX with Mach9's commits and Phorus Group's commits | MIT |
+| `fex` | Fork of FEX with Mach9's commits and Phorus Group's commits | MIT |
 | `homebrew-tap` | The cask of the application | MIT |
 
 The folders of `tannin`.

@@ -27,7 +27,7 @@ requires, and each copied file keeps its own notice.
 | [DXVK](https://github.com/doitsujin/dxvk) | zlib | Direct3D 9 to 11 on Vulkan |
 | [MoltenVK](https://github.com/KhronosGroup/MoltenVK) | Apache 2.0 | Vulkan on Metal |
 | [LLVM](https://github.com/llvm/llvm-project) | Apache 2.0 with LLVM exception | Linked into DXMT's `winemetal.so` |
-| [FEX](https://github.com/FEX-Emu/FEX), with the commits of [Mach9's branch](https://github.com/athei/FEX) | MIT | The x86_64 code of Windows programs in the arm64 engine, from the [FEX](https://github.com/phorus-group/FEX) fork |
+| [FEX](https://github.com/FEX-Emu/FEX), with the commits of [Mach9's branch](https://github.com/athei/FEX) | MIT | The x86_64 code of Windows programs in the arm64 engine, from the [fex](https://github.com/phorus-group/fex) fork |
 | [Mesa](https://gitlab.freedesktop.org/mesa/mesa) | MIT for the core, each file's own licence otherwise | Vulkan and OpenGL on Metal in the arm64 engine, from the [mesa](https://github.com/phorus-group/mesa) fork |
 | [Vulkan Loader](https://github.com/KhronosGroup/Vulkan-Loader) | Apache 2.0 | Loads the Vulkan drivers of the arm64 engine |
 | [FreeType](https://freetype.org) | FreeType licence or GPL 2.0 or later | Fonts in Wine |
@@ -76,7 +76,7 @@ LGPL v2.1.
 | [wine](https://github.com/phorus-group/wine) | Wine | LGPL 2.1 or later |
 | [dxmt](https://github.com/phorus-group/dxmt) | DXMT | LGPL 2.1 or later, and MIT for its releases up to `v0.80` |
 | [mesa](https://github.com/phorus-group/mesa) | Mesa, with KosmicKrisp by LunarG | MIT for the core, each file's own licence otherwise |
-| [FEX](https://github.com/phorus-group/FEX) | FEX, with the commits of [athei/FEX](https://github.com/athei/FEX) | MIT |
+| [fex](https://github.com/phorus-group/fex) | FEX, with the commits of [athei/FEX](https://github.com/athei/FEX) | MIT |
 
 ## Names
 
